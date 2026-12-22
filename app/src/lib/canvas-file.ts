@@ -7,6 +7,7 @@ import { designDir } from './design-dir'
 import { isPlaced, linksIn } from './layout-engine.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 import { emit } from './events'
+import { forgetReplaced, keepPlacements, recordEdit } from './person-edits'
 
 export type EditFailure = { error: string; status: 400 | 404 | 500 }
 export type EditResult = { canvas: CanvasFile } | EditFailure
@@ -133,6 +134,7 @@ export const canvasSnapshot = (): CanvasFile | null =>
 /** Sets the last canvas this process read or wrote. */
 export const setCanvasSnapshot = (canvas: CanvasFile): void => {
   ;(globalThis as unknown as SnapshotHolder).__irsimCanvasSnapshot = canvas
+  forgetReplaced(canvas)
 }
 
 export const writeCanvas = async (canvas: unknown): Promise<void> => {
@@ -189,10 +191,11 @@ export const linksOfUnplaced = async (next: CanvasFile): Promise<[string, string
 /** Reads, edits, validates and writes `canvas.json` under the lock, so two writers cannot lose each other's edit. */
 export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<EditFailure | null> =>
   locked(async () => {
-    const current = await completed(await readCanvas())
-    if (current === null) return { error: 'canvas.json not found', status: 404 }
-    if (unreadable(current)) return { error: `canvas.json is invalid: ${unreadable(current)}`, status: 500 }
+    const written = await completed(await readCanvas())
+    if (written === null) return { error: 'canvas.json not found', status: 404 }
+    if (unreadable(written)) return { error: `canvas.json is invalid: ${unreadable(written)}`, status: 500 }
     const snapshot = canvasSnapshot()
+    const current = snapshot ? await keepPlacements(snapshot, written as CanvasFile) : written
     const previous = snapshot ?? placedOnly(current as CanvasFile)
     const synced =
       snapshot || invalid(current)
@@ -205,6 +208,8 @@ export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<E
     if ('error' in result) return result
     const problem = invalid(result.canvas)
     if (problem) return { error: problem, status: 400 }
+    forgetReplaced(base)
+    recordEdit(base, result.canvas)
     await writeCanvas(result.canvas)
     return null
   })

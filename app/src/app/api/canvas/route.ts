@@ -1,7 +1,8 @@
 import { isLucideIcon } from '../../../lib/canvas-pages'
 import { isDevice } from '../../../lib/device-frame'
-import { applyEdit, type CanvasEdit, editPage, placeBoard } from '../../../lib/canvas-layout'
-import { editCanvas, invalid, locked, readCanvas, writeCanvas } from '../../../lib/canvas-file'
+import { applyEdit, type CanvasEdit, type CanvasFile, editPage, placeBoard } from '../../../lib/canvas-layout'
+import { canvasSnapshot, editCanvas, invalid, locked, readCanvas, writeCanvas } from '../../../lib/canvas-file'
+import { keepPlacements } from '../../../lib/person-edits'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -24,7 +25,10 @@ export async function POST(request: Request): Promise<Response> {
   }
   const problem = invalid(body)
   if (problem) return Response.json({ error: problem }, { status: 400 })
-  await locked(() => writeCanvas(body))
+  await locked(async () => {
+    const current = canvasSnapshot()
+    await writeCanvas(current ? await keepPlacements(current, body as CanvasFile, false) : body)
+  })
   return Response.json({ ok: true })
 }
 

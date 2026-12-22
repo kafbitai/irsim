@@ -12,6 +12,7 @@ import {
 } from './canvas-file'
 import { type CanvasFile, syncFromDisk } from './canvas-layout'
 import { subscribe } from './events'
+import { keepPlacements } from './person-edits'
 
 const readValid = async (): Promise<CanvasFile | null> => {
   try {
@@ -40,7 +41,8 @@ export const startCanvasSync = (): void => {
       const prev = canvasSnapshot()
       if (!prev && !invalid(file)) return setCanvasSnapshot(file)
       const before = prev ?? placedOnly(file)
-      const next = syncFromDisk(before, file, await linksOfUnplaced(file))
+      const kept = prev ? await keepPlacements(prev, file) : file
+      const next = syncFromDisk(before, kept, await linksOfUnplaced(kept)) ?? (kept === file ? null : kept)
       if (!next) return invalid(file) ? undefined : setCanvasSnapshot(file)
       if (invalid(next)) return
       const reread = await readValid()
