@@ -3,7 +3,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BOARD_SUFFIX, boardFileName, LEGACY_SUFFIX } from './board-file.mjs'
 import { editCanvas } from './canvas-file'
-import type { CanvasFile } from './canvas-layout'
+import { type CanvasFile, resolveMoves } from './canvas-layout'
 import { type CanvasBoard, type CanvasPage, type CanvasSection, readCanvasPages } from './canvas-pages'
 import { closureOf, importsOf } from './closure'
 import { designDir } from './design-dir'
@@ -171,6 +171,18 @@ export const createVariants = async (input: {
       }
       baseEntry.section = sectionId
       for (const variant of created) target.boards.push({ ...variant.board, section: sectionId })
+      const moves = resolveMoves(
+        target.boards as unknown as { name: string; x: number; y: number; width: number; height: number; section?: unknown }[],
+        sections,
+        created.map((variant) => variant.name),
+      )
+      for (const entry of target.boards) {
+        const to = moves.get(entry.name)
+        if (to) {
+          entry.x = to.x
+          entry.y = to.y
+        }
+      }
       return { canvas: next }
     })
   } catch (error) {

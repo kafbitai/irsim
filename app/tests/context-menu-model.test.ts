@@ -101,7 +101,23 @@ describe('menuGroups', () => {
     ]
     const tree = [{ name: 'C', section: 's3' }, { name: 'D', section: 's3' }]
     const whole = run({ names: ['C', 'D'], boards: tree, sections: deep, wholeSection: 's3' })
-    expect(whole.at(-1)?.[1]?.children?.map((item) => item.id)).toEqual(['rename-section', 'delete-section'])
+    expect(whole.at(-1)?.[1]?.children?.map((item) => item.id)).toEqual([
+      'remove-from-section',
+      'rename-section',
+      'delete-section',
+    ])
+  })
+
+  it('offers Remove from section for a sub-section and omits it for a top-level section', () => {
+    const nested = [{ id: 's1', title: 'One' }, { id: 's2', title: 'Two', parent: 's1' }]
+    const tree = [{ name: 'C', section: 's2' }, { name: 'D', section: 's2' }]
+    const sub = run({ names: ['C', 'D'], boards: tree, sections: nested, wholeSection: 's2' })
+    expect(sub.at(-1)?.[1]?.children?.map((item) => item.id)).toEqual([
+      'create-sub-section',
+      'remove-from-section',
+      'rename-section',
+      'delete-section',
+    ])
   })
 
   it('keeps Create sub-section when a section has a direct board and a sub-section board', () => {

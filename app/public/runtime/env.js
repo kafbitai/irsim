@@ -10,6 +10,8 @@
 /**
  * @typedef {object} Env
  * @property {string} board
+ * @property {string} [source]
+ * @property {Record<string, unknown>} [props]
  * @property {'ar' | 'en'} locale
  * @property {number} rev
  * @property {{ colors?: Record<string, string>, radius?: Record<string, string>, font?: Record<string, string> }} tokens

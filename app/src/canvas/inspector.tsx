@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -20,6 +20,7 @@ import type { CanvasSection, ManifestBoard, PageSummary } from './types'
 import { playHref } from './use-play-links'
 import { VariantsBox } from './variants/variants-box'
 import { copyPlainText } from './clipboard'
+import type { RightDrawerTab } from './use-layout-mode'
 
 type SectionColor = NonNullable<CanvasSection['color']>
 
@@ -77,25 +78,34 @@ function ColorRow({
 }
 
 /**
- * The right sidebar. Collapsed it is a 44 px rail with one button; open it is a header row with the
- * toggle, a scrolling body and the composer docked at the bottom, so the composer stays put whatever
- * the body holds.
+ * The unified right drawer. Collapsed it is a 44 px rail with one button; open it has a tab bar
+ * (`Inspector` and `Comments`) with a collapse toggle, and switches between the inspector body +
+ * docked composer and the embedded comments thread panel.
  */
 export function InspectorColumn({
   collapsed,
   onToggle,
+  tab = 'inspector',
+  onTabChange,
+  commentCount = 0,
   title,
   subtitle,
   composer,
+  commentsPanel,
   children,
 }: {
   collapsed: boolean
   onToggle: () => void
+  tab?: RightDrawerTab
+  onTabChange?: (tab: RightDrawerTab) => void
+  commentCount?: number
   title: string
   subtitle: string
   composer: React.ReactNode
+  commentsPanel?: React.ReactNode
   children: React.ReactNode
 }) {
+  const tabRefs = useRef<Partial<Record<RightDrawerTab, HTMLButtonElement | null>>>({})
   if (collapsed) {
     return (
       <aside
@@ -114,15 +124,54 @@ export function InspectorColumn({
       </aside>
     )
   }
+  const tabs: readonly [RightDrawerTab, string, number | null][] = [
+    ['inspector', 'Inspector', null],
+    ['comments', 'Comments', commentCount],
+  ]
   return (
-    <aside aria-label="Inspector" className="flex w-72 shrink-0 flex-col border-s border-border bg-card">
-      <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-3">
-        <header className="flex min-w-0 flex-col gap-1">
-          <h2 className="m-0 truncate text-base font-semibold">{title}</h2>
-          <p dir="auto" className="m-0 text-sm text-muted-foreground">
-            {subtitle}
-          </p>
-        </header>
+    <aside
+      aria-label={tab === 'comments' ? 'Comments' : 'Inspector'}
+      className="flex w-80 shrink-0 flex-col border-s border-border bg-card"
+    >
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+        <div
+          role="tablist"
+          aria-label="Right panel"
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+            event.preventDefault()
+            const next: RightDrawerTab = tab === 'inspector' ? 'comments' : 'inspector'
+            onTabChange?.(next)
+            tabRefs.current[next]?.focus()
+          }}
+          className="flex min-w-0 flex-1 items-center gap-0.5 rounded-[10px] border border-border p-0.5"
+        >
+          {tabs.map(([value, label, count]) => (
+            <button
+              key={value}
+              ref={(node) => {
+                tabRefs.current[value] = node
+              }}
+              type="button"
+              role="tab"
+              id={`right-drawer-tab-${value}`}
+              aria-selected={tab === value}
+              aria-controls={`right-drawer-panel-${value}`}
+              tabIndex={tab === value ? 0 : -1}
+              onClick={() => onTabChange?.(value)}
+              className={`inline-flex h-[26px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-2 text-xs focus-visible:outline-2 focus-visible:outline-ring ${
+                tab === value
+                  ? 'bg-secondary font-semibold text-foreground'
+                  : 'bg-transparent font-medium text-muted-foreground'
+              }`}
+            >
+              {label}
+              {count !== null ? (
+                <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           aria-label="Hide inspector"
@@ -133,8 +182,34 @@ export function InspectorColumn({
           <ChevronRight aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">{children}</div>
-      <div className="shrink-0 border-t border-border p-3">{composer}</div>
+      {tab === 'comments' ? (
+        <div
+          role="tabpanel"
+          id="right-drawer-panel-comments"
+          aria-labelledby="right-drawer-tab-comments"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {commentsPanel}
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          id="right-drawer-panel-inspector"
+          aria-labelledby="right-drawer-tab-inspector"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <header className="flex min-w-0 flex-col gap-1 px-4 pt-4 pb-3">
+            <h2 className="m-0 truncate text-base font-semibold">{title}</h2>
+            <p dir="auto" className="m-0 text-sm text-muted-foreground">
+              {subtitle}
+            </p>
+          </header>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+            {children}
+          </div>
+          <div className="shrink-0 border-t border-border p-3">{composer}</div>
+        </div>
+      )}
     </aside>
   )
 }
@@ -144,26 +219,39 @@ export function InspectorMulti({
   names,
   boards,
   sections,
+  selectedSection,
   onSection,
   onCreateSection,
   onDeleteSection,
+  onDetachSection,
   onColor,
 }: {
   names: string[]
   boards: { name: string; title: string; section?: string | undefined }[]
   sections: CanvasSection[]
+  selectedSection?: string | null
   onSection: (names: string[], id: string | null) => void
   /** `nested`: make the section a sub-section of the one the boards share. */
   onCreateSection: (names: string[], nested?: boolean) => void
   onDeleteSection: (id: string) => void
+  onDetachSection?: (id: string) => void
   onColor: (id: string, color: SectionColor | null) => void
 }) {
+  const activeSection = selectedSection
+    ? sections.find((section) => section.id === selectedSection)
+    : undefined
   const shared = sharedSection(names, boards)
   const common =
-    typeof shared === 'string' ? sections.find((section) => section.id === shared) : undefined
+    activeSection ??
+    (typeof shared === 'string' ? sections.find((section) => section.id === shared) : undefined)
   const anySection = names.some(
     (name) => boards.find((board) => board.name === name)?.section !== undefined,
   )
+  const canRemove = activeSection ? Boolean(activeSection.parent) : anySection
+  const handleRemove = () => {
+    if (activeSection) onDetachSection?.(activeSection.id)
+    else onSection(names, null)
+  }
   return (
     <div className="flex flex-col gap-4">
       <section aria-label="Section actions" className="flex items-center gap-2">
@@ -186,7 +274,7 @@ export function InspectorMulti({
                 </kbd>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem disabled={!anySection} onSelect={() => onSection(names, null)}>
+            <DropdownMenuItem disabled={!canRemove} onSelect={handleRemove}>
               Remove from section
             </DropdownMenuItem>
             {common ? (

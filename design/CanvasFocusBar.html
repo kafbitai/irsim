@@ -15,10 +15,10 @@ body{margin:0}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--cv-h, 100vh); background: var(--cv-bg, var(--shell)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<div role="status" style="display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid #2563eb; border-radius: 12px; background: var(--card); font-size: 14px; box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
-<span style="max-width: 256px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><bdi style="font-weight: 500;">{{heading}}</bdi> is focused</span>
-<span style="color: var(--muted-foreground);"><kbd style="padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; font-family: system-ui, sans-serif; font-size: 12px;">Esc</kbd> to exit</span>
-<button type="button" style="display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 8px; border: 1px solid #2563eb; border-radius: 8px; background: #2563eb; color: #ffffff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;">Exit</button>
+<div role="status" style="display: flex; align-items: center; gap: 12px; box-sizing: border-box; max-width: calc(100% - 32px); padding: 4px 4px 4px 12px; border: 1px solid #2563eb; border-radius: 12px; background: var(--card); font-size: 14px; white-space: nowrap; box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<span style="min-width: 0; max-width: 256px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><bdi style="font-weight: 500;">{{heading}}</bdi> is focused</span>
+<span style="flex-shrink: 0; white-space: nowrap; color: var(--muted-foreground);"><kbd style="padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; font-family: system-ui, sans-serif; font-size: 12px;">Esc</kbd> to exit</span>
+<button type="button" style="display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; height: 24px; padding: 0 8px; border: 1px solid #2563eb; border-radius: 8px; background: #2563eb; color: #ffffff; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;">Exit</button>
 </div>
 </div>
 </board>

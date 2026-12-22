@@ -38,10 +38,14 @@ const HELP = `irsim: design boards for your repository
 usage: irsim <command> [options]
 
 commands:
-  serve [--design-dir <path>] [--port <n>] [--host <addr>] [--fresh]
+  serve [--design-dir <path>] [--port <n>] [--host <addr>] [--fresh] [--detach|-d]
                                              start the canvas (registers new boards in canvas.json first;
-                                             --fresh clears the dev cache of a git checkout)
+                                             --fresh clears the dev cache of a git checkout;
+                                             --detach runs the server in the background)
   build [--design-dir <path>]                create or update canvas.json from the boards on disk
+  arrange --page <id> [--section <id>] [--design-dir <path>]
+                                             recompute the positions of a page or section from its sections,
+                                             board order, layout modes and board links (replaces positions set by hand)
   export [--design-dir <path>] [--out <dir>] [--title <text>]
                                              build a standalone static preview of the boards
   port                                       print the port serve would use here
@@ -75,11 +79,11 @@ const parse = (args, spec) => {
       if (arg.startsWith('-')) fail(`unknown option ${arg}`, 2)
       out._.push(arg)
     } else if (kind === 'bool') {
-      out[name.slice(2)] = true
+      out[name.replace(/^--?/, '')] = true
     } else {
       const value = inline ?? args[++i]
       if (value === undefined || value === '') fail(`${name} needs a value`, 2)
-      out[name.slice(2)] = value
+      out[name.replace(/^--?/, '')] = value
     }
   }
   return out
@@ -263,6 +267,19 @@ const build = async (args) => {
   }
 }
 
+const arrange = async (args) => {
+  const opts = parse(args, { '--design-dir': 'value', '--page': 'value', '--section': 'value' })
+  if (!opts.page) fail('arrange needs --page <id>', 2)
+  const design = resolveDesignDir(process.cwd(), opts['design-dir'])
+  const { arrangeCanvas } = await loadBuildCanvas()
+  try {
+    const result = arrangeCanvas(design, opts.page, opts.section ?? null)
+    console.log(`wrote ${result.file}: moved ${result.moved} of ${result.boards} boards on page ${opts.page}`)
+  } catch (error) {
+    fail(error.message)
+  }
+}
+
 const loadExportSite = () =>
   import(pathToFileURL(join(ROOT, 'bin', 'lib', 'export-site.mjs')).href)
 
@@ -366,7 +383,14 @@ const readConfigHost = (root) => {
 }
 
 const serve = async (args) => {
-  const opts = parse(args, { '--design-dir': 'value', '--port': 'value', '--host': 'value', '--fresh': 'bool' })
+  const opts = parse(args, {
+    '--design-dir': 'value',
+    '--port': 'value',
+    '--host': 'value',
+    '--fresh': 'bool',
+    '--detach': 'bool',
+    '-d': 'bool',
+  })
   const cwd = process.cwd()
   const root = projectRoot(cwd)
   const design = resolveDesignDir(cwd, opts['design-dir'])
@@ -406,6 +430,36 @@ const serve = async (args) => {
     if (stamp !== null && (await restartRunning(port, runningShown, stamp))) return
     console.log(`irsim: ${runningShown} (already running${runningHost ? ` on ${runningHost}` : ''})`)
     return
+  }
+  if ((opts.detach || opts.d) && process.env.IRSIM_DETACHED !== '1') {
+    const childArgs = args.filter((arg) => arg !== '--detach' && arg !== '-d')
+    let failed = false
+    let exitCode = 1
+    const child = spawn(process.execPath, [join(ROOT, 'bin', 'irsim'), 'serve', ...childArgs], {
+      cwd: process.cwd(),
+      detached: true,
+      stdio: 'ignore',
+      env: { ...process.env, IRSIM_DETACHED: '1' },
+    })
+    child.on('error', () => {
+      failed = true
+    })
+    child.on('exit', (code) => {
+      failed = true
+      exitCode = code || 1
+    })
+    child.unref()
+    const deadline = Date.now() + 30_000
+    while (Date.now() < deadline) {
+      if (failed) fail(`detached server exited with code ${exitCode}`, exitCode)
+      const probed = await probePort(port)
+      if (probed.state === 'canvas' && real(probed.root) === real(root)) {
+        console.log(`irsim: ${shown} (detached)`)
+        return
+      }
+      await new Promise((done) => setTimeout(done, 100))
+    }
+    fail(`the irsim server did not answer within 30 s in ${root}`)
   }
   await register(design)
   const env = {
@@ -951,6 +1005,9 @@ switch (command) {
     break
   case 'build':
     await build(rest)
+    break
+  case 'arrange':
+    await arrange(rest)
     break
   case 'export':
     await exportSite(rest)

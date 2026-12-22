@@ -130,7 +130,7 @@ const start = async () => {
     const target = document.querySelector('board, x-dc')
     if (!target) throw new Error('board has no <board> template')
     target.replaceChildren()
-    mountBoard(target, env.board, ctx)
+    mountBoard(target, env.board, ctx, env.props)
     const stats = applyEnv(document, document.body, env)
     post('strings', stats)
     post('ready', { problems, closure: Object.keys(boards) })

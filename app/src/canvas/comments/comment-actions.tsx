@@ -72,7 +72,8 @@ export function CommentSession({
 
 /**
  * Reply with Resolve and Approve and build in its menu. Approve and build needs a live target
- * session; Resolve only closes the thread and always works.
+ * session; Resolve only closes the thread and always works. The inline Resolve button is only
+ * shown when the thread is ready for resolving (`showResolve`).
  */
 export function ReplySplit({
   replyDisabled,
@@ -81,6 +82,7 @@ export function ReplySplit({
   canBuild,
   onApproveAndBuild,
   onResolve,
+  showResolve = true,
 }: {
   replyDisabled: boolean
   busy: boolean
@@ -88,21 +90,24 @@ export function ReplySplit({
   canBuild: boolean
   onApproveAndBuild: () => void
   onResolve: () => void
+  showResolve?: boolean
 }) {
   return (
     <DropdownMenu dir="ltr">
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          aria-label="Resolve"
-          title="Resolve"
-          disabled={busy}
-          onClick={onResolve}
-          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border-0 bg-transparent px-1.5 text-xs text-success-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
-        >
-          Resolve
-          <Check className="size-3.5" aria-hidden="true" />
-        </button>
+        {showResolve ? (
+          <button
+            type="button"
+            aria-label="Resolve"
+            title="Resolve"
+            disabled={busy}
+            onClick={onResolve}
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border-0 bg-transparent px-1.5 text-xs text-success-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+          >
+            Resolve
+            <Check className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : null}
         <div className="flex items-center">
           <Button
             size="sm"

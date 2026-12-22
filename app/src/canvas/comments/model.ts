@@ -153,6 +153,10 @@ export function boardsToReload(
   return names
 }
 
+/** True when the agent has replied last on an open delivered thread, so the inline Resolve button is shown. */
+export const isReadyToResolve = (comment: Pick<Comment, 'status' | 'replies'>): boolean =>
+  comment.status === 'delivered' && comment.replies.at(-1)?.author === 'claude'
+
 /** The approval note for Approve and build on a comment: the agent builds the change it asked for. */
 export const buildNote = (comment: Pick<Comment, 'id' | 'body'>): string =>
   `The user accepted the board change for comment ${comment.id}: "${comment.body}". Implement it in the app.`

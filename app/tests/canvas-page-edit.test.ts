@@ -46,6 +46,21 @@ describe('canvas page edits', () => {
     expect(page().title).toBe('Deals')
   })
 
+  it('places a board without x and y on the first edit and leaves the boards that already overlap', async () => {
+    ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
+    const canvas = base()
+    const size = { title: 'T', width: 800, height: 600 }
+    ;(canvas.pages[0] as Record<string, unknown>).boards = [
+      { name: 'A', x: 0, y: 0, ...size },
+      { name: 'B', x: 100, y: 50, ...size },
+      { name: 'New', ...size },
+    ]
+    writeFileSync(file(), JSON.stringify(canvas))
+    expect((await patch({ page: 'sales', title: 'Deals' })).status).toBe(200)
+    const boards = page().boards as { x: number; y: number }[]
+    expect(boards.map(({ x, y }) => [x, y])).toEqual([[0, 0], [100, 50], [0, 730]])
+  })
+
   it('400 for an empty or long title', async () => {
     expect((await patch({ page: 'sales', title: '   ' })).status).toBe(400)
     expect((await patch({ page: 'sales', title: 'x'.repeat(121) })).status).toBe(400)
@@ -93,9 +108,26 @@ describe('section layout edit', () => {
   })
 
   it('400 for another mode or a gap outside 0 to 400', () => {
-    expect(edit({ mode: 'grid', gap: 10 })).toMatchObject({ status: 400 })
+    expect(edit({ mode: 'masonry', gap: 10 })).toMatchObject({ status: 400 })
     expect(edit({ mode: 'wrap', gap: -1 })).toMatchObject({ status: 400 })
     expect(edit({ mode: 'wrap', gap: 401 })).toMatchObject({ status: 400 })
     expect(edit({ mode: 'wrap', gap: Number.NaN })).toMatchObject({ status: 400 })
+    expect(edit({ mode: 'grid', columns: 0 })).toMatchObject({ status: 400 })
+    expect(edit({ mode: 'grid', columns: 21 })).toMatchObject({ status: 400 })
+  })
+
+  it('sets grid and free layouts with optional gap and columns', () => {
+    const grid = edit({ mode: 'grid', gap: 40, columns: 3 })
+    if ('error' in grid) throw new Error(grid.error)
+    expect((grid.canvas.pages[0]?.sections as { layout?: unknown }[])[0]?.layout).toEqual({
+      mode: 'grid',
+      gap: 40,
+      columns: 3,
+    })
+    const free = edit({ mode: 'free' })
+    if ('error' in free) throw new Error(free.error)
+    expect((free.canvas.pages[0]?.sections as { layout?: unknown }[])[0]?.layout).toEqual({
+      mode: 'free',
+    })
   })
 })

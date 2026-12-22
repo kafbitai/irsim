@@ -1,10 +1,11 @@
 'use client'
 
-import { type PointerEvent as ReactPointerEvent, useCallback } from 'react'
+import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef } from 'react'
 import type { Camera } from './camera'
 import { type Handle, type Move, moveRect, resizeRect } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { readMovePrefs } from './move-prefs'
+import { bindPointerGesture } from './pointer-gesture'
 import { type PlacedSection, sectionAt } from './sections'
 import { frameSnapTargets, type Guide, SNAP_DISTANCE, tuneMove, tuneResize } from './snap'
 
@@ -75,6 +76,9 @@ export function useFrameEdit({
   onTarget,
   onGuides,
 }: Options) {
+  const cancelGesture = useRef<(() => void) | null>(null)
+  useEffect(() => () => cancelGesture.current?.(), [])
+
   const run = useCallback(
     ({ element, event, kind, handle, items, selects, drops, threshold, apply }: Gesture) => {
       const k = camera.view.k || 1
@@ -89,93 +93,77 @@ export function useFrameEdit({
       let current: Move[] = items.map(({ name, start }) => ({ name, rect: start, before: start }))
       let frame = 0
 
-      const finish = (keep: boolean) => {
-        cancelAnimationFrame(frame)
-        element.removeEventListener('pointermove', move)
-        element.removeEventListener('pointerup', up)
-        element.removeEventListener('pointercancel', cancel)
-        element.removeEventListener('lostpointercapture', cancel)
-        window.removeEventListener('keydown', key, true)
-        if (element.hasPointerCapture(event.pointerId))
-          element.releasePointerCapture(event.pointerId)
-        if (!dragging) return
-        if (threshold > 0) swallowClick()
-        onTarget?.(null)
-        onGuides?.([])
-        const moved = current.filter(({ rect, before }) => !same(rect, before))
-        if (keep && moved.length > 0) {
-          if (drops !== null && dropAreas) onCommit(moved, kind, { section: target })
-          else onCommit(moved, kind)
-        } else onPreview(null)
-      }
-      const move = (next: PointerEvent) => {
-        if (next.pointerId !== event.pointerId) return
-        const dx = next.clientX - event.clientX
-        const dy = next.clientY - event.clientY
-        if (!dragging) {
-          if (Math.hypot(dx, dy) < threshold) return
-          dragging = true
-          if (selects) onSelect(selects)
-          camera.focusViewport()
-        }
-        const raw = items.map(({ name, start }) => ({
-          name,
-          rect: apply(start, dx / k, dy / k),
-          before: start,
-        }))
-        const free = next.ctrlKey || next.metaKey
-        if (free || (!prefs.snap && prefs.step === 0)) {
-          current = raw
-          guides = []
-        } else if (kind === 'move') {
-          const tuned = tuneMove(
-            raw.map(({ rect }) => rect),
-            others,
-            tuning,
-          )
-          guides = tuned.guides
-          current = raw.map((item) => ({
-            ...item,
-            rect: { ...item.rect, x: item.rect.x + tuned.dx, y: item.rect.y + tuned.dy },
-          }))
-        } else {
-          const only = raw[0]
-          if (only) {
-            const tuned = tuneResize(only.rect, handle ?? 'se', others, tuning)
-            guides = tuned.guides
-            current = [{ ...only, rect: tuned.rect }]
-          } else current = raw
-        }
-        const lead = current.find((item) => item.name === drops)
-        if (lead && dropAreas) {
-          const next = sectionAt(lead.rect, sections)
-          if (next !== target) {
-            target = next
-            onTarget?.(next)
+      cancelGesture.current?.()
+      cancelGesture.current = bindPointerGesture({
+        element,
+        pointerId: event.pointerId,
+        onMove: (next) => {
+          const dx = next.clientX - event.clientX
+          const dy = next.clientY - event.clientY
+          if (!dragging) {
+            if (Math.hypot(dx, dy) < threshold) return
+            dragging = true
+            if (selects) onSelect(selects)
+            camera.focusViewport()
           }
-        }
-        if (!frame) {
-          frame = requestAnimationFrame(() => {
-            frame = 0
-            onPreview(previewOf(current))
-            onGuides?.(guides)
-          })
-        }
-      }
-      const up = () => finish(true)
-      const cancel = () => finish(false)
-      const key = (next: KeyboardEvent) => {
-        if (next.key !== 'Escape') return
-        next.stopPropagation()
-        finish(false)
-      }
-
-      element.setPointerCapture(event.pointerId)
-      element.addEventListener('pointermove', move)
-      element.addEventListener('pointerup', up)
-      element.addEventListener('pointercancel', cancel)
-      element.addEventListener('lostpointercapture', cancel)
-      window.addEventListener('keydown', key, true)
+          const raw = items.map(({ name, start }) => ({
+            name,
+            rect: apply(start, dx / k, dy / k),
+            before: start,
+          }))
+          const free = next.ctrlKey || next.metaKey
+          if (free || (!prefs.snap && prefs.step === 0)) {
+            current = raw
+            guides = []
+          } else if (kind === 'move') {
+            const tuned = tuneMove(
+              raw.map(({ rect }) => rect),
+              others,
+              tuning,
+            )
+            guides = tuned.guides
+            current = raw.map((item) => ({
+              ...item,
+              rect: { ...item.rect, x: item.rect.x + tuned.dx, y: item.rect.y + tuned.dy },
+            }))
+          } else {
+            const only = raw[0]
+            if (only) {
+              const tuned = tuneResize(only.rect, handle ?? 'se', others, tuning)
+              guides = tuned.guides
+              current = [{ ...only, rect: tuned.rect }]
+            } else current = raw
+          }
+          const lead = current.find((item) => item.name === drops)
+          if (lead && dropAreas) {
+            const next = sectionAt(lead.rect, sections)
+            if (next !== target) {
+              target = next
+              onTarget?.(next)
+            }
+          }
+          if (!frame) {
+            frame = requestAnimationFrame(() => {
+              frame = 0
+              onPreview(previewOf(current))
+              onGuides?.(guides)
+            })
+          }
+        },
+        onEnd: (keep) => {
+          cancelGesture.current = null
+          cancelAnimationFrame(frame)
+          if (!dragging) return
+          if (threshold > 0) swallowClick()
+          onTarget?.(null)
+          onGuides?.([])
+          const moved = current.filter(({ rect, before }) => !same(rect, before))
+          if (keep && moved.length > 0) {
+            if (drops !== null && dropAreas) onCommit(moved, kind, { section: target })
+            else onCommit(moved, kind)
+          } else onPreview(null)
+        },
+      })
     },
     [boards, camera, dropAreas, onCommit, onGuides, onPreview, onSelect, onTarget],
   )

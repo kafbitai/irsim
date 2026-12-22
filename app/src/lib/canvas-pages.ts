@@ -3,12 +3,18 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import dynamicIconImports from 'lucide-react/dynamicIconImports'
 import { boardFileName } from './board-file.mjs'
-import { placeAtEnd } from './board-placement.mjs'
+import type { SectionLayout } from './canvas-layout'
+import { linksOfUnplaced } from './canvas-file'
+import { isPlaced, layoutPage } from './layout-engine.mjs'
 import { designDir } from './design-dir'
 import { readBoardMeta } from './lint-design.mjs'
 
 export type CanvasBoard = {
   name: string
+  /** Source board file name when this frame renders another board with custom props. */
+  board?: string
+  /** Prop overrides passed to the board component when rendering this frame. */
+  props?: Record<string, unknown>
   title: string
   x: number
   y: number
@@ -27,6 +33,8 @@ export type CanvasBoard = {
   variantLabel?: string
   /** The render hash of the base when the variant was copied. */
   baseHash?: string
+  /** Written by the canvas when a person moves the board. */
+  placed?: 'hand'
 }
 export type CanvasSection = {
   id: string
@@ -40,7 +48,7 @@ export type CanvasSection = {
   y?: number
   width?: number
   height?: number
-  layout?: { mode: 'wrap'; gap: number }
+  layout?: SectionLayout
 }
 export type CanvasPage = {
   id: string
@@ -75,7 +83,8 @@ const normalizePage = async (dir: string, raw: unknown): Promise<CanvasPage | nu
   const resolved: { board: Record<string, unknown>; name: string; meta: Awaited<ReturnType<typeof metaOf>> }[] = []
   for (const entry of rawBoards) {
     if (!isObject(entry) || typeof entry.name !== 'string') continue
-    const file = boardFileName(dir, entry.name)
+    const sourceName = typeof entry.board === 'string' && entry.board !== '' ? entry.board : entry.name
+    const file = boardFileName(dir, sourceName)
     if (file === null) continue
     const complete =
       typeof entry.title === 'string' &&
@@ -93,19 +102,16 @@ const normalizePage = async (dir: string, raw: unknown): Promise<CanvasPage | nu
     const height = isNumber(board.height) ? board.height : meta?.height ?? 900
     return { ...board, name, title, width, height } as CanvasBoard & { x?: number; y?: number }
   })
-  const placed = (board: { x?: unknown; y?: unknown }) => isNumber(board.x) && isNumber(board.y)
-  const kept = sized.filter(placed) as CanvasBoard[]
-  const fresh = sized.filter((board) => !placed(board))
-  const spots = placeAtEnd(kept, fresh)
-  const boards = sized.map((board) => {
-    if (placed(board)) return board as CanvasBoard
-    const spot = spots[fresh.indexOf(board)]
-    return { ...board, x: spot?.x ?? 0, y: spot?.y ?? 0 } as CanvasBoard
-  })
   const sections = Array.isArray(raw.sections)
     ? raw.sections.map(normalizeSection).filter((section): section is CanvasSection => section !== null)
     : []
-  return { ...(raw as CanvasPage), ...(raw.sections === undefined ? {} : { sections }), boards }
+  if (sized.every(isPlaced)) return { ...(raw as CanvasPage), ...(raw.sections === undefined ? {} : { sections }), boards: sized as CanvasBoard[] }
+  const id = String(raw.id)
+  const before = { id, sections, boards: sized.filter(isPlaced) }
+  const page = { id, sections, boards: sized }
+  const laid = layoutPage(before, page, await linksOfUnplaced({ pages: [page] }))
+  const boards = laid.boards as CanvasBoard[]
+  return { ...(raw as CanvasPage), ...(raw.sections === undefined ? {} : { sections: laid.sections }), boards }
 }
 
 /**

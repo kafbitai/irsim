@@ -1,8 +1,8 @@
 import type { CanvasEdit } from '../lib/canvas-layout'
 import { editsOf, type Move } from './frame-edit'
-import { boundsOf, type Rect, TITLE_BAR } from './geometry'
+import { boundsOf, type Rect } from './geometry'
 import { SECTION_PAD, storedRect } from './sections'
-import { tidy, type TidyMode } from './tidy'
+import { tidyMembers, type TidyMode } from './tidy'
 import type { CanvasSection } from './types'
 
 export const DEFAULT_GAP = 40
@@ -46,14 +46,8 @@ export function sectionTidyEdits(
   const count = members.length
   const columns =
     request.columns ?? (request.rows ? Math.ceil(count / request.rows) : undefined)
-  const positions = tidy(
-    members.map(({ name, x, y, width, height }) => ({
-      name,
-      x,
-      y,
-      width,
-      height: height + TITLE_BAR,
-    })),
+  const moves: Move[] = tidyMembers(
+    members,
     { x: request.originX ?? (area ? area.x + SECTION_PAD : bounds.x), y: bounds.y },
     {
       mode,
@@ -63,14 +57,10 @@ export function sectionTidyEdits(
         : {}),
       ...(columns === undefined ? {} : { columns }),
     },
-  )
-  const moves: Move[] = []
-  for (const member of members) {
-    const next = positions.get(member.name)
-    if (!next || (next.x === member.x && next.y === member.y)) continue
+  ).map(({ member, x, y }) => {
     const before = { x: member.x, y: member.y, width: member.width, height: member.height }
-    moves.push({ name: member.name, before, rect: { ...before, ...next } })
-  }
+    return { name: member.name, before, rect: { ...before, x, y } }
+  })
   const layout = mode === 'wrap' ? { mode: 'wrap' as const, gap } : null
   const layoutChanged =
     (section.layout?.gap ?? null) !== (layout?.gap ?? null) ||
@@ -82,7 +72,7 @@ export function sectionTidyEdits(
   if (moves.length === 0 && !layoutChanged && !areaChanged) return null
   const edits = editsOf(moves)
   const before: CanvasEdit = { ...edits.before }
-  const after: CanvasEdit = { ...edits.after }
+  const after: CanvasEdit = { boards: (edits.after.boards ?? []).map((board) => ({ ...board, placed: null })) }
   if (layoutChanged || areaChanged) {
     const target = { id: section.id, title: section.title }
     before.sections = {

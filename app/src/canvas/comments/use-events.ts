@@ -10,6 +10,7 @@ type Handlers = {
   onCanvas?: () => void
   onShared?: () => void
   onOpen?: () => void
+  onError?: () => void
 }
 
 /**
@@ -17,11 +18,12 @@ type Handlers = {
  * also runs when the stream (re)opens, to catch up on writes missed while it was down. Both
  * handlers are read once, at mount, so they must be stable.
  */
-export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onOpen }: Handlers) {
+export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onOpen, onError }: Handlers) {
   useMountEffect(() => {
     const source = new EventSource('/api/events')
     source.addEventListener('open', onComments)
     if (onOpen) source.addEventListener('open', onOpen)
+    if (onError) source.addEventListener('error', onError)
     source.addEventListener('comments', onComments)
     if (onApprovals) {
       source.addEventListener('open', onApprovals)

@@ -40,6 +40,7 @@ import type { CanvasSection, ManifestBoard, PageSummary } from "./types";
 import { UpdateNotice } from "./update-notice";
 import { usePageGroups } from "./use-page-groups";
 import { readCollapsedSections, writeCollapsedSections } from "./view-storage";
+import { revealSelectedSections } from "./board-focus";
 
 type Point = { x: number; y: number };
 
@@ -477,6 +478,11 @@ export function Sidebar({
     setCollapsed(readCollapsedSections(pageId));
     setFilter("all");
   }, [pageId]);
+  useEffect(() => {
+    setCollapsed((current) =>
+      revealSelectedSections(current, selected, boards, sections),
+    );
+  }, [selected, boards, sections, pageId]);
   const toggleSection = (id: string) => {
     const next = collapsed.includes(id)
       ? collapsed.filter((item) => item !== id)

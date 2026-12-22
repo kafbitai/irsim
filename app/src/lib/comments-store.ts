@@ -418,6 +418,38 @@ export const createApproval = (
     return approval
   })
 
+/**
+ * Records approvals for boards already confirmed in agent chat, without queuing a turn.
+ * Computes each board's current content hash and notifies the canvas so status badges update.
+ */
+export const recordApprovals = (
+  input: { page: string; boards: string[]; note?: string; sessionId?: string },
+  now = Date.now(),
+): Promise<Approval[]> =>
+  enqueue(async () => {
+    const made: Approval[] = []
+    const batch = input.boards.length > 1 ? newId('b') : undefined
+    for (const board of input.boards) {
+      const hash = (await closureOf(board)).content
+      made.push({
+        id: newId('a'),
+        page: input.page,
+        board,
+        note: input.note ?? '',
+        sessionId: input.sessionId ?? '',
+        ...(batch ? { batch } : {}),
+        hash,
+        status: 'delivered',
+        createdAt: new Date(now).toISOString(),
+      })
+    }
+    if (made.length > 0) {
+      await writeList('approvals.json', [...(await readList<Approval>('approvals.json')), ...made])
+      approvalsChanged(made.map((approval) => approval.id))
+    }
+    return made
+  })
+
 export const isSessionLive = async (sessionId: string, now = Date.now()): Promise<boolean> =>
   (await readList<Session>('sessions.json')).some(
     (session) => session.id === sessionId && now - Date.parse(session.lastSeen) <= SESSION_TTL_MS,

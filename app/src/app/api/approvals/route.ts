@@ -2,7 +2,7 @@ import { boardExists } from '../../../lib/board-name'
 import { readCanvasPages } from '../../../lib/canvas-pages'
 import { bad, isText, readBody } from '../../../lib/comments-input'
 import { baselineOf, statusOf } from '../../../lib/board-status'
-import { createApproval, createApprovals, listApprovals } from '../../../lib/comments-store'
+import { createApproval, createApprovals, listApprovals, recordApprovals } from '../../../lib/comments-store'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -48,7 +48,42 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const body = await readBody(request)
   if (body instanceof Response) return body
-  const { page, board, boards, sessionId, hash, note } = body
+  const { page, board, boards, sessionId, hash, note, deliver } = body
+  if (deliver === false) {
+    if (note !== undefined && typeof note !== 'string') return bad('note must be text')
+    if ((note ?? '').length > MAX_NOTE) return bad(`note must be at most ${MAX_NOTE} characters`)
+    const pages = await readCanvasPages()
+    if (isText(board)) {
+      const pageEntry = isText(page)
+        ? pages.find((candidate) => candidate.id === page && candidate.boards.some((b) => b.name === board))
+        : pages.find((candidate) => candidate.boards.some((b) => b.name === board))
+      if (!pageEntry) {
+        return Response.json(
+          { error: isText(page) ? `board ${board} is not on page ${page}` : `no board named ${board}` },
+          { status: 404 },
+        )
+      }
+      const made = await recordApprovals({
+        page: pageEntry.id,
+        boards: [board],
+        sessionId: isText(sessionId) ? sessionId : '',
+        note: (note ?? '').trim(),
+      })
+      return Response.json(made, { status: 201 })
+    }
+    if (isText(page)) {
+      const pageEntry = pages.find((candidate) => candidate.id === page)
+      if (!pageEntry) return Response.json({ error: `no page named ${page}` }, { status: 404 })
+      const made = await recordApprovals({
+        page: pageEntry.id,
+        boards: pageEntry.boards.map((b) => b.name),
+        sessionId: isText(sessionId) ? sessionId : '',
+        note: (note ?? '').trim(),
+      })
+      return Response.json(made, { status: 201 })
+    }
+    return bad('board or page is required')
+  }
   if (!isText(page)) return bad('page must be text')
   if (boards !== undefined) {
     if (!isText(sessionId)) return bad('sessionId must be text')

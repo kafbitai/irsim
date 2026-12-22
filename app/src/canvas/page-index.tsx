@@ -11,6 +11,7 @@ import { Shell, Status } from './canvas'
 import { CHROME_FORMAT } from './chrome-format'
 import type { PageSummary } from './types'
 import { GlobalSearch } from './global-search'
+import { SearchTrigger } from './search-trigger'
 import { SettingsDialog } from './settings-dialog'
 import { PageMenu, usePagesRefresh } from './page-menu'
 import { GroupMenu, GroupTitle } from './page-group-controls'
@@ -34,36 +35,44 @@ import { useLegacyRedirect } from './use-legacy-redirect'
 /** `/`: one card per page of the canvas. */
 export function PageIndex() {
   const [settings, setSettings] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   return (
     <Shell>
-      <Index onOpenSettings={() => setSettings(true)} />
-      <IndexSearch onOpenSettings={() => setSettings(true)} />
+      <Index onOpenSettings={() => setSettings(true)} onSearch={() => setSearchOpen(true)} />
+      <IndexSearch open={searchOpen} onOpenChange={setSearchOpen} onOpenSettings={() => setSettings(true)} />
       <SettingsDialog open={settings} onOpenChange={setSettings} />
     </Shell>
   )
 }
 
-function IndexSearch({ onOpenSettings }: { onOpenSettings: () => void }) {
-  const [open, setOpen] = useState(false)
+function IndexSearch({
+  open,
+  onOpenChange,
+  onOpenSettings,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onOpenSettings: () => void
+}) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'k' || event.shiftKey || event.altKey) return
       if (!(event.ctrlKey || event.metaKey)) return
       event.preventDefault()
-      setOpen(true)
+      onOpenChange(true)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
-  return <GlobalSearch open={open} onOpenChange={setOpen} onOpenSettings={onOpenSettings} />
+  }, [onOpenChange])
+  return <GlobalSearch open={open} onOpenChange={onOpenChange} onOpenSettings={onOpenSettings} />
 }
 
-function Index({ onOpenSettings }: { onOpenSettings: () => void }) {
+function Index({ onOpenSettings, onSearch }: { onOpenSettings: () => void; onSearch: () => void }) {
   useLegacyRedirect(useSearchParams().get('board'))
   const pages = useApi<PageSummary[]>('/api/pages')
   usePagesRefresh(pages.refetch)
   if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." />
-  return <Groups pages={pages.data} onOpenSettings={onOpenSettings} />
+  return <Groups pages={pages.data} onOpenSettings={onOpenSettings} onSearch={onSearch} />
 }
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4'
@@ -201,7 +210,15 @@ function GroupSection({
   )
 }
 
-function Groups({ pages, onOpenSettings }: { pages: PageSummary[]; onOpenSettings: () => void }) {
+function Groups({
+  pages,
+  onOpenSettings,
+  onSearch,
+}: {
+  pages: PageSummary[]
+  onOpenSettings: () => void
+  onSearch: () => void
+}) {
   const byId = new Map(pages.map((page) => [page.id, page]))
   const store = usePageGroups(pages.map((page) => page.id))
   const { state } = store
@@ -211,10 +228,12 @@ function Groups({ pages, onOpenSettings }: { pages: PageSummary[]; onOpenSetting
 
   return (
     <main className="mx-auto max-w-6xl p-8">
-      <div className="mb-6 flex items-center gap-4">
-        <h1 className="m-0 text-2xl font-semibold">Pages</h1>
-        <div className="flex-1" />
-        <div className="w-65 shrink-0">
+      <div className="mb-6 flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
+        <h1 className="m-0 shrink-0 text-2xl font-semibold">Pages</h1>
+        <div className="order-last flex w-full min-w-0 justify-center sm:order-none sm:flex-1">
+          <SearchTrigger onClick={onSearch} className="max-w-none sm:max-w-105" hintClassName="hidden sm:inline" />
+        </div>
+        <div className="ms-auto w-44 shrink-0 sm:ms-0 sm:w-65">
           <SessionRow
             compact
             sessions={session.sessions}
@@ -225,11 +244,11 @@ function Groups({ pages, onOpenSettings }: { pages: PageSummary[]; onOpenSetting
         </div>
         <Link
           href="/design-system"
-          className="inline-flex h-8.5 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
+          className="inline-flex h-8.5 shrink-0 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
         >
           Design system
         </Link>
-        <Button variant="secondary" size="sm" onClick={onOpenSettings} className="h-8.5 px-3 text-[13px]">
+        <Button variant="secondary" size="sm" onClick={onOpenSettings} className="h-8.5 shrink-0 px-3 text-[13px]">
           Settings
         </Button>
       </div>

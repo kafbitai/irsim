@@ -12,6 +12,7 @@ import { useRef, useState } from 'react'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
+import { isReadyToResolve } from './model'
 import type { Comment, CommentView, Session } from './types'
 import { usePastedImages } from './use-pasted-images'
 
@@ -371,6 +372,7 @@ export function CommentCard({
                   if (onApproveAndBuild) void run(() => onApproveAndBuild(comment))
                 }}
                 onResolve={() => void run(() => onResolve(comment.id))}
+                showResolve={isReadyToResolve(comment)}
               />
             ) : (
               <Button

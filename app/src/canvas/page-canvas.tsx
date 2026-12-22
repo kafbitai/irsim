@@ -39,12 +39,18 @@ import { patchPage } from './page-menu'
 import { PagePopovers, type PagePopover } from './page-popover'
 import { sendAsk, sendPageRequest } from './page-requests'
 import { PlayView } from './play-view'
-import { NO_SELECTION, reduceSelection, type Selection } from './selection'
+import { reduceSelection, type Selection } from './selection'
+import {
+  clearStaleBoardParam,
+  initialBoardSelection,
+  missingBoardNotice,
+} from './board-focus'
 import {
   assignEdits,
   colorEdits,
   createSectionEdits,
   deleteSectionEdits,
+  detachSectionEdits,
   moveSectionEdits,
   resizeSectionEdits,
   placedSections,
@@ -61,6 +67,8 @@ import { pendingOf } from './approvals/pending'
 import { TopBar } from './top-bar'
 import { FocusBar } from './focus-bar'
 import { Toast, useNotice } from './toast'
+import { resolveToast, visibleQueuedThumbs } from './server-status'
+import { useServerStatus } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
 import type { Device } from '../lib/device-frame'
 import type { PageManifest, PageSummary } from './types'
@@ -84,12 +92,15 @@ import { useThumbs } from './use-thumbs'
 import { ViewControls } from './view-controls'
 import { readMinimap, writeMinimap, readSidebar, writeSidebar} from './view-storage'
 import {
+  closeNarrowDrawers,
+  hasOpenNarrowDrawer,
   isNarrowLayout,
   type LayoutMode,
-  openNarrowInspector,
+  openNarrowRightDrawer,
   PHONE_MAX_WIDTH,
+  type RightDrawerTab,
   TABLET_MAX_WIDTH,
-  toggleNarrowInspector,
+  toggleNarrowRightDrawer,
   toggleNarrowSidebar,
   useLayoutMode,
 } from './use-layout-mode'
@@ -110,12 +121,15 @@ const boardOf = (target: EventTarget) =>
 /** One page's world. Pan and zoom run outside React (`useViewport`); frames follow the committed view only. */
 export function PageCanvas({
   manifest,
+  sentAt,
   pages,
   focus,
   play = null,
   onCanvasChange,
 }: {
   manifest: PageManifest
+  /** `performance.now()` when the request that returned `manifest` was sent. */
+  sentAt: number
   pages: PageSummary[]
   focus: string | null
   /** Runs when `canvas.json` or a board file changed on the server; the parent fetches the manifest again. Must be stable. */
@@ -124,16 +138,18 @@ export function PageCanvas({
   play?: PlayMode | null
 }) {
   const layout = useMemo(() => buildPageLayout(manifest), [manifest])
-  const edit = useBoardLayout(manifest.id, layout.boards, manifest.sections)
+  const edit = useBoardLayout(manifest.id, layout.boards, manifest.sections, sentAt)
   const boards = edit.boards
   const order = useMemo(() => readingOrder(boards), [boards])
   const onPage = useMemo(() => new Set(boards.map((board) => board.name)), [boards])
   const [selection, dispatch] = useReducer(
     reduceSelection,
-    play === 'canvas' && focus ? { names: [focus], interacting: true } : NO_SELECTION,
+    initialBoardSelection(focus, play, onPage),
     (initial: Selection) => initial,
   )
-  const [fullPlay, setFullPlay] = useState<string | null>(play === 'full' ? focus : null)
+  const [fullPlay, setFullPlay] = useState<string | null>(
+    play === 'full' && focus && onPage.has(focus) ? focus : null,
+  )
   const [playStart, setPlayStart] = useState<{ view: CommentView; commentId: string } | null>(null)
   const [notice, setNotice] = useNotice()
   const router = useRouter()
@@ -144,10 +160,10 @@ export function PageCanvas({
   )
   const [hovered, setHovered] = useState<string | null>(null)
   const [pick, setPick] = useState<PickedElement | null>(null)
-  const [panelOpen, setPanelOpen] = useState(false)
-  const [inspectorCollapsed, setInspectorCollapsed] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= TABLET_MAX_WIDTH,
+  const [rightOpen, setRightOpen] = useState(
+    () => !(typeof window !== 'undefined' && window.innerWidth <= TABLET_MAX_WIDTH),
   )
+  const [rightTab, setRightTab] = useState<RightDrawerTab>('inspector')
   const [activeComment, setActiveComment] = useState<string | null>(null)
   const [minimap, setMinimap] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth <= TABLET_MAX_WIDTH ? false : readMinimap(),
@@ -163,12 +179,11 @@ export function PageCanvas({
     prevLayoutModeRef.current = layoutMode
     if (isNarrowLayout(layoutMode) && !isNarrowLayout(prev)) {
       setSidebarShown(false)
-      setInspectorCollapsed(true)
-      setPanelOpen(false)
+      setRightOpen(false)
       setMinimap(false)
     } else if (!isNarrowLayout(layoutMode) && isNarrowLayout(prev)) {
       setSidebarShown(readSidebar())
-      setInspectorCollapsed(false)
+      setRightOpen(true)
       setMinimap(readMinimap())
     }
     if (layoutMode === 'phone') {
@@ -268,6 +283,11 @@ export function PageCanvas({
     onCanvasChange?.()
   }, [reloadAllBoards, refreshFlags, refetchApprovals, onCanvasChange])
   const thumbs = useThumbs()
+  const server = useServerStatus()
+  const onEventsOpen = useCallback(() => {
+    server.onOpen()
+    thumbs.onOpen()
+  }, [server.onOpen, thumbs.onOpen])
   const copyThumbError = useCallback(
     (name: string, reason: string) => {
       const prompt = thumbPrompt({
@@ -290,7 +310,8 @@ export function PageCanvas({
     onComments: comments.refetch,
     onApprovals: refetchApprovals,
     onThumb: thumbs.onThumb,
-    onOpen: thumbs.onOpen,
+    onOpen: onEventsOpen,
+    onError: server.onError,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
   })
   useCommentMode(commenting, camera, setPick)
@@ -302,15 +323,35 @@ export function PageCanvas({
     camera.focusViewport()
   })
 
-  const changeTool = useCallback((next: Tool) => {
-    setTool(next)
-    setPick(null)
-    if (next === 'comment') setPanelOpen(true)
-  }, [])
-  const openThread = useCallback((id: string) => {
-    setActiveComment(id)
-    setPanelOpen(true)
-  }, [])
+  const openRightDrawer = useCallback(
+    (tab: RightDrawerTab) => {
+      if (narrow) {
+        const next = openNarrowRightDrawer({ sidebarShown, rightOpen, rightTab }, tab)
+        setSidebarShown(next.sidebarShown)
+        setRightOpen(next.rightOpen)
+        setRightTab(next.rightTab)
+        return
+      }
+      setRightOpen(true)
+      setRightTab(tab)
+    },
+    [narrow, sidebarShown, rightOpen, rightTab],
+  )
+  const changeTool = useCallback(
+    (next: Tool) => {
+      setTool(next)
+      setPick(null)
+      if (next === 'comment') openRightDrawer('comments')
+    },
+    [openRightDrawer],
+  )
+  const openThread = useCallback(
+    (id: string) => {
+      setActiveComment(id)
+      openRightDrawer('comments')
+    },
+    [openRightDrawer],
+  )
 
   const select = useCallback((name: string) => dispatch({ type: 'select', name }), [])
   const selectBoards = useCallback(
@@ -364,23 +405,17 @@ export function PageCanvas({
   })
   const toggleSidebar = useCallback(() => {
     if (narrow) {
-      const next = toggleNarrowSidebar({ sidebarShown, inspectorCollapsed, panelOpen })
+      const next = toggleNarrowSidebar({ sidebarShown, rightOpen, rightTab })
       setSidebarShown(next.sidebarShown)
-      setInspectorCollapsed(next.inspectorCollapsed)
-      setPanelOpen(next.panelOpen)
+      setRightOpen(next.rightOpen)
+      setRightTab(next.rightTab)
       return
     }
     setSidebarShown((shown) => {
       writeSidebar(!shown)
       return !shown
     })
-  }, [narrow, sidebarShown, inspectorCollapsed, panelOpen])
-
-  useEffect(() => {
-    if (narrow && panelOpen && sidebarShown) {
-      setSidebarShown(false)
-    }
-  }, [narrow, panelOpen, sidebarShown])
+  }, [narrow, sidebarShown, rightOpen, rightTab])
   const latestEdit = useRef({ boards, sections })
   useEffect(() => {
     latestEdit.current = { boards, sections }
@@ -422,6 +457,17 @@ export function PageCanvas({
     },
     [editSections],
   )
+  const detachSection = useCallback(
+    (id: string) => {
+      const current = latestEdit.current
+      const section = current.sections.find((candidate) => candidate.id === id)
+      if (!section) return
+      const edits = detachSectionEdits(section, current.sections)
+      if (!edits) return
+      editSections(`remove ${section.title} from section`, edits.before, edits.after)
+    },
+    [editSections],
+  )
   const colorSection = useCallback(
     (id: string, color: 'gray' | 'blue' | 'green' | 'amber' | 'purple' | 'red' | null) => {
       const section = latestEdit.current.sections.find((candidate) => candidate.id === id)
@@ -436,13 +482,13 @@ export function PageCanvas({
     (id: string, rect: Rect) => {
       const section = latestEdit.current.sections.find((candidate) => candidate.id === id)
       if (!section) return
-      if (section.layout) {
+      if (section.layout?.mode === 'wrap') {
         const members = directMembers(id, latestEdit.current.boards)
         const widest = Math.max(0, ...members.map((member) => member.width))
         const width = Math.max(rect.width, widest + SECTION_PAD * 2)
         const edits = sectionTidyEdits(section, latestEdit.current.boards, {
           mode: 'wrap',
-          gap: section.layout.gap,
+          gap: section.layout.gap ?? DEFAULT_GAP,
           width: width - SECTION_PAD * 2,
           area: { ...rect, width },
         })
@@ -582,6 +628,25 @@ export function PageCanvas({
     url.searchParams.delete('play')
     window.history.replaceState(null, '', url)
   }, [playing])
+  const prevFocusRef = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    const isInitial = prevFocusRef.current === undefined
+    if (!isInitial && prevFocusRef.current === focus) return
+    prevFocusRef.current = focus
+    if (!focus) return
+    if (!onPage.has(focus)) {
+      setNotice(missingBoardNotice(focus))
+      return
+    }
+    if (!isInitial) focusBoard(focus)
+  }, [focus, onPage, focusBoard, setNotice])
+  const prevOnlyRef = useRef(only)
+  useEffect(() => {
+    if (prevOnlyRef.current === only) return
+    prevOnlyRef.current = only
+    const next = clearStaleBoardParam(window.location.href, only)
+    if (next) window.history.replaceState(null, '', next)
+  }, [only])
   // A link in a played board moves Play to its target: in place on this page, else on its page.
   usePlayLinks((from, target) => {
     const full = fullPlay === from
@@ -657,7 +722,19 @@ export function PageCanvas({
       interact: () => {
         if (only) dispatch({ type: 'interact' })
       },
-      escape: () => (commenting ? changeTool('move') : dispatch({ type: 'escape' })),
+      escape: () => {
+        if (commenting) {
+          changeTool('move')
+          return
+        }
+        if (narrow && hasOpenNarrowDrawer({ sidebarShown, rightOpen, rightTab })) {
+          const closed = closeNarrowDrawers(rightTab)
+          setSidebarShown(closed.sidebarShown)
+          setRightOpen(closed.rightOpen)
+          return
+        }
+        dispatch({ type: 'escape' })
+      },
       search: () => {
         if (searchRef.current) searchRef.current.focus()
         else setSearchOpen(true)
@@ -688,12 +765,16 @@ export function PageCanvas({
     edit.redo,
     edit.undo,
     focusBoard,
+    narrow,
     nudges,
     only,
     order,
+    rightOpen,
+    rightTab,
     selection.interacting,
     selection.names,
     setNotice,
+    sidebarShown,
     toggleSidebar,
   ])
   // Boards with the flags read again after a change; the same objects when nothing changed.
@@ -864,16 +945,8 @@ export function PageCanvas({
   )
   // A composer mounts with the current signal value, so a bump for one that is not on screen yet has to run after the render that mounts it.
   const showComposer = (bump: () => void) => {
-    const mounted = !panelOpen && !inspectorCollapsed
-    if (narrow) {
-      const next = openNarrowInspector({ sidebarShown, inspectorCollapsed, panelOpen })
-      setSidebarShown(next.sidebarShown)
-      setPanelOpen(next.panelOpen)
-      setInspectorCollapsed(next.inspectorCollapsed)
-    } else {
-      setPanelOpen(false)
-      setInspectorCollapsed(false)
-    }
+    const mounted = rightOpen && rightTab === 'inspector'
+    openRightDrawer('inspector')
     if (mounted) bump()
     else window.setTimeout(bump, 0)
   }
@@ -919,7 +992,7 @@ export function PageCanvas({
       sendAsk({
         sessionId,
         page: manifest.id,
-        prompt: 'Reorganize the boards of this section: group them by flow with even gaps and no overlaps.',
+        prompt: `Reorganize the boards of this section: state the structure in canvas.json (sub-sections, board order, layout mode) without x or y, then run irsim arrange --page ${manifest.id} --section ${wholeSection}.`,
         scope: 'section',
         section: wholeSection,
       })
@@ -955,7 +1028,10 @@ export function PageCanvas({
     } else if (id === 'create-section') createSection(names, false)
     else if (id === 'create-sub-section') createSection(direct, true)
     else if (id === 'rename-section' && wholeSection) setRenaming(wholeSection)
-    else if (id === 'remove-from-section') assignSection(direct, null)
+    else if (id === 'remove-from-section') {
+      if (wholeSection) detachSection(wholeSection)
+      else assignSection(direct, null)
+    }
     else if (id === 'delete-section' && wholeSection) deleteSection(wholeSection)
   }
   useEffect(() => {
@@ -990,22 +1066,17 @@ export function PageCanvas({
         sidebarShown={sidebarShown}
         onToggleSidebar={toggleSidebar}
         layoutMode={layoutMode}
-        inspectorOpen={!inspectorCollapsed || panelOpen}
+        inspectorOpen={rightOpen}
         hasSelection={selection.names.length > 0}
         onToggleInspector={() => {
           if (narrow) {
-            const next = toggleNarrowInspector({ sidebarShown, inspectorCollapsed, panelOpen })
+            const next = toggleNarrowRightDrawer({ sidebarShown, rightOpen, rightTab })
             setSidebarShown(next.sidebarShown)
-            setInspectorCollapsed(next.inspectorCollapsed)
-            setPanelOpen(next.panelOpen)
+            setRightOpen(next.rightOpen)
+            setRightTab(next.rightTab)
             return
           }
-          if (panelOpen) {
-            setPanelOpen(false)
-            setInspectorCollapsed(true)
-          } else {
-            setInspectorCollapsed((value) => !value)
-          }
+          setRightOpen((value) => !value)
         }}
         onSearch={() => setSearchOpen(true)}
         onSettings={() => setSettingsOpen(true)}
@@ -1019,31 +1090,23 @@ export function PageCanvas({
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
         narrow ? (
-          <>
-            <button
-              type="button"
-              aria-label="Close sidebar"
-              onClick={() => setSidebarShown(false)}
-              className="absolute inset-0 z-20 bg-black/25"
+          <div className="absolute inset-y-0 start-0 z-30 flex shadow-xl">
+            <Sidebar
+              pages={pages}
+              pageId={manifest.id}
+              boards={sidebarBoards}
+              sections={sections}
+              selected={selection.names}
+              searchRef={searchRef}
+              statusOf={approvals.stateOf}
+              onFocusBoard={focusBoard}
+              onSelectBoards={selectBoards}
+              onFocusSection={focusSection}
+              onArrangeSection={(id) => setArrangeFor(id)}
+              onFrameMenu={(name, point) => openFrameMenu(name, point, true)}
+              onSectionMenu={(id, point) => openSectionMenu(id, point, true)}
             />
-            <div className="absolute inset-y-0 start-0 z-30 flex shadow-xl">
-              <Sidebar
-                pages={pages}
-                pageId={manifest.id}
-                boards={sidebarBoards}
-                sections={sections}
-                selected={selection.names}
-                searchRef={searchRef}
-                statusOf={approvals.stateOf}
-                onFocusBoard={focusBoard}
-                onSelectBoards={selectBoards}
-                onFocusSection={focusSection}
-                onArrangeSection={(id) => setArrangeFor(id)}
-                onFrameMenu={(name, point) => openFrameMenu(name, point, true)}
-                onSectionMenu={(id, point) => openSectionMenu(id, point, true)}
-              />
-            </div>
-          </>
+          </div>
         ) : (
           <Sidebar
           pages={pages}
@@ -1194,10 +1257,14 @@ export function PageCanvas({
             onExit={() => stopPlay(playingOnCanvas)}
           />
         ) : null}
-        <Toast
-          message={edit.error ?? notice?.message ?? null}
-          tone={edit.error ? 'error' : (notice?.tone ?? 'error')}
-        />
+        {(() => {
+          const toast = resolveToast({
+            serverDown: server.serverDown,
+            editError: edit.error,
+            notice,
+          })
+          return <Toast message={toast?.message ?? null} tone={toast?.tone ?? 'error'} />
+        })()}
         <ViewControls
           camera={camera}
           layout={placedLayout}
@@ -1208,103 +1275,98 @@ export function PageCanvas({
           onFitSelection={commands['fit-selection'] ?? (() => {})}
           minimap={minimap}
           onToggleMinimap={toggleMinimap}
-          queued={thumbs.queued}
+          queued={visibleQueuedThumbs(thumbs.queued, server.serverDown)}
+          offline={server.serverDown}
           layoutMode={layoutMode}
         />
       </div>
-      {narrow && (panelOpen || !inspectorCollapsed) ? (
-        <button
-          type="button"
-          aria-label="Close inspector"
-          onClick={() => {
-            setPanelOpen(false)
-            setInspectorCollapsed(true)
-          }}
-          className="absolute inset-0 z-20 bg-black/25"
-        />
-      ) : null}
-      {panelOpen ? (
-        <div className={narrow ? 'absolute inset-y-0 end-0 z-30 flex shadow-xl' : 'flex'}>
-          <ThreadPanel
-            page={manifest.id}
-            pageTitle={manifest.title}
-            comments={comments.comments}
-            numbers={numbers}
-            activeId={activeComment}
-            error={comments.error}
-            onClose={() => setPanelOpen(false)}
-            onLocate={locate}
-            onEdit={comments.edit}
-            onDelete={comments.remove}
-            onResolve={comments.resolve}
-            onReply={comments.reply}
-            onSend={comments.send}
-            onSendOne={comments.sendOne}
-            onRetarget={comments.retarget}
-            onApproveAndBuild={approveAndBuild}
-          />
-        </div>
-      ) : narrow && inspectorCollapsed ? null : (
+      {narrow && !rightOpen ? null : (
         <div className={narrow ? 'absolute inset-y-0 end-0 z-30 flex shadow-xl' : 'flex'}>
           <InspectorColumn
-          collapsed={inspectorCollapsed}
-          onToggle={() => setInspectorCollapsed((value) => !value)}
-          title={
-            selection.names.length > 1
-              ? `${selection.names.length} boards selected`
-              : inspectorBoard
-                ? inspectorBoard.name
-                : 'Nothing selected'
-          }
-          subtitle={
-            selection.names.length > 1
-              ? selection.names.join(', ')
-              : inspectorBoard
-                ? inspectorBoard.title
-                : 'Pick a board on the canvas to see it, or ask the agent about the page.'
-          }
-          composer={
-            <AgentComposer
-              page={manifest.id}
-              scope={composerScope}
-              narrow
-              focusSignal={askFocus}
-              optionsSignal={variantsOpen}
-            />
-          }
-        >
-          {selection.names.length > 1 ? (
-            <InspectorMulti
-              names={selection.names}
-              boards={boards}
-              sections={sections}
-              onSection={assignSection}
-              onCreateSection={createSection}
-              onDeleteSection={deleteSection}
-              onColor={colorSection}
-            />
-          ) : inspectorBoard ? (
-            <Inspector
-              board={inspectorBoard}
-              pageId={manifest.id}
-              pages={pages}
-              placed={onPage}
-              onFocusBoard={focusBoard}
-              onDevice={setBoardDevice}
-              onError={setNotice}
-            >
-              {selectedBoard && approvals.stateOf(selectedBoard.name) !== undefined &&
-              approvals.stateOf(selectedBoard.name) !== 'approved' ? (
-                <ApproveBox
-                  key={selectedBoard.name}
-                  board={selectedBoard.name}
-                  state={approvals.stateOf(selectedBoard.name)}
-                  approval={approvals.approvals.get(selectedBoard.name)}
-                  onApprove={approvals.approve}
-                />
-              ) : null}
-            </Inspector>
-          ) : null}
+            collapsed={!rightOpen}
+            onToggle={() => setRightOpen((value) => !value)}
+            tab={rightTab}
+            onTabChange={setRightTab}
+            commentCount={comments.comments.length}
+            title={
+              selection.names.length > 1
+                ? `${selection.names.length} boards selected`
+                : inspectorBoard
+                  ? inspectorBoard.name
+                  : 'Nothing selected'
+            }
+            subtitle={
+              selection.names.length > 1
+                ? selection.names.join(', ')
+                : inspectorBoard
+                  ? inspectorBoard.title
+                  : 'Pick a board on the canvas to see it, or ask the agent about the page.'
+            }
+            composer={
+              <AgentComposer
+                page={manifest.id}
+                scope={composerScope}
+                narrow
+                focusSignal={askFocus}
+                optionsSignal={variantsOpen}
+              />
+            }
+            commentsPanel={
+              <ThreadPanel
+                embedded
+                page={manifest.id}
+                pageTitle={manifest.title}
+                comments={comments.comments}
+                numbers={numbers}
+                activeId={activeComment}
+                error={comments.error}
+                onClose={() => setRightOpen(false)}
+                onLocate={locate}
+                onEdit={comments.edit}
+                onDelete={comments.remove}
+                onResolve={comments.resolve}
+                onReply={comments.reply}
+                onSend={comments.send}
+                onSendOne={comments.sendOne}
+                onRetarget={comments.retarget}
+                onApproveAndBuild={approveAndBuild}
+              />
+            }
+          >
+            {selection.names.length > 1 ? (
+              <InspectorMulti
+                names={selection.names}
+                boards={boards}
+                sections={sections}
+                selectedSection={sectionSelected}
+                onSection={assignSection}
+                onCreateSection={createSection}
+                onDeleteSection={deleteSection}
+                onDetachSection={detachSection}
+                onColor={colorSection}
+              />
+            ) : inspectorBoard ? (
+              <Inspector
+                board={inspectorBoard}
+                pageId={manifest.id}
+                pages={pages}
+                placed={onPage}
+                onFocusBoard={focusBoard}
+                onDevice={setBoardDevice}
+                onError={setNotice}
+              >
+                {selectedBoard && approvals.stateOf(selectedBoard.name) !== undefined &&
+                approvals.stateOf(selectedBoard.name) !== 'approved' ? (
+                  <ApproveBox
+                    key={selectedBoard.name}
+                    board={selectedBoard.name}
+                    state={approvals.stateOf(selectedBoard.name)}
+                    approval={approvals.approvals.get(selectedBoard.name)}
+                    onApprove={approvals.approve}
+                  />
+                ) : null}
+              </Inspector>
+            ) : null}
           </InspectorColumn>
         </div>
       )}
@@ -1355,7 +1417,7 @@ export function PageCanvas({
           onApproveAndBuild={approveAndBuild}
           onLocateElsewhere={(comment) => {
             setFullPlay(null)
-            setPanelOpen(true)
+            openRightDrawer('comments')
             locate(comment)
           }}
           onNotice={setNotice}

@@ -18,6 +18,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { listBoards } from './board-file.mjs'
 import { readCanvasPages } from './canvas-pages'
 import { designDir, projectRoot } from './design-dir'
+import { layoutPage } from './layout-engine.mjs'
 import { lintDesign } from './lint-design.mjs'
 
 export type RuleCategory = 'Components' | 'Tokens' | 'Layout' | 'Visual identity'
@@ -285,6 +286,7 @@ export const listDesignSystemComponents = async (
   const pages = await readCanvasPages()
   const usedByMap = computeUsedByMap(dir)
   const components: ComponentEntry[] = []
+  const listed = new Set<string>()
 
   for (const page of pages) {
     const pageIsComponentLib = isComponentContainer(page.id, page.title)
@@ -305,18 +307,21 @@ export const listDesignSystemComponents = async (
 
     for (const board of page.boards) {
       if (!pageIsComponentLib && !sectionIsComponentLib(board.section)) continue
-      const htmlPath = join(dir, `${board.name}.html`)
-      const legacyPath = join(dir, `${board.name}.dc.html`)
+      const source = board.board || board.name
+      if (listed.has(source)) continue
+      listed.add(source)
+      const htmlPath = join(dir, `${source}.html`)
+      const legacyPath = join(dir, `${source}.dc.html`)
       const file = existsSync(htmlPath)
-        ? `${board.name}.html`
+        ? `${source}.html`
         : existsSync(legacyPath)
-          ? `${board.name}.dc.html`
-          : `${board.name}.html`
+          ? `${source}.dc.html`
+          : `${source}.html`
       const sec = board.section ? sectionById.get(board.section) : undefined
-      const usedBy = (usedByMap.get(board.name) ?? []).sort()
+      const usedBy = (usedByMap.get(source) ?? []).sort()
       components.push({
-        name: board.name,
-        title: board.title || board.name,
+        name: source,
+        title: board.title || source,
         file,
         pageId: page.id,
         ...(board.section ? { sectionId: board.section } : {}),
@@ -688,7 +693,6 @@ const readBoundedText = async (res: Response, maxBytes: number): Promise<string>
 export const listDesignSkills = (
   root: string = projectRoot(),
 ): { installed: InstalledSkill[]; curated: CuratedSkill[] } => {
-  const curatedIds = new Set(CURATED_SKILL_CATALOG.map((s) => s.id))
   const installed: InstalledSkill[] = [
     {
       name: 'irsim-design',
@@ -1123,20 +1127,15 @@ export const createComponentBoard = (
 
   const pageId = targetPage.id
   if (!targetPage.boards.some((b) => b.name === name)) {
-    const maxBottom = targetPage.boards.reduce((acc, b) => {
-      const bottom = (typeof b.y === 'number' ? b.y : 0) + (typeof b.height === 'number' ? b.height : 180)
-      return Math.max(acc, bottom)
-    }, -80)
-    const nextY = targetPage.boards.length === 0 ? 0 : maxBottom + 80
+    const before = { sections: targetPage.sections ?? [], boards: [...targetPage.boards] }
     targetPage.boards.push({
       name,
       title,
-      x: 0,
-      y: nextY,
       width: 320,
       height: 180,
       ...(targetSection ? { section: targetSection } : {}),
     })
+    raw.pages[raw.pages.indexOf(targetPage)] = layoutPage(before, targetPage)
   }
 
   const tmpBoard = join(dir, `.${file}.${process.pid}.${Date.now()}.tmp`)

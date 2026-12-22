@@ -1,10 +1,17 @@
-import { findOverlaps, GAP, placeAtEnd, resolveCollisions, TITLE_BAR } from './board-placement.mjs'
 import { type Device, isDevice } from './device-frame'
+import {
+  createSpace,
+  layoutPage,
+  placeInSpace,
+  resolveLayout as resolvePositions,
+  SECTION_PAD,
+  sectionTree,
+  shiftAreas,
+} from './layout-engine.mjs'
 
 export const MIN_BOARD_WIDTH = 240
 export const MIN_BOARD_HEIGHT = 160
-/** The margin the canvas draws around the boards of a section. */
-export const SECTION_PAD = 64
+export { SECTION_PAD }
 
 type CanvasBoardEntry = { name: string } & Record<string, unknown>
 type CanvasPageEntry = { id: string; sections?: unknown[]; boards: CanvasBoardEntry[] } & Record<string, unknown>
@@ -56,10 +63,19 @@ export type BoardEdit = {
   height?: number
   section?: string | null
   device?: Device | null
+  /** `null` marks the x and y of this edit as computed. Without it, an edit that changes x or y stores `placed: "hand"`. */
+  placed?: null
 }
 export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red'] as const
 export type SectionColor = (typeof SECTION_COLORS)[number]
 export const MAX_SECTION_DEPTH = 3
+export const LAYOUT_MODES = ['wrap', 'grid', 'free', 'row', 'column', 'flow'] as const
+export type SectionLayout = {
+  mode: 'wrap' | 'grid' | 'free' | 'row' | 'column' | 'flow'
+  gap?: number
+  columns?: number
+}
+
 export type SectionEntry = {
   id: string
   title: string
@@ -72,7 +88,7 @@ export type SectionEntry = {
   y?: number | null
   width?: number | null
   height?: number | null
-  layout?: { mode: 'wrap'; gap: number } | null
+  layout?: SectionLayout | null
 }
 export type PageEdit = { title?: string; icon?: string | null }
 export type CanvasEdit = {
@@ -92,7 +108,15 @@ const clean = (entry: SectionEntry): SectionEntry => {
   return {
     ...rest,
     ...(parent ? { parent } : {}),
-    ...(layout ? { layout: { mode: layout.mode, gap: Math.round(layout.gap) } } : {}),
+    ...(layout
+      ? {
+          layout: {
+            mode: layout.mode,
+            ...(layout.gap !== undefined ? { gap: Math.round(layout.gap) } : {}),
+            ...(layout.columns !== undefined ? { columns: Math.round(layout.columns) } : {}),
+          },
+        }
+      : {}),
     ...(color && color !== 'gray' ? { color } : {}),
     ...(stored
       ? {
@@ -125,10 +149,20 @@ export function validateSections(sections: SectionEntry[]): string | null {
       return `section ${entry.id} needs a positive width and height`
     }
     if (entry.layout != null) {
-      const { mode, gap } = entry.layout
-      if (mode !== 'wrap') return `section ${entry.id} has an unknown layout mode`
-      if (typeof gap !== 'number' || !Number.isFinite(gap) || gap < 0 || gap > 400) {
-        return `the layout gap of section ${entry.id} must be a number from 0 to 400`
+      const { mode, gap, columns } = entry.layout
+      if (!(LAYOUT_MODES as readonly string[]).includes(mode)) {
+        return `section ${entry.id} has an unknown layout mode`
+      }
+      if (mode === 'wrap' || gap !== undefined) {
+        if (typeof gap !== 'number' || !Number.isFinite(gap) || gap < 0 || gap > 400) {
+          return `the layout gap of section ${entry.id} must be a number from 0 to 400`
+        }
+      }
+      if (
+        columns !== undefined &&
+        (typeof columns !== 'number' || !Number.isInteger(columns) || columns < 1 || columns > 20)
+      ) {
+        return `the layout columns of section ${entry.id} must be an integer from 1 to 20`
       }
     }
     let depth = 1
@@ -154,192 +188,16 @@ const GEOMETRY = ['x', 'y', 'width', 'height'] as const
 type PlacedRect = { name: string; x: number; y: number; width: number; height: number; section?: unknown }
 type AreaSection = { id: string; parent?: string | null; x?: unknown; y?: unknown; width?: unknown; height?: unknown }
 
-type Box = { x: number; y: number; width: number; height: number }
-type Unit = Box & { name: string; members: PlacedRect[] }
-
-const areaOf = (entry: AreaSection): Box | null =>
-  [entry.x, entry.y, entry.width, entry.height].every((value) => Number.isFinite(value))
-    ? { x: entry.x as number, y: entry.y as number, width: entry.width as number, height: entry.height as number }
-    : null
-
-const hull = (items: Box[]): Box => {
-  const left = Math.min(...items.map((item) => item.x))
-  const top = Math.min(...items.map((item) => item.y))
-  const right = Math.max(...items.map((item) => item.x + item.width))
-  const bottom = Math.max(...items.map((item) => item.y + item.height))
-  return { x: left, y: top, width: right - left, height: bottom - top }
-}
-
-const close = (a: Box, b: Box): boolean => findOverlaps([{ name: 'a', ...a }, { name: 'b', ...b }], GAP).length > 0
-
-const drawnRect = (board: Box): Box => ({
-  x: board.x,
-  y: board.y - TITLE_BAR,
-  width: board.width,
-  height: board.height + TITLE_BAR,
-})
-
-const overlaps = (a: Box, b: Box): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-
-const sectionIndex = (sections: AreaSection[]) => {
-  const ids = new Set(sections.map((entry) => entry.id))
-  const parentOf = new Map<string, string | null>(
-    sections.map((entry) => [entry.id, typeof entry.parent === 'string' && ids.has(entry.parent) ? entry.parent : null]),
-  )
-  const known = (id: unknown): id is string => typeof id === 'string' && parentOf.has(id)
-  const chain = (id: string | null): string[] => {
-    const out: string[] = []
-    let at = id
-    while (at !== null && !out.includes(at)) {
-      out.push(at)
-      at = parentOf.get(at) ?? null
-    }
-    return out
-  }
-  return { parentOf, known, chain }
-}
-
-type SectionIndex = ReturnType<typeof sectionIndex>
-
-/** The area the canvas draws for section `id`, as `sectionBounds` in `canvas/sections.ts` computes it. */
-const drawnArea = (
-  index: SectionIndex,
-  sections: AreaSection[],
-  id: string,
-  list: PlacedRect[],
-  seen: ReadonlySet<string> = new Set(),
-): Box | null => {
-  if (seen.has(id)) return null
-  const path = new Set(seen).add(id)
-  const parts: Box[] = list
-    .filter((board) => board.section === id)
-    .map((board) => ({ x: board.x, y: board.y - TITLE_BAR, width: board.width, height: board.height + TITLE_BAR }))
-  for (const entry of sections) {
-    if (index.parentOf.get(entry.id) !== id) continue
-    const area = drawnArea(index, sections, entry.id, list, path)
-    if (area) parts.push(area)
-  }
-  const fit =
-    parts.length > 0
-      ? (({ x, y, width, height }: Box) => ({
-          x: x - SECTION_PAD,
-          y: y - SECTION_PAD,
-          width: width + SECTION_PAD * 2,
-          height: height + SECTION_PAD * 2,
-        }))(hull(parts))
-      : null
-  const entry = sections.find((candidate) => candidate.id === id)
-  const stored = entry ? areaOf(entry) : null
-  return fit && stored ? hull([fit, stored]) : (fit ?? stored)
-}
-
-/** The units of one container: its own boards as frames, and its child sections as the areas the canvas draws for them. */
-const buildUnits = (
-  index: SectionIndex,
-  sections: AreaSection[],
-  container: string | null,
-  list: PlacedRect[],
-): Unit[] => {
-  const slots = new Map<string, PlacedRect[]>()
-  const slot = (key: string) => {
-    let found = slots.get(key)
-    if (!found) {
-      found = []
-      slots.set(key, found)
-    }
-    return found
-  }
-  const childOf = (id: string | null): string | null =>
-    index.chain(id).find((candidate) => index.parentOf.get(candidate) === container) ?? null
-  for (const board of list) {
-    const own = index.known(board.section) ? board.section : null
-    if (own === container) {
-      slot(`board:${board.name}`).push(board)
-      continue
-    }
-    const child = childOf(own)
-    if (child !== null) slot(`section:${child}`).push(board)
-  }
-  for (const entry of sections) {
-    if (index.parentOf.get(entry.id) === container && areaOf(entry)) slot(`section:${entry.id}`)
-  }
-  const units: Unit[] = []
-  for (const [name, members] of slots) {
-    if (name.startsWith('board:')) {
-      const [board] = members as [PlacedRect]
-      units.push({ name, x: board.x, y: board.y, width: board.width, height: board.height, members })
-      continue
-    }
-    const area = drawnArea(index, sections, name.slice('section:'.length), list)
-    if (area) units.push({ name, ...area, members })
-  }
-  return units
-}
-
-/**
- * The moves that keep the neighbours of the `edited` boards `GAP` away from them. A container is a
- * section or the page. Each container on the section chain of an edited board resolves its own
- * units, deepest first: its boards, and its child sections as one rect each that covers every board
- * below the section and its stored areas. The units with an edited board stay. A pair that was
- * already closer than `GAP` in `before` is not pushed. `boards` are the new x and y by board name.
- */
-export function resolveLayout(
+/** `resolveLayout` of the layout engine, which says what moves. */
+export const resolveLayout = (
   boards: PlacedRect[],
   sections: AreaSection[],
   edited: Iterable<string>,
   before: PlacedRect[] = boards,
   regrouped: ReadonlySet<string> = new Set(),
-): { boards: Map<string, { x: number; y: number }> } {
-  const result = { boards: new Map<string, { x: number; y: number }>() }
-  const index = sectionIndex(sections)
-  const names = new Set(edited)
-  const current = new Map(boards.map((board) => [board.name, { ...board }]))
-  const containers = new Set<string | null>()
-  for (const board of boards) {
-    if (!names.has(board.name)) continue
-    for (const id of index.chain(index.known(board.section) ? board.section : null)) containers.add(id)
-    containers.add(null)
-  }
-  const depth = (id: string | null) => (id === null ? -1 : index.chain(id).length - 1)
-  const order = [...containers].sort((a, b) => depth(b) - depth(a))
-  const previous = before.map((board) => ({ ...board, section: current.get(board.name)?.section ?? board.section }))
-  for (const container of order) {
-    const units = buildUnits(index, sections, container, [...current.values()])
-    const touched = new Set(units.filter((unit) => unit.members.some((member) => names.has(member.name))).map((unit) => unit.name))
-    if (touched.size === 0) continue
-    const wasClose = new Set(
-      findOverlaps(buildUnits(index, sections, container, previous), GAP)
-        .filter(([a, b]) => ![a, b].some((key) => key.startsWith('section:') && regrouped.has(key.slice('section:'.length))))
-        .flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]),
-    )
-    const hit = new Set<string>()
-    for (const [a, b] of findOverlaps(units, GAP)) {
-      if (wasClose.has(`${a}|${b}`)) continue
-      if (touched.has(a) && !touched.has(b)) hit.add(b)
-      if (touched.has(b) && !touched.has(a)) hit.add(a)
-    }
-    if (hit.size === 0) continue
-    const rects = units.map(({ name, x, y, width, height }) => ({ name, x, y, width, height }))
-    const fixed = rects.filter((unit) => !hit.has(unit.name)).map((unit) => unit.name)
-    for (const [key, to] of resolveCollisions(rects, fixed, GAP)) {
-      const unit = units.find((candidate) => candidate.name === key)
-      if (!unit) continue
-      for (const member of unit.members) {
-        const entry = current.get(member.name)
-        if (entry) {
-          entry.x += to.x - unit.x
-          entry.y += to.y - unit.y
-        }
-      }
-    }
-  }
-  for (const board of boards) {
-    const entry = current.get(board.name)
-    if (entry && (entry.x !== board.x || entry.y !== board.y)) result.boards.set(board.name, { x: entry.x, y: entry.y })
-  }
-  return result
-}
+): { boards: Map<string, { x: number; y: number }> } => ({
+  boards: resolvePositions(boards, sections, edited, before, regrouped),
+})
 
 /** The board moves of `resolveLayout`. */
 export const resolveMoves = (
@@ -350,85 +208,7 @@ export const resolveMoves = (
   regrouped: ReadonlySet<string> = new Set(),
 ): Map<string, { x: number; y: number }> => resolveLayout(boards, sections, edited, before, regrouped).boards
 
-/** A stored section area shifts with its boards when every board in the section, or in a section below it, moved by the same distance. */
-function shiftAreas(
-  sections: SectionEntry[],
-  before: PlacedRect[],
-  after: PlacedRect[],
-  skip: Set<string>,
-): SectionEntry[] {
-  const parentOf = new Map(sections.map((entry) => [entry.id, entry.parent ?? null]))
-  const inside = (board: PlacedRect, id: string): boolean => {
-    let at = typeof board.section === 'string' ? board.section : null
-    for (let depth = 0; at !== null && depth < 10; depth += 1) {
-      if (at === id) return true
-      at = parentOf.get(at) ?? null
-    }
-    return false
-  }
-  const was = new Map(before.map((board) => [board.name, board]))
-  let changed = false
-  const next = sections.map((entry) => {
-    const stored = [entry.x, entry.y, entry.width, entry.height].every((value) => Number.isFinite(value))
-    if (!stored || skip.has(entry.id)) return entry
-    const members = after.filter((board) => inside(board, entry.id))
-    const deltas = members.map((board) => {
-      const old = was.get(board.name)
-      return old ? { dx: board.x - old.x, dy: board.y - old.y } : null
-    })
-    const [first] = deltas
-    if (!first || (first.dx === 0 && first.dy === 0)) return entry
-    if (!deltas.every((delta) => delta && delta.dx === first.dx && delta.dy === first.dy)) return entry
-    changed = true
-    return { ...entry, x: (entry.x as number) + first.dx, y: (entry.y as number) + first.dy }
-  })
-  return changed ? next : sections
-}
-
-/** For each level above the section, page first, how many units the section newly comes within `GAP` of when `self` is on the page. */
-const touchCounts = (
-  index: SectionIndex,
-  sections: AreaSection[],
-  others: PlacedRect[],
-  self: PlacedRect,
-  id: string,
-): number[] => {
-  const chain = index.chain(id)
-  const containers: (string | null)[] = [null, ...chain.slice(1).reverse()]
-  return containers.map((container) => {
-    let count = 0
-    const key = `section:${chain.find((candidate) => index.parentOf.get(candidate) === container)}`
-    const withBoard = buildUnits(index, sections, container, [...others, self])
-    const mine = withBoard.find((unit) => unit.name === key)
-    if (!mine) return 0
-    const withoutBoard = buildUnits(index, sections, container, others)
-    const minus = withoutBoard.find((unit) => unit.name === key)
-    for (const other of withBoard) {
-      if (other.name === key || !close(mine, other)) continue
-      const was = withoutBoard.find((unit) => unit.name === other.name)
-      if (minus && was && close(minus, was)) continue
-      count += 1
-    }
-    return count
-  })
-}
-
-const byLevel = (a: number[], b: number[]): number => {
-  for (let at = 0; at < Math.max(a.length, b.length); at += 1) {
-    const diff = (a[at] ?? 0) - (b[at] ?? 0)
-    if (diff !== 0) return diff
-  }
-  return 0
-}
-
-/**
- * The x and y for the board `name` inside its section: right of or below a board of the section or
- * of a section below it, touching the fewest other units, growing the section least. A spot is
- * dropped when it is within `GAP` of a board of the section itself or of a board outside the
- * top-level section of the section, or when its drawn rect overlaps a board that `resolveLayout`
- * does not push away, because their units were already within `GAP` in `before`. When no spot remains, the board goes below the hull of the
- * members. `null` when the board has no known section or the section has no other board.
- */
+/** The x and y for the board `name` inside its section, as `placeInSpace` of the layout engine picks them. */
 export function placeInSection(
   boards: PlacedRect[],
   sections: AreaSection[],
@@ -437,187 +217,33 @@ export function placeInSection(
 ): { x: number; y: number } | null {
   const self = boards.find((board) => board.name === name)
   if (!self) return null
-  const index = sectionIndex(sections)
-  if (!index.known(self.section)) return null
-  const id = self.section
-  const others = boards.filter((board) => board.name !== name)
-  const members = others.filter((board) => index.known(board.section) && index.chain(board.section).includes(id))
-  if (members.length === 0) return null
-  const base = hull(members)
-  const rootOf = (board: PlacedRect): string | null => (index.known(board.section) ? (index.chain(board.section).at(-1) ?? null) : null)
-  const root = index.chain(id).at(-1) ?? null
-  const unfixable = (other: PlacedRect): boolean => {
-    if (members.includes(other) || !index.known(other.section) || rootOf(other) !== root) return true
-    const mine = index.chain(id)
-    const theirs = index.chain(other.section)
-    const common = mine.findIndex((candidate) => theirs.includes(candidate))
-    const mineKey = common === -1 ? mine.at(-1) : mine[common - 1]
-    const theirsAt = common === -1 ? theirs.length : theirs.indexOf(mine[common] as string)
-    const theirKey = theirsAt > 0 ? theirs[theirsAt - 1] : null
-    const was = before
-      .filter((board) => board.name !== name)
-      .map((board) => ({ ...board, section: boards.find((entry) => entry.name === board.name)?.section ?? board.section }))
-    const wasOther = was.find((board) => board.name === other.name)
-    const mineArea = mineKey === undefined ? null : drawnArea(index, sections, mineKey, was)
-    const theirArea = theirKey === null ? (wasOther ?? null) : drawnArea(index, sections, theirKey as string, was)
-    return mineArea !== null && theirArea !== null && close(mineArea, theirArea)
-  }
-  const spots = members.flatMap((member) => [
-    { x: member.x + member.width + GAP, y: member.y },
-    { x: member.x, y: member.y + member.height + GAP },
-  ])
-  const scored = spots
-    .map((spot) => ({ ...self, ...spot }))
-    .filter(
-      (placed) =>
-        !others.some(
-          (other) =>
-            (close(placed, other) && (members.includes(other) || rootOf(other) !== root)) ||
-            (overlaps(drawnRect(placed), drawnRect(other)) && unfixable(other)),
-        ),
-    )
-    .map((placed) => {
-      const grown = hull([...members, placed])
-      return {
-        x: placed.x,
-        y: placed.y,
-        touches: touchCounts(index, sections, others, placed, id),
-        growth: grown.width * grown.height - base.width * base.height,
-      }
-    })
-    .sort((a, b) => byLevel(a.touches, b.touches) || a.growth - b.growth || a.y - b.y || a.x - b.x)
-  if (scored[0]) return { x: scored[0].x, y: scored[0].y }
-  return { x: base.x, y: base.y + base.height + GAP }
+  const tree = sectionTree(sections)
+  const sectionNow = new Map(boards.map((board) => [board.name, board.section]))
+  const others = createSpace<PlacedRect>(tree, boards.filter((board) => board.name !== name))
+  const was = createSpace<PlacedRect>(
+    tree,
+    before.filter((board) => board.name !== name).map((board) => ({ ...board, section: sectionNow.get(board.name) ?? board.section })),
+  )
+  return placeInSpace(others, was, self)
 }
-
-/** Whether the drawn rect of `board` overlaps another board or a section area the board does not sit in. */
-const collides = (index: SectionIndex, sections: AreaSection[], others: PlacedRect[], board: PlacedRect): boolean => {
-  const mine = drawnRect(board)
-  if (others.some((other) => overlaps(mine, drawnRect(other)))) return true
-  const own = index.known(board.section) ? index.chain(board.section) : []
-  const list = [...others, board]
-  return sections.some((entry) => {
-    if (own.includes(entry.id)) return false
-    const area = drawnArea(index, sections, entry.id, list)
-    return area !== null && overlaps(mine, area)
-  })
-}
-
-const AREA_KEYS = ['parent', 'x', 'y', 'width', 'height'] as const
-
-const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /**
- * The canvas that `next` becomes after the layout rules ran on what an agent wrote to disk. A board
- * is placed or pushed only when it collides: its drawn rect, title bar included, overlaps the drawn
- * rect of another board or the drawn area of a section it is not in. A board new on a page or moved
- * to another section that collides is placed inside its section, a new board without a section that
- * collides moves clear of the page units, and `placeAtEnd` covers boards without x and y for
- * callers that pass them. `resolveLayout` then pushes the neighbours of the placed boards and of
- * the new, moved or resized boards that still collide. A board written clear of every other board
- * pushes nothing. A section that is new or whose parent or stored area changed, and whose drawn
- * area overlaps another unit of its container, makes its boards count as edited. Returns `null`
- * when nothing moves. Neither input is mutated.
+ * The canvas that `next` becomes after `layoutPage` of the layout engine ran on what an agent wrote
+ * to disk since `previous`. Returns `null` when nothing moves. Neither input is mutated.
  */
-export function syncFromDisk(previous: CanvasFile, next: CanvasFile): CanvasFile | null {
-  let changedAny = false
-  const pages = next.pages.map((page) => {
-    const before = previous.pages.find((entry) => entry.id === page.id)
-    const prior = new Map((before?.boards ?? []).map((board) => [board.name, board]))
-    const sections = (page.sections ?? []) as SectionEntry[]
-    const index = sectionIndex(sections)
-    const work = new Map<string, PlacedRect & { section?: unknown }>()
-    for (const board of page.boards) work.set(board.name, board as unknown as PlacedRect)
-    const usable = (board: PlacedRect) => finite(board.width) && finite(board.height)
-    const priorBoards = [...prior.values()].filter(
-      (board) => usable(board as unknown as PlacedRect) && finite(board.x) && finite(board.y),
-    ) as unknown as PlacedRect[]
-    const positioned = (skip: string) =>
-      [...work.values()].filter((board) => board.name !== skip && usable(board) && finite(board.x) && finite(board.y))
-    const edited = new Set<string>()
-    for (const entry of page.boards) {
-      const board = work.get(entry.name) as PlacedRect
-      if (!usable(board)) continue
-      const old = prior.get(entry.name)
-      const added = !old
-      const moved = typeof board.section === 'string' && (added || old.section !== board.section)
-      const unplaced = !finite(board.x) || !finite(board.y)
-      const fresh = added || moved || GEOMETRY.some((key) => old[key] !== entry[key])
-      let placedBySync = false
-      if (moved) {
-        const bad = unplaced || collides(index, sections, positioned(entry.name), board)
-        const spot = bad ? placeInSection([...positioned(entry.name), board], sections, entry.name, priorBoards) : null
-        if (spot) {
-          work.set(entry.name, { ...board, ...spot })
-          placedBySync = true
-        }
-      }
-      if (added && !unplaced && !index.known(board.section)) {
-        const units = buildUnits(index, sections, null, positioned(entry.name)).map(
-          ({ name, x, y, width, height }) => ({ name, x, y, width, height }),
-        )
-        const mine = drawnRect(board)
-        const to = units.some((unit) => overlaps(mine, unit))
-          ? resolveCollisions([...units, board], units.map((unit) => unit.name), GAP).get(entry.name)
-          : undefined
-        if (to) {
-          work.set(entry.name, { ...board, ...to })
-          placedBySync = true
-        }
-      }
-      const now = work.get(entry.name) as PlacedRect
-      if (!finite(now.x) || !finite(now.y)) {
-        const [spot] = placeAtEnd(positioned(entry.name), [now])
-        work.set(entry.name, { ...now, ...spot })
-        edited.add(entry.name)
-      } else if (placedBySync) {
-        edited.add(entry.name)
-      } else if (fresh && collides(index, sections, positioned(entry.name), now)) {
-        edited.add(entry.name)
-      }
-    }
-    const priorSections = new Map(((before?.sections ?? []) as SectionEntry[]).map((entry) => [entry.id, entry]))
-    const list = positioned('')
-    const regrouped = new Set<string>()
-    const areaEdited = new Set<string>()
-    for (const entry of sections) {
-      const old = priorSections.get(entry.id)
-      const changed = !old || AREA_KEYS.some((key) => (old[key] ?? null) !== (entry[key] ?? null))
-      if (changed) areaEdited.add(entry.id)
-      if (!changed || !index.parentOf.has(entry.id)) continue
-      const units = buildUnits(index, sections, index.parentOf.get(entry.id) ?? null, list)
-      const mine = units.find((unit) => unit.name === `section:${entry.id}`)
-      if (!mine || !units.some((unit) => unit !== mine && overlaps(mine, unit))) continue
-      for (const board of list) {
-        if (!index.known(board.section) || !index.chain(board.section).includes(entry.id)) continue
-        edited.add(board.name)
-      }
-      regrouped.add(entry.id)
-    }
-    if (edited.size === 0) return page
-    const laid = [...work.values()].filter((board) => usable(board) && finite(board.x) && finite(board.y))
-    const moves = resolveMoves(
-      laid,
-      sections,
-      edited,
-      priorBoards,
-      regrouped,
-    )
-    const finalBoards = laid.map((board) => ({ ...board, ...moves.get(board.name) }))
-    const shifted = shiftAreas(sections, laid, finalBoards, areaEdited)
-    const final = new Map(finalBoards.map((board) => [board.name, board]))
-    let changed = shifted !== sections
-    const boards = page.boards.map((entry) => {
-      const to = final.get(entry.name)
-      if (!to || (to.x === entry.x && to.y === entry.y)) return entry
-      changed = true
-      return { ...entry, x: to.x, y: to.y }
-    })
-    if (!changed) return page
-    changedAny = true
-    return shifted !== sections ? { ...page, sections: shifted, boards } : { ...page, boards }
-  })
-  return changedAny ? { ...next, pages } : null
+export function syncFromDisk(
+  previous: CanvasFile,
+  next: CanvasFile,
+  links: [string, string][] = [],
+): CanvasFile | null {
+  const pages = next.pages.map((page) =>
+    layoutPage(
+      previous.pages.find((entry) => entry.id === page.id),
+      page,
+      links,
+    ),
+  )
+  return pages.some((page, at) => page !== next.pages[at]) ? { ...next, pages } : null
 }
 
 /**
@@ -685,7 +311,14 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
         }
         patch[key] = Math.round(value)
       }
-      next = { ...board, ...patch }
+      const { placed: _placed, ...unmarked } = board
+      const byHand =
+        item.placed === undefined && (['x', 'y'] as const).some((key) => key in patch && patch[key] !== board[key])
+      next = {
+        ...(item.placed === null ? (unmarked as CanvasBoardEntry) : board),
+        ...patch,
+        ...(byHand ? { placed: 'hand' } : {}),
+      }
       // The minimum applies to a size the edit sets; moving a board that is already smaller (a
       // 48 px bar, say) is allowed and keeps its size.
       const sizing = 'width' in patch || 'height' in patch

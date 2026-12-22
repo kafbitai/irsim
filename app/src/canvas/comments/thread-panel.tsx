@@ -28,6 +28,8 @@ type Props = {
   viewport?: { width: number; height: number } | null
   page?: string | undefined
   pageTitle?: string | undefined
+  /** Omit outer `<aside>` and header when embedded inside the unified right drawer. */
+  embedded?: boolean | undefined
 }
 
 /** The end-side panel: the page's comments as Draft, Sent and Resolved, and the footer that sends the drafts. */
@@ -41,6 +43,7 @@ export function ThreadPanel({
   viewport = null,
   page,
   pageTitle = '',
+  embedded = false,
   ...actions
 }: Props) {
   const groups = groupComments(comments)
@@ -99,15 +102,8 @@ export function ThreadPanel({
     }
   }, [activeId])
 
-  return (
-    <aside
-      aria-label="Comments"
-      className="flex w-80 shrink-0 flex-col border-s border-border bg-card"
-    >
-      <header className="flex items-center justify-between border-b border-border p-4">
-        <h2 className="m-0 text-base font-semibold">Comments ({comments.length})</h2>
-        <IconButton label="Close" icon={<X className="size-4" />} onClick={onClose} />
-      </header>
+  const body = (
+    <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         {comments.length === 0 ? (
           <>
@@ -159,6 +155,23 @@ export function ThreadPanel({
         onPick={session.pick}
         onSend={actions.onSend}
       />
+    </>
+  )
+
+  if (embedded) {
+    return <div className="flex min-h-0 flex-1 flex-col">{body}</div>
+  }
+
+  return (
+    <aside
+      aria-label="Comments"
+      className="flex w-80 shrink-0 flex-col border-s border-border bg-card"
+    >
+      <header className="flex items-center justify-between border-b border-border p-4">
+        <h2 className="m-0 text-base font-semibold">Comments ({comments.length})</h2>
+        <IconButton label="Close" icon={<X className="size-4" />} onClick={onClose} />
+      </header>
+      {body}
     </aside>
   )
 }

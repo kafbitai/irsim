@@ -52,6 +52,7 @@ export function ViewControls({
   minimap,
   onToggleMinimap,
   queued,
+  offline = false,
   layoutMode = 'desktop',
 }: {
   camera: Camera
@@ -64,6 +65,7 @@ export function ViewControls({
   minimap: boolean
   onToggleMinimap: () => void
   queued: number
+  offline?: boolean
   layoutMode?: LayoutMode
 }) {
   const { theme, toggle: toggleTheme } = useTheme()
@@ -80,7 +82,7 @@ export function ViewControls({
         <Minimap camera={camera} layout={layout} sections={sections} selected={selected} />
       ) : null}
       <span role="status" className="sr-only">
-        {queued > 0 ? 'Rendering thumbnails' : rendered ? 'Thumbnails rendered' : ''}
+        {offline ? '' : queued > 0 ? 'Rendering thumbnails' : rendered ? 'Thumbnails rendered' : ''}
       </span>
       {queued > 0 ? (
         <div

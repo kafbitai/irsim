@@ -196,4 +196,25 @@ describe('approvals', () => {
       approvals: [{ board: 'Leads', current: true }],
     })
   })
+
+  it('deliver: false marks boards approved without queuing a turn', async () => {
+    const post = (body: unknown) =>
+      POST(new Request('http://x/api/approvals', { method: 'POST', body: JSON.stringify(body) }))
+    expect((await post({ deliver: false })).status).toBe(400)
+    expect((await post({ deliver: false, board: 'Nope' })).status).toBe(404)
+    expect((await post({ deliver: false, page: 'nope' })).status).toBe(404)
+
+    const created = await post({ deliver: false, board: 'Leads' })
+    expect(created.status).toBe(201)
+    expect(await created.json()).toMatchObject([{ board: 'Leads', page: 'sales', status: 'delivered' }])
+
+    const list = await GET(new Request('http://x/api/approvals?page=sales'))
+    expect(await list.json()).toMatchObject({
+      approvals: [{ board: 'Leads', current: true, status: 'delivered' }],
+      status: { Leads: 'approved' },
+    })
+
+    await live()
+    expect((await claim('s1')).approvals).toEqual([])
+  })
 })

@@ -21,6 +21,7 @@ export type PlacedBoard = Rect & {
   deviceFlag?: Device
   section?: string | undefined
   unchanged?: boolean | undefined
+  placed?: 'hand' | undefined
 }
 export type Layout = { boards: PlacedBoard[]; all: Rect }
 
@@ -44,7 +45,7 @@ export function layoutOf(boards: PlacedBoard[]): Layout {
 /** Positions come from the manifest, already page-local. */
 export function buildPageLayout(manifest: PageManifest): Layout {
   return layoutOf(
-    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, section, unchanged }) => ({
+    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, section, unchanged, placed }) => ({
       name,
       title,
       hash,
@@ -58,6 +59,7 @@ export function buildPageLayout(manifest: PageManifest): Layout {
       ...(deviceFlag === undefined ? {} : { deviceFlag }),
       ...(section === undefined ? {} : { section }),
       ...(unchanged === undefined ? {} : { unchanged }),
+      ...(placed === undefined ? {} : { placed }),
     })),
   )
 }

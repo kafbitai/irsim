@@ -35,6 +35,7 @@ export async function GET(
       variantOf,
       variantLabel,
       baseHash,
+      placed,
     }) => {
       const { boards, render } = await closureOf(name)
       return {
@@ -56,6 +57,7 @@ export async function GET(
         ...(variantOf !== undefined ? { variantOf, unchanged: render === baseHash } : {}),
         ...(variantLabel !== undefined ? { variantLabel } : {}),
         ...(baseHash !== undefined ? { baseHash } : {}),
+        ...(placed === 'hand' ? { placed } : {}),
       }
     }),
   )

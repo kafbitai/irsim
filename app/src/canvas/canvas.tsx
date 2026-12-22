@@ -58,8 +58,8 @@ function PageData({ pageId }: { pageId: string }) {
   if (manifest.status === 'ready') {
     return (
       <PageCanvas
-        key={board ?? ''}
         manifest={manifest.data}
+        sentAt={manifest.sentAt}
         onCanvasChange={onCanvasChange}
         pages={pages.status === 'ready' ? pages.data : []}
         focus={board}

@@ -141,6 +141,7 @@ const lintCanvas = (designDir, boards, add) => {
   }
   const pageIds = new Set()
   const listed = new Map()
+  const referenced = new Set()
   canvas.pages.forEach((page, p) => {
     const at = `pages[${p}]`
     if (!isObject(page)) {
@@ -171,10 +172,25 @@ const lintCanvas = (designDir, boards, add) => {
         return
       }
       const name = board.name
+      const source = board.board
+      if (source !== undefined) {
+        if (typeof source !== 'string' || !NAME.test(source)) {
+          add('error', file, `${spot}.board`, 'board-source', `board source ${JSON.stringify(source)} must match ${NAME.source}`, 'set "board" to an existing board name')
+        } else {
+          referenced.add(source)
+          if (boardFileName(designDir, source) === null) {
+            add('error', file, `${spot}.board`, 'board-file-missing', `board ${source} has no ${source}.html file`, `create ${source}.html or fix "board" in canvas.json`)
+          }
+        }
+      }
+      if (board.props !== undefined && !isObject(board.props)) {
+        add('error', file, `${spot}.props`, 'board-props', 'props must be a JSON object', 'set "props" to an object of prop values or remove it')
+      }
       if (typeof name !== 'string' || !NAME.test(name)) {
         add('error', file, `${spot}.name`, 'board-name', `board name ${JSON.stringify(name)} must match ${NAME.source}`, 'use letters and digits, starting with a letter')
       } else {
-        if (boardFileName(designDir, name) === null) {
+        referenced.add(name)
+        if (source === undefined && boardFileName(designDir, name) === null) {
           add('error', file, `${spot}.name`, 'board-file-missing', `board ${name} has no ${name}.html file`, `create ${name}.html or remove the board from canvas.json`)
         }
         if (listed.has(name)) {
@@ -206,7 +222,7 @@ const lintCanvas = (designDir, boards, add) => {
     lintFrameOverlaps(file, rects, add)
   })
   for (const board of boards) {
-    if (!listed.has(board.name)) {
+    if (!referenced.has(board.name)) {
       add('warning', board.file, '', 'board-unlisted', `${board.file} is not listed on any page of canvas.json`, 'run irsim build')
     }
   }

@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
@@ -1103,6 +1104,92 @@ describe('bridge', () => {
       } finally {
         child.kill('SIGKILL')
       }
+    })
+
+    it('wakes an idle Antigravity session using the hook-captured agentapi and LS env when MCP lacks them', async () => {
+      const appDataDir = join(project, 'agy-appdata')
+      const binDir = join(appDataDir, 'bin')
+      mkdirSync(binDir, { recursive: true })
+      const outFile = join(project, 'agentapi-hook-env.json')
+      const fakeBin = join(binDir, 'agentapi')
+      writeFileSync(
+        fakeBin,
+        `#!${process.execPath}
+const { writeFileSync } = require('node:fs');
+writeFileSync(${JSON.stringify(outFile)}, JSON.stringify({
+  argv: process.argv.slice(2),
+  lsAddress: process.env.ANTIGRAVITY_LS_ADDRESS ?? null,
+  csrfToken: process.env.ANTIGRAVITY_CSRF_TOKEN ?? null,
+  appDataDir: process.env.ANTIGRAVITY_APP_DATA_DIR ?? null,
+}));
+`,
+      )
+      chmodSync(fakeBin, 0o755)
+      await hook(
+        'SessionStart',
+        { conversationId: 'conv-wake-env' },
+        {
+          ...inAgy('893'),
+          ANTIGRAVITY_APP_DATA_DIR: appDataDir,
+          ANTIGRAVITY_LS_ADDRESS: 'localhost:45678',
+          ANTIGRAVITY_CSRF_TOKEN: 'tok-123',
+        },
+      )
+      const wakeFile = join(project, 'cache', 'antigravity-wake', '893')
+      if (process.platform !== 'win32') {
+        expect(statSync(wakeFile).mode & 0o777).toBe(0o600)
+      }
+      claimBody = {
+        count: 1,
+        text: 'Wake from hook-captured env',
+        comments: [{ id: 'c-wake-env-1', newReplies: [] }],
+      }
+      received.length = 0
+      const cleanEnv: NodeJS.ProcessEnv = { ...env(), ...inAgy('893'), IRSIM_POLL_MS: '40' }
+      delete cleanEnv.IRSIM_AGENTAPI_BIN
+      delete cleanEnv.ANTIGRAVITY_APP_DATA_DIR
+      delete cleanEnv.ANTIGRAVITY_LS_ADDRESS
+      delete cleanEnv.ANTIGRAVITY_CSRF_TOKEN
+      cleanEnv.PATH = join(process.execPath, '..')
+      const child = spawn(process.execPath, [CLI, 'bridge', 'mcp', '--agent', 'antigravity'], {
+        cwd: ROOT,
+        env: cleanEnv,
+      })
+      try {
+        const deadline = Date.now() + 2_000
+        while (!existsSync(outFile)) {
+          if (Date.now() > deadline) throw new Error('timed out waiting for agentapi send-message via hook env')
+          await new Promise((done) => setTimeout(done, 20))
+        }
+        expect(JSON.parse(readFileSync(outFile, 'utf8'))).toEqual({
+          argv: ['send-message', '--title', 'irsim canvas', 'conv-wake-env', 'Wake from hook-captured env'],
+          lsAddress: 'localhost:45678',
+          csrfToken: 'tok-123',
+          appDataDir,
+        })
+        expect(received.some((one) => one.method === 'POST' && one.path === '/api/comments/release')).toBe(false)
+        const closed = new Promise<void>((done, fail) => {
+          child.on('error', fail)
+          child.on('close', () => done())
+        })
+        child.stdin.end()
+        await closed
+        expect(existsSync(wakeFile)).toBe(false)
+      } finally {
+        child.kill('SIGKILL')
+      }
+    })
+
+    it('does not persist wake secrets inside the repo .irsim directory when antigravity pid is absent', async () => {
+      const noPidEnv: NodeJS.ProcessEnv = {
+        ...env(),
+        IRSIM_CACHE_DIR: join(project, 'cache'),
+        ANTIGRAVITY_LS_ADDRESS: 'localhost:45678',
+        ANTIGRAVITY_CSRF_TOKEN: 'secret-tok',
+      }
+      delete noPidEnv.IRSIM_ANTIGRAVITY_PID
+      await hook('SessionStart', { conversationId: 'conv-no-pid' }, noPidEnv)
+      expect(existsSync(join(project, '.irsim', 'antigravity-wake'))).toBe(false)
     })
 
     it('releases claimed comments when agentapi send-message fails', async () => {

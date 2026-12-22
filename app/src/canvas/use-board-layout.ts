@@ -6,7 +6,7 @@ import { type Device, deviceOf } from '../lib/device-frame'
 import { editsOf, type Move, moveRect } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Outcome } from './history'
-import { dropServed, sectionsKey } from './layout-sync'
+import { dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
 import {
   applySectionEdit,
   assignEdits,
@@ -57,15 +57,16 @@ async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
  * memoized frame does not render. `commit` is optimistic: the PATCH follows, and a failure restores
  * the previous rects and sets `error`. Nudges are saved after 400 ms without another one. Every
  * saved edit is recorded in the page's history, which `undo` and `redo` walk. When `base` changes
- * (the server's manifest was fetched again), the committed rects the server now reports are
- * dropped, and the sections are rebuilt from the server when its sections or memberships differ.
+ * or `sentAt` changes (the server's manifest was fetched again), the committed rects the server now
+ * reports are dropped, with the saved ones that a later write replaced, and the sections are rebuilt from the server when its sections or memberships differ.
  */
 export function useBoardLayout(
   pageId: string,
   base: PlacedBoard[],
   baseSections: CanvasSection[] = [],
+  sentAt = 0,
 ) {
-  const [placed, setPlaced] = useState<Record<string, Rect>>({})
+  const [placed, setPlaced] = useState<Record<string, LocalRect>>({})
   const [devices, setDevices] = useState<Record<string, Device | null>>({})
   const [live, setLive] = useState<Record<string, Rect> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -73,10 +74,12 @@ export function useBoardLayout(
     initialSectionState(baseSections, base),
   )
   const [servedBase, setServedBase] = useState(base)
+  const [servedAt, setServedAt] = useState(sentAt)
   const [servedKey, setServedKey] = useState(() => sectionsKey(baseSections, base))
-  if (servedBase !== base) {
+  if (servedBase !== base || servedAt !== sentAt) {
     setServedBase(base)
-    setPlaced((current) => dropServed(current, base))
+    setServedAt(sentAt)
+    setPlaced((current) => dropServed(current, base, sentAt))
     setDevices((current) => {
       const served = new Map(base.map((board) => [board.name, board]))
       const kept = Object.entries(current).filter(([name, flag]) => {
@@ -118,7 +121,8 @@ export function useBoardLayout(
     () =>
       withMembership(
         base.map((board) => {
-          const rect = live?.[board.name] ?? placed[board.name]
+          const local = live?.[board.name] ?? placed[board.name]
+          const rect = local && rectOf(local)
           const hasDevice = board.name in devices
           if (!rect && !hasDevice) return board
           const width = rect?.width ?? board.width
@@ -166,14 +170,22 @@ export function useBoardLayout(
     setSectionState((current) => applySectionEdit(current, edit))
   }, [])
 
+  const confirm = useCallback((saved: CanvasEdit['boards']) => {
+    const at = performance.now()
+    setPlaced((current) => markSaved(current, saved, at))
+  }, [])
+
   const history = useMemo(
     () =>
       createHistory(async (edit) => {
         const result = await send(pageId, edit)
-        if (result.ok) applyLocal(edit)
+        if (result.ok) {
+          applyLocal(edit)
+          confirm(edit.boards)
+        }
         return result
       }),
-    [pageId, applyLocal],
+    [pageId, applyLocal, confirm],
   )
 
   const describe = useCallback((verb: string, names: string[]) => {
@@ -199,7 +211,10 @@ export function useBoardLayout(
       const after: CanvasEdit = { ...geometry.after, ...cleared?.after }
       if (cleared) applyLocal(cleared.after)
       const saved = send(pageId, after).then((result) => {
-        if (result.ok) return history.record(label, before, after, merge)
+        if (result.ok) {
+          confirm(moves.map(({ name, rect }) => ({ name, ...rect })))
+          return history.record(label, before, after, merge)
+        }
         if (cleared) applyLocal(cleared.before)
         setPlaced((current) => ({
           ...current,
@@ -210,7 +225,7 @@ export function useBoardLayout(
       })
       saves.current = saves.current.then(() => saved)
     },
-    [applyLocal, fail, history, layoutClears, pageId],
+    [applyLocal, confirm, fail, history, layoutClears, pageId],
   )
 
   const flush = useCallback(() => {
@@ -231,13 +246,16 @@ export function useBoardLayout(
       flush()
       applyLocal(after)
       const saved = send(pageId, after).then((result) => {
-        if (result.ok) return history.record(label, before, after)
+        if (result.ok) {
+          confirm(after.boards)
+          return history.record(label, before, after)
+        }
         applyLocal(before)
         fail(`Could not save ${label}: ${result.error}`)
       })
       saves.current = saves.current.then(() => saved)
     },
-    [applyLocal, fail, flush, history, pageId],
+    [applyLocal, confirm, fail, flush, history, pageId],
   )
 
   const preview = useCallback((rects: Record<string, Rect> | null) => setLive(rects), [])

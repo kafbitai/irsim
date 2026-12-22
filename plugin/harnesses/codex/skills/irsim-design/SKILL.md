@@ -58,10 +58,11 @@ class Component extends BoardLogic {
 </html>
 ```
 
-## Props and state boards
+## Props and state frames
 
-- The canvas has no prop switcher. Draw each state as its own board: a wrapper of the base board with fixed props, named `<Board><State>` (`GreetingDark`), with its own title, placed on a page.
-- A wrapper is the example above: one `<import>` with the fixed props, the `theme` prop passed down as `theme="{{theme}}"`, and the same `$preview` size as the base.
+- To render multiple states or data variants of the same board without duplicating `.html` wrapper files, add entries in `design/canvas.json` that set `board` to the base board name and `props` to the prop overrides (with a unique `name` and optional `title`).
+- You can also pass `props` on a regular board entry (without `board`) to override its default props on the canvas.
+- A wrapper `.html` file (`<import>` with fixed props) still works for backward compatibility or when a state needs a different `$preview` size or custom markup.
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
 
@@ -89,10 +90,13 @@ Board entry:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `name` | string | yes | The board file name without `.html`. A name with no file is dropped. |
-| `title` | string | filled | Read from `<title>`. Never write it by hand. |
+| `name` | string | yes | Unique frame identifier (`^[A-Za-z][A-Za-z0-9]*$`). When `board` is omitted, matches `<name>.html`; a name with no file is dropped. |
+| `board` | string | no | Source board file name without `.html`. Lets multiple frames render the same `.html` file with different `props` without duplicate wrapper files. |
+| `props` | object | no | Prop overrides passed to the board component when rendering this frame (coerced according to `data-props`). |
+| `title` | string | filled | Read from `<title>`. Never write it by hand for regular boards; for a frame with `board`, a custom `title` is kept by `irsim build`. |
 | `width`, `height` | number | filled | Read from `$preview`. Never write them by hand. A size under 240 x 160 gets a lint warning and is fine for a small part. |
-| `x`, `y` | number | filled | Canvas position. Leave out for a new board, it is placed below the others. Do not place by hand. |
+| `x`, `y` | number | filled | Canvas position. Leave out for a new board: irsim computes it. Write it only when the user names a position. |
+| `placed` | `"hand"` | filled | Written by the canvas when a person moves the board. Only an arrange moves such a board. Never add or remove it. |
 | `section` | string | no | The `id` of the innermost section of the same page. |
 | `interactive` | boolean | no | Overrides the guess whether the board is a prototype. |
 | `expand` | string | no | `"fill"` makes it a web page in full screen play. |
@@ -109,7 +113,7 @@ Section entry:
 | `parent` | string | no | The `id` of another section of the page. At most 3 levels, no cycle. |
 | `color` | string | no | `gray` (default), `blue`, `green`, `amber`, `purple` or `red`. |
 | `x`, `y`, `width`, `height` | number | no | A stored area. All four or none. Written by the canvas. |
-| `layout` | object | no | `{ "mode": "wrap", "gap": 0 to 400 }`. Written by the canvas. |
+| `layout` | object | no | `{ "mode": "grid" \| "row" \| "column" \| "wrap" \| "flow" \| "free", "gap": 0 to 400, "columns": 1 to 20 }`. `wrap` needs `gap`. Without `layout`, the engine picks `flow` when the boards link to each other, else `grid` for one size and `wrap` for mixed sizes, and a variants section is a row. `free` keeps the positions of its boards. |
 | `variantOf`, `baseSection` | string | no | `variantOf` names the base board when this section holds variants; `baseSection` preserves the base board's previous section. |
 
 A complete 2-page example (the fields marked filled are left out on purpose):
@@ -143,11 +147,19 @@ A complete 2-page example (the fields marked filled are left out on purpose):
 }
 ```
 
-`irsim build` fills `title`, `width`, `height`, `x` and `y` from the board files, adds boards that no page lists to the `unsorted` page, and drops entries whose file is gone. A file that has no entry yet shows up on the `unsorted` page.
+`irsim build` fills `title`, `width`, `height`, `x` and `y` from the board files, computes `x` and `y` for boards that lack them (a new section is laid out as a block, a board joining a section with boards goes beside them, and neighbours the section grows into are pushed, except boards a person placed), adds boards that no page lists to the `unsorted` page, and drops entries whose file is gone. A file that has no entry yet shows up on the `unsorted` page.
+
+### Organizing sections and frames
+
+- **State structure**: the engine computes positions from the `section` of each board, the order of the `boards` and `sections` lists, the section nesting, the `layout` of a section and the `<a href="Other.html">` links between boards. Set `layout` only when the automatic choice does not fit.
+- **Arrange on request**: `irsim arrange --page <id> [--section <id>]` recomputes the positions of boards that are already placed. It replaces positions set by hand, so run it only when the user asks for an arrange or a tidy.
+- **Never hand-place new boards**: Omit `x` and `y` on new board entries in `design/canvas.json` and run `irsim build` (or `irsim lint --fix`). Hand-guessing coordinates causes collisions and far-away outlier frames.
+- **Keep sections and sub-sections cohesive**: When a section has sub-sections, put new frames in the right sub-section whenever possible. If a frame belongs directly to the parent section, omit `x` and `y` so it is placed beside the sub-sections.
+- **Check for overlaps**: Run `irsim lint` after every `canvas.json` change and resolve any `board-overlap` warnings before finishing.
 
 ## Finish
 
 1. Run `irsim lint`. Fix every error and read every warning. `board-legacy-format` warns when a board uses a legacy form and `board-prop-reserved` errors when a prop is named `name`, `hintSize` or `hintPlaceholder<Something>`. `design_canvas {action: "lint"}` returns the same list.
 2. Run `irsim build` to fill `canvas.json`. Never hand-write `title`, `width` or `height`. `irsim lint --fix` runs the build too, renames legacy `.dc.html` files to `.html`, and rewrites the legacy markup forms.
 3. Run `design_canvas {action: "check", page: "<id>"}` and look at the screenshots. `check` also lists every lint error first, under `Format problems:`, and the warnings of the checked boards. It counts the other warnings, and `design_canvas {action: "lint"}` lists them.
-4. Report the board routes `/p/<page>?board=<Board>`.
+4. Report each board as a clickable full irsim URL (`[BoardName](http://localhost:<port>/p/<page>?board=<Board>)`, using the active server origin/port from `design_canvas open`) or an inline screenshot — never raw `design/*.html` or `design/canvas.json` file names or `file://` links.

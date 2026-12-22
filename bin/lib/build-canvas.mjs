@@ -1,36 +1,31 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { boardFileName, listBoards } from './board-file.mjs'
+import { arrangeContent, isPlaced, layoutPage, linksIn } from './layout-engine.mjs'
 import { readBoardMeta } from './lint-design.mjs'
-
-const GAP = 80
-const ROW_WIDTH = 12000
-
-/** Positions for `sizes` below every `existing` rect, left aligned, wrapping at `ROW_WIDTH`. Same rule as `placeAtEnd` in `app/src/lib/board-placement.mjs`, which the shipped app cannot import from here. */
-const placeAtEnd = (existing, sizes) => {
-  const left = existing.length > 0 ? Math.min(...existing.map((rect) => rect.x)) : 0
-  let rowY = existing.length > 0 ? Math.max(...existing.map((rect) => rect.y + rect.height)) + GAP : 0
-  let cursorX = left
-  let rowHeight = 0
-  return sizes.map((size) => {
-    if (cursorX > left && cursorX - left + size.width > ROW_WIDTH) {
-      rowY += rowHeight + GAP
-      cursorX = left
-      rowHeight = 0
-    }
-    const position = { x: Math.round(cursorX), y: Math.round(rowY) }
-    cursorX += size.width + GAP
-    rowHeight = Math.max(rowHeight, size.height)
-    return position
-  })
-}
 
 const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
 
 export const readBoard = readBoardMeta
 
+const sourceFile = (designDir, source) => join(designDir, boardFileName(designDir, source) ?? `${source}.html`)
+
+/** The links between the boards of a page, as pairs of canvas entry names. */
+export const linksOf = (designDir, boards, sourceOf = (name) => name) => {
+  const names = new Map(boards.map((board) => [sourceOf(board.name), board.name]))
+  return boards.flatMap((board) => {
+    const file = sourceFile(designDir, sourceOf(board.name))
+    if (!existsSync(file)) return []
+    return linksIn(readFileSync(file, 'utf8')).flatMap((target) =>
+      names.has(target) ? [[board.name, names.get(target)]] : [],
+    )
+  })
+}
+
 export const boardsOnDisk = (designDir) =>
   listBoards(designDir).map((board) => board.name)
+
+const sizeBefore = ({ width, height }) => (Number.isFinite(width) && Number.isFinite(height) ? { width, height } : {})
 
 const readPrevious = (file) => {
   if (!existsSync(file)) return {}
@@ -59,18 +54,24 @@ const keptSections = (sections) =>
         }))
     : undefined
 
-/** True when `canvas.json` is missing or a board file in `designDir` is not listed on any page. */
+/** True when `canvas.json` is missing, a listed board has no x or y, or a board file in `designDir` is not listed on any page. */
 export const needsRegistration = (designDir) => {
   const file = join(designDir, 'canvas.json')
   if (!existsSync(file)) return true
   const previous = readPrevious(file)
-  const assigned = new Set((previous.pages ?? []).flatMap((page) => page.boards.map((b) => b.name)))
-  return boardsOnDisk(designDir).some((name) => !assigned.has(name))
+  const assigned = new Set(
+    (previous.pages ?? []).flatMap((page) =>
+      page.boards.flatMap((b) => (typeof b.board === 'string' && b.board !== '' ? [b.name, b.board] : [b.name])),
+    ),
+  )
+  const unplaced = (previous.pages ?? []).some((page) => page.boards.some((b) => !isPlaced(b)))
+  return unplaced || boardsOnDisk(designDir).some((name) => !assigned.has(name))
 }
 
 /**
  * Writes `<designDir>/canvas.json`. Keeps existing pages, positions, overrides and bindings, adds
- * unlisted boards to the `unsorted` page in a grid, and drops boards whose file is gone.
+ * unlisted boards to the `unsorted` page, drops boards whose file is gone, and lets `layoutPage` compute
+ * the missing positions.
  * Throws when the design folder is unreadable or an existing `canvas.json` is not valid JSON.
  */
 export const buildCanvas = (designDir) => {
@@ -80,7 +81,11 @@ export const buildCanvas = (designDir) => {
     (previous.pages ?? []).flatMap((page) => page.boards.map((board) => [board.name, board])),
   )
   const known = new Set(boardsOnDisk(designDir))
-  const assigned = new Set((previous.pages ?? []).flatMap((page) => page.boards.map((b) => b.name)))
+  const assigned = new Set(
+    (previous.pages ?? []).flatMap((page) =>
+      page.boards.flatMap((b) => (typeof b.board === 'string' && b.board !== '' ? [b.name, b.board] : [b.name])),
+    ),
+  )
   const loose = [...known].filter((name) => !assigned.has(name)).sort()
   const layout = (previous.pages ?? []).map((page) => ({
     id: page.id,
@@ -96,32 +101,38 @@ export const buildCanvas = (designDir) => {
   }
 
   const pages = layout.map((page) => {
-    const sized = page.boards
-      .filter((name) => known.has(name))
-      .map((name) => ({ name, ...readBoard(readFileSync(join(designDir, boardFileName(designDir, name) ?? `${name}.html`), 'utf8')) }))
-    const sectionIds = new Set((page.sections ?? []).map((entry) => entry.id))
-    const boards = []
-    const placedOf = (board) => {
-      const kept = earlier.get(board.name)
-      return Number.isFinite(kept?.x) && Number.isFinite(kept?.y) ? kept : null
+    const sourceOf = (name) => {
+      const kept = earlier.get(name)
+      return typeof kept?.board === 'string' && kept.board !== '' ? kept.board : name
     }
-    const keptRects = sized
-      .filter((board) => placedOf(board))
-      .map((board) => ({ ...board, x: placedOf(board).x, y: placedOf(board).y }))
-    const fresh = sized.filter((board) => !placedOf(board))
-    const spots = new Map(
-      placeAtEnd(keptRects, fresh).map((spot, index) => [fresh[index].name, spot]),
-    )
-    for (const board of sized) {
+    const sized = page.boards
+      .filter((name) => known.has(sourceOf(name)))
+      .map((name) => {
+        const source = sourceOf(name)
+        const meta = readBoard(readFileSync(join(designDir, boardFileName(designDir, source) ?? `${source}.html`), 'utf8'))
+        const kept = earlier.get(name)
+        const title =
+          typeof kept?.board === 'string' && kept.board !== '' && typeof kept?.title === 'string' && kept.title.trim() !== ''
+            ? kept.title
+            : meta.title
+        return { name, ...meta, title }
+      })
+    const sections = page.sections ?? []
+    const sectionIds = new Set(sections.map((entry) => entry.id))
+    const boards = sized.map((board) => {
       const kept = earlier.get(board.name)
-      const spot = spots.get(board.name)
-      boards.push({
+      return {
         name: board.name,
+        ...(typeof kept?.board === 'string' && kept.board !== '' ? { board: kept.board } : {}),
+        ...(kept?.props && typeof kept.props === 'object' && !Array.isArray(kept.props)
+          ? { props: kept.props }
+          : {}),
         title: board.title,
-        x: spot ? spot.x : kept.x,
-        y: spot ? spot.y : kept.y,
+        x: kept && isPlaced(kept) ? kept.x : undefined,
+        y: kept && isPlaced(kept) ? kept.y : undefined,
         width: board.width,
         height: board.height,
+        ...(kept?.placed === 'hand' ? { placed: 'hand' } : {}),
         ...(typeof kept?.interactive === 'boolean' ? { interactive: kept.interactive } : {}),
         ...(typeof kept?.expand === 'string' ? { expand: kept.expand } : {}),
         ...(typeof kept?.section === 'string' && sectionIds.has(kept.section)
@@ -130,14 +141,17 @@ export const buildCanvas = (designDir) => {
         ...(typeof kept?.variantOf === 'string' ? { variantOf: kept.variantOf } : {}),
         ...(typeof kept?.variantLabel === 'string' ? { variantLabel: kept.variantLabel } : {}),
         ...(typeof kept?.baseHash === 'string' ? { baseHash: kept.baseHash } : {}),
-      })
-    }
+      }
+    })
+    const before = { sections, boards: boards.filter(isPlaced).map((board) => ({ ...board, ...sizeBefore(earlier.get(board.name)) })) }
+    const links = boards.every(isPlaced) ? [] : linksOf(designDir, sized, sourceOf)
+    const laid = layoutPage(before, { sections, boards }, links)
     return {
       id: page.id,
       title: page.title,
       ...(page.icon ? { icon: page.icon } : {}),
-      ...(page.sections ? { sections: page.sections } : {}),
-      boards,
+      ...(page.sections ? { sections: laid.sections } : {}),
+      boards: laid.boards,
     }
   })
 
@@ -150,4 +164,26 @@ export const buildCanvas = (designDir) => {
   writeFileSync(file, `${JSON.stringify(canvas, null, 2)}\n`)
   const boards = pages.reduce((sum, page) => sum + page.boards.length, 0)
   return { file, pages: pages.length, boards }
+}
+
+/**
+ * Recomputes the positions of one page, or of one section on it, from its structure, and writes
+ * `<designDir>/canvas.json`. Positions a person set by hand in that scope are replaced. Runs
+ * `buildCanvas` first, so new boards are listed and sized.
+ */
+export const arrangeCanvas = (designDir, pageId, sectionId = null) => {
+  buildCanvas(designDir)
+  const file = join(designDir, 'canvas.json')
+  const canvas = readPrevious(file)
+  const page = canvas.pages.find((entry) => entry.id === pageId)
+  if (!page) throw new Error(`no page named ${pageId}`)
+  const sourceOf = new Map(page.boards.map((board) => [board.name, board.board || board.name]))
+  const links = linksOf(designDir, page.boards, (name) => sourceOf.get(name))
+  const result = arrangeContent(page.boards, page.sections ?? [], { edges: links, section: sectionId })
+  if (!result) throw new Error(`no section named ${sectionId} on page ${pageId}`)
+  const moved = result.boards.filter((board, at) => board.x !== page.boards[at].x || board.y !== page.boards[at].y).length
+  page.boards = result.boards
+  if (page.sections) page.sections = result.sections
+  writeFileSync(file, `${JSON.stringify(canvas, null, 2)}\n`)
+  return { file, boards: page.boards.length, moved }
 }

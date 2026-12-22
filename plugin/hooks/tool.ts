@@ -4,7 +4,7 @@ import { openCanvas } from './canvas'
 
 export const TOOL_NAME = 'design_canvas'
 export const TOOL_DESCRIPTION =
-  'Reads and answers design canvas comments, checks boards, lints the design folder, and checks the project. Actions: open, page, comments, reply, resolve, check, lint, doctor. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
+  'Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, and checks the project. Actions: open, page, comments, reply, resolve, approve, check, lint, doctor. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
 
 export const TOOL_MATCH = /^mcp__.*__design_canvas$/
 
@@ -13,10 +13,10 @@ export const TOOL_SCHEMA = {
   properties: {
     action: {
       type: 'string',
-      enum: ['open', 'page', 'comments', 'reply', 'resolve', 'check', 'lint', 'doctor'],
+      enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'doctor'],
     },
-    page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
-    board: { type: 'string', description: 'Board name, for open and check.' },
+    page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
+    board: { type: 'string', description: 'Board name, for open, approve and check.' },
     open: { type: 'boolean', description: 'Open the canvas in a browser, for open.' },
     status: {
       type: 'string',
@@ -143,6 +143,22 @@ export async function runTool($: Engine, args: Record<string, unknown>): Promise
       }
       await api($, `/api/comments/${id}`, { method: 'PATCH', body: { status: 'resolved' } })
       return `Resolved ${id}.`
+    }
+    case 'approve': {
+      const board = optional(args, 'board')
+      const page = optional(args, 'page')
+      if (!board && !page) throw new CanvasError('approve needs board or page')
+      const approved = await api<{ board: string }[]>($, '/api/approvals', {
+        method: 'POST',
+        body: {
+          deliver: false,
+          ...(page ? { page } : {}),
+          ...(board ? { board } : {}),
+          sessionId: await $.session.id(),
+        },
+      })
+      if (approved.length === 0) return 'No boards to approve.'
+      return `Approved ${approved.map((one) => one.board).join(', ')}.`
     }
     case 'check':
       return check($, optional(args, 'board'), optional(args, 'page'))

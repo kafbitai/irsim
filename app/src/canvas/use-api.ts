@@ -7,7 +7,7 @@ export type ApiState<T> =
   | { status: 'loading' }
   | { status: 'missing' }
   | { status: 'failed'; message: string }
-  | { status: 'ready'; data: T }
+  | { status: 'ready'; data: T; /** `performance.now()` when the latest answered request was sent. */ sentAt: number }
 
 /**
  * Fetches `url` on mount. A 404 is reported as `missing`; remount with a `key` to fetch another URL.
@@ -23,6 +23,7 @@ export function useApi<T>(url: string): ApiState<T> & { refetch: () => void } {
     controller.current?.abort()
     const own = new AbortController()
     controller.current = own
+    const sentAt = performance.now()
     fetch(url, { cache: 'no-store', signal: own.signal })
       .then(async (response) => {
         if (response.status === 404) {
@@ -32,9 +33,11 @@ export function useApi<T>(url: string): ApiState<T> & { refetch: () => void } {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         const text = await response.text()
         if (own.signal.aborted) return
-        if (text === loaded.current) return
+        if (text === loaded.current) {
+          return setState((current) => (current.status === 'ready' ? { ...current, sentAt } : current))
+        }
         loaded.current = text
-        setState({ status: 'ready', data: JSON.parse(text) as T })
+        setState({ status: 'ready', data: JSON.parse(text) as T, sentAt })
       })
       .catch((error: unknown) => {
         if (own.signal.aborted) return

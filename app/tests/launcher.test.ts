@@ -216,6 +216,61 @@ process.on('SIGTERM', () => { clearInterval(keep); process.exit(0) })
     }
   })
 
+  it('detaches into the background with --detach and survives the launcher exiting', async () => {
+    const pidFile = join(dir, 'detached.pid')
+    makeVersion(
+      prefix,
+      '1.0.0',
+      `
+import { createServer } from 'node:http'
+import { writeFileSync } from 'node:fs'
+const server = createServer((req, res) => {
+  if (req.url === '/api/health') {
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ ok: true, root: process.env.IRSIM_ROOT }))
+    return
+  }
+  res.writeHead(404).end()
+})
+server.listen(Number(process.env.PORT), '127.0.0.1', () => {
+  writeFileSync(${JSON.stringify(pidFile)}, String(process.pid))
+})
+process.on('SIGTERM', () => server.close(() => process.exit(0)))
+`,
+    )
+    symlinkSync('1.0.0', join(prefix, 'current'))
+    const port = await freePort()
+    const result = spawnSync(
+      'node',
+      [
+        join(prefix, '1.0.0', 'bin', 'irsim'),
+        'serve',
+        '--detach',
+        '--port',
+        String(port),
+        '--design-dir',
+        join(project, 'design'),
+      ],
+      { cwd: project, env: { ...process.env, IRSIM_PORT: '' }, encoding: 'utf8', timeout: 10_000 },
+    )
+    let detachedPid = 0
+    try {
+      expect(result.status, result.stderr).toBe(0)
+      expect(result.stdout).toContain('(detached)')
+      detachedPid = Number(readFileSync(pidFile, 'utf8').trim())
+      expect(detachedPid).toBeGreaterThan(0)
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`)
+      expect(res.ok).toBe(true)
+      expect(await res.json()).toMatchObject({ ok: true, root: project })
+    } finally {
+      if (detachedPid > 0) {
+        try {
+          process.kill(detachedPid, 'SIGTERM')
+        } catch {}
+      }
+    }
+  })
+
   it('binds to 127.0.0.1 by default and respects .irsim.json host, IRSIM_HOST, and --host overrides', async () => {
     const outFile = join(dir, 'hostname.txt')
     makeVersion(

@@ -14,6 +14,7 @@ import type { PendingBoards } from './approvals/pending'
 import { SessionRow } from './comments/session-row'
 import { useSession } from './comments/use-session'
 import { sendPageRequest } from './page-requests'
+import { SEARCH_LABEL, SearchTrigger } from './search-trigger'
 import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
 import { useTheme } from './use-theme'
 
@@ -138,27 +139,14 @@ export function TopBar({
         {phone ? (
           <button
             type="button"
-            aria-label="Search boards, sections and actions"
+            aria-label={SEARCH_LABEL}
             onClick={onSearch}
             className={`${ICON} border-transparent text-foreground hover:bg-accent`}
           >
             <Search size={16} aria-hidden="true" />
           </button>
         ) : (
-          <button
-            type="button"
-            aria-label="Search boards, sections and actions"
-            onClick={onSearch}
-            className="flex h-8 w-full max-w-105 cursor-pointer items-center gap-2 rounded-lg border border-border bg-background ps-2.5 pe-2 text-start text-[13px] text-muted-foreground"
-          >
-            <Search size={16} aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 flex-1 truncate">Search boards, sections and actions</span>
-            {!narrow ? (
-              <kbd className="shrink-0 rounded border border-border bg-muted px-1.5 font-sans text-[11px] leading-[18px]">
-                Ctrl K
-              </kbd>
-            ) : null}
-          </button>
+          <SearchTrigger onClick={onSearch} showHint={!narrow} />
         )}
       </div>
       {!phone ? (

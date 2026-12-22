@@ -51,7 +51,7 @@ export const readThumbError = async (
   return { status: 'failed', reason: reason || `the thumbnail request failed (${response.status})` }
 }
 
-export const thumbFix = (reason: string, board: string): string => {
+export const thumbFix = (reason: string): string | null => {
   if (reason.startsWith('No Chromium')) return 'Then restart irsim serve.'
   if (reason.startsWith('IRSIM_BROWSER ')) {
     return 'Point IRSIM_BROWSER at a browser or unset it, then restart irsim serve.'
@@ -59,7 +59,7 @@ export const thumbFix = (reason: string, board: string): string => {
   if (reason.startsWith('board error:') || reason.startsWith('the board was not ready')) {
     return 'Open the board and run the check. A saved fix renders again.'
   }
-  return `Run irsim thumbs --board ${board} --force to try again.`
+  return null
 }
 
 export const thumbPrompt = ({
@@ -74,10 +74,11 @@ export const thumbPrompt = ({
   page: string
 }): string => {
   const pageUrl = `${origin}/p/${encodeURIComponent(page)}`
+  const fix = thumbFix(reason)
   return [
     `The thumbnail of the irsim board ${board} failed to render.`,
     `Error: ${reason}`,
-    `How to fix: ${thumbFix(reason, board)}`,
+    ...(fix ? [`How to fix: ${fix}`] : []),
     `Page: ${pageUrl}`,
     `Board: ${pageUrl}?board=${encodeURIComponent(board)}`,
     `Check it: design_canvas {action: "check", board: "${board}"} (CLI: irsim bridge tool --action check --board ${board})`,

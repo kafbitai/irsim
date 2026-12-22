@@ -241,13 +241,22 @@ export const createContext = (doc, boards, options = {}) => {
  * @param {Element} target
  * @param {string} name
  * @param {Ctx} ctx
+ * @param {Record<string, unknown>} [overrides]
  * @returns {Mounted}
  */
-export const mountBoard = (target, name, ctx) => {
+export const mountBoard = (target, name, ctx, overrides) => {
   const def = ctx.boards.get(name)
   if (!def) throw new Error(`board ${name} was not parsed`)
   ensureHead(ctx, def.board, name)
-  const root = new Mounted(def.Ctor, def.props, ctx, 'root', def.board.template)
+  /** @type {Record<string, unknown>} */
+  const props = { ...def.props }
+  if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
+    for (const [key, value] of Object.entries(overrides)) {
+      if (value === undefined) continue
+      props[key] = coerce(propType(def.board.props, key), value)
+    }
+  }
+  const root = new Mounted(def.Ctor, props, ctx, 'root', def.board.template)
   target.appendChild(root.start)
   target.appendChild(root.end)
   root.update()

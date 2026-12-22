@@ -1,5 +1,5 @@
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { accessSync, constants as fsConstants, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { accessSync, chmodSync, constants as fsConstants, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { constants, homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -479,7 +479,7 @@ const resolveTarget = async (port, wanted) => {
   throw new Error(`no page or board named "${name}", pages: ${ids}`)
 }
 
-const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'resolve', 'check', 'lint', 'doctor']
+const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'doctor']
 
 /** The actions that read or change the calling session. */
 const SESSION_ACTIONS = ['open', 'stop', 'reply', 'resolve']
@@ -568,6 +568,20 @@ const runTool = async ({ action, ...args }) => {
         body: { status: 'resolved' },
       })
       return `Resolved ${args.id}.`
+    case 'approve': {
+      if (!args.board && !args.page) throw new Error('approve needs --board or --page')
+      const approved = await request(port, '/api/approvals', {
+        method: 'POST',
+        body: {
+          deliver: false,
+          ...(args.page ? { page: args.page } : {}),
+          ...(args.board ? { board: args.board } : {}),
+          ...(args.session ? { sessionId: args.session } : {}),
+        },
+      })
+      if (!Array.isArray(approved) || approved.length === 0) return 'No boards to approve.'
+      return `Approved ${approved.map((one) => one.board).join(', ')}.`
+    }
     case 'check': {
       if (!args.board && !args.page) throw new Error('check needs --board or --page')
       const path = args.board
@@ -815,12 +829,53 @@ const antigravitySessionFile = (root) => {
     : join(root, '.irsim', 'antigravity-session')
 }
 
+const antigravityWakeFile = () => {
+  const pid = antigravityPid()
+  return pid ? join(cacheDir(), 'antigravity-wake', safeSessionKey(pid)) : ''
+}
+
+const readAntigravityWake = () => {
+  const file = antigravityWakeFile()
+  if (!file) return null
+  try {
+    const saved = JSON.parse(readFileSync(file, 'utf8'))
+    return saved && typeof saved === 'object' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+const rememberAntigravityWake = (env = process.env) => {
+  const file = antigravityWakeFile()
+  if (!file) return
+  const prev = readAntigravityWake() ?? {}
+  const next = { ...prev }
+  const bin = agentApiBin(null, env)
+  if (bin) next.bin = bin
+  if (typeof env.ANTIGRAVITY_LS_ADDRESS === 'string' && env.ANTIGRAVITY_LS_ADDRESS.trim()) {
+    next.lsAddress = env.ANTIGRAVITY_LS_ADDRESS.trim()
+  }
+  if (typeof env.ANTIGRAVITY_CSRF_TOKEN === 'string') {
+    next.csrfToken = env.ANTIGRAVITY_CSRF_TOKEN
+  }
+  if (typeof env.ANTIGRAVITY_APP_DATA_DIR === 'string' && env.ANTIGRAVITY_APP_DATA_DIR.trim()) {
+    next.appDataDir = env.ANTIGRAVITY_APP_DATA_DIR.trim()
+  }
+  if (Object.keys(next).length === 0) return
+  try {
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
+    writeFileSync(file, JSON.stringify(next), { mode: 0o600 })
+    chmodSync(file, 0o600)
+  } catch {}
+}
+
 const rememberAntigravitySession = (root, session) => {
   try {
     const file = antigravitySessionFile(root)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, JSON.stringify({ session: String(session), root }))
   } catch {}
+  rememberAntigravityWake()
 }
 
 /**
@@ -843,7 +898,9 @@ const forgetAntigravitySession = () => {
   const pid = antigravityPid()
   if (!pid) return
   try {
-    rmSync(join(cacheDir(), 'antigravity-sessions', safeSessionKey(pid)), { force: true })
+    const key = safeSessionKey(pid)
+    rmSync(join(cacheDir(), 'antigravity-sessions', key), { force: true })
+    rmSync(join(cacheDir(), 'antigravity-wake', key), { force: true })
   } catch {}
 }
 
@@ -857,8 +914,8 @@ const isExecutableFile = (path) => {
   }
 }
 
-const findOnPath = (command) => {
-  const pathEnv = process.env.PATH || ''
+const findOnPath = (command, env = process.env) => {
+  const pathEnv = env.PATH || ''
   const sep = process.platform === 'win32' ? ';' : ':'
   const exts = process.platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : ['']
   for (const dir of pathEnv.split(sep)) {
@@ -875,31 +932,46 @@ const findOnPath = (command) => {
  * Resolves Antigravity's `agentapi` CLI used to push-wake an idle conversation.
  * IRSIM_AGENTAPI_BIN overrides it (set to "" to disable push-wake).
  */
-const agentApiBin = () => {
-  if (process.env.IRSIM_AGENTAPI_BIN !== undefined) {
-    const override = process.env.IRSIM_AGENTAPI_BIN.trim()
+const agentApiBin = (wake = null, env = process.env) => {
+  if (env.IRSIM_AGENTAPI_BIN !== undefined) {
+    const override = env.IRSIM_AGENTAPI_BIN.trim()
     if (!override) return ''
     if (override.includes('/') || override.includes('\\')) {
       return isExecutableFile(override) ? override : ''
     }
-    return findOnPath(override)
+    return findOnPath(override, env)
   }
-  const appData = process.env.ANTIGRAVITY_APP_DATA_DIR
+  const name = process.platform === 'win32' ? 'agentapi.exe' : 'agentapi'
+  const appData = env.ANTIGRAVITY_APP_DATA_DIR || wake?.appDataDir
   if (appData) {
-    const name = process.platform === 'win32' ? 'agentapi.exe' : 'agentapi'
     const candidate = join(appData, 'bin', name)
     if (isExecutableFile(candidate)) return candidate
   }
-  return findOnPath('agentapi')
+  if (wake?.bin && isExecutableFile(wake.bin)) return wake.bin
+  if (env.PLUGIN_DATA) {
+    const candidate = join(dirname(dirname(env.PLUGIN_DATA)), 'bin', name)
+    if (isExecutableFile(candidate)) return candidate
+  }
+  return findOnPath('agentapi', env)
 }
 
-const wakeAntigravity = (bin, session, text) =>
+const wakeAntigravity = (bin, session, text, wake = null) =>
   new Promise((done) => {
     try {
+      const env = { ...process.env }
+      if (!env.ANTIGRAVITY_LS_ADDRESS && wake?.lsAddress) {
+        env.ANTIGRAVITY_LS_ADDRESS = wake.lsAddress
+      }
+      if (env.ANTIGRAVITY_CSRF_TOKEN === undefined && wake?.csrfToken !== undefined) {
+        env.ANTIGRAVITY_CSRF_TOKEN = wake.csrfToken
+      }
+      if (!env.ANTIGRAVITY_APP_DATA_DIR && wake?.appDataDir) {
+        env.ANTIGRAVITY_APP_DATA_DIR = wake.appDataDir
+      }
       execFile(
         bin,
         ['send-message', '--title', 'irsim canvas', session, text],
-        { timeout: WAKE_TIMEOUT_MS, maxBuffer: 1024 * 1024 },
+        { timeout: WAKE_TIMEOUT_MS, maxBuffer: 1024 * 1024, env },
         (error) => done(!error),
       )
     } catch {
@@ -986,7 +1058,7 @@ const mcpTool = (agent) => {
   return {
     name: 'design_canvas',
     description:
-      `Reads and answers design canvas comments, checks boards, lints the design folder, and checks the project. Actions: ${actions.join(', ')}. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.`,
+      `Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, and checks the project. Actions: ${actions.join(', ')}. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -994,8 +1066,8 @@ const mcpTool = (agent) => {
           type: 'string',
           enum: actions,
         },
-        page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
-        board: { type: 'string', description: 'Board name, for open and check.' },
+        page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
+        board: { type: 'string', description: 'Board name, for open, approve and check.' },
         target: { type: 'string', description: 'Page id or board name to resolve, for open.' },
         open: { type: 'boolean', description: 'Open the canvas in a browser, for open.' },
         status: {
@@ -1085,14 +1157,15 @@ const mcpServer = async (agent = 'codex') => {
   }
   const pollComments = () => {
     if (leaving || pollInFlight) return
-    const bin = agentApiBin()
-    if (!bin) return
     pollInFlight = (async () => {
       try {
         const found = readAntigravitySession(rootOf(process.cwd()))
         const session = process.env.IRSIM_SESSION || found.session
         const root = found.root
         if (!session || !root || isPaused(root, session)) return
+        const wake = readAntigravityWake()
+        const bin = agentApiBin(wake)
+        if (!bin) return
         const forced = forcedPort()
         const port = forced ?? readRecorded(root)
         if (!(await isPortAlive(root, port, forced))) return
@@ -1110,7 +1183,7 @@ const mcpServer = async (agent = 'codex') => {
           await release(port, session, claimed).catch(() => undefined)
           return
         }
-        const delivered = await wakeAntigravity(bin, session, claimed.text)
+        const delivered = await wakeAntigravity(bin, session, claimed.text, wake)
         if (!delivered) {
           await release(port, session, claimed).catch(() => undefined)
         }
@@ -1348,7 +1421,7 @@ export const runBridge = async (args) => {
           '  claim --session <id> [--json]                          claim queued comments',
           '  release --session <id> --claim <json>                  put a claim that was not delivered back',
           '  leave --session <id>                                   unregister a session',
-          '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, check, lint, doctor)',
+          '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, doctor)',
           '  hook codex <Event>                                     serve one Codex hook (stdin JSON)',
           '  hook antigravity <Event>                               serve one Antigravity hook (stdin JSON)',
           '  mcp [--agent <id>]                                     serve design_canvas over MCP (stdio)',

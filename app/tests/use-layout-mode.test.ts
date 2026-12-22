@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  closeNarrowDrawers,
+  hasOpenNarrowDrawer,
   isMinimapVisible,
   isNarrowLayout,
   layoutModeForWidth,
-  openNarrowInspector,
+  openNarrowRightDrawer,
   PHONE_MAX_WIDTH,
   TABLET_MAX_WIDTH,
-  toggleNarrowInspector,
+  toggleNarrowRightDrawer,
   toggleNarrowSidebar,
 } from '../src/canvas/use-layout-mode'
 
@@ -35,32 +37,53 @@ describe('layoutModeForWidth', () => {
 })
 
 describe('narrow drawer transitions', () => {
-  test('switches between sidebar and inspector mutually exclusively and closes back to canvas', () => {
-    const closed = { sidebarShown: false, inspectorCollapsed: true, panelOpen: false }
+  test('switches between sidebar and unified right drawer mutually exclusively and switches tabs', () => {
+    const closed = { sidebarShown: false, rightOpen: false, rightTab: 'inspector' as const }
 
     // Open sidebar
     const withSidebar = toggleNarrowSidebar(closed)
-    expect(withSidebar).toEqual({ sidebarShown: true, inspectorCollapsed: true, panelOpen: false })
+    expect(withSidebar).toEqual({ sidebarShown: true, rightOpen: false, rightTab: 'inspector' })
 
-    // Open inspector while sidebar is open -> closes sidebar
-    const withInspector = toggleNarrowInspector(withSidebar)
-    expect(withInspector).toEqual({ sidebarShown: false, inspectorCollapsed: false, panelOpen: false })
+    // Open right drawer while sidebar is open -> closes sidebar
+    const withRight = toggleNarrowRightDrawer(withSidebar)
+    expect(withRight).toEqual({ sidebarShown: false, rightOpen: true, rightTab: 'inspector' })
 
-    // Toggle inspector while comments are open -> closes comments drawer back to canvas
-    const withComments = { sidebarShown: false, inspectorCollapsed: true, panelOpen: true }
-    const closedFromComments = toggleNarrowInspector(withComments)
-    expect(closedFromComments).toEqual({ sidebarShown: false, inspectorCollapsed: true, panelOpen: false })
+    // Opening Comments switches to Comments tab in the same right drawer
+    const withComments = openNarrowRightDrawer(withRight, 'comments')
+    expect(withComments).toEqual({ sidebarShown: false, rightOpen: true, rightTab: 'comments' })
 
-    // showComposer from sidebar frame menu -> closes sidebar and opens inspector
-    const composerFromSidebar = openNarrowInspector(withSidebar)
-    expect(composerFromSidebar).toEqual({ sidebarShown: false, inspectorCollapsed: false, panelOpen: false })
+    // Opening Inspector switches back to Inspector tab in the same right drawer
+    const backToInspector = openNarrowRightDrawer(withComments, 'inspector')
+    expect(backToInspector).toEqual({ sidebarShown: false, rightOpen: true, rightTab: 'inspector' })
 
-    // Open sidebar while inspector is open -> closes inspector
-    const backToSidebar = toggleNarrowSidebar(composerFromSidebar)
-    expect(backToSidebar).toEqual({ sidebarShown: true, inspectorCollapsed: true, panelOpen: false })
+    // Toggle right drawer while on Comments tab -> closes drawer cleanly, preserving tab
+    const closedFromComments = toggleNarrowRightDrawer(withComments)
+    expect(closedFromComments).toEqual({ sidebarShown: false, rightOpen: false, rightTab: 'comments' })
+
+    // Opening Comments from sidebar closes sidebar and opens right drawer on Comments tab
+    const commentsFromSidebar = openNarrowRightDrawer(withSidebar, 'comments')
+    expect(commentsFromSidebar).toEqual({ sidebarShown: false, rightOpen: true, rightTab: 'comments' })
+
+    // Open sidebar while right drawer is open -> closes right drawer
+    const backToSidebar = toggleNarrowSidebar(commentsFromSidebar)
+    expect(backToSidebar).toEqual({ sidebarShown: true, rightOpen: false, rightTab: 'comments' })
 
     // Close sidebar back to canvas
     const backToCanvas = toggleNarrowSidebar(backToSidebar)
-    expect(backToCanvas).toEqual({ sidebarShown: false, inspectorCollapsed: true, panelOpen: false })
+    expect(backToCanvas).toEqual({ sidebarShown: false, rightOpen: false, rightTab: 'comments' })
+  })
+
+  test('detects open narrow drawers and closes all drawers on Escape', () => {
+    const closed = { sidebarShown: false, rightOpen: false, rightTab: 'inspector' as const }
+    expect(hasOpenNarrowDrawer(closed)).toBe(false)
+    expect(hasOpenNarrowDrawer({ sidebarShown: true, rightOpen: false, rightTab: 'inspector' })).toBe(true)
+    expect(hasOpenNarrowDrawer({ sidebarShown: false, rightOpen: true, rightTab: 'inspector' })).toBe(true)
+    expect(hasOpenNarrowDrawer({ sidebarShown: false, rightOpen: true, rightTab: 'comments' })).toBe(true)
+    expect(closeNarrowDrawers()).toEqual(closed)
+    expect(closeNarrowDrawers('comments')).toEqual({
+      sidebarShown: false,
+      rightOpen: false,
+      rightTab: 'comments',
+    })
   })
 })

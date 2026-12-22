@@ -15,34 +15,41 @@ export function layoutModeForWidth(width: number): LayoutMode {
 
 export const isNarrowLayout = (mode: LayoutMode): boolean => mode !== 'desktop'
 
+export type RightDrawerTab = 'inspector' | 'comments'
+
 export type NarrowDrawerState = {
   sidebarShown: boolean
-  inspectorCollapsed: boolean
-  panelOpen: boolean
+  rightOpen: boolean
+  rightTab: RightDrawerTab
 }
 
 export function toggleNarrowSidebar(state: NarrowDrawerState): NarrowDrawerState {
   const next = !state.sidebarShown
   return {
     sidebarShown: next,
-    inspectorCollapsed: next ? true : state.inspectorCollapsed,
-    panelOpen: next ? false : state.panelOpen,
+    rightOpen: next ? false : state.rightOpen,
+    rightTab: state.rightTab,
   }
 }
 
-export function toggleNarrowInspector(state: NarrowDrawerState): NarrowDrawerState {
-  const open = state.panelOpen || !state.inspectorCollapsed
-  if (open) {
-    return {
-      sidebarShown: state.sidebarShown,
-      inspectorCollapsed: true,
-      panelOpen: false,
-    }
+export function toggleNarrowRightDrawer(state: NarrowDrawerState): NarrowDrawerState {
+  const next = !state.rightOpen
+  return {
+    sidebarShown: next ? false : state.sidebarShown,
+    rightOpen: next,
+    rightTab: state.rightTab,
   }
+}
+
+export function openNarrowRightDrawer(
+  state: NarrowDrawerState,
+  tab: RightDrawerTab,
+): NarrowDrawerState {
+  void state
   return {
     sidebarShown: false,
-    inspectorCollapsed: false,
-    panelOpen: false,
+    rightOpen: true,
+    rightTab: tab,
   }
 }
 
@@ -50,12 +57,15 @@ export function isMinimapVisible(mode: LayoutMode, minimap: boolean): boolean {
   return mode !== 'phone' && minimap
 }
 
-export function openNarrowInspector(state: NarrowDrawerState): NarrowDrawerState {
-  void state
+export function hasOpenNarrowDrawer(state: NarrowDrawerState): boolean {
+  return state.sidebarShown || state.rightOpen
+}
+
+export function closeNarrowDrawers(tab: RightDrawerTab = 'inspector'): NarrowDrawerState {
   return {
     sidebarShown: false,
-    inspectorCollapsed: false,
-    panelOpen: false,
+    rightOpen: false,
+    rightTab: tab,
   }
 }
 

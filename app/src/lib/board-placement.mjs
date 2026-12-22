@@ -12,7 +12,7 @@ const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
  * True when the boards are closer than `gap` on both axes, measured from the frame to the frame.
  * The title bar above a frame is `TITLE_BAR` high, less than `GAP`, so it sits inside the gap.
  */
-const near = (a, b, gap) => gapX(a, b) < gap && gapY(a, b) < gap
+export const near = (a, b, gap) => gapX(a, b) < gap && gapY(a, b) < gap
 
 /** The name pairs of `rects` that are closer than `gap`, in input order. */
 export function findOverlaps(rects, gap = GAP) {

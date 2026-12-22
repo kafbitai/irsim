@@ -105,9 +105,11 @@ export const frameDocument = (
   closure,
   runtimeHref = '../runtime/support.js',
   shared = { css: '', modules: [] },
+  props,
+  sourceBoard = board,
 ) => {
   const imports = Object.fromEntries(
-    Object.entries(closure.boards).filter(([name]) => name !== board),
+    Object.entries(closure.boards).filter(([name]) => name !== sourceBoard),
   )
   const bundle = jsonForScript({
     root: board,
@@ -115,7 +117,16 @@ export const frameDocument = (
     missing: closure.missing,
     shared: shared.modules,
   })
-  const env = { board, locale: 'ar', rev: 0, tokens: {}, strings: {}, values: {} }
+  const env = {
+    board,
+    ...(sourceBoard !== board ? { source: sourceBoard } : {}),
+    ...(props && typeof props === 'object' && !Array.isArray(props) ? { props } : {}),
+    locale: 'ar',
+    rev: 0,
+    tokens: {},
+    strings: {},
+    values: {},
+  }
   const root = /<(x-dc|board)[\s>]/.exec(source)?.[1] ?? 'board'
   const open = source.search(/<(?:x-dc|board)[\s>]/)
   const shell = open < 0 ? source : `${source.slice(0, open)}<${root}></${root}>\n</body>\n</html>\n`
@@ -198,12 +209,27 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
 
   const names = boardsOnDisk(design).filter((name) => BOARD_NAME.test(name)).sort()
   const sources = sourcesOf(design, names)
+  const sourceOf = (board) =>
+    typeof board?.board === 'string' && board.board !== '' ? board.board : board?.name
   const pages = readCanvas(design).map((page) => ({
     id: page.id,
     title: page.title,
-    boards: page.boards.filter((board) => board && names.includes(board.name)),
+    boards: page.boards.filter(
+      (board) =>
+        board &&
+        typeof board.name === 'string' &&
+        BOARD_NAME.test(board.name) &&
+        names.includes(sourceOf(board)),
+    ),
   }))
-  const assigned = new Set(pages.flatMap((page) => page.boards.map((board) => board.name)))
+  const assigned = new Set(
+    pages.flatMap((page) =>
+      page.boards.flatMap((board) => {
+        const src = sourceOf(board)
+        return src !== board.name ? [board.name, src] : [board.name]
+      }),
+    ),
+  )
   const loose = names.filter((name) => !assigned.has(name))
   if (loose.length > 0) {
     const unsorted = unorderedPage(loose, design, pages)
@@ -234,7 +260,23 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
 
   const shared = readSharedSync(design)
   const missing = []
+  const written = new Set()
+  for (const page of pages) {
+    for (const board of page.boards) {
+      if (written.has(board.name)) continue
+      written.add(board.name)
+      const sourceBoard = sourceOf(board)
+      const closure = readClosure(sources, sourceBoard)
+      for (const importName of closure.missing) missing.push(`${board.name} imports missing ${importName}`)
+      writeFileSync(
+        join(out, 'b', `${board.name}.html`),
+        frameDocument(sources.get(sourceBoard), board.name, closure, undefined, shared, board.props, sourceBoard),
+      )
+    }
+  }
   for (const name of names) {
+    if (written.has(name)) continue
+    written.add(name)
     const closure = readClosure(sources, name)
     for (const importName of closure.missing) missing.push(`${name} imports missing ${importName}`)
     writeFileSync(join(out, 'b', `${name}.html`), frameDocument(sources.get(name), name, closure, undefined, shared))

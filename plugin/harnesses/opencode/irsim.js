@@ -170,7 +170,7 @@ export default {
             properties: {
               action: {
                 type: 'string',
-                enum: ['open', 'page', 'comments', 'reply', 'resolve', 'check', 'lint', 'doctor'],
+                enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'doctor'],
               },
               page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
               board: { type: 'string', description: 'Board name, for open and check.' },

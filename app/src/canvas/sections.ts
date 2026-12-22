@@ -1,12 +1,13 @@
-import { type CanvasEdit, MAX_SECTION_DEPTH, SECTION_PAD } from '../lib/canvas-layout'
-import { boardRegion, boundsOf, type Rect } from './geometry'
+import { type BoardEdit, type CanvasEdit, MAX_SECTION_DEPTH, SECTION_PAD } from '../lib/canvas-layout'
+import { boardRegion, boundsOf, type Rect, TITLE_BAR } from './geometry'
+import { tidyMembers } from './tidy'
 import type { CanvasSection } from './types'
 
 export { SECTION_PAD }
 /** The label pill is 26 screen pixels high and sits outside the area, above its top left corner. */
 export const SECTION_LABEL = 26
 
-type Member = Rect & { name: string; section?: string | undefined }
+type Member = Rect & { name: string; section?: string | undefined; placed?: 'hand' | undefined }
 
 export type SectionState = { sections: CanvasSection[]; sectionOf: Record<string, string> }
 
@@ -304,23 +305,106 @@ export function assignEdits(
   }
 }
 
-/** The edits that delete `section` and bring it back with its members. */
+/**
+ * The edits that detach `section` from its parent (promoting it to its grandparent or top-level)
+ * without ungrouping its own frames or child sections, and put it back on undo.
+ * `null` when `section` is already top-level.
+ */
+export function detachSectionEdits(
+  section: CanvasSection,
+  sections: CanvasSection[],
+): { before: CanvasEdit; after: CanvasEdit } | null {
+  if (!section.parent) return null
+  const parent = sections.find((candidate) => candidate.id === section.parent)
+  const nextParent = parent?.parent ?? null
+  return {
+    before: { sections: { set: [{ id: section.id, title: section.title, parent: section.parent }] } },
+    after: { sections: { set: [{ id: section.id, title: section.title, parent: nextParent }] } },
+  }
+}
+
+/**
+ * The edits that delete `section` and bring it back with its members.
+ * When `section` is a sub-section, its direct boards and nested sub-sections move into its parent
+ * section (instead of top-level), and the parent's direct boards are laid out if the parent has a
+ * `grid`, `row`, `column` or `wrap` layout. Hand-placed boards and the sub-sections stay, and the others
+ * go around them. A `flow` layout follows board links, which the canvas does not have, so nothing moves.
+ */
 export function deleteSectionEdits(
   section: CanvasSection,
   boards: Member[],
   sections: CanvasSection[] = [],
 ): { before: CanvasEdit; after: CanvasEdit } {
   const children = sections.filter((candidate) => candidate.parent === section.id)
+  const directBoards = boards.filter((board) => board.section === section.id)
+  const parent = section.parent
+    ? sections.find((candidate) => candidate.id === section.parent)
+    : undefined
+
+  const beforeSections = [
+    section,
+    ...children.map((child) => ({ id: child.id, title: child.title, parent: section.id })),
+  ]
+
+  if (!parent) {
+    return {
+      before: {
+        sections: { set: beforeSections },
+        boards: directBoards.map((board) => ({ name: board.name, section: section.id })),
+      },
+      after: { sections: { remove: [section.id] } },
+    }
+  }
+
+  const beforeByName = new Map<string, BoardEdit>(
+    directBoards.map((board) => [board.name, { name: board.name, section: section.id }]),
+  )
+  const afterByName = new Map<string, BoardEdit>(
+    directBoards.map((board) => [board.name, { name: board.name, section: parent.id }]),
+  )
+
+  const mode = parent.layout?.mode
+  if (mode && mode !== 'free' && mode !== 'flow') {
+    const members = boards.filter((board) => board.section === parent.id || board.section === section.id)
+    const loose = members.filter((member) => member.placed !== 'hand')
+    const bounds = boundsOf(loose)
+    if (bounds) {
+      const area = storedRect(parent)
+      const widest = Math.max(...loose.map((member) => member.width))
+      // An area includes the frame titles, so it is given as the frame below its title bar.
+      const areas = [...sections.filter((other) => other.parent === parent.id && other.id !== section.id), ...children]
+        .flatMap((child) => sectionBounds(child, boards, sections) ?? [])
+        .map((rect) => ({ ...rect, y: rect.y + TITLE_BAR, height: rect.height - TITLE_BAR }))
+      const moves = tidyMembers(
+        loose,
+        { x: area ? area.x + SECTION_PAD : bounds.x, y: bounds.y },
+        {
+          mode,
+          gap: parent.layout?.gap,
+          ...(mode === 'wrap' ? { width: area ? Math.max(area.width - SECTION_PAD * 2, widest) : bounds.width } : {}),
+          ...(mode === 'grid' && parent.layout?.columns !== undefined ? { columns: parent.layout.columns } : {}),
+        },
+        [...members.filter((member) => member.placed === 'hand'), ...areas],
+      )
+      for (const { member, x, y } of moves) {
+        const { name } = member
+        beforeByName.set(name, { ...(beforeByName.get(name) ?? { name }), x: member.x, y: member.y, placed: null })
+        afterByName.set(name, { ...(afterByName.get(name) ?? { name }), x, y, placed: null })
+      }
+    }
+  }
+
+  const beforeBoards = [...beforeByName.values()]
+  const afterBoards = [...afterByName.values()]
   return {
     before: {
-      sections: {
-        set: [section, ...children.map(({ id }) => ({ id, title: children.find((child) => child.id === id)?.title ?? id, parent: section.id }))],
-      },
-      boards: boards
-        .filter((board) => board.section === section.id)
-        .map((board) => ({ name: board.name, section: section.id })),
+      sections: { set: beforeSections },
+      ...(beforeBoards.length > 0 ? { boards: beforeBoards } : {}),
     },
-    after: { sections: { remove: [section.id] } },
+    after: {
+      sections: { remove: [section.id] },
+      ...(afterBoards.length > 0 ? { boards: afterBoards } : {}),
+    },
   }
 }
 

@@ -9,6 +9,8 @@ export const runtime = 'nodejs'
 /** Injected as `window.__CANVAS_ENV__`; the runtime in `public/runtime/` reads it. */
 type CanvasEnv = {
   board: string
+  source?: string
+  props?: Record<string, unknown>
   file: string
   files: Record<string, string>
   locale: 'ar' | 'en'
@@ -20,10 +22,17 @@ type CanvasEnv = {
 
 const fileOf = (name: string): string => boardFileName(designDir(), name) ?? `${name}.html`
 
-const envFor = (board: string, names: string[]): CanvasEnv => ({
+const envFor = (
+  board: string,
+  names: string[],
+  source: string,
+  props?: Record<string, unknown>,
+): CanvasEnv => ({
   board,
-  file: fileOf(board),
-  files: Object.fromEntries(names.map((name) => [name, fileOf(name)])),
+  ...(source !== board ? { source } : {}),
+  ...(props ? { props } : {}),
+  file: fileOf(source),
+  files: Object.fromEntries(names.map((name) => [name, fileOf(name === board ? source : name)])),
   locale: 'ar',
   rev: 0,
   tokens: {},
@@ -33,7 +42,7 @@ const envFor = (board: string, names: string[]): CanvasEnv => ({
 
 // Bump when the frame document's shape changes: the closure hash covers the boards, not this
 // route, and a stale 304 hands the new runtime a document it cannot read.
-const FORMAT = 'f6'
+const FORMAT = 'f7'
 
 const ZOOM_GUARD =
   "addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();" +
@@ -64,7 +73,7 @@ export async function GET(
   if (!BOARD_NAME.test(board)) {
     return new Response('invalid board name', { status: 400 })
   }
-  const { boards, missing, hash, shared } = await closureOf(board)
+  const { boards, missing, hash, shared, source: sourceBoard, props: frameProps } = await closureOf(board)
   const source = boards[board]
   if (source === undefined) {
     return new Response(`no board named ${board}`, { status: 404 })
@@ -102,7 +111,7 @@ export async function GET(
       '</head>',
       () =>
         (head ? '' : style) +
-        `<script>window.__CANVAS_ENV__=${escape(envFor(board, Object.keys(boards)))}</script>` +
+        `<script>window.__CANVAS_ENV__=${escape(envFor(board, Object.keys(boards), sourceBoard, frameProps))}</script>` +
         `<script>${ZOOM_GUARD}</script>` +
         `<script type="application/json" id="irsim-bundle">${bundle}</script>` +
         `<template id="irsim-root">${source.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</template></head>`,

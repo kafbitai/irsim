@@ -46,6 +46,7 @@ describe('placeBoard', () => {
       y: -20,
       width: 1440,
       height: 900,
+      placed: 'hand',
     })
   })
 
@@ -54,6 +55,7 @@ describe('placeBoard', () => {
       placeBoard(canvas(), 'sales', 'Pipeline', { x: 1600, y: 0, width: 800, height: 600 }),
     )
     expect(result.pages[0]?.boards[1]).toMatchObject({ width: 800, height: 600 })
+    expect(result.pages[0]?.boards[1]).not.toHaveProperty('placed')
   })
 
   it('rounds to integers', () => {
@@ -105,9 +107,10 @@ describe('placeBoard', () => {
     expect(result.overrides).toEqual(before.overrides)
     expect(result.bindings).toEqual(before.bindings)
     expect(Object.keys(result)).toEqual(Object.keys(before))
-    expect(Object.keys(result.pages[0]?.boards[0] ?? {})).toEqual(
-      Object.keys(before.pages[0]?.boards[0] ?? {}),
-    )
+    expect(Object.keys(result.pages[0]?.boards[0] ?? {})).toEqual([
+      ...Object.keys(before.pages[0]?.boards[0] ?? {}),
+      'placed',
+    ])
   })
 
   it('does not mutate its input', () => {
@@ -296,7 +299,7 @@ describe('moving a board smaller than the minimum', () => {
   })
   it('allows a move and keeps the size', () => {
     const result = applyEdit(small(), 'p', { boards: [{ name: 'Bar', x: 10, y: 20 }] })
-    expect('canvas' in result && result.canvas.pages[0]?.boards[0]).toEqual({ name: 'Bar', x: 10, y: 20, width: 1440, height: 48 })
+    expect('canvas' in result && result.canvas.pages[0]?.boards[0]).toEqual({ name: 'Bar', x: 10, y: 20, width: 1440, height: 48, placed: 'hand' })
   })
   it('still refuses a resize under the minimum', () => {
     expect(applyEdit(small(), 'p', { boards: [{ name: 'Bar', height: 100 }] })).toMatchObject({ status: 400 })
@@ -349,6 +352,14 @@ describe('applyEdit moves only the boards the edit names', () => {
     )
     const section = (next.pages[0]?.sections as { id: string; x: number }[]).find((entry) => entry.id === 's')
     expect(section?.x).toBe(2060)
+  })
+
+  it('marks the boards a person moves, and clears the mark when the edit is computed', () => {
+    const dragged = placed(applyEdit(row(), 'p', { boards: [{ name: 'A', x: 200 }, { name: 'B', width: 500 }] }))
+    expect(boardOf(dragged, 'A')).toMatchObject({ x: 200, placed: 'hand' })
+    expect(boardOf(dragged, 'B')).not.toHaveProperty('placed')
+    const tidied = placed(applyEdit(dragged, 'p', { boards: [{ name: 'A', x: 0, placed: null }] }))
+    expect(boardOf(tidied, 'A')).not.toHaveProperty('placed')
   })
 
   it('does not push anything when an edit only changes a section membership', () => {
@@ -546,10 +557,10 @@ describe('syncFromDisk', () => {
     expect(apart).toBe(true)
   })
 
-  it('places a new board with no section and no position below everything', () => {
+  it('places a new board with no section and no position below every section area', () => {
     const { x: _x, y: _y, ...bare } = rect('c1', 0, 0)
     const out = syncFromDisk(filed(base, sections), filed([...base, bare], sections))
-    expect(out && at(out, 'c1')).toEqual({ x: 0, y: 280 })
+    expect(out && at(out, 'c1')).toEqual({ x: -64, y: 344 })
   })
   describe('defects', () => {
     const box = (name: string, x: number, y: number, width: number, height: number, section?: string) => ({
@@ -617,6 +628,161 @@ describe('syncFromDisk', () => {
       const out = syncFromDisk(filed(prevBoards, [area]), filed(nextBoards, [{ ...area, x: 1900 }]))
       expect(out).not.toBeNull()
       expect((out?.pages[0].sections?.[0] as { x: number }).x).toBe(1900)
+    })
+
+    it('accepts grid and free section layout modes in applyEdit', () => {
+      const grid = edited(
+        applyEdit(sectioned(), 'sales', {
+          sections: { set: [{ id: 'a', title: 'A', layout: { mode: 'grid', gap: 40, columns: 3 } }] },
+        }),
+      )
+      expect(grid.pages[0]?.sections?.[0]).toMatchObject({
+        id: 'a',
+        layout: { mode: 'grid', gap: 40, columns: 3 },
+      })
+      const free = edited(
+        applyEdit(sectioned(), 'sales', {
+          sections: { set: [{ id: 'a', title: 'A', layout: { mode: 'free' } }] },
+        }),
+      )
+      expect(free.pages[0]?.sections?.[0]).toMatchObject({
+        id: 'a',
+        layout: { mode: 'free' },
+      })
+    })
+
+    it('places a direct board in a parent section clear of its subsection drawn area without outlier gaps', () => {
+      const tree = [
+        { id: 'P', title: 'Parent' },
+        { id: 'S1', title: 'Sub 1', parent: 'P' },
+        { id: 'S2', title: 'Sub 2', parent: 'P' },
+      ]
+      const boards = [
+        box('s1', 3000, 0, 300, 200, 'S1'),
+        box('s2', 3000, 500, 300, 200, 'S2'),
+        box('n', 0, 2500, 300, 200, 'P'),
+      ]
+      const spot = placeInSection(boards, tree, 'n')
+      expect(spot).not.toBeNull()
+      expect(spot!.x).toBeGreaterThan(2400)
+      expect(spot!.y).toBeLessThan(1200)
+      const sub1Area = { x: 3000 - 64, y: 0 - 48 - 64, width: 300 + 128, height: 200 + 48 + 128 }
+      const sub2Area = { x: 3000 - 64, y: 500 - 48 - 64, width: 300 + 128, height: 200 + 48 + 128 }
+      const placedDrawn = { x: spot!.x, y: spot!.y - 48, width: 300, height: 248 }
+      expect(meets(placedDrawn, sub1Area)).toBe(false)
+      expect(meets(placedDrawn, sub2Area)).toBe(false)
+    })
+
+    it('pulls a newly added outlier frame cleanly into its section in syncFromDisk', () => {
+      const tree = [
+        { id: 'P', title: 'Parent' },
+        { id: 'S1', title: 'Sub 1', parent: 'P' },
+      ]
+      const prevBoards = [box('s1', 3000, 0, 300, 200, 'S1')]
+      const nextBoards = [...prevBoards, box('outlier', 0, 2400, 300, 200, 'P')]
+      const out = syncFromDisk(filed(prevBoards, tree), filed(nextBoards, tree))
+      expect(out).not.toBeNull()
+      const pos = out && at(out, 'outlier')
+      expect(pos).toBeDefined()
+      expect(pos!.x).toBeGreaterThan(2400)
+      expect(pos!.y).toBeLessThan(1000)
+      const sub1Area = { x: 3000 - 64, y: 0 - 48 - 64, width: 300 + 128, height: 200 + 48 + 128 }
+      expect(meets(drawn(out!, 'outlier'), sub1Area)).toBe(false)
+    })
+
+    it('separates a horizontal section and a vertical section when adding a frame expands one section over the other', () => {
+      const sec = [
+        { id: 'H', title: 'Horizontal' },
+        { id: 'V', title: 'Vertical' },
+      ]
+      // H sits in a row across x=0..1820, y=0. V sits below the middle of H at x=760, y=420..900.
+      const prevBoards = [
+        box('h1', 0, 0, 300, 200, 'H'),
+        box('h2', 380, 0, 300, 200, 'H'),
+        box('h3', 760, 0, 300, 200, 'H'),
+        box('h4', 1140, 0, 300, 200, 'H'),
+        box('h5', 1520, 0, 300, 200, 'H'),
+        box('v1', 760, 420, 300, 200, 'V'),
+        box('v2', 760, 700, 300, 200, 'V'),
+      ]
+      // Adding h6 at (0, 420) does not overlap v1/v2 directly, but expands H's bounding box over V.
+      const nextBoards = [...prevBoards, box('h6', 0, 420, 300, 200, 'H')]
+      const out = syncFromDisk(filed(prevBoards, sec), filed(nextBoards, sec))
+      expect(out).not.toBeNull()
+      if (!out) return
+      const sectionBox = (id: string) => {
+        const members = out.pages[0].boards.filter((b) => b.section === id) as unknown as {
+          x: number
+          y: number
+          width: number
+          height: number
+        }[]
+        const left = Math.min(...members.map((m) => m.x)) - 64
+        const top = Math.min(...members.map((m) => m.y - 48)) - 64
+        const right = Math.max(...members.map((m) => m.x + m.width)) + 64
+        const bottom = Math.max(...members.map((m) => m.y + m.height)) + 64
+        return { x: left, y: top, width: right - left, height: bottom - top }
+      }
+      expect(meets(sectionBox('H'), sectionBox('V'))).toBe(false)
+      // Same-section relative layout of V is preserved (v2 stays 280px below v1).
+      const v1 = at(out, 'v1') as { x: number; y: number }
+      const v2 = at(out, 'v2') as { x: number; y: number }
+      expect(v2.x - v1.x).toBe(0)
+      expect(v2.y - v1.y).toBe(280)
+    })
+
+    it('separates two sections that are both created/edited in the same write with overlapping areas', () => {
+      const sec = [
+        { id: 'H', title: 'Horizontal' },
+        { id: 'V', title: 'Vertical' },
+      ]
+      const prevBoards: Record<string, unknown>[] = []
+      const nextBoards = [
+        box('h1', 0, 0, 300, 200, 'H'),
+        box('h2', 1140, 0, 300, 200, 'H'),
+        box('h3', 0, 360, 300, 200, 'H'),
+        box('v1', 570, 100, 300, 200, 'V'),
+        box('v2', 570, 500, 300, 200, 'V'),
+      ]
+      const out = syncFromDisk(filed(prevBoards, []), filed(nextBoards, sec))
+      expect(out).not.toBeNull()
+      if (!out) return
+      const sectionBox = (id: string) => {
+        const members = out.pages[0].boards.filter((b) => b.section === id) as unknown as {
+          x: number
+          y: number
+          width: number
+          height: number
+        }[]
+        const left = Math.min(...members.map((m) => m.x)) - 64
+        const top = Math.min(...members.map((m) => m.y - 48)) - 64
+        const right = Math.max(...members.map((m) => m.x + m.width)) + 64
+        const bottom = Math.max(...members.map((m) => m.y + m.height)) + 64
+        return { x: left, y: top, width: right - left, height: bottom - top }
+      }
+      expect(meets(sectionBox('H'), sectionBox('V'))).toBe(false)
+      // Same-section relative layout of V is preserved.
+      const v1 = at(out, 'v1') as { x: number; y: number }
+      const v2 = at(out, 'v2') as { x: number; y: number }
+      expect(v2.x - v1.x).toBe(0)
+      expect(v2.y - v1.y).toBe(400)
+    })
+
+    it('never places a new board inside a foreign section stored area in placeInSection', () => {
+      const sec = [
+        { id: 'A', title: 'A' },
+        { id: 'B', title: 'B', x: 340, y: -100, width: 600, height: 600 },
+      ]
+      const boards = [
+        box('a1', 0, 0, 300, 200, 'A'),
+        box('b1', 700, 300, 200, 150, 'B'),
+        box('n', 0, 0, 300, 200, 'A'),
+      ]
+      const spot = placeInSection(boards, sec, 'n')
+      expect(spot).not.toBeNull()
+      const placedDrawn = { x: spot!.x, y: spot!.y - 48, width: 300, height: 248 }
+      const foreignArea = { x: 340, y: -100, width: 600, height: 600 }
+      expect(meets(placedDrawn, foreignArea)).toBe(false)
     })
   })
 })

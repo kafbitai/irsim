@@ -91,6 +91,14 @@ describe('design_canvas lint', () => {
       expect(await runTool($, { action: 'check', board: 'Leads' })).toBe('Leads ok 5 ms · no screenshot')
     }
   })
+
+  it('has approve in the action enum and calls POST /api/approvals', async () => {
+    expect(TOOL_SCHEMA.properties.action.enum).toContain('approve')
+    const { $, paths } = engine({ '/api/approvals': { status: 201, body: [{ board: 'Leads' }] } })
+    expect(await runTool($, { action: 'approve', board: 'Leads' })).toBe('Approved Leads.')
+    expect(paths).toEqual(['/api/approvals'])
+    await expect(runTool($, { action: 'approve' })).rejects.toThrow('approve needs board or page')
+  })
 })
 
 describe('harness skill copies', () => {

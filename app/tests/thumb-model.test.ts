@@ -89,10 +89,15 @@ describe('readThumbError', () => {
 
 describe('thumbFix', () => {
   it('asks for a restart for the failures the server keeps until it restarts', () => {
-    expect(thumbFix(NO_CHROMIUM, 'Tiny')).toContain('restart irsim serve')
-    expect(thumbFix('IRSIM_BROWSER is not an executable file: /x', 'Tiny')).toContain(
+    expect(thumbFix(NO_CHROMIUM)).toContain('restart irsim serve')
+    expect(thumbFix('IRSIM_BROWSER is not an executable file: /x')).toContain(
       'restart irsim serve',
     )
+  })
+
+  it('omits the CLI retry instruction for generic failures', () => {
+    expect(thumbFix('the thumbnail request failed')).toBeNull()
+    expect(thumbFix('page.screenshot: Timeout 30000ms exceeded.')).toBeNull()
   })
 })
 
@@ -106,8 +111,19 @@ describe('thumbPrompt', () => {
     })
     expect(prompt).toContain('board Tiny')
     expect(prompt).toContain('Error: board error: x')
+    expect(prompt).toContain('How to fix: Open the board and run the check.')
     expect(prompt).toContain('Page: http://box:3000/p/my%20page\n')
     expect(prompt).toContain('Board: http://box:3000/p/my%20page?board=Tiny')
     expect(prompt).toContain('irsim bridge tool --action check --board Tiny')
+  })
+
+  it('omits the How to fix line when no specific fix applies', () => {
+    const prompt = thumbPrompt({
+      board: 'Tiny',
+      reason: 'the thumbnail request failed',
+      origin: 'http://box:3000',
+      page: 'my page',
+    })
+    expect(prompt).not.toContain('How to fix:')
   })
 })

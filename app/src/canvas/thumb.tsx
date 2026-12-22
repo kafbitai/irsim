@@ -2,7 +2,7 @@
 
 import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '../ui'
-import { CopyIcon, LoaderCircle, TriangleAlert } from '../ui/icons'
+import { CopyIcon, LoaderCircle, RotateIcon, TriangleAlert } from '../ui/icons'
 import type { PlacedBoard } from './geometry'
 import {
   checkingSeen,
@@ -46,7 +46,18 @@ function Pending({ name }: { name: string }) {
 
 const DETAIL = '[@container_(width<200px)]:hidden [@container_(height<140px)]:hidden'
 
-function Failed({ name, reason, onCopy }: { name: string; reason: string; onCopy: () => void }) {
+function Failed({
+  name,
+  reason,
+  onCopy,
+  onRetry,
+}: {
+  name: string
+  reason: string
+  onCopy: () => void
+  onRetry: () => void
+}) {
+  const fix = thumbFix(reason)
   return (
     <div
       title={reason}
@@ -64,18 +75,31 @@ function Failed({ name, reason, onCopy }: { name: string; reason: string; onCopy
       <span dir="auto" className={`line-clamp-2 max-w-full shrink-0 text-foreground wrap-anywhere [@container_(width>=280px)_and_(height>=220px)]:line-clamp-3 ${DETAIL}`}>
         {reason}
       </span>
-      <span className={`line-clamp-2 max-w-full shrink-0 ${DETAIL}`}>{thumbFix(reason, name)}</span>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={`Copy for agent: ${name}`}
-        icon={<CopyIcon className="size-3.5" />}
-        className="pointer-events-auto mt-0.5 h-7 shrink-0 text-xs text-foreground in-data-blocked:pointer-events-none in-data-hand:pointer-events-none [@container_(width<160px)]:hidden [@container_(height<100px)]:hidden"
-        onPointerDown={(event) => event.button === 0 && event.stopPropagation()}
-        onClick={onCopy}
-      >
-        Copy for agent
-      </Button>
+      {fix ? <span className={`line-clamp-2 max-w-full shrink-0 ${DETAIL}`}>{fix}</span> : null}
+      <div className="mt-0.5 flex shrink-0 flex-wrap items-center justify-center gap-1.5 [@container_(width<160px)]:hidden [@container_(height<100px)]:hidden">
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Copy for agent: ${name}`}
+          icon={<CopyIcon className="size-3.5" />}
+          className="pointer-events-auto h-7 text-xs text-foreground in-data-blocked:pointer-events-none in-data-hand:pointer-events-none"
+          onPointerDown={(event) => event.button === 0 && event.stopPropagation()}
+          onClick={onCopy}
+        >
+          Copy for agent
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Retry thumbnail: ${name}`}
+          icon={<RotateIcon className="size-3.5" />}
+          className="pointer-events-auto h-7 text-xs text-foreground in-data-blocked:pointer-events-none in-data-hand:pointer-events-none"
+          onPointerDown={(event) => event.button === 0 && event.stopPropagation()}
+          onClick={onRetry}
+        >
+          Retry
+        </Button>
+      </div>
     </div>
   )
 }
@@ -154,12 +178,37 @@ export function Thumbnail({
       })
       .catch(() => answered({ url, status: 'failed', reason: 'the thumbnail request failed' }))
   }
+  const onRetry = () => {
+    retried.current = null
+    setSeen({ url, status: 'pending' })
+    void fetch('/api/thumbs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ board: name, force: true }),
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          answered({ url, status: 'failed', reason: `the thumbnail request failed (${response.status})` })
+          return
+        }
+        const counts = (await response.json().catch(() => null)) as { queued?: number } | null
+        if (!counts?.queued) {
+          setRetry((prev) => ({ ...prev, generation: prev.generation + 1 }))
+        }
+      })
+      .catch(() => answered({ url, status: 'failed', reason: 'the thumbnail request failed' }))
+  }
   return (
     <div className={`absolute inset-0 ${picture ? 'bg-white' : 'bg-secondary'}`}>
       {picture || live ? null : (
         <ScreenSized>
           {reason ? (
-            <Failed name={name} reason={reason} onCopy={() => onCopyError(name, reason)} />
+            <Failed
+              name={name}
+              reason={reason}
+              onCopy={() => onCopyError(name, reason)}
+              onRetry={onRetry}
+            />
           ) : (
             <Pending name={name} />
           )}

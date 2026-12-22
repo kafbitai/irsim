@@ -113,10 +113,7 @@ body{margin:0}
 </div>
 </div>
 
-<!-- Overlay Scrim + Slide-Over Drawers -->
-<sc-if value="{{hasDrawer}}" hint-placeholder-val="{{false}}">
-<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 30; background: rgba(20, 22, 26, 0.36);"></div>
-</sc-if>
+<!-- Non-blocking Slide-Over Drawers -->
 
 <sc-if value="{{showSidebar}}" hint-placeholder-val="{{false}}">
 <div role="dialog" aria-label="Sidebar drawer" style="position: absolute; left: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 304px; max-width: 85%; overflow: hidden; border-right: 1px solid var(--border); background: var(--card); box-shadow: 12px 0 32px rgba(20,22,26,0.18);">
@@ -132,7 +129,7 @@ body{margin:0}
 
 <sc-if value="{{showThread}}" hint-placeholder-val="{{false}}">
 <div role="dialog" aria-label="Comments drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 320px; max-width: 88%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18);">
-<import name="CanvasThread" theme="{{theme}}" state="open" hint-size="320px,796px"></import>
+<import name="CanvasThread" theme="{{theme}}" state="open" tabs="yes" hint-size="320px,796px"></import>
 </div>
 </sc-if>
 </div>
@@ -145,7 +142,6 @@ class Component extends BoardLogic {
     const showSidebar = drawer === 'sidebar'
     const showInspector = drawer === 'inspector'
     const showThread = drawer === 'thread'
-    const hasDrawer = showSidebar || showInspector || showThread
     return {
       theme: this.props.theme,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
@@ -153,7 +149,6 @@ class Component extends BoardLogic {
       showSidebar,
       showInspector,
       showThread,
-      hasDrawer,
       sidebarPressed: showSidebar ? 'true' : 'false',
       inspectorPressed: showInspector || showThread ? 'true' : 'false',
       inspectorLabel: showInspector || showThread ? 'Hide inspector' : 'Show inspector',
