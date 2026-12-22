@@ -8,6 +8,7 @@ import { isPlaced, layoutPage } from './layout-engine.mjs'
 import { designDir } from './design-dir'
 import { readBoardMeta } from './lint-design.mjs'
 import { lucideNames } from './lucide-names'
+import { usableSection } from './section-rules.mjs'
 
 export type CanvasBoard = {
   name: string
@@ -74,7 +75,7 @@ const metaOf = async (dir: string, file: string): Promise<{ title: string; width
 const normalizeSection = (raw: unknown): CanvasSection | null => {
   if (!isObject(raw) || typeof raw.id !== 'string') return null
   const title = typeof raw.title === 'string' && raw.title.trim() !== '' ? raw.title : raw.id
-  return { ...(raw as CanvasSection), title }
+  return usableSection({ ...(raw as CanvasSection), title })
 }
 
 const normalizePage = async (dir: string, raw: unknown): Promise<CanvasPage | null> => {
