@@ -33,6 +33,8 @@ export type CanvasBoard = {
   variantLabel?: string
   /** The render hash of the base when the variant was copied. */
   baseHash?: string
+  /** Written by the canvas when a person moves the board. */
+  placed?: 'hand'
 }
 export type CanvasSection = {
   id: string

@@ -446,6 +446,20 @@ export const arrange = (items, origin, options = {}) => {
 }
 
 /**
+ * `arrange`, after which an item closer than the gap to a rect of `fixed` moves to the nearest free
+ * spot. `fixed` holds what stays: hand-placed boards and sub-section areas.
+ */
+export const arrangeAround = (items, origin, options, fixed) => {
+  const spots = arrange(items, origin, options)
+  if (fixed.length === 0) return spots
+  const obstacles = fixed.map((rect, at) => ({ ...rect, name: `\0${at}` }))
+  const placed = items.map(({ name, width, height }) => ({ name, width, height, ...spots.get(name) }))
+  const names = obstacles.map((rect) => rect.name)
+  for (const [name, to] of resolveCollisions([...obstacles, ...placed], names, options.gap ?? GAP)) spots.set(name, to)
+  return spots
+}
+
+/**
  * A block is a set of board positions with the size of the rect that holds them, from (0, 0). For a
  * section that rect is the area the canvas draws for it, so a parent lays it out like a board.
  */

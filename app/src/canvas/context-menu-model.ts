@@ -143,6 +143,8 @@ export function menuGroups(input: {
   }
   if (target === 'section') {
     if (direct && nestId !== null && canNest(nestId, sections)) sectionChildren.push(nest)
+    const whole = wholeSection ? sections.find((candidate) => candidate.id === wholeSection) : undefined
+    if (whole?.parent) sectionChildren.push(remove)
     sectionChildren.push(
       { id: 'rename-section', label: 'Rename section' },
       { id: 'delete-section', label: 'Delete section', danger: true },

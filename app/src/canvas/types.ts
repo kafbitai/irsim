@@ -12,6 +12,8 @@ export type CanvasBoard = {
   variantOf?: string
   variantLabel?: string
   baseHash?: string
+  /** A person moved the board; only an arrange moves it. */
+  placed?: 'hand' | undefined
 }
 
 export type CanvasSection = {

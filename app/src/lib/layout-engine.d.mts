@@ -59,6 +59,12 @@ export function resolveLayout(
 ): Map<string, Point>
 export function linksIn(source: string): string[]
 export function arrange(items: { name: string; width: number; height: number }[], origin: Point, options?: ArrangeOptions): Map<string, Point>
+export function arrangeAround(
+  items: { name: string; width: number; height: number }[],
+  origin: Point,
+  options: ArrangeOptions,
+  fixed: Rect[],
+): Map<string, Point>
 export function placeInSpace<B extends EngineBoard & Rect>(space: Space<B>, was: Space<B>, self: B): Point | null
 export function shiftAreas<S extends EngineSection>(
   sections: S[],
