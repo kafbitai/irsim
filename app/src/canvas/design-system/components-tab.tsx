@@ -72,18 +72,21 @@ function Detail({
           {usedBy.length > 0 ? (
             <ul className="m-0 mt-1.5 flex list-none flex-col p-0">
               {uses.map((use) => (
-                <li key={use.name} className="border-t border-border text-[13px] first:border-t-0">
+                <li
+                  key={use.name}
+                  className="flex min-h-8 items-stretch border-t border-border text-[13px] first:border-t-0"
+                >
                   {use.pageId ? (
                     <Link
                       href={boardHref(use.pageId, use.name)}
-                      className="flex min-h-8 items-center gap-2 text-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      className="flex min-w-0 flex-1 items-center gap-2 text-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <span className="min-w-0 flex-1 truncate">{use.title}</span>
                       <span className="max-w-28 truncate text-xs text-muted-foreground">{use.pageTitle}</span>
                       <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
                     </Link>
                   ) : (
-                    <span className="flex min-h-8 items-center truncate">{use.title}</span>
+                    <span className="min-w-0 flex-1 self-center truncate">{use.title}</span>
                   )}
                 </li>
               ))}
