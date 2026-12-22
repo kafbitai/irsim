@@ -55,7 +55,7 @@ describe('an outside write of canvas.json after a drag', () => {
       overrides: { colors: {}, radius: {}, type: {} },
       bindings: {},
     } as Canvas)
-    Object.assign(globalThis, { __irsimCanvasSnapshot: null, __irsimPersonEdits: [] })
+    Object.assign(globalThis, { __irsimCanvasSnapshot: null, __irsimPersonEdits: null })
     startCanvasSync()
     await sync()
   })

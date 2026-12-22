@@ -11,6 +11,8 @@ import { designDir } from './design-dir'
 
 type Entry = Record<string, unknown>
 type Edit = { base: string; changes: Map<string, { old: string; now: string }> }
+/** `latest` holds the last value the person gave each key, so a file that shows all of them needs no walk through `edits`. */
+type Log = { edits: Edit[]; latest: Map<string, string> }
 
 const MAX_EDITS = 200
 const GIT_POLL_MS = 100
@@ -27,29 +29,29 @@ const KINDS = Object.keys(GROUPS) as Kind[]
 const groupsOf = (kind: Kind) => Object.entries(GROUPS[kind]) as [string, readonly string[]][]
 const idOf = (kind: Kind, entry: Entry) => String(kind === 'boards' ? entry.name : entry.id)
 const entriesOf = (page: CanvasFile['pages'][number], kind: Kind) => (page[kind] ?? []) as Entry[]
-const keyOf = (page: string, kind: Kind, id: string, group: string) => JSON.stringify([page, kind, id, group])
+const SEPARATOR = '\0'
+const keyOf = (page: string, kind: Kind, id: string, group: string) => [page, kind, id, group].join(SEPARATOR)
 const valueIn = (entry: Entry, fields: readonly string[]) => JSON.stringify(fields.map((field) => entry[field] ?? null))
 const digest = (text: string) => createHash('sha256').update(text).digest('hex')
 
-type Holder = { __irsimPersonEdits?: Edit[] }
-const holder = globalThis as unknown as Holder
-const log = (): Edit[] => (holder.__irsimPersonEdits ??= [])
+const holder = globalThis as unknown as { __irsimPersonEdits?: Log | null }
+const log = (): Log => (holder.__irsimPersonEdits ??= { edits: [], latest: new Map() })
 
 /** Reads one group of one entry of `canvas` by its key, `undefined` when the entry is not there. */
 const reader = (canvas: CanvasFile) => {
-  const entries = new Map(
-    canvas.pages.flatMap((page) =>
-      KINDS.flatMap((kind) => entriesOf(page, kind).map((entry) => [JSON.stringify([page.id, kind, idOf(kind, entry)]), entry] as const)),
-    ),
-  )
-  const values = new Map<string, string | undefined>()
+  const pages = new Map(canvas.pages.map((page) => [page.id, page]))
+  const entries = new Map<string, Map<string, Entry>>()
   return (key: string): string | undefined => {
-    if (values.has(key)) return values.get(key)
-    const [page, kind, id, group] = JSON.parse(key) as [string, Kind, string, string]
-    const entry = entries.get(JSON.stringify([page, kind, id]))
-    const value = entry && valueIn(entry, (GROUPS[kind] as Record<string, readonly string[]>)[group] ?? [])
-    values.set(key, value)
-    return value
+    const [pageId, kind, id, group] = key.split(SEPARATOR) as [string, Kind, string, string]
+    const at = pageId + SEPARATOR + kind
+    let byId = entries.get(at)
+    if (!byId) {
+      const page = pages.get(pageId)
+      byId = new Map((page ? entriesOf(page, kind) : []).map((entry) => [idOf(kind, entry), entry]))
+      entries.set(at, byId)
+    }
+    const entry = byId.get(id)
+    return entry && valueIn(entry, (GROUPS[kind] as Record<string, readonly string[]>)[group] ?? [])
   }
 }
 
@@ -71,17 +73,25 @@ export const recordEdit = (before: CanvasFile, after: CanvasFile): void => {
       }
     }
   }
-  if (changes.size > 0) holder.__irsimPersonEdits = [...log(), { base: digest(JSON.stringify(before)), changes }].slice(-MAX_EDITS)
+  if (changes.size === 0) return
+  const { edits, latest } = log()
+  edits.push({ base: digest(JSON.stringify(before)), changes })
+  for (const [key, { now }] of changes) latest.set(key, now)
+  if (edits.length <= MAX_EDITS) return
+  for (const key of edits.shift()?.changes.keys() ?? []) if (!edits.some((edit) => edit.changes.has(key))) latest.delete(key)
 }
 
 /** Forgets the edits that `canvas` no longer shows: another writer replaced them, and that was accepted. */
 export const forgetReplaced = (canvas: CanvasFile): void => {
-  if (log().length === 0) return
+  const held = log()
   const read = reader(canvas)
-  const latest = new Map(log().flatMap(({ changes }) => [...changes].map(([key, { now }]) => [key, now] as const)))
-  const replaced = [...latest].filter(([key, now]) => read(key) !== now)
-  for (const { changes } of log()) for (const [key] of replaced) changes.delete(key)
-  holder.__irsimPersonEdits = log().filter(({ changes }) => changes.size > 0)
+  const replaced = [...held.latest].filter(([key, now]) => read(key) !== now)
+  if (replaced.length === 0) return
+  for (const [key] of replaced) {
+    held.latest.delete(key)
+    for (const { changes } of held.edits) changes.delete(key)
+  }
+  held.edits = held.edits.filter(({ changes }) => changes.size > 0)
 }
 
 /**
@@ -89,9 +99,9 @@ export const forgetReplaced = (canvas: CanvasFile): void => {
  * an edit when `file` holds a value that only this edit wrote.
  */
 const staleKeys = (file: CanvasFile, current: CanvasFile): string[] => {
-  const edits = log()
-  if (edits.length === 0) return []
+  const { edits, latest } = log()
   const read = reader(file)
+  if ([...latest].every(([key, value]) => read(key) === value)) return []
   const now = reader(current)
   const earlier = new Map<string, Set<string>>()
   let unread = 0
@@ -183,10 +193,10 @@ export const keepPlacements = async (current: CanvasFile, file: CanvasFile, from
   if (stale.length === 0) return file
   if (fromDisk) {
     const path = join(designDir(), 'canvas.json')
-    const seen = log().some(({ base }) => base === digest(JSON.stringify(file)))
+    const seen = log().edits.some(({ base }) => base === digest(JSON.stringify(file)))
     if ((await isWrittenBy(await readFile(path, 'utf8'), current)) || (await isWrittenByGit(path, seen))) return file
   }
-  const names = [...new Set(stale.map((key) => (JSON.parse(key) as string[])[2]))].join(', ')
+  const names = [...new Set(stale.map((key) => key.split(SEPARATOR)[2]))].join(', ')
   console.warn(`irsim: canvas.json was written from a copy older than the last edits on the canvas. Kept the placement of ${names}.`)
   return withCurrent(file, current, stale)
 }
