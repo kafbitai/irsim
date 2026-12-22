@@ -1335,7 +1335,7 @@ export function PageCanvas({
                 names={selection.names}
                 boards={boards}
                 sections={sections}
-                selectedSection={selectedSection}
+                selectedSection={sectionSelected}
                 onSection={assignSection}
                 onCreateSection={createSection}
                 onDeleteSection={deleteSection}
