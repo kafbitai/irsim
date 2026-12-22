@@ -120,12 +120,15 @@ const boardOf = (target: EventTarget) =>
 /** One page's world. Pan and zoom run outside React (`useViewport`); frames follow the committed view only. */
 export function PageCanvas({
   manifest,
+  sentAt,
   pages,
   focus,
   play = null,
   onCanvasChange,
 }: {
   manifest: PageManifest
+  /** `performance.now()` when the request that returned `manifest` was sent. */
+  sentAt: number
   pages: PageSummary[]
   focus: string | null
   /** Runs when `canvas.json` or a board file changed on the server; the parent fetches the manifest again. Must be stable. */
@@ -134,7 +137,7 @@ export function PageCanvas({
   play?: PlayMode | null
 }) {
   const layout = useMemo(() => buildPageLayout(manifest), [manifest])
-  const edit = useBoardLayout(manifest.id, layout.boards, manifest.sections)
+  const edit = useBoardLayout(manifest.id, layout.boards, manifest.sections, sentAt)
   const boards = edit.boards
   const order = useMemo(() => readingOrder(boards), [boards])
   const onPage = useMemo(() => new Set(boards.map((board) => board.name)), [boards])

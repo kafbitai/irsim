@@ -1,5 +1,9 @@
+import type { CanvasEdit } from '../lib/canvas-layout'
 import type { Rect } from './geometry'
 import type { CanvasSection } from './types'
+
+/** A rect the user set. `savedAt` is `performance.now()` when the server confirmed it. */
+export type LocalRect = Rect & { savedAt?: number }
 
 type Served = Rect & { name: string; section?: string | undefined }
 
@@ -7,14 +11,34 @@ type Served = Rect & { name: string; section?: string | undefined }
 export const sectionsKey = (sections: CanvasSection[], boards: Served[]): string =>
   JSON.stringify([sections, boards.map((board) => [board.name, board.section ?? null])])
 
-/** `placed` without the rects the server now reports. The same object when none is dropped. */
+/** `placed` with `savedAt` on each rect that still holds what `saved` stored. A rect changed since then stays unsaved. */
+export function markSaved(
+  placed: Record<string, LocalRect>,
+  saved: CanvasEdit['boards'] = [],
+  savedAt: number,
+): Record<string, LocalRect> {
+  const next = { ...placed }
+  for (const item of saved) {
+    const rect = placed[item.name]
+    if (rect && (['x', 'y', 'width', 'height'] as const).every((key) => item[key] === undefined || item[key] === rect[key]))
+      next[item.name] = { ...rect, savedAt }
+  }
+  return next
+}
+
+/**
+ * `placed` without the rects the server now reports, and without the saved ones when `boards` come
+ * from a request sent after the save: another write has moved those since. The same object when none is dropped.
+ */
 export function dropServed(
-  placed: Record<string, Rect>,
+  placed: Record<string, LocalRect>,
   boards: Served[],
-): Record<string, Rect> {
+  sentAt = 0,
+): Record<string, LocalRect> {
   const served = new Map(boards.map((board) => [board.name, board]))
   const kept = Object.entries(placed).filter(([name, rect]) => {
     const board = served.get(name)
+    if (board && rect.savedAt !== undefined && rect.savedAt < sentAt) return false
     return !(
       board &&
       board.x === rect.x &&

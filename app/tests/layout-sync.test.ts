@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropServed, sectionsKey } from '../src/canvas/layout-sync'
+import { dropServed, markSaved, sectionsKey } from '../src/canvas/layout-sync'
 import { initialSectionState } from '../src/canvas/sections'
 
 const board = (name: string, x: number, section?: string) => ({
@@ -41,6 +41,15 @@ describe('dropServed', () => {
   it('drops the rects the server now reports and keeps the others', () => {
     const placed = { A: rect(10), B: rect(20) }
     expect(dropServed(placed, [board('A', 10), board('B', 99)])).toEqual({ B: rect(20) })
+  })
+  it('drops a saved rect that a later write replaced, only when the request was sent after the save', () => {
+    const placed = markSaved({ A: rect(10) }, [{ name: 'A', x: 10 }], 100)
+    expect(dropServed(placed, [board('A', 0)], 99)).toBe(placed)
+    expect(dropServed(placed, [board('A', 0)], 101)).toEqual({})
+  })
+  it('keeps a rect that changed again after the save', () => {
+    const placed = markSaved({ A: rect(20) }, [{ name: 'A', x: 10 }], 100)
+    expect(dropServed(placed, [board('A', 0)], 101)).toBe(placed)
   })
   it('returns the same object when nothing is dropped', () => {
     const placed = { A: rect(10) }
