@@ -55,6 +55,7 @@ describe('placeBoard', () => {
       placeBoard(canvas(), 'sales', 'Pipeline', { x: 1600, y: 0, width: 800, height: 600 }),
     )
     expect(result.pages[0]?.boards[1]).toMatchObject({ width: 800, height: 600 })
+    expect(result.pages[0]?.boards[1]).not.toHaveProperty('placed')
   })
 
   it('rounds to integers', () => {

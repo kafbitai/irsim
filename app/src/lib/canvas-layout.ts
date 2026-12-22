@@ -63,7 +63,7 @@ export type BoardEdit = {
   height?: number
   section?: string | null
   device?: Device | null
-  /** `null` marks the x and y of this edit as computed. Without it, an edit of x or y stores `placed: "hand"`. */
+  /** `null` marks the x and y of this edit as computed. Without it, an edit that changes x or y stores `placed: "hand"`. */
   placed?: null
 }
 export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red'] as const
@@ -312,7 +312,8 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
         patch[key] = Math.round(value)
       }
       const { placed: _placed, ...unmarked } = board
-      const byHand = item.placed === undefined && ('x' in patch || 'y' in patch)
+      const byHand =
+        item.placed === undefined && (['x', 'y'] as const).some((key) => key in patch && patch[key] !== board[key])
       next = {
         ...(item.placed === null ? (unmarked as CanvasBoardEntry) : board),
         ...patch,
