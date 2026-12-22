@@ -83,13 +83,15 @@ describe('undo when the old place is taken', () => {
     expect(page.covered()).toEqual([])
   })
 
-  it('returns boards to their places in the grid that was laid out again', async () => {
+  it('lays the grid out again when the undo of a sub-section delete runs into boards that joined since', async () => {
     const sub: CanvasSection = { id: 's', title: 'S', parent: 'g' }
     const page = setup([...gridOf(7), board('s0', 64, 1700, { section: 's' })], [grid, sub])
     page.edit(deleteSectionEdits(sub, page.server(), [grid, sub]))
     page.agentWrites((boards) => [...boards, added('g8'), added('g9')])
     await page.history.undo()
     expect(page.at('s0').section).toBe('s')
+    const rows = page.server().filter((entry) => entry.section === 'g').map((entry) => entry.y)
+    expect([...new Set(rows)].sort((a, b) => a - b)).toEqual([0, 380, 760])
     expect(page.covered()).toEqual([])
   })
 

@@ -6,7 +6,9 @@ import {
   isHandPlaced,
   layoutPage,
   overlaps,
+  type Point,
   placeInSpace,
+  type Rect,
   resolveLayout as resolvePositions,
   SECTION_PAD,
   sectionTree,
@@ -32,7 +34,6 @@ type CanvasPageEntry = { id: string; sections?: unknown[]; boards: CanvasBoardEn
 export type CanvasFile = { pages: CanvasPageEntry[] } & Record<string, unknown>
 
 export type RectInput = { x: unknown; y: unknown; width: unknown; height: unknown }
-type Point = { x: number; y: number }
 /** A board that `applyEdit` put clear of the others. `wanted` is where the edit put it and `from` where it was before, for a board the edit places. */
 export type ClearedBoard = Point & { name: string; wanted?: Point; from?: Point }
 export type Placement = { canvas: CanvasFile; cleared?: ClearedBoard[] } | { error: string; status: 400 | 404 }
@@ -217,11 +218,8 @@ export function syncFromDisk(
   return pages.some((page, at) => page !== next.pages[at]) ? { ...next, pages } : null
 }
 
-type NamedRect = Rect & { name: string }
-type Rect = { x: number; y: number; width: number; height: number }
-
 /** The pairs of `boards` that cover each other, frame titles included, with a board of `names` first in each. */
-export function coveredPairs(boards: NamedRect[], names: ReadonlySet<string>): [string, string][] {
+export function coveredPairs(boards: (Rect & { name: string })[], names: ReadonlySet<string>): [string, string][] {
   const drawn = boards.map((board) => ({ name: board.name, rect: drawnRect(board) }))
   return drawn.flatMap((board, at) =>
     names.has(board.name)
