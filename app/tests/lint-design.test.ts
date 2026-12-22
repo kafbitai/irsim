@@ -146,6 +146,25 @@ describe('lintDesign canvas.json', () => {
     expect(validateSections([section as SectionEntry])).toBe(message)
   })
 
+  const area = { x: 0, y: 0, width: 900, height: 600 }
+  it.each([
+    [{ ...area, width: 0 }, '.width section-area', 'section s needs a width and height of at least 1'],
+    [{ ...area, height: -5 }, '.height section-area', 'section s needs a width and height of at least 1'],
+    [{ x: 0, y: 0 }, ' section-area', 'section s needs x, y, width and height together'],
+    [{ ...area, width: '900' }, ' section-area', 'the area of section s must be finite numbers'],
+    [{ color: 'pink' }, '.color section-color', 'section s has an unknown color "pink"'],
+  ])('reports the section fields %j, which an edit on the canvas rejects with the same message', (fields, spot, message) => {
+    const section = { id: 's', title: 'S', ...fields }
+    expect(lintSections([section])).toEqual([`error pages[0].sections[0]${spot}: ${message}`])
+    expect(validateSections([section as SectionEntry])).toBe(message)
+  })
+
+  it('accepts null for the color and the area, as the canvas does', () => {
+    const section = { id: 's', title: 'S', color: null, x: null, y: null, width: null, height: null }
+    expect(lintSections([section])).toEqual([])
+    expect(validateSections([section])).toBeNull()
+  })
+
   it('reports a parent cycle on the sections in it, and not on a section under it', () => {
     const sections = [
       { id: 'a', title: 'A', parent: 'b' },

@@ -2,6 +2,7 @@ import { readCanvasPages } from '../../../../lib/canvas-pages'
 import { boardFileName } from '../../../../lib/board-file.mjs'
 import { closureOf } from '../../../../lib/closure'
 import { designDir } from '../../../../lib/design-dir'
+import { computeUsedByMap } from '../../../../lib/design-system'
 import { deviceOf, isDevice } from '../../../../lib/device-frame'
 import { isInteractive } from '../../../../lib/interactive'
 import { fillsWindow } from '../../../../lib/page-fill'
@@ -18,9 +19,11 @@ export async function GET(
   if (!page) return Response.json({ error: `no page named ${pageId}` }, { status: 404 })
   const sections = page.sections ?? []
   const sectionIds = new Set(sections.map((entry) => entry.id))
+  const usedByMap = computeUsedByMap(designDir())
   const boards = await Promise.all(
     page.boards.map(async ({
       name,
+      board,
       title,
       x,
       y,
@@ -46,6 +49,7 @@ export async function GET(
         height,
         hash: render,
         closure: Object.keys(boards),
+        usedBy: (usedByMap.get(board ?? name) ?? []).sort(),
         interactive: isInteractive(interactive, boards[name]),
         fill: fillsWindow(expand, boards[name], width),
         device: deviceOf(device, width, height),

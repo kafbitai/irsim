@@ -1,4 +1,5 @@
 export {
+  ArrowLeft,
   ArrowUpRight,
   BoxSelect,
   Check,
@@ -7,6 +8,7 @@ export {
   ChevronRight,
   ChevronUp,
   ChevronsUpDown,
+  CircleAlert,
   Columns3,
   Copy as CopyIcon,
   ExternalLink,

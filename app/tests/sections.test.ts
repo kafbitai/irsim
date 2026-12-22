@@ -389,6 +389,28 @@ describe('deleteSectionEdits on subsections and top-level sections', () => {
     expect(undone).toEqual(boards)
   })
 
+  it('keeps what another writer moved on the other axis, with its mark, through delete, undo and redo', () => {
+    const sections = [
+      { id: 'parent', title: 'Parent', layout: { mode: 'row' as const, gap: 40 } },
+      { id: 'sub', title: 'Sub', parent: 'parent' },
+    ]
+    const boards = [board('A', 0, 0, 'parent'), board('B', 900, 0, 'sub')]
+    const { before, after } = deleteSectionEdits(sections[1]!, boards, sections)
+    let file: CanvasFile = { pages: [{ id: 'p', sections, boards }] }
+    const write = (edit: Parameters<typeof applyEdit>[2]) => {
+      const result = applyEdit(file, 'p', edit)
+      if (!('canvas' in result)) throw new Error(result.error)
+      file = result.canvas
+      return file.pages[0]!.boards[1]
+    }
+    write({ boards: [{ name: 'B', y: 500 }] })
+    const deleted = write(after)
+    expect(deleted).toMatchObject({ section: 'parent', y: 500, placed: 'hand' })
+    expect(deleted?.x).not.toBe(900)
+    expect(write(before)).toMatchObject({ section: 'sub', x: 900, y: 500, placed: 'hand' })
+    expect(write(after)).toEqual(deleted!)
+  })
+
   it('does not lay boards out over a sub-section that stays in the parent', () => {
     const sections = [
       { id: 'parent', title: 'Parent', layout: { mode: 'row' as const, gap: 40 } },

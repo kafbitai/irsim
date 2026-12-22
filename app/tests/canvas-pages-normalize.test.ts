@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { type CanvasFile, syncFromDisk } from '../src/lib/canvas-layout'
 import { readCanvasPages } from '../src/lib/canvas-pages'
 
 let dir = ''
@@ -50,6 +51,30 @@ describe('readCanvasPages normalization', () => {
     canvas({ version: 1, pages: [{ id: 'p', title: 'P', boards: [{ name: 'A', title: 'A', x: 0, y: 0, width: 800, height: 600 }, { name: 'Gone', title: 'G', x: 0, y: 0, width: 800, height: 600 }] }] })
     const [page] = await readCanvasPages()
     expect(page?.boards.map((b) => b.name)).toEqual(['A'])
+  })
+
+  it('leaves out a section color and area that a canvas edit would reject', async () => {
+    const area = { x: 0, y: 0, width: 900, height: 600 }
+    const sections = [
+      { id: 'a', title: 'A', ...area, width: 0, color: 'red' },
+      { id: 'b', title: 'B', ...area, color: 'pink' },
+      { id: 'c', title: 'C', ...area, height: null, color: null },
+    ]
+    canvas({ version: 1, pages: [{ id: 'p', title: 'P', sections, boards: [] }] })
+    const [page] = await readCanvasPages()
+    expect(page?.sections).toEqual([{ id: 'a', title: 'A', color: 'red' }, { id: 'b', title: 'B', ...area }, { id: 'c', title: 'C' }])
+  })
+
+  it.each([{ width: 0 }, { height: -5 }])('shows a new board where disk sync stores it, with the section area %j', async (size) => {
+    writeFileSync(join(dir, 'A.html'), board('A'))
+    const placed = { name: 'A', title: 'A', x: 0, y: 0, width: 800, height: 600 }
+    const added = { name: 'New', board: 'A', title: 'New', width: 800, height: 600, section: 's' }
+    const sections = [{ id: 's', title: 'S', x: 5000, y: 5000, width: 900, height: 600, ...size }]
+    const fileWith = (boards: CanvasFile['pages'][number]['boards']): CanvasFile => ({ version: 1, pages: [{ id: 'p', title: 'P', sections, boards }] })
+    canvas(fileWith([placed, added]))
+    const synced = syncFromDisk(fileWith([placed]), fileWith([placed, added]))
+    const [page] = await readCanvasPages()
+    expect(page?.boards).toEqual(synced?.pages[0]?.boards as never)
   })
 
   it('returns a valid file unchanged', async () => {

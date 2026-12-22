@@ -1,13 +1,14 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import dynamicIconImports from 'lucide-react/dynamicIconImports'
 import { boardFileName } from './board-file.mjs'
 import type { SectionLayout } from './canvas-layout'
 import { linksOfUnplaced } from './canvas-file'
 import { isPlaced, layoutPage } from './layout-engine.mjs'
 import { designDir } from './design-dir'
 import { readBoardMeta } from './lint-design.mjs'
+import { lucideNames } from './lucide-names'
+import { usableSection } from './section-rules.mjs'
 
 export type CanvasBoard = {
   name: string
@@ -74,7 +75,7 @@ const metaOf = async (dir: string, file: string): Promise<{ title: string; width
 const normalizeSection = (raw: unknown): CanvasSection | null => {
   if (!isObject(raw) || typeof raw.id !== 'string') return null
   const title = typeof raw.title === 'string' && raw.title.trim() !== '' ? raw.title : raw.id
-  return { ...(raw as CanvasSection), title }
+  return usableSection({ ...(raw as CanvasSection), title })
 }
 
 const normalizePage = async (dir: string, raw: unknown): Promise<CanvasPage | null> => {
@@ -133,6 +134,6 @@ export const readCanvasPages = async (): Promise<CanvasPage[]> => {
   return pages
 }
 
-const lucideNames = new Set<string>(Object.keys(dynamicIconImports))
+const knownIcons = new Set(lucideNames)
 
-export const isLucideIcon = (name: string): boolean => lucideNames.has(name)
+export const isLucideIcon = (name: string): boolean => knownIcons.has(name)
