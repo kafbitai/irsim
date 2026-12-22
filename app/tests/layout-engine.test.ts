@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { syncFromDisk, type CanvasFile } from '../src/lib/canvas-layout'
+import { linksOfUnplaced } from '../src/lib/canvas-file'
 import { arrange, arrangeContent, createSpace, drawnRect, linksIn, overlaps, sectionTree } from '../src/lib/layout-engine.mjs'
 
 type Board = { name: string; x: number; y: number; width: number; height: number; section?: string; placed?: 'hand' }
@@ -101,6 +102,70 @@ describe('arrangeContent', () => {
     ]
     const [a, b] = arrangeContent(boards, sections)!.boards as [Board, Board]
     expect([b.x - a.x, b.y - a.y]).toEqual([777, 333])
+  })
+})
+
+describe('arrangeContent on nested sections', () => {
+  it('leaves room for the drawn area of a sub-section inside a free section', () => {
+    const sections = [
+      { id: 'f', title: 'F', layout: { mode: 'free' } },
+      { id: 'g', title: 'G', parent: 'f' },
+      { id: 'h', title: 'H' },
+    ]
+    const boards = [
+      { name: 'A', x: 0, y: 0, width: 400, height: 300, section: 'g' },
+      { name: 'B', x: 2000, y: 0, width: 400, height: 300, section: 'h' },
+    ]
+    const out = arrangeContent(boards, sections)!
+    const space = createSpace(sectionTree(sections), out.boards as Board[])
+    const [f, h] = [space.area('f')!, space.area('h')!]
+    expect(h.y - (f.y + f.height)).toBeGreaterThanOrEqual(80)
+  })
+
+  it.each([[[{ id: 'a', parent: 'b' }, { id: 'b', parent: 'a' }]], [[{ id: 'a', parent: 'a', layout: { mode: 'free' } }]]])(
+    'names the section of a parent cycle instead of recursing: %j',
+    (sections) => {
+      const boards = [{ name: 'A', x: 0, y: 0, width: 400, height: 300, section: 'a' }]
+      expect(() => arrangeContent(boards, sections, { section: 'a' })).toThrow('section a is in a parent cycle')
+    },
+  )
+})
+
+describe('boards that newly cover another board', () => {
+  const rect = (name: string, x: number, y: number, extra: object = {}) => ({ name, x, y, width: 400, height: 300, ...extra })
+  const sync = (sections: object[], before: object[], after: object[]) =>
+    syncFromDisk({ pages: [{ id: 'p', sections, boards: before }] } as unknown as CanvasFile, { pages: [{ id: 'p', sections, boards: after }] } as unknown as CanvasFile)
+
+  it('moves the covered board out when a hand-placed board grows over a section that holds another one', () => {
+    const sections = [{ id: 's', title: 'S' }]
+    const rest = [rect('Loose', 800, 0, { section: 's' }), rect('Pinned', 800, 1000, { section: 's', placed: 'hand' })]
+    const grown = rect('Grown', 0, 0, { placed: 'hand' })
+    const wide = { ...grown, width: 1000 }
+    const boards = sync(sections, [grown, ...rest], [wide, ...rest])!.pages[0]!.boards as unknown as Board[]
+    expect(boards[0]).toEqual(wide as Board)
+    expect(boards[2]).toEqual(rest[1] as Board)
+    expect(collisions([], boards)).toEqual([])
+  })
+
+  it.each([457, 896])('seed %i: a board that changes section covers nothing', (seed) => {
+    const next = random(seed)
+    const pick = <T,>(list: T[]) => list[Math.floor(next() * list.length)] as T
+    const sections = ['a', 'a1', 'a2', 'b', 'c'].map((id) => ({ id, title: id, ...(id === 'a1' ? { parent: 'a' } : id === 'a2' ? { parent: 'a1' } : {}) }))
+    const make = (name: string) => {
+      const section = pick([undefined, 'a', 'a1', 'a2', 'b', 'c'])
+      return { name, ...pick([{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 200 }]), ...(section ? { section } : {}) }
+    }
+    const listed = Array.from({ length: 4 + Math.floor(next() * 20) }, (_, at) => make(`B${at}`))
+    const base = (sync(sections, [], listed)!.pages[0]!.boards as unknown as Board[]).filter(() => next() >= 0)
+    const index = Math.floor(next() * base.length)
+    const to = pick([undefined, 'a', 'a1', 'b', 'c'])
+    const edited = base.map((board, at) => {
+      if (at !== index) return board
+      const { section: _section, ...plain } = board
+      return to ? { ...plain, section: to } : plain
+    })
+    const after = sync(sections, base, edited)
+    expect(collisions([], (after ? after.pages[0]!.boards : edited) as unknown as Board[])).toEqual([])
   })
 })
 
@@ -247,6 +312,20 @@ describe('layout through build and disk sync', () => {
     const spot = (board: Record<string, unknown>) => [board.name, board.x, board.y]
     expect(synced.pages[0]!.boards.map(spot)).toEqual(boardsOf(dir).map((board) => spot(board)))
     expect(syncFromDisk(synced, synced)).toBeNull()
+  })
+
+  it('gives disk sync the board links when an agent removes x and y from a listed board', async () => {
+    const dir = folder(listed)
+    writeFileSync(join(dir, 'B0.html'), '<board><a href="B1.html">next</a></board>')
+    const previousDir = process.env.IRSIM_DESIGN_DIR
+    process.env.IRSIM_DESIGN_DIR = dir
+    try {
+      const canvas = JSON.parse(read(dir)) as CanvasFile
+      expect(await linksOfUnplaced(canvas)).toEqual([['B0', 'B1']])
+    } finally {
+      if (previousDir === undefined) delete process.env.IRSIM_DESIGN_DIR
+      else process.env.IRSIM_DESIGN_DIR = previousDir
+    }
   })
 
   it('irsim arrange recomputes placed boards and changes nothing the second time', () => {

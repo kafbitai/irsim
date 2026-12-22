@@ -977,7 +977,7 @@ export function PageCanvas({
       sendAsk({
         sessionId,
         page: manifest.id,
-        prompt: 'Reorganize the boards of this section: group them by flow with even gaps and no overlaps.',
+        prompt: `Reorganize the boards of this section: state the structure in canvas.json (sub-sections, board order, layout mode) without x or y, then run irsim arrange --page ${manifest.id} --section ${wholeSection}.`,
         scope: 'section',
         section: wholeSection,
       })

@@ -166,12 +166,11 @@ export const placedOnly = (canvas: CanvasFile): CanvasFile => ({
   pages: canvas.pages.map((page) => ({ ...page, boards: page.boards.filter(isPlaced) })),
 })
 
-/** The links between the boards of every page that gained a board without x and y, for the flow layout of a new section. */
-export const linksOfNew = async (previous: CanvasFile, next: CanvasFile): Promise<[string, string][]> => {
+/** The links between the boards of every page that holds a board without x and y, for the flow layout of a new section. */
+export const linksOfUnplaced = async (next: CanvasFile): Promise<[string, string][]> => {
   const links: [string, string][] = []
   for (const page of next.pages) {
-    const known = new Set(previous.pages.find((entry) => entry.id === page.id)?.boards.map((board) => board.name))
-    if (!page.boards.some((board) => !known.has(board.name) && !isPlaced(board))) continue
+    if (page.boards.every(isPlaced)) continue
     const sourceOf = (board: CanvasFile['pages'][number]['boards'][number]) =>
       typeof board.board === 'string' && board.board !== '' ? board.board : board.name
     const names = new Map(page.boards.map((board) => [sourceOf(board), board.name]))
@@ -197,7 +196,7 @@ export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<E
     const previous = snapshot ?? placedOnly(current as CanvasFile)
     const synced =
       snapshot || invalid(current)
-        ? syncFromDisk(previous, current as CanvasFile, await linksOfNew(previous, current as CanvasFile))
+        ? syncFromDisk(previous, current as CanvasFile, await linksOfUnplaced(current as CanvasFile))
         : null
     const base = synced ?? (current as CanvasFile)
     const stored = invalid(base)

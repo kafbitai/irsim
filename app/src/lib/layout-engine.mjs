@@ -191,8 +191,9 @@ export const createSpace = (tree, boards) => {
  * resolves its own units, deepest first: its boards, and its child sections as one rect each. The
  * units with an edited board stay. A pair that was already closer than `GAP` in `before` is not
  * pushed. A unit that holds a hand-placed board never moves: the edited unit moves away from it, or,
- * when that one holds a hand-placed board too, only the edited or pushed boards that cover another
- * board move.
+ * when that one holds a hand-placed board too, neither moves as a unit. Last, an edited or pushed
+ * board that newly covers another board moves on its own, or the other one does when the first is
+ * hand-placed.
  */
 export const resolveLayout = (boards, sections, edited, before = boards, regrouped = new Set()) => {
   const moved = new Map()
@@ -253,17 +254,22 @@ export const resolveLayout = (boards, sections, edited, before = boards, regroup
   const start = new Map(boards.map((board) => [board.name, board]))
   const shifted = (board) => board.x !== start.get(board.name).x || board.y !== start.get(board.name).y
   const settled = space.all()
-  const covering = settled.some(isHandPlaced)
-    ? settled.filter(
-        (board) =>
-          (names.has(board.name) || shifted(board)) &&
-          !isHandPlaced(board) &&
-          settled.some((other) => other !== board && overlaps(drawnRect(board), drawnRect(other))),
-      )
-    : []
-  if (covering.length > 0) {
-    const loose = new Set(covering.map((board) => board.name))
-    const fixed = settled.filter((board) => !loose.has(board.name)).map((board) => board.name)
+  const drawn = settled.map(drawnRect)
+  const wasCovered = (a, b) => {
+    const [oldA, oldB] = [previous.get(a.name), previous.get(b.name)]
+    return oldA !== undefined && oldB !== undefined && overlaps(drawnRect(oldA), drawnRect(oldB))
+  }
+  const covering = new Set()
+  settled.forEach((board, at) => {
+    if (!names.has(board.name) && !shifted(board)) return
+    settled.forEach((other, index) => {
+      if (index === at || !overlaps(drawn[at], drawn[index]) || wasCovered(board, other)) return
+      const loose = isHandPlaced(board) ? other : board
+      if (!isHandPlaced(loose)) covering.add(loose.name)
+    })
+  })
+  if (covering.size > 0) {
+    const fixed = settled.filter((board) => !covering.has(board.name)).map((board) => board.name)
     for (const [name, to] of resolveCollisions(settled, fixed, GAP)) space.put({ ...space.get(name), ...to })
   }
   for (const board of boards) {
@@ -451,7 +457,7 @@ const blockOfSection = (tree, id, context) => {
     const inside = [id]
     for (let at = 0; at < inside.length; at += 1) inside.push(...tree.children(inside[at]))
     const all = inside.flatMap((key) => context.boardsOf.get(key) ?? [])
-    if (all.length > 0 && all.every(isPlaced)) return blockOfRigid(all, SECTION_PAD)
+    if (all.length > 0 && all.every(isPlaced)) return blockOfRigid(all, fitOf(tree, id, context))
   }
   const items = [
     ...own.map((board) => ({ name: `board:${board.name}`, width: board.width, height: board.height, board })),
@@ -476,17 +482,22 @@ const blockOfSection = (tree, id, context) => {
   }
 }
 
-/** Keeps the boards of a free section where they are relative to each other. */
-const blockOfRigid = (boards, pad) => {
-  const box = hull(boards.map(drawnRect))
-  return {
-    width: box.width + pad * 2,
-    height: box.height + pad * 2,
-    positions: new Map(
-      boards.map((board) => [board.name, { x: board.x - box.x + pad, y: board.y - box.y + pad }]),
-    ),
+/** The area the canvas draws for section `id` from its boards and sub-sections, without stored areas. */
+const fitOf = (tree, id, context) => {
+  const parts = (context.boardsOf.get(id) ?? []).map(drawnRect)
+  for (const child of tree.children(id)) {
+    const inner = fitOf(tree, child, context)
+    if (inner) parts.push(inner)
   }
+  return parts.length > 0 ? padded(hull(parts)) : null
 }
+
+/** Keeps the boards of a free section, whose drawn area is `box`, where they are relative to each other. */
+const blockOfRigid = (boards, box) => ({
+  width: box.width,
+  height: box.height,
+  positions: new Map(boards.map((board) => [board.name, { x: board.x - box.x, y: board.y - box.y }])),
+})
 
 const blockOfItems = (items, context, options) => {
   const itemOf = new Map()
@@ -941,11 +952,15 @@ const contentOrigin = (tree, boards) => {
  * section nesting, board order, the layout of each section and the links between boards. Stored
  * section areas in the scope are dropped so each section fits its boards. The top left of the scope
  * stays where it is. With `section`, neighbours that the new size crowds are pushed away. Returns
- * `{ boards, sections }`, or `null` for an unknown section. The inputs are not mutated.
+ * `{ boards, sections }`, or `null` for an unknown section. Throws for a section whose parent chain is
+ * a cycle. The inputs are not mutated.
  */
 export const arrangeContent = (boards, sections, { edges = [], section = null } = {}) => {
   const tree = sectionTree(sections)
   if (section !== null && !tree.known(section)) return null
+  if (section !== null && tree.parentOf.get(tree.chain(section).at(-1)) !== null) {
+    throw new Error(`section ${section} is in a parent cycle`)
+  }
   const context = contextOf(tree, boards, edges)
   const inScope = new Set()
   if (section === null) for (const entry of sections) inScope.add(entry.id)

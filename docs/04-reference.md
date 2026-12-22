@@ -82,7 +82,7 @@ Recomputes the positions of a page, or of one section, and writes `canvas.json`.
 | none | `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes; a variants section is a `row` |
 | `grid` | Columns (`columns`), reading order |
 | `row`, `column` | One line |
-| `wrap` | Rows that wrap, with `gap` |
+| `wrap` | Rows that wrap; `gap` is required |
 | `flow` | Left to right layers along the board links |
 | `free` | Positions are kept |
 

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import dynamicIconImports from 'lucide-react/dynamicIconImports'
 import { boardFileName } from './board-file.mjs'
 import type { SectionLayout } from './canvas-layout'
-import { linksOfNew } from './canvas-file'
+import { linksOfUnplaced } from './canvas-file'
 import { isPlaced, layoutPage } from './layout-engine.mjs'
 import { designDir } from './design-dir'
 import { readBoardMeta } from './lint-design.mjs'
@@ -107,7 +107,7 @@ const normalizePage = async (dir: string, raw: unknown): Promise<CanvasPage | nu
   const id = String(raw.id)
   const before = { id, sections, boards: sized.filter(isPlaced) }
   const page = { id, sections, boards: sized }
-  const laid = layoutPage(before, page, await linksOfNew({ pages: [before] }, { pages: [page] }))
+  const laid = layoutPage(before, page, await linksOfUnplaced({ pages: [page] }))
   const boards = laid.boards as CanvasBoard[]
   return { ...(raw as CanvasPage), ...(raw.sections === undefined ? {} : { sections: laid.sections }), boards }
 }
