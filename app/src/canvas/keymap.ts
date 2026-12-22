@@ -15,6 +15,7 @@ export type Command =
   | 'redo'
   | 'select-all'
   | 'create-section'
+  | 'arrange-page'
   | 'tool-move'
   | 'tool-hand'
   | 'tool-comment'
@@ -97,6 +98,7 @@ export function commandFor({ key, code, shiftKey }: KeyInput): Command | null {
     if (code === 'Digit0') return 'actual-size'
     if (key === 'N') return 'previous-board'
     if (key === 'S') return 'create-section'
+    if (key === 'A') return 'arrange-page'
     if (key === '+') return 'zoom-in'
     return null
   }

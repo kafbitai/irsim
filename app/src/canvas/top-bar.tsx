@@ -39,6 +39,7 @@ export const TopBar = memo(function TopBar({
   canRedo,
   onUndo,
   onRedo,
+  onArrange,
   onShortcuts,
   layoutMode = 'desktop',
   inspectorOpen = true,
@@ -58,6 +59,7 @@ export const TopBar = memo(function TopBar({
   canRedo: boolean
   onUndo: () => void
   onRedo: () => void
+  onArrange: () => void
   onShortcuts?: () => void
   layoutMode?: LayoutMode
   inspectorOpen?: boolean
@@ -236,6 +238,10 @@ export const TopBar = memo(function TopBar({
             <span className="ms-auto text-xs text-muted-foreground">Shift Ctrl Z</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={boards.length === 0} onSelect={onArrange}>
+            Arrange page
+            <span className="ms-auto text-xs text-muted-foreground">Shift A</span>
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={!session.sessionId} onSelect={() => void reorganize()}>
             Reorganize frames with agent
           </DropdownMenuItem>

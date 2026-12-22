@@ -19,7 +19,6 @@ import {
   FileCode,
   Image,
   LayoutDashboard,
-  LayoutGrid,
   LinkIcon,
   LocateFixed,
   LogOut,
@@ -28,6 +27,7 @@ import {
   PanelLeft,
   PanelTop,
   Play,
+  Rows3,
   Scan,
   SmilePlus,
   Sparkles,
@@ -58,6 +58,8 @@ const ICONS: Record<MenuItemId, React.ReactNode> = {
   'delete-section': <DeleteIcon className={ICON} />,
   'show-on-canvas': <LocateFixed className={ICON} />,
   arrange: <LayoutDashboard className={ICON} />,
+  'arrange-as': <Rows3 className={ICON} />,
+  'arrange-page': <LayoutDashboard className={ICON} />,
   page: <EditIcon className={ICON} />,
   view: <Maximize className={ICON} />,
   'copy-page-name': <CopyIcon className={ICON} />,
@@ -68,7 +70,7 @@ const ICONS: Record<MenuItemId, React.ReactNode> = {
   'toggle-sidebar': <PanelLeft className={ICON} />,
   'rename-page': <EditIcon className={ICON} />,
   'change-icon': <SmilePlus className={ICON} />,
-  reorganize: <LayoutGrid className={ICON} />,
+  reorganize: <Sparkles className={ICON} />,
   'choose-icon': <Sparkles className={ICON} />,
 }
 

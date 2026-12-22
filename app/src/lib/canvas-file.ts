@@ -187,7 +187,9 @@ export const linksOfUnplaced = async (next: CanvasFile): Promise<[string, string
 }
 
 /** Reads, edits, validates and writes `canvas.json` under the lock, so two writers cannot lose each other's edit. */
-export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<EditFailure | null> =>
+export const editCanvas = (
+  apply: (canvas: CanvasFile) => EditResult | Promise<EditResult>,
+): Promise<EditFailure | null> =>
   locked(async () => {
     const current = await completed(await readCanvas())
     if (current === null) return { error: 'canvas.json not found', status: 404 }
@@ -201,8 +203,9 @@ export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<E
     const base = synced ?? (current as CanvasFile)
     const stored = invalid(base)
     if (stored) return { error: `canvas.json is invalid: ${stored}`, status: 500 }
-    const result = apply(base)
+    const result = await apply(base)
     if ('error' in result) return result
+    if (result.canvas === current) return null
     const problem = invalid(result.canvas)
     if (problem) return { error: problem, status: 400 }
     await writeCanvas(result.canvas)

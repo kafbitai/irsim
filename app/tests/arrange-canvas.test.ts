@@ -1,0 +1,171 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { POST } from '../src/app/api/canvas/arrange/route'
+import { arrangeEdits, arrangeMessage, NOTHING_TO_ARRANGE } from '../src/canvas/arrange-result'
+import { type Arranged, arrangeCanvasPage } from '../src/lib/arrange-canvas'
+import { applyEdit, type CanvasFile } from '../src/lib/canvas-layout'
+import { arrangeContent } from '../src/lib/layout-engine.mjs'
+
+type Board = { name: string; x: number; y: number; placed?: string }
+
+const size = { width: 400, height: 300 }
+const scattered = (): CanvasFile => ({
+  version: 1,
+  pages: [
+    {
+      id: 'p',
+      title: 'P',
+      sections: [
+        { id: 's', title: 'Checkout', x: 0, y: 0, width: 3000, height: 3000 },
+        { id: 't', title: 'Reports' },
+      ],
+      boards: [
+        { name: 'A', title: 'A', x: 100, y: 100, ...size, section: 's' },
+        { name: 'B', title: 'B', x: 900, y: 777, ...size, section: 's', placed: 'hand' },
+        { name: 'C', title: 'C', x: 1800, y: 150, ...size, section: 't' },
+        { name: 'D', title: 'D', x: 1500, y: 2100, ...size, placed: 'hand' },
+      ],
+    },
+  ],
+  overrides: { colors: {}, radius: {}, type: {} },
+  bindings: {},
+})
+
+const pageOf = (canvas: CanvasFile) => canvas.pages[0] as unknown as { boards: Board[]; sections: object[] }
+const places = (canvas: CanvasFile) => pageOf(canvas).boards.map(({ name, x, y }) => ({ name, x, y }))
+const arrange = (canvas: CanvasFile, section: string | null = null) => {
+  const result = arrangeCanvasPage(canvas, 'p', section, [])
+  if ('error' in result) throw new Error(result.error)
+  return result
+}
+
+describe('arrangeCanvasPage', () => {
+  it('puts the boards where irsim arrange puts them and clears the hand marks', () => {
+    const canvas = scattered()
+    const { boards, sections } = pageOf(canvas)
+    const expected = arrangeContent(boards as never[], sections as never[]) as unknown as { boards: Board[] }
+    const result = arrange(canvas)
+    expect(places(result.canvas)).toEqual(expected.boards.map(({ name, x, y }) => ({ name, x, y })))
+    expect(pageOf(result.canvas).boards.some((board) => board.placed)).toBe(false)
+  })
+
+  it.each([null, 's'])('one undo restores every position and stored area (section %s)', (section) => {
+    const canvas = scattered()
+    const { canvas: next, arranged } = arrange(canvas, section)
+    expect(arranged.moves.length).toBeGreaterThan(0)
+    const { before, after } = arrangeEdits(arranged)
+    const undone = applyEdit(next, 'p', before)
+    if ('error' in undone) throw new Error(undone.error)
+    expect(places(undone.canvas)).toEqual(places(canvas))
+    expect(pageOf(undone.canvas).sections).toEqual(pageOf(canvas).sections)
+    const redone = applyEdit(undone.canvas, 'p', after)
+    expect(redone).toEqual({ canvas: next })
+  })
+
+  it('returns the same canvas when no board moves', () => {
+    const { canvas } = arrange(scattered())
+    const again = arrange(canvas)
+    expect(again.canvas).toBe(canvas)
+    expect(arrangeMessage(again.arranged, null)).toBe(NOTHING_TO_ARRANGE)
+  })
+
+  it('leaves boards outside the section and counts the neighbours it pushes', () => {
+    const canvas = scattered()
+    const boards = pageOf(canvas).boards as (Board & { section?: string })[]
+    boards.push(
+      ...['E', 'F', 'G', 'H'].map((name) => ({ name, title: name, x: 100, y: 100, ...size, section: 's' })),
+    )
+    const near = boards.find((board) => board.name === 'C') as Board
+    near.x = 600
+    near.y = 100
+    const { arranged } = arrange(canvas, 's')
+    const outside = arranged.moves.filter((move) => ['C', 'D'].includes(move.name))
+    expect(outside.map((move) => move.name)).toEqual(['C'])
+    expect(arranged.neighbours).toBe(1)
+  })
+
+  it('names an unknown page or section and a parent cycle', () => {
+    expect(arrangeCanvasPage(scattered(), 'x', null, [])).toMatchObject({ status: 404 })
+    expect(arrangeCanvasPage(scattered(), 'p', 'x', [])).toMatchObject({ status: 404 })
+    const cycle = scattered()
+    pageOf(cycle).sections = [
+      { id: 's', title: 'S', parent: 't' },
+      { id: 't', title: 'T', parent: 's' },
+    ]
+    expect(arrangeCanvasPage(cycle, 'p', 's', [])).toMatchObject({ status: 400 })
+  })
+})
+
+describe('arrangeMessage', () => {
+  const moved = (hand: boolean[], neighbours = 0): Arranged => ({
+    moves: hand.map((placed, at) => ({
+      name: `B${at}`,
+      before: { x: 0, y: 0, ...size, ...(placed ? { placed: 'hand' as const } : {}) },
+      rect: { x: 1, y: 1, ...size },
+    })),
+    neighbours,
+    sections: [],
+    after: {},
+  })
+  it('counts the boards, the ones placed by hand and the neighbours', () => {
+    expect(arrangeMessage(moved([false, false]), null)).toBe('Arranged 2 boards')
+    expect(arrangeMessage(moved([true, true, false]), null)).toBe('Arranged 3 boards, 2 of them placed by hand')
+    expect(arrangeMessage(moved([true]), null)).toBe('Arranged 1 board, placed by hand')
+    expect(arrangeMessage(moved([false, false, false], 1), 'Checkout')).toBe('Arranged 2 boards in Checkout, moved 1 nearby')
+  })
+})
+
+describe('POST /api/canvas/arrange', () => {
+  let root: string
+  const saved = process.env.IRSIM_DESIGN_DIR
+  const file = () => join(root, 'canvas.json')
+  const post = (body: unknown) =>
+    POST(new Request('http://x/api/canvas/arrange', { method: 'POST', body: JSON.stringify(body) }))
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'arrange-canvas-'))
+    ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
+    process.env.IRSIM_DESIGN_DIR = root
+    writeFileSync(file(), JSON.stringify(scattered()))
+  })
+  afterEach(() => {
+    if (saved === undefined) delete process.env.IRSIM_DESIGN_DIR
+    else process.env.IRSIM_DESIGN_DIR = saved
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('moves the boards once when two requests arrive together', async () => {
+    const [first, second] = await Promise.all([post({ page: 'p' }), post({ page: 'p' })])
+    expect(((await first.json()) as Arranged).moves.length).toBeGreaterThan(0)
+    expect(((await second.json()) as Arranged).moves).toEqual([])
+  })
+
+  it('does not write the file when nothing moves or the page is empty', async () => {
+    const arranged = JSON.stringify(arrange(scattered()).canvas)
+    writeFileSync(file(), arranged)
+    expect((await post({ page: 'p' })).status).toBe(200)
+    expect(readFileSync(file(), 'utf8')).toBe(arranged)
+    const empty = scattered()
+    ;(empty.pages[0] as { boards: unknown[] }).boards = []
+    writeFileSync(file(), JSON.stringify(empty))
+    ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
+    expect(await (await post({ page: 'p' })).json()).toMatchObject({ moves: [] })
+    expect(readFileSync(file(), 'utf8')).toBe(JSON.stringify(empty))
+  })
+
+  it('follows the links between the boards, as irsim arrange does', async () => {
+    const canvas = scattered()
+    ;(canvas.pages[0] as { sections: unknown[] }).sections = []
+    for (const board of pageOf(canvas).boards) delete (board as { section?: string }).section
+    writeFileSync(file(), JSON.stringify(canvas))
+    writeFileSync(join(root, 'D.html'), '<board><a href="A.html">next</a></board>')
+    const { boards } = pageOf(canvas)
+    const expected = arrangeContent(boards as never[], [], { edges: [['D', 'A']] }) as unknown as { boards: Board[] }
+    await post({ page: 'p' })
+    expect(places(JSON.parse(readFileSync(file(), 'utf8')) as CanvasFile)).toEqual(
+      expected.boards.map(({ name, x, y }) => ({ name, x, y })),
+    )
+  })
+})

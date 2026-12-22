@@ -8,6 +8,7 @@ export type CommandHandlers = Partial<Record<Command, () => unknown>>
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
 const OVERLAYS = '[role="menu"], [role="dialog"], [role="listbox"]'
+const DIALOGS = '[role="menu"], [role="dialog"], [role="alertdialog"]'
 const ACTIVATES = 'button, a, summary, [role="button"]'
 
 /** Typing, an open menu and a modifier belong to someone else. Enter and Space also belong to a focused button or link. */
@@ -56,6 +57,7 @@ export function useShortcuts(handlers: CommandHandlers, onSpace: (held: boolean)
       const command = commandFor(event)
       const handler = command && handlers[command]
       if (!handler) return
+      if (command === 'arrange-page' && (event.repeat || document.querySelector(DIALOGS))) return
       if (handler() !== false) event.preventDefault()
     }
     const onKeyUp = (event: KeyboardEvent) => event.key === ' ' && onSpace(false)

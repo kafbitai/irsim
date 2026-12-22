@@ -91,7 +91,7 @@ class Component extends BoardLogic {
       const viewParent = item('fit', 'View', { sub: true, id: 'view', flyout: [item('select', 'Select all', { key: 'Ctrl+A' }), item('fit', 'Zoom to fit', { key: 'Shift+1' }), item('hundred', 'Zoom to 100%', { key: 'Shift+0' }), item('hide', 'Hide sidebar', { key: 'Ctrl+\\' })], flyoutLabel: 'View' })
       pageGroups = [
         [ask, item('sparkles', 'Reorganize frames with agent', { off: !connected }), item('sparkles', 'Choose icon with agent', { off: !connected })],
-        [item('tidy', 'Arrange page', { key: 'Shift+A', off: this.props.boards === 'none' }), pageParent, viewParent],
+        [target === 'canvas' && item('tidy', 'Arrange page', { key: 'Shift+A', off: this.props.boards === 'none' }), pageParent, viewParent],
       ]
     }
     const locate = sidebar === 'yes' && (target === 'frame' || target === 'section') ? [item('locate', 'Show on canvas')] : []

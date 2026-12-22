@@ -1,11 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Arranged } from '../lib/arrange-canvas'
 import { type CanvasEdit } from '../lib/canvas-layout'
 import { type Device, deviceOf } from '../lib/device-frame'
+import { arrangeEdits } from './arrange-result'
 import { editsOf, type Move, moveRect } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
-import { type ApplyResult, createHistory, type Outcome } from './history'
+import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
 import { dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
 import {
   applySectionEdit,
@@ -30,16 +32,18 @@ type Pending = {
 
 const rectOf = ({ x, y, width, height }: Rect): Rect => ({ x, y, width, height })
 
-async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
+type Answer<T> = { ok: true; data: T } | Extract<ApplyResult, { ok: false }>
+
+async function request<T>(url: string, method: 'PATCH' | 'POST', body: unknown): Promise<Answer<T>> {
   try {
-    const response = await fetch('/api/canvas', {
-      method: 'PATCH',
+    const response = await fetch(url, {
+      method,
       cache: 'no-store',
       keepalive: true,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ page, ...edit }),
+      body: JSON.stringify(body),
     })
-    if (response.ok) return { ok: true }
+    if (response.ok) return { ok: true, data: (await response.json()) as T }
     const detail = (await response.json().catch(() => null)) as { error?: unknown } | null
     return {
       ok: false,
@@ -50,6 +54,9 @@ async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
     return { ok: false, status: 0, error: String((failure as Error)?.message ?? failure) }
   }
 }
+
+const send = (page: string, edit: CanvasEdit): Promise<ApplyResult> =>
+  request('/api/canvas', 'PATCH', { page, ...edit })
 
 /**
  * The page's boards with the user's moves and resizes applied: committed overrides, the rects being
@@ -258,6 +265,41 @@ export function useBoardLayout(
     [applyLocal, confirm, fail, flush, history, pageId],
   )
 
+  const arranging = useRef(false)
+  /**
+   * Arranges the page, or one section, on the server and records one history entry. `null` while
+   * another arrange runs and after a failure, which sets `error`.
+   */
+  const arrange = useCallback(
+    async (section: string | null): Promise<{ arranged: Arranged; entry: Entry | null } | null> => {
+      if (arranging.current) return null
+      arranging.current = true
+      flush()
+      const run = saves.current.then(async () => {
+        const answer = await request<Arranged>('/api/canvas/arrange', 'POST', { page: pageId, section })
+        if (!answer.ok) {
+          fail(`Could not arrange the ${section === null ? 'page' : 'section'}: ${answer.error}`)
+          return null
+        }
+        const arranged = answer.data
+        setError(null)
+        if (arranged.moves.length === 0) return { arranged, entry: null }
+        const { before, after } = arrangeEdits(arranged)
+        applyLocal(after)
+        confirm(after.boards)
+        history.record(describe('arrange', arranged.moves.map((move) => move.name)), before, after)
+        return { arranged, entry: history.latest() }
+      })
+      saves.current = run
+      try {
+        return await run
+      } finally {
+        arranging.current = false
+      }
+    },
+    [applyLocal, confirm, describe, fail, flush, history, pageId],
+  )
+
   const preview = useCallback((rects: Record<string, Rect> | null) => setLive(rects), [])
 
   const commit = useCallback(
@@ -342,14 +384,16 @@ export function useBoardLayout(
   )
 
   const walk = useCallback(
-    async (direction: 'undo' | 'redo'): Promise<Outcome> => {
+    async (direction: 'undo' | 'redo', only?: Entry): Promise<Outcome> => {
       flush()
       await saves.current
+      if (only && history.latest() !== only) return { kind: 'empty', direction }
       return direction === 'undo' ? history.undo() : history.redo()
     },
     [flush, history],
   )
-  const undo = useCallback(() => walk('undo'), [walk])
+  /** With `only`, does nothing when a later edit is on top of that entry. */
+  const undo = useCallback((only?: Entry) => walk('undo', only), [walk])
   const redo = useCallback(() => walk('redo'), [walk])
 
   useMountEffect(() => flush)
@@ -363,6 +407,7 @@ export function useBoardLayout(
     commit,
     nudge,
     editSections,
+    arrange,
     undo,
     redo,
     record: history.record,

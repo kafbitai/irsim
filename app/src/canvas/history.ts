@@ -12,7 +12,7 @@ export type Outcome =
   | { kind: 'failed'; direction: Direction; message: string }
   | { kind: 'empty'; direction: Direction }
 
-type Entry = { label: string; before: CanvasEdit; after: CanvasEdit; merge?: string; at: number }
+export type Entry = { label: string; before: CanvasEdit; after: CanvasEdit; merge?: string; at: number }
 
 function mergeBoards(first: BoardEdit[] = [], second: BoardEdit[] = []): BoardEdit[] {
   const merged = new Map<string, BoardEdit>()
@@ -104,6 +104,8 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
     record,
     undo: () => run('undo'),
     redo: () => run('redo'),
+    /** The entry the next undo reverts. */
+    latest: () => undos.at(-1) ?? null,
     canUndo: () => undos.length > 0,
     canRedo: () => redos.length > 0,
     clear: () => {

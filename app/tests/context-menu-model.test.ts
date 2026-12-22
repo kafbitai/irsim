@@ -69,19 +69,20 @@ describe('menuGroups', () => {
 
   it('lists a whole section', () => {
     const groups = run({ names: ['C', 'D'], wholeSection: 's1' })
-    expect(ids(groups)).toEqual([['ask-agent', 'reorganize'], ['arrange', 'section', 'copy']])
-    const children = groups[1]?.[1]?.children
+    expect(ids(groups)).toEqual([['ask-agent', 'reorganize'], ['arrange', 'arrange-as', 'section', 'copy']])
+    const children = groups[1]?.[2]?.children
     expect(children?.map((item) => item.id)).toEqual(['create-sub-section', 'rename-section', 'delete-section'])
     expect(children?.[2]?.danger).toBe(true)
     expect(groups[1]?.[2]?.children?.map((item) => item.label)).toEqual(['Copy section name'])
   })
 
-  it('disables Arrange for a section holding only sub-sections', () => {
+  it('keeps Arrange section and disables Arrange as for a section holding only sub-sections', () => {
     const nested = [{ id: 's1', title: 'One' }, { id: 's2', title: 'Two', parent: 's1' }]
     const tree = [{ name: 'C', section: 's2' }]
     const whole = run({ names: ['C'], boards: tree, sections: nested, wholeSection: 's1', connected: false })
-    expect(whole[1]?.[0]).toMatchObject({ id: 'arrange', disabled: true })
-    expect(whole[1]?.[1]?.children?.map((item) => item.id)).toEqual(['rename-section', 'delete-section'])
+    expect(whole[1]?.[0]?.disabled).toBeUndefined()
+    expect(whole[1]?.[1]).toMatchObject({ id: 'arrange-as', disabled: true })
+    expect(whole[1]?.[2]?.children?.map((item) => item.id)).toEqual(['rename-section', 'delete-section'])
   })
 
   it('puts Show on canvas first in the sidebar, for a frame and a section only', () => {
@@ -101,7 +102,7 @@ describe('menuGroups', () => {
     ]
     const tree = [{ name: 'C', section: 's3' }, { name: 'D', section: 's3' }]
     const whole = run({ names: ['C', 'D'], boards: tree, sections: deep, wholeSection: 's3' })
-    expect(whole.at(-1)?.[1]?.children?.map((item) => item.id)).toEqual([
+    expect(whole.at(-1)?.[2]?.children?.map((item) => item.id)).toEqual([
       'remove-from-section',
       'rename-section',
       'delete-section',
@@ -112,7 +113,7 @@ describe('menuGroups', () => {
     const nested = [{ id: 's1', title: 'One' }, { id: 's2', title: 'Two', parent: 's1' }]
     const tree = [{ name: 'C', section: 's2' }, { name: 'D', section: 's2' }]
     const sub = run({ names: ['C', 'D'], boards: tree, sections: nested, wholeSection: 's2' })
-    expect(sub.at(-1)?.[1]?.children?.map((item) => item.id)).toEqual([
+    expect(sub.at(-1)?.[2]?.children?.map((item) => item.id)).toEqual([
       'create-sub-section',
       'remove-from-section',
       'rename-section',
@@ -124,7 +125,7 @@ describe('menuGroups', () => {
     const nested = [{ id: 's1', title: 'One' }, { id: 's2', title: 'Two', parent: 's1' }]
     const tree = [{ name: 'C', section: 's1' }, { name: 'D', section: 's2' }]
     const whole = run({ names: ['C', 'D'], boards: tree, sections: nested, wholeSection: 's1' })
-    expect(whole.at(-1)?.[1]?.children?.map((item) => item.id)).toEqual([
+    expect(whole.at(-1)?.[2]?.children?.map((item) => item.id)).toEqual([
       'create-sub-section',
       'rename-section',
       'delete-section',
@@ -150,12 +151,14 @@ describe('menuGroups', () => {
 describe('canvasMenuGroups', () => {
   const ids = (groups: ReturnType<typeof canvasMenuGroups>) => groups.map((group) => group.map((i) => i.id))
 
-  it('lists the agent items, disabled with no session, then the Page and View submenus', () => {
-    const connected = canvasMenuGroups({ connected: true, sidebarShown: true })
-    expect(ids(connected)).toEqual([['ask-agent', 'reorganize', 'choose-icon'], ['page', 'view']])
+  it('lists the agent items, disabled with no session, then Arrange page and the Page and View submenus', () => {
+    const connected = canvasMenuGroups({ connected: true, sidebarShown: true, hasBoards: true })
+    expect(ids(connected)).toEqual([['ask-agent', 'reorganize', 'choose-icon'], ['arrange-page', 'page', 'view']])
+    expect(connected[1]?.[0]?.disabled).toBe(false)
+    expect(canvasMenuGroups({ connected: true, sidebarShown: true, hasBoards: false })[1]?.[0]?.disabled).toBe(true)
     expect(connected[0]?.every((item) => !item.disabled)).toBe(true)
-    expect(canvasMenuGroups({ connected: false, sidebarShown: true })[0]?.every((item) => item.disabled)).toBe(true)
-    expect(connected[1]?.[0]?.children?.map((item) => item.id)).toEqual([
+    expect(canvasMenuGroups({ connected: false, sidebarShown: true, hasBoards: true })[0]?.every((item) => item.disabled)).toBe(true)
+    expect(connected[1]?.[1]?.children?.map((item) => item.id)).toEqual([
       'rename-page',
       'change-icon',
       'copy-page-name',
@@ -164,10 +167,10 @@ describe('canvasMenuGroups', () => {
   })
 
   it('names the sidebar item by its state and shows the real shortcuts', () => {
-    const items = canvasMenuGroups({ connected: false, sidebarShown: false })[1]?.[1]?.children ?? []
+    const items = canvasMenuGroups({ connected: false, sidebarShown: false, hasBoards: true })[1]?.[2]?.children ?? []
     expect(items.map((item) => item.shortcut)).toEqual(['Ctrl+A', 'Shift+1', 'Shift+0', 'Ctrl+\\'])
     expect(items[3]?.label).toBe('Show sidebar')
-    expect(canvasMenuGroups({ connected: false, sidebarShown: true })[1]?.[1]?.children?.[3]?.label).toBe(
+    expect(canvasMenuGroups({ connected: false, sidebarShown: true, hasBoards: true })[1]?.[2]?.children?.[3]?.label).toBe(
       'Hide sidebar',
     )
   })
