@@ -65,11 +65,16 @@ describe('readCanvasPages normalization', () => {
     expect(page?.sections).toEqual([{ id: 'a', title: 'A', color: 'red' }, { id: 'b', title: 'B', ...area }, { id: 'c', title: 'C' }])
   })
 
-  it.each([{ width: 0 }, { height: -5 }])('shows a new board where disk sync stores it, with the section area %j', async (size) => {
+  it.each([
+    { width: 0 },
+    { height: -5 },
+    { layout: { mode: 'wrap' } },
+    { layout: { mode: 'grid', gap: '40' } },
+  ])('shows a new board where disk sync stores it, with the section fields %j', async (fields) => {
     writeFileSync(join(dir, 'A.html'), board('A'))
-    const placed = { name: 'A', title: 'A', x: 0, y: 0, width: 800, height: 600 }
+    const placed = { name: 'A', title: 'A', x: 0, y: 0, width: 800, height: 600, section: 's' }
     const added = { name: 'New', board: 'A', title: 'New', width: 800, height: 600, section: 's' }
-    const sections = [{ id: 's', title: 'S', x: 5000, y: 5000, width: 900, height: 600, ...size }]
+    const sections = [{ id: 's', title: 'S', x: 5000, y: 5000, width: 900, height: 600, ...fields }]
     const fileWith = (boards: CanvasFile['pages'][number]['boards']): CanvasFile => ({ version: 1, pages: [{ id: 'p', title: 'P', sections, boards }] })
     canvas(fileWith([placed, added]))
     const synced = syncFromDisk(fileWith([placed]), fileWith([placed, added]))
