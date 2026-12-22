@@ -8,7 +8,7 @@ import {
 } from '../src/canvas/design-system/model'
 import { covers, fitTo, unionOf } from '../src/canvas/design-system/preview-fit'
 import type { ComponentEntry } from '../src/lib/design-system'
-import { boardNameFromTitle, skillInstructions } from '../src/lib/design-system-text'
+import { boardNameFromTitle, parseSkillFrontmatter, skillInstructions } from '../src/lib/design-system-text'
 import type { Duplicate } from '../src/lib/duplicates'
 
 const duplicate = (id: string, boards: string[], more: Partial<Duplicate> = {}): Duplicate => ({
@@ -69,6 +69,14 @@ test('skillInstructions hides plain front matter and keeps front matter that hol
   expect(skillInstructions('---\nname: a\ndescription: b\n---\n\n# Text\n')).toBe('# Text')
   const extra = '---\nname: a\nallowed-tools: Bash\n---\n# Text'
   expect(skillInstructions(extra)).toBe(extra)
+})
+
+test('parseSkillFrontmatter reads folded text and only the front matter', () => {
+  const folded = '---\nname: "tables"\ndescription: >-\n  Column order\n\n  and alignment.\nlicense: MIT\n---\n# T'
+  expect(parseSkillFrontmatter(folded)).toEqual({ name: 'tables', description: 'Column order and alignment.' })
+  expect(parseSkillFrontmatter('---\nname: a\r\ndescription: b\r\n---\n')).toEqual({ name: 'a', description: 'b' })
+  expect(parseSkillFrontmatter('# Text\nname: in the body\n')).toEqual({})
+  expect(skillInstructions('---\nname: a\ndescription: |\n  b\n---\n# T')).toBe('# T')
 })
 
 describe('preview fit', () => {

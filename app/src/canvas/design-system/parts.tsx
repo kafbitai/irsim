@@ -273,14 +273,14 @@ export function MessageBar({ message, onClose }: { message: Message; onClose: ()
       onMouseLeave={start}
       onFocus={stop}
       onBlur={start}
-      className="fixed bottom-6 left-1/2 z-60 flex max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[13px] leading-5 whitespace-nowrap shadow-[0_14px_36px_rgba(20,22,26,0.14)] max-sm:w-[calc(100%-32px)] max-sm:whitespace-normal"
+      className="fixed bottom-6 left-1/2 z-60 flex w-max max-w-[min(calc(100%-32px),40rem)] -translate-x-1/2 items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[13px] leading-5 shadow-[0_14px_36px_rgba(20,22,26,0.14)] max-sm:w-[calc(100%-32px)]"
     >
-      <span className={message.tone === 'error' ? 'whitespace-normal text-destructive' : ''}>
+      <span className={cn('min-w-0 wrap-anywhere', message.tone === 'error' && 'text-destructive')}>
         {message.text}
       </span>
       {message.undo ? (
         <LinkButton
-          className="font-medium"
+          className="shrink-0 font-medium"
           onClick={() => {
             onClose()
             message.undo?.()

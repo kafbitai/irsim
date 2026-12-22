@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import type { SkillPreview } from '../../lib/design-system'
-import { skillInstructions, slugifyId } from '../../lib/design-system-text'
+import { parseSkillFrontmatter, skillInstructions, slugifyId } from '../../lib/design-system-text'
 import { Input, Textarea } from '../../ui'
 import { Btn, CODE, Dialog, FIELD, FieldError, HELP, LABEL, LinkButton } from './parts'
 import type { SkillsData } from './skills-tab'
@@ -10,10 +10,9 @@ import { call, reasonOf } from './use-resource'
 
 const URL = '/api/design-system/skills'
 
-const nameIn = (text: string): string => {
-  const name = /^name:\s*(.+)$/m.exec(text)?.[1]?.trim()
-  return name ? slugifyId(name) : 'custom-skill'
-}
+/** The folder the server saves pasted text to. */
+const nameIn = (text: string): string =>
+  slugifyId(parseSkillFrontmatter(text.trim()).name ?? 'custom-skill')
 
 export function ImportSkillDialog({
   onClose,

@@ -19,7 +19,7 @@ import { boardFileName, listBoards } from './board-file.mjs'
 import { readCanvasPages } from './canvas-pages'
 import { designDir, projectRoot } from './design-dir'
 import { readDesignSystemConfig, sectionKey, writeDesignSystemConfig } from './design-system-config'
-import { DUPLICATES_RULE, slugifyId, titleFromSlug } from './design-system-text'
+import { DUPLICATES_RULE, parseSkillFrontmatter, slugifyId, titleFromSlug } from './design-system-text'
 import { layoutPage } from './layout-engine.mjs'
 import { lintDesign } from './lint-design.mjs'
 
@@ -499,19 +499,6 @@ const FETCH_TIMEOUT_MS = 10_000
 const MAX_REDIRECTS = 3
 
 export const skillsDir = (root: string = projectRoot()): string => join(root, '.agents', 'skills')
-
-const parseSkillFrontmatter = (
-  content: string,
-): { name?: string | undefined; description?: string | undefined } => {
-  const match = /^---\s*\n([\s\S]*?)\n---/.exec(content)
-  if (!match?.[1]) return {}
-  const nameMatch = /^name:\s*(.+)$/m.exec(match[1])
-  const descMatch = /^description:\s*(.+)$/m.exec(match[1])
-  return {
-    name: nameMatch?.[1]?.trim().replace(/^["']|["']$/g, ''),
-    description: descMatch?.[1]?.trim().replace(/^["']|["']$/g, ''),
-  }
-}
 
 /** Resolve realpath of `target`, or its nearest existing ancestor joined with the remaining tail. */
 const resolveRealPath = (target: string): string => {

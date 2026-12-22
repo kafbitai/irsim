@@ -40,12 +40,30 @@ export const titleFromSlug = (slug: string): string => {
   return words.startsWith('irsim') ? words : words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** One value of the front matter: on the line of its key, or folded over the indented lines after it. */
+const frontmatterValue = (matter: string, key: string): string | undefined => {
+  const match = new RegExp(`^${key}:[^\\S\\n]*(.*)((?:\\n(?:[^\\S\\n]+.*|[^\\S\\n]*(?=\\n)))*)`, 'm').exec(matter)
+  if (!match) return undefined
+  const [, first = '', rest = ''] = match
+  const start = /^[>|][+-]?\d*\s*$/.test(first) ? '' : first
+  const text = `${start} ${rest}`.replace(/\s+/g, ' ').trim()
+  return text.replace(/^["']|["']$/g, '') || undefined
+}
+
+export const parseSkillFrontmatter = (
+  content: string,
+): { name?: string | undefined; description?: string | undefined } => {
+  const matter = /^---\s*\n([\s\S]*?)\n---/.exec(content)?.[1]
+  if (!matter) return {}
+  return { name: frontmatterValue(matter, 'name'), description: frontmatterValue(matter, 'description') }
+}
+
 /** The instructions of a skill. The front matter stays when it holds more than a name and a description. */
 export const skillInstructions = (content: string): string => {
   const match = /^---\s*\n([\s\S]*?)\n---[^\S\n]*(?:\n|$)/.exec(content)
   if (!match) return content.trim()
   const plain = (match[1] ?? '')
     .split('\n')
-    .every((line) => line.trim() === '' || /^(?:name|description):/.test(line))
+    .every((line) => line.trim() === '' || /^(?:(?:name|description):|\s)/.test(line))
   return (plain ? content.slice(match[0].length) : content).trim()
 }
