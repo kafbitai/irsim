@@ -98,6 +98,33 @@ describe('variants', () => {
     expect(canvas().pages[0]?.sections?.filter((entry) => entry.variantOf === 'Leads')).toHaveLength(1)
   })
 
+  it('lays the row out beside the source: the source and hand-placed boards stay, and a covered board makes room', async () => {
+    const start = canvas()
+    const size = { width: 400, height: 300 }
+    const boards = start.pages[0]!.boards
+    boards[0]!.placed = 'hand'
+    boards.push({ name: 'Near', title: 'Near', x: 580, y: 50, ...size, section: 'main' })
+    boards.push({ name: 'Pinned', title: 'Pinned', x: 100, y: -500, ...size, section: 'main', placed: 'hand' })
+    for (const name of ['Near', 'Pinned']) writeFileSync(join(design, `${name}.dc.html`), `<title>${name}</title><x-dc>x</x-dc>`)
+    writeCanvas(start)
+    const result = await make()
+    const after = canvas().pages[0]!.boards
+    const spot = (name: string) => after.filter((entry) => entry.name === name).map(({ x, y }) => [x, y])[0]
+    expect([spot('Leads'), spot('LeadsVariantBetter'), spot('LeadsVariantUiUxPass')]).toEqual([[100, 50], [580, 50], [1060, 50]])
+    expect(spot('Pinned')).toEqual([100, -500])
+    expect(spot('Near')).not.toEqual([580, 50])
+    expect('boards' in result && result.boards.map(({ board }) => [board.x, board.y])).toEqual([[580, 50], [1060, 50]])
+  })
+
+  it('puts the row below the source when a hand-placed board is beside it', async () => {
+    const start = canvas()
+    start.pages[0]!.boards[1] = { name: 'Other', title: 'Other', x: 580, y: 50, width: 400, height: 300, placed: 'hand' }
+    writeCanvas(start)
+    await make()
+    const after = canvas().pages[0]!.boards
+    expect(after.map(({ x, y }) => [x, y])).toEqual([[100, 50], [580, 50], [100, 430], [580, 430]])
+  })
+
   it('refuses a variant of a variant, an unknown preset, a duplicate and a missing board', async () => {
     await make(['Better'])
     expect(await createVariants({ page: 'sales', board: 'LeadsVariantBetter', presets: ['Better'] })).toMatchObject({ status: 400 })
