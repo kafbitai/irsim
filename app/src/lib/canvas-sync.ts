@@ -1,17 +1,42 @@
+import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { promisify } from 'node:util'
 import {
   canvasSnapshot,
   completed,
   invalid,
-  linksOfUnplaced,
   locked,
   placedOnly,
   readCanvas,
+  recordSections,
   setCanvasSnapshot,
+  syncDisk,
   unreadable,
   writeCanvas,
 } from './canvas-file'
-import { type CanvasFile, syncFromDisk } from './canvas-layout'
+import type { CanvasFile } from './canvas-layout'
+import { designDir } from './design-dir'
 import { subscribe } from './events'
+
+const run = promisify(execFile)
+const GIT_POLL_MS = 100
+const GIT_WAIT_MS = 10_000
+
+/** Waits while git holds `index.lock`, at most `GIT_WAIT_MS`. A checkout writes the files first and moves HEAD just after it drops the lock. */
+const gitSettled = async (): Promise<void> => {
+  try {
+    const dir = designDir()
+    const { stdout } = await run('git', ['-C', dir, 'rev-parse', '--git-path', 'index.lock'])
+    const lock = resolve(dir, stdout.trim())
+    const end = Date.now() + GIT_WAIT_MS
+    while (existsSync(lock) && Date.now() < end) await sleep(GIT_POLL_MS)
+    await sleep(GIT_POLL_MS)
+  } catch {
+    return
+  }
+}
 
 const readValid = async (): Promise<CanvasFile | null> => {
   try {
@@ -32,20 +57,28 @@ export const startCanvasSync = (): void => {
     const file = await readValid()
     if (file && !invalid(file)) setCanvasSnapshot(file)
   }).catch(() => undefined)
-  subscribe((event) => {
-    if (event.event !== 'canvas') return
-    void locked(async () => {
+  const sync = async (): Promise<void> => {
+    const written = await readValid()
+    if (!written || JSON.stringify(written) === JSON.stringify(canvasSnapshot())) return
+    await gitSettled()
+    await locked(async () => {
       const file = await readValid()
       if (!file) return
       const prev = canvasSnapshot()
       if (!prev && !invalid(file)) return setCanvasSnapshot(file)
-      const before = prev ?? placedOnly(file)
-      const next = syncFromDisk(before, file, await linksOfUnplaced(file))
-      if (!next) return invalid(file) ? undefined : setCanvasSnapshot(file)
+      const next = await syncDisk(prev ?? placedOnly(file), file)
+      if (!next) {
+        if (invalid(file)) return
+        setCanvasSnapshot(file)
+        return recordSections(file)
+      }
       if (invalid(next)) return
       const reread = await readValid()
       if (!reread || JSON.stringify(reread) !== JSON.stringify(file)) return
       await writeCanvas(next)
-    }).catch(() => undefined)
+    })
+  }
+  subscribe((event) => {
+    if (event.event === 'canvas') void sync().catch(() => undefined)
   })
 }
