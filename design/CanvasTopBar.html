@@ -35,7 +35,8 @@ body{margin:0}
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Undo</span><span style="font-size: 12px; color: var(--muted-foreground);">Ctrl Z</span></div>
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Redo</span><span style="font-size: 12px; color: var(--muted-foreground);">Shift Ctrl Z</span></div>
 <div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
-<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Reorganize frames with agent</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Arrange page</span><span style="font-size: 12px; color: var(--muted-foreground);">Shift A</span></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px; opacity: {{agentOpacity}};"><span>Reorganize frames with agent</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
 <div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Keyboard shortcuts</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
 </div>
@@ -58,6 +59,7 @@ class Component extends BoardLogic {
       moreOpen: more,
       moreExpanded: more ? 'true' : 'false',
       moreBg: more ? 'var(--accent)' : 'transparent',
+      agentOpacity: sessions === 'none' ? 0.5 : 1,
       boardH: more ? 340 : 48,
       toggleLabel: sidebar === 'hidden' ? 'Show sidebar' : 'Hide sidebar',
     }

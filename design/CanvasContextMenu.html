@@ -55,7 +55,6 @@ const ICONS = {
   row: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM9 3v18M15 3v18',
   column: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM21 9H3M21 15H3',
   wrap: 'M16 16l-3 3 3 3M3 12h14.5a1 1 0 0 1 0 7H13M3 19h6M3 5h18',
-  grid: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM3 9h18M3 15h18M9 3v18M15 3v18',
   trash: ['M3 6h18', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'],
 }
 class Component extends BoardLogic {
@@ -93,7 +92,7 @@ class Component extends BoardLogic {
       const viewParent = item('fit', 'View', { sub: true, id: 'view', flyout: [item('select', 'Select all', { key: 'Ctrl+A' }), item('fit', 'Zoom to fit', { key: 'Shift+1' }), item('hundred', 'Zoom to 100%', { key: 'Shift+0' }), item('hide', 'Hide sidebar', { key: 'Ctrl+\\' })], flyoutLabel: 'View' })
       pageGroups = [
         [ask, item('grid', 'Reorganize frames with agent', { off: !connected }), item('sparkles', 'Choose icon with agent', { off: !connected })],
-        [pageParent, viewParent],
+        [item('tidy', 'Arrange page', { key: 'Shift+A' }), pageParent, viewParent],
       ]
     }
     const locate = sidebar === 'yes' && (target === 'frame' || target === 'section') ? [item('locate', 'Show on canvas')] : []
@@ -108,7 +107,7 @@ class Component extends BoardLogic {
       mixed: [[ask], [sectionParent, copyParent]],
       section: [
         [ask, item('grid', 'Reorganize with agent', { off: !connected })],
-        [item('tidy', 'Arrange…'), sectionParent, copyParent],
+        [item('tidy', 'Arrange section'), item('column', 'Arrange as…'), sectionParent, copyParent],
       ],
     }[target]
     const groups = (pageGroups || [locate, ...body])

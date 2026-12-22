@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Toast: one section arranged</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<import name="CanvasToast" message="Arranged 4 boards in Checkout flow" tone="info" action="undo" theme="{{theme}}" hint-size="420px,44px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":420,"height":44}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>

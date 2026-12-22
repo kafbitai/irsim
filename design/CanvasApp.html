@@ -91,8 +91,8 @@ body{margin:0}
 <sc-if value="{{marquee}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" style="position: absolute; left: 250px; top: 140px; width: 270px; height: 160px; box-sizing: border-box; border: 1px solid var(--ring); background: color-mix(in srgb, var(--ring) 8%, transparent); pointer-events: none;"></div>
 </sc-if>
-<div style="position: absolute; left: 50%; top: 16px; width: 200px; margin-left: -100px; --cv-h: 46px; --cv-bg: transparent;">
-<import name="CanvasToolbar" theme="{{theme}}" tool="{{tool}}" hint-size="220px,48px"></import>
+<div style="position: absolute; left: 50%; top: 16px; width: 240px; margin-left: -120px; --cv-h: 46px; --cv-bg: transparent;">
+<import name="CanvasToolbar" theme="{{theme}}" tool="{{tool}}" arrange="{{arrangeButton}}" hint-size="220px,48px"></import>
 </div>
 <sc-if value="{{playing}}" hint-placeholder-val="{{false}}">
 <div style="position: absolute; left: 50%; top: 80px; width: 460px; margin-left: -230px; --cv-h: 36px; --cv-bg: transparent;">
@@ -101,7 +101,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
 <div style="position: absolute; left: 50%; bottom: 16px; width: 460px; margin-left: -230px; --cv-h: 38px; --cv-bg: transparent;">
-<import name="CanvasToast" theme="{{theme}}" message="{{toastMessage}}" tone="{{toastTone}}" hint-size="420px,44px"></import>
+<import name="CanvasToast" theme="{{theme}}" message="{{toastMessage}}" tone="{{toastTone}}" action="{{toastAction}}" hint-size="420px,44px"></import>
 </div>
 </sc-if>
 <div style="position: absolute; right: 16px; bottom: 16px; width: 200px; --cv-h: {{zoomH}}px; --cv-bg: transparent;">
@@ -133,10 +133,12 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"overview","options":["overview","selected","zoomedOut","thumbnailsLoading","playing","commenting","toast","emptyPage","marquee","snapping","snappingSection","multi","undoToast","search","sections","settings","canvasMenu","inspectorEmpty","inspectorCollapsed"]},"update":{"editor":"enum","default":"none","options":["none","available"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"submenu":{"editor":"enum","default":"none","options":["none","page","view"]},"$preview":{"width":1440,"height":948}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"overview","options":["overview","selected","zoomedOut","thumbnailsLoading","playing","commenting","toast","emptyPage","marquee","snapping","snappingSection","multi","undoToast","arrangeBefore","arranged","arrangeNone","arrangeUndone","search","sections","settings","canvasMenu","inspectorEmpty","inspectorCollapsed"]},"update":{"editor":"enum","default":"none","options":["none","available"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"submenu":{"editor":"enum","default":"none","options":["none","page","view"]},"$preview":{"width":1440,"height":948}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state, update, sidebar } = this.props
+    const arranging = ['arrangeBefore', 'arranged', 'arrangeNone', 'arrangeUndone'].includes(state)
+    const tidied = state === 'arranged' || state === 'arrangeNone'
     const zoomedOut = state === 'zoomedOut' || state === 'thumbnailsLoading'
     const frame = (x, y, w, h, title, name, mode, prototype, table) => ({
       x, y, w, h, title, name,
@@ -202,6 +204,20 @@ class Component extends BoardLogic {
         frame(376, ry + 64, 188, 140, 'Status badge', 'Badge', member, false, false),
         frame(584, ry + 64, 188, 140, 'Tab bar', 'Tabs', member, false, false),
       ]
+    } else if (arranging) {
+      const area = (x, y, w, h, title, count, tint) => ({ x, y, w, h, title, count, r: title === 'Details' ? 10 : 12, bg: `var(--${tint})`, pillText: tint === 'secondary' ? 'var(--foreground)' : `var(--${tint}-foreground)`, border: 'var(--border-strong)' })
+      sections = tidied
+        ? [area(24, 94, 298, 476, 'Checkout flow', '2 boards', 'secondary'), area(56, 320, 234, 218, 'Details', '1 board', 'info'), area(362, 94, 444, 208, 'Reports', '2 boards', 'success')]
+        : [area(24, 94, 520, 320, 'Checkout flow', '2 boards', 'secondary'), area(278, 164, 234, 218, 'Details', '1 board', 'info'), area(38, 414, 604, 258, 'Reports', '2 boards', 'success')]
+      const at = (before, after) => (tidied ? after : before)
+      frames = [
+        frame(56, 150, 200, 130, 'Confirmation dialog', 'Dialog', 'live', true, false),
+        frame(...at([310, 220], [88, 376]), 170, 130, 'Profile card', 'Card', 'live', false, false),
+        frame(...at([70, 470], [394, 150]), 170, 120, 'Status badge', 'Badge', 'live', false, false),
+        frame(...at([440, 520], [604, 150]), 170, 120, 'Tab bar', 'Tabs', 'live', false, false),
+        frame(...at([590, 150], [24, 610]), 180, 110, 'Button', 'Button', 'live', false, false),
+        frame(...at([560, 380], [244, 610]), 260, 180, 'Data table', 'Table', 'live', false, true),
+      ]
     } else if (state !== 'emptyPage') {
       const dialogMode = { selected: 'selected', snapping: 'selected', playing: 'playing', commenting: 'commenting', marquee: 'selectedMany', multi: 'selectedMany' }[state] || 'live'
       const buttonMode = state === 'marquee' || state === 'multi' ? 'selectedMany' : 'live'
@@ -238,22 +254,29 @@ class Component extends BoardLogic {
       snapping: state === 'snapping',
       snappingSection: state === 'snappingSection',
       multi: state === 'multi',
-      sidebarSections: state === 'sections' || state === 'snappingSection' ? 'yes' : 'no',
+      sidebarSections: arranging || state === 'sections' || state === 'snappingSection' ? 'yes' : 'no',
       inspectorMode: ['multi', 'marquee', 'snappingSection'].includes(state) ? 'multi' : ['selected', 'playing', 'snapping'].includes(state) ? 'single' : 'none',
       inspectorCollapsed: state === 'inspectorCollapsed' ? 'yes' : 'no',
       inspectorWidth: state === 'inspectorCollapsed' ? 44 : 288,
       showSearch: state === 'search',
       showSettings: state === 'settings',
       queued: state === 'thumbnailsLoading' ? 5 : 0,
-      toastMessage: state === 'undoToast' ? 'Undid move of 3 boards' : 'No board named Checkout.',
-      toastTone: state === 'undoToast' ? 'info' : 'error',
+      toastMessage: {
+        undoToast: 'Undid move of 3 boards',
+        arranged: 'Arranged 5 boards, 3 of them placed by hand',
+        arrangeNone: 'The boards are already arranged',
+        arrangeUndone: 'Undid arrange of 5 boards',
+      }[state] || 'No board named Checkout.',
+      toastAction: state === 'arranged' ? 'undo' : 'none',
+      arrangeButton: state === 'emptyPage' ? 'off' : state === 'arrangeBefore' ? 'hover' : 'on',
+      toastTone: arranging || state === 'undoToast' ? 'info' : 'error',
       tableRows,
       tool: state === 'commenting' ? 'comment' : 'move',
-      zoom: zoomedOut ? '20' : '100',
+      zoom: zoomedOut ? '20' : arranging ? '50' : '100',
       minimap: minimap ? 'on' : 'off',
       zoomH: minimap ? 174 : 46,
       playing: state === 'playing',
-      toast: state === 'toast' || state === 'undoToast',
+      toast: ['arranged', 'arrangeNone', 'arrangeUndone'].includes(state) || state === 'toast' || state === 'undoToast',
       showInspector: state !== 'commenting',
       showThread: state === 'commenting',
     }
