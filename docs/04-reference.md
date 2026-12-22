@@ -136,8 +136,8 @@ Checks the board files and `canvas.json`. Each line is `<severity> <file> <path>
 | `board-unlisted` | warning | A board file is on no page | `irsim build` |
 | `section-id-duplicate` | error | `sections` is not an array, or a section id is empty or used twice | Give every section its own id |
 | `section-title` | error | A section is not an object or has no title | Set a title |
-| `section-color` | error | The color is not `gray`, `blue`, `green`, `amber`, `purple` or `red` | Use one of those |
-| `section-area` | error | Some but not all of `x`, `y`, `width` and `height` are numbers | Set all four or remove them |
+| `section-color` | error | The color is not `gray`, `blue`, `green`, `amber`, `purple`, `red` or `null` | Use one of those, or remove `color` |
+| `section-area` | error | Some but not all of `x`, `y`, `width` and `height` are numbers, or `width` or `height` is under 1. The canvas and the layout commands ignore such an area, and the next section edit on the page removes it | Correct the field, or remove all four so the section fits its boards |
 | `section-layout` | error | `layout.mode` is not `wrap`, `grid`, `free`, `row`, `column` or `flow`; `layout.gap` is missing for `wrap` or is not a number from 0 to 400; or `layout.columns` is not an integer from 1 to 20 | Correct the field, or remove `layout` |
 | `section-missing` | error | A board names a section its page does not have | Add the section or remove the board's `section` |
 | `section-parent-missing` | error | `parent` is not a section of the page | Use an existing id or remove `parent` |

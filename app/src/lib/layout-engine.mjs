@@ -52,7 +52,7 @@ const padded = ({ x, y, width, height }) => ({
 })
 
 export const storedArea = (entry) =>
-  entry && finite(entry.x) && finite(entry.y) && finite(entry.width) && finite(entry.height)
+  entry && finite(entry.x) && finite(entry.y) && finite(entry.width) && finite(entry.height) && entry.width >= 1 && entry.height >= 1
     ? { x: entry.x, y: entry.y, width: entry.width, height: entry.height }
     : null
 
