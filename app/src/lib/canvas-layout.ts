@@ -347,6 +347,7 @@ export function resolveLayout(
     const units = buildUnits(index, sections, container, [...current.values()])
     const touched = new Set(units.filter((unit) => unit.members.some((member) => names.has(member.name))).map((unit) => unit.name))
     if (touched.size === 0) continue
+    const unitByName = new Map(units.map((unit) => [unit.name, unit]))
     const wasClose = new Set(
       findOverlaps(buildUnits(index, sections, container, previous), GAP)
         .filter(([a, b]) => ![a, b].some((key) => key.startsWith('section:') && regrouped.has(key.slice('section:'.length))))
@@ -356,7 +357,14 @@ export function resolveLayout(
     for (const [a, b] of findOverlaps(units, GAP)) {
       if (wasClose.has(`${a}|${b}`)) continue
       if (touched.has(a) && !touched.has(b)) hit.add(b)
-      if (touched.has(b) && !touched.has(a)) hit.add(a)
+      else if (touched.has(b) && !touched.has(a)) hit.add(a)
+      else if (touched.has(a) && touched.has(b)) {
+        const unitA = unitByName.get(a)
+        const unitB = unitByName.get(b)
+        const involvesSection = a.startsWith('section:') || b.startsWith('section:')
+        const actuallyOverlaps = unitA !== undefined && unitB !== undefined && overlaps(unitA, unitB)
+        if ((involvesSection || actuallyOverlaps) && !hit.has(a) && !hit.has(b)) hit.add(b)
+      }
     }
     if (hit.size === 0) continue
     const rects = units.map(({ name, x, y, width, height }) => ({ name, x, y, width, height }))
@@ -526,15 +534,26 @@ export function placeInSection(
       spots.push({ x: Math.round(area.x - GAP - self.width), y: Math.round(area.y + TITLE_BAR) })
     }
   }
+  const foreignAreas: Box[] = []
+  for (const entry of sections) {
+    if ((index.chain(entry.id).at(-1) ?? null) === root) continue
+    const area = drawnArea(index, sections, entry.id, others)
+    if (area) foreignAreas.push(area)
+  }
   const hitsChild = (placed: PlacedRect): boolean => {
     const mine = drawnRect(placed)
     return childAreas.some((area) => overlaps(mine, area) || close(mine, area))
+  }
+  const hitsForeign = (placed: PlacedRect): boolean => {
+    const mine = drawnRect(placed)
+    return foreignAreas.some((area) => overlaps(mine, area))
   }
   const scored = spots
     .map((spot) => ({ ...self, ...spot }))
     .filter(
       (placed) =>
         !hitsChild(placed) &&
+        !hitsForeign(placed) &&
         !others.some(
           (other) =>
             (close(placed, other) && (members.includes(other) || rootOf(other) !== root)) ||
@@ -560,6 +579,7 @@ export function placeInSection(
   const obstacles = [
     ...others.map((other) => ({ name: `board:${other.name}`, ...drawnRect(other) })),
     ...childAreas.map((area, at) => ({ name: `child:${at}`, ...area })),
+    ...foreignAreas.map((area, at) => ({ name: `foreign:${at}`, ...area })),
   ]
   if (obstacles.some((obstacle) => overlaps(drawnRect(candidate), obstacle))) {
     const moved = resolveCollisions(
@@ -583,6 +603,22 @@ const collides = (index: SectionIndex, sections: AreaSection[], others: PlacedRe
     const area = drawnArea(index, sections, entry.id, list)
     return area !== null && overlaps(mine, area)
   })
+}
+
+/** Whether any section on `sectionId`'s ancestor chain has its drawn area overlapping another unit in its container. */
+const sectionOverlaps = (
+  index: SectionIndex,
+  sections: AreaSection[],
+  list: PlacedRect[],
+  sectionId: string,
+): boolean => {
+  for (const id of index.chain(sectionId)) {
+    const container = index.parentOf.get(id) ?? null
+    const units = buildUnits(index, sections, container, list)
+    const mine = units.find((unit) => unit.name === `section:${id}`)
+    if (mine && units.some((unit) => unit !== mine && overlaps(mine, unit))) return true
+  }
+  return false
 }
 
 const AREA_KEYS = ['parent', 'x', 'y', 'width', 'height'] as const
@@ -617,6 +653,7 @@ export function syncFromDisk(previous: CanvasFile, next: CanvasFile): CanvasFile
     const positioned = (skip: string) =>
       [...work.values()].filter((board) => board.name !== skip && usable(board) && finite(board.x) && finite(board.y))
     const edited = new Set<string>()
+    const regrouped = new Set<string>()
     for (const entry of page.boards) {
       const board = work.get(entry.name) as PlacedRect
       if (!usable(board)) continue
@@ -624,7 +661,8 @@ export function syncFromDisk(previous: CanvasFile, next: CanvasFile): CanvasFile
       const added = !old
       const moved = typeof board.section === 'string' && (added || old.section !== board.section)
       const unplaced = !finite(board.x) || !finite(board.y)
-      const fresh = added || moved || GEOMETRY.some((key) => old[key] !== entry[key])
+      const geometryChanged = !added && GEOMETRY.some((key) => old[key] !== entry[key])
+      const fresh = added || moved || geometryChanged
       let placedBySync = false
       if (moved) {
         const others = positioned(entry.name)
@@ -661,11 +699,13 @@ export function syncFromDisk(previous: CanvasFile, next: CanvasFile): CanvasFile
         edited.add(entry.name)
       } else if (fresh && collides(index, sections, positioned(entry.name), now)) {
         edited.add(entry.name)
+      } else if ((added || geometryChanged) && index.known(now.section) && sectionOverlaps(index, sections, positioned(''), now.section)) {
+        edited.add(entry.name)
+        for (const id of index.chain(now.section)) regrouped.add(id)
       }
     }
     const priorSections = new Map(((before?.sections ?? []) as SectionEntry[]).map((entry) => [entry.id, entry]))
     const list = positioned('')
-    const regrouped = new Set<string>()
     const areaEdited = new Set<string>()
     for (const entry of sections) {
       const old = priorSections.get(entry.id)

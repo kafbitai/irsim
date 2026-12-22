@@ -142,8 +142,15 @@ const placeInSectionBuild = (board, sectionId, sections, placed) => {
     const drawn = drawnRect(rect)
     if (placed.some((other) => close(rect, other, GAP) || overlaps(drawn, drawnRect(other)))) return false
     if (childAreas.some((area) => overlaps(drawn, area) || close(drawn, area, GAP))) return false
-    if (foreignAreas.some((area) => overlaps(drawn, area))) return false
+    if (foreignAreas.some((area) => overlaps(drawn, area) || close(drawn, area, SECTION_PAD))) return false
     return true
+  }
+
+  const foreignOverlapCount = (spot) => {
+    const candidate = { ...board, x: spot.x, y: spot.y, section: sectionId }
+    const grownArea = drawnArea(sectionId, sections, [...placed, candidate])
+    if (!grownArea) return 0
+    return foreignAreas.filter((area) => overlaps(grownArea, area)).length
   }
 
   const valid = candidates
@@ -153,10 +160,11 @@ const placeInSectionBuild = (board, sectionId, sections, placed) => {
       return {
         x: Math.round(spot.x),
         y: Math.round(spot.y),
+        foreignOverlaps: foreignOverlapCount(spot),
         growth: grown.width * grown.height - base.width * base.height,
       }
     })
-    .sort((a, b) => a.growth - b.growth || a.y - b.y || a.x - b.x)
+    .sort((a, b) => a.foreignOverlaps - b.foreignOverlaps || a.growth - b.growth || a.y - b.y || a.x - b.x)
 
   if (valid[0]) return { x: valid[0].x, y: valid[0].y }
 
