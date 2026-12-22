@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { boardFileName, listBoards } from './board-file.mjs'
 import { arrangeContent, isPlaced, layoutPage, linksIn, needsLinks } from './layout-engine.mjs'
 import { readBoardMeta } from './lint-design.mjs'
-import { readSectionRecord, recordedSection, writeSectionRecord } from './section-record.mjs'
+import { committedPlaces, readSectionRecord, recordedSection, writeSectionRecord } from './section-record.mjs'
 
 const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
 
@@ -70,8 +70,9 @@ export const needsRegistration = (designDir, recordFile = null) => {
   )
   const unplaced = (previous.pages ?? []).some((page) => page.boards.some((b) => !isPlaced(b)))
   const recorded = readSectionRecord(recordFile, designDir)
+  const isCommitted = committedPlaces(designDir)
   const regrouped = (previous.pages ?? []).some((page) =>
-    page.boards.some((board) => recordedSection(recorded[page.id], board) !== board.section),
+    page.boards.some((board) => recordedSection(recorded[page.id], page.id, board, isCommitted) !== board.section),
   )
   return unplaced || regrouped || boardsOnDisk(designDir).some((name) => !assigned.has(name))
 }
@@ -80,12 +81,13 @@ export const needsRegistration = (designDir, recordFile = null) => {
  * Writes `<designDir>/canvas.json`. Keeps existing pages, positions, overrides and bindings, adds
  * unlisted boards to the `unsorted` page, drops boards whose file is gone, and lets `layoutPage` compute
  * the missing positions. With `recordFile`, it also moves the boards whose section changed since the
- * last write, and records the new sections there.
+ * last write, except a change that is committed in git, and records the new sections there.
  * Throws when the design folder is unreadable or an existing `canvas.json` is not valid JSON.
  */
 export const buildCanvas = (designDir, recordFile = null) => {
   const file = join(designDir, 'canvas.json')
   const recorded = readSectionRecord(recordFile, designDir)
+  const isCommitted = committedPlaces(designDir)
   const previous = readPrevious(file)
   const earlier = new Map(
     (previous.pages ?? []).flatMap((page) => page.boards.map((board) => [board.name, board])),
@@ -158,7 +160,7 @@ export const buildCanvas = (designDir, recordFile = null) => {
       boards: boards.filter(isPlaced).map((board) => ({
         ...board,
         ...sizeBefore(earlier.get(board.name)),
-        section: recordedSection(recorded[page.id], board),
+        section: recordedSection(recorded[page.id], page.id, board, isCommitted),
       })),
     }
     const links = needsLinks(before, { sections, boards }) ? linksOf(designDir, sized, sourceOf) : []

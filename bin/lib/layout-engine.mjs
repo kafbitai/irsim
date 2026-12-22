@@ -533,6 +533,7 @@ const blockOfRigid = (boards, box) => ({
   positions: new Map(boards.map((board) => [board.name, { x: board.x - box.x, y: board.y - box.y }])),
 })
 
+/** Lays out boards and section blocks. With a gap smaller than the title bar, each height counts with a title bar, as the canvas counts it. */
 const blockOfItems = (items, context, options) => {
   const itemOf = new Map()
   for (const item of items) {
@@ -544,7 +545,8 @@ const blockOfItems = (items, context, options) => {
     const b = itemOf.get(to)
     return a && b && a !== b ? [[a, b]] : []
   })
-  const spots = arrange(items, { x: 0, y: 0 }, { ...options, edges })
+  const title = (options.gap ?? GAP) < TITLE_BAR ? TITLE_BAR : 0
+  const spots = arrange(items.map((item) => ({ ...item, height: item.height + title })), { x: 0, y: 0 }, { ...options, edges })
   const positions = new Map()
   let width = 0
   let height = 0

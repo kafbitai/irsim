@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyEdit, syncFromDisk, type CanvasFile } from '../src/lib/canvas-layout'
-import { buildCanvas } from '../../bin/lib/build-canvas.mjs'
+import { buildCanvas, needsRegistration } from '../../bin/lib/build-canvas.mjs'
 import { editCanvas, linksOfUnplaced, setCanvasSnapshot } from '../src/lib/canvas-file'
+import { committedBefore } from '../src/lib/section-record.mjs'
 import { arrange, arrangeContent, createSpace, drawnRect, linksIn, overlaps, sectionTree } from '../src/lib/layout-engine.mjs'
 
 type Board = { name: string; x: number; y: number; width: number; height: number; section?: string; placed?: 'hand' }
@@ -335,6 +336,16 @@ describe('boards that join a section', () => {
     }
   })
 
+  it.each(['grid', 'column', 'wrap', 'flow'])('%s: a gap smaller than the title bar covers no title bar', (mode) => {
+    const sections = [{ id: 's', title: 'S', layout: { mode, gap: 0 } }]
+    const start = filled(sections, 7)
+    expect(collisions(sections as Section[], start)).toEqual([])
+    const arranged = arrangeContent(start, sections, { section: 's' })!.boards as Board[]
+    expect(collisions(sections as Section[], arranged)).toEqual([])
+    expect(spots(arrangeContent(arranged, sections, { section: 's' })!.boards as Board[])).toEqual(spots(arranged))
+    expect(collisions(sections as Section[], write(sections, arranged, [...arranged, added]))).toEqual([])
+  })
+
   it('moves only the section that grows and at most one neighbour when a board joins a 100 board page', () => {
     const sections = Array.from({ length: 10 }, (_, at) => ({ id: `s${at}`, title: `S${at}`, layout: { mode: pickMode(at) } }))
     const boards = Array.from({ length: 100 }, (_, at) => ({ name: `B${at}`, ...size, section: `s${Math.floor(at / 10)}` }))
@@ -491,6 +502,59 @@ describe('layout through build and disk sync', () => {
     expect(collisions([], after)).toEqual([])
     const written = read(dir)
     build()
+    expect(read(dir)).toBe(written)
+  })
+
+  it('irsim build and disk sync keep the committed positions of a git checkout, and still move an uncommitted section change', () => {
+    const dir = folder(listed)
+    const record = join(dir, 'sections.json')
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', dir, '-c', 'user.name=me', '-c', 'user.email=me@example.com', '-c', 'commit.gpgsign=false', ...args], { stdio: 'ignore' })
+    const canvas = () => JSON.parse(read(dir)) as CanvasFile
+    const setSection = (name: string, section: string) => {
+      const next = canvas()
+      next.pages[0]!.boards.find((board) => board.name === name)!.section = section
+      writeFileSync(join(dir, 'canvas.json'), `${JSON.stringify(next, null, 2)}\n`)
+    }
+    git('init', '-q', '-b', 'main')
+    buildCanvas(dir, record)
+    git('add', 'canvas.json')
+    git('commit', '-qm', 'main')
+    const before = canvas()
+    git('checkout', '-qb', 'other')
+    setSection('B0', 'u')
+    const committed = read(dir)
+    git('commit', '-qam', 'other')
+    expect(syncFromDisk(before, canvas())).not.toBeNull()
+    expect(committedBefore(dir, before, canvas())).toEqual(canvas())
+    expect(needsRegistration(dir, record)).toBe(false)
+    buildCanvas(dir, record)
+    expect(read(dir)).toBe(committed)
+
+    git('checkout', '-q', 'main')
+    buildCanvas(dir, record)
+    git('checkout', '-q', 'other')
+    setSection('B3', 'u')
+    const start = boardsOf(dir)
+    const mixed = committedBefore(dir, before, canvas()).pages[0]!.boards
+    expect(mixed.map((board) => board.section)).toEqual(before.pages[0]!.boards.map((board) => (board.name === 'B0' ? 'u' : board.section)))
+    buildCanvas(dir, record)
+    const spot = (boards: Board[], at: number) => [boards[at]!.x, boards[at]!.y]
+    expect(spot(boardsOf(dir), 3)).not.toEqual(spot(start, 3))
+  })
+
+  it.each([undefined, 'null', '[]', '{', '{"pages":1}', 'old'])('irsim build moves no board when the record is missing, corrupt or old: %s', (text) => {
+    const dir = folder(listed)
+    const record = join(dir, 'sections.json')
+    buildCanvas(dir, record)
+    const canvas = JSON.parse(read(dir))
+    if (text === 'old') for (const board of canvas.pages[0].boards) board.x += 5000
+    canvas.pages[0].boards[0].section = 'u'
+    const written = `${JSON.stringify(canvas, null, 2)}\n`
+    writeFileSync(join(dir, 'canvas.json'), written)
+    if (text === undefined) rmSync(record)
+    else if (text !== 'old') writeFileSync(record, text)
+    buildCanvas(dir, record)
     expect(read(dir)).toBe(written)
   })
 
