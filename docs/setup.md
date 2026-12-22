@@ -203,7 +203,9 @@ The Move tool selects. A drag on empty canvas draws a selection rectangle, and e
 Pan with Space and drag, the middle mouse button, the wheel or trackpad, or the Hand tool (H).
 Dragging a selected title moves all selected boards. The arrow keys nudge them.
 
-Ctrl/Cmd+Z undoes a canvas edit (move, resize, rename, delete, section change). Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. The history is per page and lives in the tab. Edits that Claude makes are not in it. An undo or a redo puts a board back where it was. When another board has taken that place since, a board with a computed position goes to its place in the layout of its section or to the nearest free spot. A board that a person placed goes back exactly, and the computed boards in its place move away.
+Ctrl/Cmd+Z undoes a canvas edit (move, resize, rename, delete, section change). Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. The history is per page and lives in the tab. Edits that Claude makes are not in it.
+
+An undo or a redo puts a board back where it was. When another board has taken that place since, a board with a computed position goes to its place in the layout of its section or to the nearest free spot. A board that a person placed goes back exactly, and the computed boards in its place move away.
 
 Ctrl/Cmd+K opens search on every page, also while a live board has focus. It finds boards, components (boards that other boards import), sections, pages and actions. Enter opens the result, Shift+Enter plays a board full screen, and Esc closes the dialog. With an empty query it lists the last items you opened.
 

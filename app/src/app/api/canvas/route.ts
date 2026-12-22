@@ -1,6 +1,7 @@
 import { isLucideIcon } from '../../../lib/canvas-pages'
+import type { ClearedBoard } from '../../../lib/canvas-layout'
 import { isDevice } from '../../../lib/device-frame'
-import { applyEdit, type CanvasEdit, type ClearedBoard, editPage, placeBoard } from '../../../lib/canvas-layout'
+import { applyEdit, type CanvasEdit, editPage, placeBoard } from '../../../lib/canvas-layout'
 import { editCanvas, invalid, locked, readCanvas, writeCanvas } from '../../../lib/canvas-file'
 
 export const dynamic = 'force-dynamic'
