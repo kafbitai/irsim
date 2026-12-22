@@ -12,390 +12,553 @@
 body{margin:0}
 .cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--popover-foreground:#14161a;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a}
 .cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--popover:#1a1b1e;--popover-foreground:#ecece8;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--rented:#2a1f3d;--rented-foreground:#c4a7f5;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8}
+.ds{width:100%;min-height:100vh;box-sizing:border-box;position:relative;background:var(--surface);font-family:system-ui,sans-serif;color:var(--foreground);font-size:14px;line-height:20px}
+.ds *{box-sizing:border-box}
+.ds-main{max-width:1152px;margin:0 auto;padding:32px}
+.ds h1{margin:0;font-size:24px;line-height:32px;font-weight:600}
+.ds h2{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.ds h3{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.ds p{margin:0}
+.ds button,.ds input,.ds textarea{font:inherit}
+.ds button{cursor:pointer}
+.ds a{color:inherit}
+.ds :focus-visible,.ds .is-focus{outline:2px solid var(--ring);outline-offset:2px}
+.ds-muted{color:var(--muted-foreground);font-size:13px}
+.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;height:34px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--card);color:var(--foreground);font-size:13px!important;font-weight:500!important;white-space:nowrap;text-decoration:none}
+.ds-btn.solid{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.ds-btn.ghost{border-color:transparent;background:transparent;color:var(--muted-foreground)}
+.ds-btn.red{border-color:transparent;background:transparent;color:var(--destructive)}
+.ds-btn[disabled]{border-color:var(--border);background:var(--secondary);color:var(--muted-foreground);cursor:not-allowed}
+.ds-link{height:auto;min-height:24px;padding:0;border:0;background:transparent;color:var(--foreground);font-size:13px!important;text-decoration:underline;text-underline-offset:3px}
+.ds-head{display:flex;align-items:center;gap:12px;margin:0 0 20px}
+.ds-back{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin-left:-8px;border-radius:8px;color:var(--muted-foreground)!important}
+.ds-tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.ds-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font-size:13px!important;font-weight:500!important;white-space:nowrap}
+.ds-tab[aria-selected=true]{background:var(--secondary);color:var(--foreground);font-weight:600!important}
+.ds-n{font-weight:400;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ds-intro{display:flex;align-items:center;gap:16px;min-height:34px;margin:24px 0 20px}
+.ds-intro>p{flex:1;min-width:0}
+.ds-search{display:flex;align-items:center;gap:8px;flex:1;max-width:300px;height:34px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--muted-foreground);font-size:13px}
+.ds-split{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:24px;align-items:start}
+.ds-group{margin:0 0 24px}
+.ds-gh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+.ds-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.ds-card{display:block;width:100%;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);color:inherit;text-align:left;overflow:hidden}
+.ds-card[aria-pressed=true]{border-color:var(--foreground);box-shadow:0 0 0 1px var(--foreground)}
+.ds-prev{overflow:hidden}
+.ds-ct{display:block;padding:10px 12px 12px;border-top:1px solid var(--border)}
+.ds-name{display:block;overflow:hidden;font-size:14px;line-height:20px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+.ds-sub{display:block;overflow:hidden;font-size:12px;line-height:18px;color:var(--muted-foreground);text-overflow:ellipsis;white-space:nowrap}
+.ds-panel{border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
+.ds-pb{display:flex;flex-direction:column;gap:18px;padding:16px}
+.ds-dl{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.ds-dl li{display:flex;align-items:center;gap:8px;min-height:32px;border-top:1px solid var(--border);font-size:13px}
+.ds-dl li:first-child{border-top:0}
+.ds-list{margin:0;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);list-style:none;overflow:hidden}
+.ds-row{display:flex;align-items:center;gap:16px;padding:14px 16px;border-top:1px solid var(--border)}
+.ds-row:first-child{border-top:0}
+.ds-grow{flex:1;min-width:0}
+.ds-box{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:18px;height:18px;border:1.5px solid var(--input);border-radius:5px;background:var(--card);color:transparent}
+.ds-box.gone{visibility:hidden}
+.ds-box.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.ds-switch{display:inline-flex;align-items:center;flex-shrink:0;width:36px;height:20px;padding:2px;border:0;border-radius:999px;background:var(--input)}
+.ds-switch i{width:16px;height:16px;border-radius:50%;background:var(--card)}
+.ds-switch[aria-checked=true]{justify-content:flex-end;background:var(--primary)}
+.ds-code{display:block;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-family:ui-monospace,monospace;font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.ds-send{position:sticky;bottom:16px;display:flex;align-items:center;gap:12px;margin:16px 0 0;padding:12px 16px;border:1px solid var(--border-strong);border-radius:12px;background:var(--card)}
+.ds-note{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px}
+.ds-blank{display:flex;flex-direction:column;align-items:center;gap:8px;padding:72px 24px;border:1px solid var(--border);border-radius:12px;background:var(--card);text-align:center}
+.ds-blank p{max-width:440px}
+.ds-acts{display:flex;align-items:center;gap:8px}
+.ds-blank .ds-acts{margin-top:12px}
+.ds-table{display:grid;grid-template-columns:120px minmax(0,1.1fr) minmax(0,1.6fr) auto;column-gap:20px;align-items:center}
+.ds-th{padding:8px 16px;font-size:12px;color:var(--muted-foreground);background:var(--surface)}
+.ds-sk{border-radius:6px;background:var(--muted);animation:ds-p 1.4s ease-in-out infinite}
+@keyframes ds-p{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.ds-sk{animation:none}}
+.ds-veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,22,26,.36)}
+.ds-dlg{display:flex;flex-direction:column;width:100%;max-width:520px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,.18);overflow:hidden}
+.ds-dh{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--border)}
+.ds-dh h2{flex:1;font-size:15px}
+.ds-x{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted-foreground)}
+.ds-db{display:flex;flex-direction:column;gap:18px;padding:16px}
+.ds-df{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.ds-label{display:block;margin:0 0 6px;font-size:13px;font-weight:500}
+.ds-help{display:block;margin:6px 0 0;font-size:12px;line-height:18px;color:var(--muted-foreground)}
+.ds-err{display:flex;align-items:flex-start;gap:6px;margin:6px 0 0;font-size:12px;line-height:18px;color:var(--destructive)}
+.ds-in{display:flex;align-items:center;width:100%;min-height:36px;padding:7px 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);font-size:13px;line-height:20px}
+.ds-in.bad{border-color:var(--destructive)}
+.ds-in.focus{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 12%,transparent)}
+.ds-ph{color:var(--muted-foreground)}
+.ds-toast{position:absolute;left:50%;bottom:24px;display:flex;align-items:center;gap:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,.14);font-size:13px;white-space:nowrap}
+.ds-lock .ds-main{height:100vh;overflow:hidden}
+.ds-toasted .ds-main{padding-bottom:96px}
+.ds-only{display:none}
+@media (max-width:899px){.ds-card[aria-pressed=true]{border-color:var(--border);box-shadow:none}.ds-split{grid-template-columns:minmax(0,1fr)}.ds-side{display:none}.ds-table{grid-template-columns:96px minmax(0,1fr) auto}.ds-hide{display:none!important}}
+@media (max-width:639px){
+.ds-main{padding:16px}
+.ds-head{flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ds-head h1{flex:1;font-size:20px}
+.ds-sess{order:9;width:100%!important}
+.ds-spring{display:none}
+.ds-tabs{display:flex;overflow-x:auto}
+.ds-tab{flex:1;height:40px;padding:0 6px}
+.ds-tab .ds-n{display:none}
+.ds-intro{flex-wrap:wrap;gap:10px;margin:16px 0}
+.ds-intro>p{flex-basis:100%}
+.ds-intro .ds-show{display:inline-flex}
+.ds-show .ds-tab{height:32px!important;padding:0 12px}
+.ds-intro .ds-btn{margin-left:auto}
+.ds-search{flex-basis:100%;max-width:none;height:40px}
+.ds-btn{height:40px}
+.ds-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ds-row{flex-wrap:wrap;gap:10px 12px;padding:14px 12px}
+.ds-dprev{order:9;flex-basis:100%}
+.ds-row .ds-name{white-space:normal}
+.ds-level{order:9;flex-basis:100%;width:auto!important;padding-left:48px}
+.ds-row.skill .ds-grow{flex-basis:100%}
+.ds-cards .ds-prev{zoom:.8}
+.ds-send{flex-wrap:wrap}
+.ds-send .ds-btn{flex-basis:100%}
+.ds-only{display:flex}
+.ds-veil.sheet{align-items:flex-end;padding:0}
+.ds-veil.sheet .ds-dlg{max-width:none!important;border-radius:16px 16px 0 0}
+.ds-toast{width:calc(100% - 32px);white-space:normal}
+}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; width: 100%; min-height: 100vh; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px; box-sizing: border-box;">
-<main style="box-sizing: border-box; max-width: 1120px; margin: 0 auto; padding: 28px 32px;">
-
-<!-- Top header bar -->
-<div style="display: flex; align-items: center; gap: 12px; margin: 0 0 20px;">
-<a href="#" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--muted-foreground); text-decoration: none; font-size: 13px; font-weight: 500;">← Pages</a>
-<div style="min-width: 0;">
-<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600;">Design system</h1>
+<div dir="ltr" lang="en" class="cv-root ds {{themeClass}} {{lock}}">
+<main class="ds-main">
+<div class="ds-head">
+<a href="#" class="ds-back" aria-label="Back to pages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+<h1>Design system</h1>
+<div class="ds-spring" style="flex: 1;"></div>
+<div class="ds-sess" style="flex-shrink: 0; width: 260px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{session}}" size="compact" hint-size="260px,32px"></import></div>
+<button type="button" class="ds-btn " >Settings</button>
 </div>
-<div style="flex: 1;"></div>
-<div style="flex-shrink: 0; width: 240px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="active" size="compact" hint-size="240px,32px"></import></div>
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Settings</button>
-</div>
-
-<!-- Tab bar + primary action -->
-<div style="display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
-<div role="tablist" style="display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--muted);">
-<sc-for list="{{tabs}}" as="item">
-<button type="button" role="tab" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: {{item.bg}}; color: {{item.color}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; box-shadow: {{item.shadow}};">
-<span>{{item.label}}</span>
-<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: {{item.badgeBg}}; color: {{item.badgeColor}}; font-size: 11px; font-weight: 600;">{{item.count}}</span>
-</button>
+<div role="tablist" aria-label="Design system" class="ds-tabs">
+<sc-for list="{{tabs}}" as="t">
+<button type="button" role="tab" aria-selected="{{t.on}}" class="ds-tab">{{t.label}}<span class="ds-n">{{t.count}}</span></button>
 </sc-for>
 </div>
-<div style="flex: 1;"></div>
-<sc-if value="{{isComponents}}" hint-placeholder-val="{{true}}">
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Audit duplicates</button>
-<button type="button" style="height: 34px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">+ New component</button>
-</sc-if>
-<sc-if value="{{isRules}}" hint-placeholder-val="{{false}}">
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Run check</button>
-<button type="button" style="height: 34px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">+ Add rule</button>
-</sc-if>
-<sc-if value="{{isSkills}}" hint-placeholder-val="{{false}}">
-<button type="button" style="height: 34px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Import skill</button>
-</sc-if>
-</div>
 
-<!-- COMPONENTS TAB -->
-<sc-if value="{{isComponents}}" hint-placeholder-val="{{true}}">
-<sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 64px 24px; border: 1px dashed var(--border-strong); border-radius: 14px; background: var(--card);">
-<div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 12px; background: var(--muted); color: var(--foreground); font-size: 20px;">❖</div>
-<div style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">No reusable components yet</div>
-<div style="max-width: 440px; font-size: 13px; line-height: 20px; color: var(--muted-foreground); margin-bottom: 20px;">Draw repeated UI elements like status pills, badges, and headers once as component boards, then import them across screens so every board stays in sync.</div>
-<div style="display: flex; align-items: center; gap: 10px;">
-<button type="button" style="height: 36px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Extract repeated elements with agent</button>
-<button type="button" style="height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">+ New component</button>
+<!-- Components -->
+<sc-if value="{{vComponents}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro">
+<div class="ds-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>{{query}}</span></div>
+<div role="group" aria-label="Show" class="ds-tabs ds-show">
+<button type="button" aria-pressed="true" class="ds-tab" style="height: 26px; background: var(--secondary); color: var(--foreground);">All</button>
+<button type="button" aria-pressed="false" class="ds-tab" style="height: 26px;">Not used<span class="ds-n">1</span></button>
 </div>
+<div class="ds-spring" style="flex: 1;"></div>
+<button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button>
 </div>
 </sc-if>
-
-<sc-if value="{{hasComponents}}" hint-placeholder-val="{{true}}">
-<!-- Duplicate audit panel -->
-<sc-if value="{{showAudit}}" hint-placeholder-val="{{false}}">
-<div style="margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card);">
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-<span style="font-size: 14px; font-weight: 600;">Duplicate markup audit (2 repeated elements across 12 boards)</span>
-<button type="button" style="border: 0; background: transparent; color: var(--muted-foreground); font-size: 12px; font-weight: 500; cursor: pointer;">Close</button>
-</div>
-<div style="display: flex; flex-direction: column; gap: 8px;">
-<div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);">
-<div style="flex: 1; min-width: 0;">
-<div style="font-family: monospace; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">&lt;span style="padding:2px 8px;border-radius:999px;background:var(--success)"&gt;Active&lt;/span&gt;</div>
-<div style="margin-top: 2px; font-size: 11px; color: var(--muted-foreground);">Repeated in 4 boards: Overview, Integrations, Settings, Billing</div>
-</div>
-<button type="button" style="height: 28px; padding: 0 10px; border: 1px solid var(--primary); border-radius: 7px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Extract with agent</button>
-</div>
-</div>
-</div>
-</sc-if>
-<!-- Reuse callout -->
-<div style="display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--info); color: var(--info-foreground); font-size: 13px;">
-<span style="font-weight: 600;">Component library</span>
-<span style="flex: 1;">Draw shared elements once and import them via <code style="padding: 1px 5px; border-radius: 4px; background: var(--card); color: var(--foreground); font-size: 12px;">&lt;import name="..."&gt;</code>. 6 components · 19 imports across 4 pages.</span>
-<span style="padding: 2px 8px; border-radius: 999px; background: var(--warning); color: var(--warning-foreground); font-size: 12px; font-weight: 500;">1 unused</span>
-</div>
-
-<!-- Filter row -->
-<div style="display: flex; align-items: center; gap: 8px; margin: 0 0 16px;">
-<input type="text" readonly value="" placeholder="Filter components..." style="width: 240px; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; box-sizing: border-box;">
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; font-weight: 500;">All (6)</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Primitives (3)</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Navigation (2)</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Overlays (1)</span>
-</div>
-</div>
-
-<!-- Component cards grid -->
-<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
-<sc-for list="{{components}}" as="item">
-<div style="display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; background: var(--card); overflow: hidden;">
-<div style="display: flex; align-items: center; justify-content: center; height: 96px; padding: 12px; background: var(--shell); border-bottom: 1px solid var(--border); box-sizing: border-box;">
-<div style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 500;">{{item.preview}}</div>
-</div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;">
-<div style="display: flex; align-items: center; gap: 8px;">
-<div style="flex: 1; min-width: 0;">
-<div style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{item.title}}</div>
-<div style="font-size: 12px; color: var(--muted-foreground);">{{item.file}}</div>
-</div>
-<span style="flex-shrink: 0; padding: 2px 8px; border-radius: 999px; background: {{item.usageBg}}; color: {{item.usageColor}}; font-size: 11px; font-weight: 600;">{{item.usage}}</span>
-</div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px;">
-<span style="padding: 2px 6px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 11px;">{{item.category}}</span>
-<span style="padding: 2px 6px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 11px;">{{item.props}}</span>
-</div>
-<div style="display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border);">
-<button type="button" style="flex: 1; height: 28px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Open board</button>
-<button type="button" style="flex: 1; height: 28px; border: 1px solid var(--border); border-radius: 7px; background: var(--secondary); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Copy import</button>
-</div>
-</div>
-</div>
-</sc-for>
-</div>
-</sc-if>
-</sc-if>
-
-<!-- RULES TAB -->
-<sc-if value="{{isRules}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; align-items: center; gap: 10px; margin: 0 0 16px;">
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; font-weight: 500;">All (5)</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Components</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Tokens</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Layout</span>
-<span style="padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Visual identity</span>
-</div>
-<div style="flex: 1;"></div>
-<span style="padding: 4px 10px; border-radius: 999px; background: var(--success); color: var(--success-foreground); font-size: 12px; font-weight: 500;">4 passing</span>
-<span style="padding: 4px 10px; border-radius: 999px; background: var(--warning); color: var(--warning-foreground); font-size: 12px; font-weight: 500;">1 warning</span>
-</div>
-
-<div style="display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; background: var(--card); overflow: hidden;">
-<sc-for list="{{rules}}" as="item">
-<div style="display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--border);">
-<div style="display: inline-flex; align-items: center; width: 32px; height: 18px; margin-top: 2px; padding: 2px; border-radius: 999px; background: {{item.toggleBg}}; box-sizing: border-box; flex-shrink: 0;">
-<span style="width: 14px; height: 14px; border-radius: 50%; background: var(--card); margin-left: {{item.toggleLeft}};"></span>
-</div>
-<div style="flex: 1; min-width: 0;">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span style="font-size: 14px; font-weight: 600;">{{item.title}}</span>
-<span style="padding: 2px 7px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 11px; font-weight: 500;">{{item.category}}</span>
-<span style="padding: 2px 7px; border-radius: 6px; background: {{item.sevBg}}; color: {{item.sevColor}}; font-size: 11px; font-weight: 600;">{{item.severity}}</span>
-<span style="padding: 2px 7px; border-radius: 6px; background: var(--secondary); color: var(--muted-foreground); font-size: 11px;">{{item.mode}}</span>
-</div>
-<div style="margin-top: 4px; font-size: 13px; color: var(--muted-foreground); line-height: 18px;">{{item.description}}</div>
-</div>
-<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-<span style="padding: 3px 8px; border-radius: 999px; background: {{item.statusBg}}; color: {{item.statusColor}}; font-size: 11px; font-weight: 600;">{{item.status}}</span>
-<button type="button" style="height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; cursor: pointer;">Edit</button>
-<button type="button" style="height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 12px; cursor: pointer;">Delete</button>
-</div>
-</div>
-</sc-for>
-</div>
-</sc-if>
-
-<!-- SKILLS TAB -->
-<sc-if value="{{isSkills}}" hint-placeholder-val="{{false}}">
-<div style="margin: 0 0 22px;">
-<div style="display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px;">
-<div style="font-size: 13px; font-weight: 600; color: var(--muted-foreground);">Installed design skills (3)</div>
-<div style="font-size: 12px; color: var(--muted-foreground);">Loaded automatically by connected coding agents</div>
-</div>
-<div style="display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; background: var(--card); overflow: hidden;">
-<sc-for list="{{installedSkills}}" as="item">
-<div style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border);">
-<div style="flex: 1; min-width: 0;">
-<div style="display: flex; align-items: center; gap: 8px;">
-<span style="font-size: 14px; font-weight: 600;">{{item.name}}</span>
-<span style="padding: 2px 7px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 11px; font-weight: 500;">{{item.source}}</span>
-</div>
-<div style="margin-top: 2px; font-size: 12px; color: var(--muted-foreground);">{{item.description}}</div>
-</div>
-<span style="padding: 3px 8px; border-radius: 999px; background: var(--success); color: var(--success-foreground); font-size: 11px; font-weight: 600;">Active</span>
-<button type="button" style="height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; cursor: pointer;">{{item.action}}</button>
-</div>
-</sc-for>
-</div>
-</div>
-
+<sc-if value="{{gallery}}" hint-placeholder-val="{{false}}">
+<div class="ds-split">
 <div>
-<div style="display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px;">
-<div style="font-size: 13px; font-weight: 600; color: var(--muted-foreground);">Curated public design skills</div>
-<div style="font-size: 12px; color: var(--muted-foreground);">One-click install into your project</div>
-</div>
-<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-<sc-for list="{{curatedSkills}}" as="item">
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card);">
-<div style="display: flex; align-items: flex-start; gap: 10px;">
-<div style="flex: 1; min-width: 0;">
-<div style="font-size: 14px; font-weight: 600;">{{item.title}}</div>
-<div style="font-size: 12px; color: var(--muted-foreground);">{{item.repo}}</div>
-</div>
-<button type="button" style="height: 28px; padding: 0 12px; border: 1px solid {{item.btnBorder}}; border-radius: 7px; background: {{item.btnBg}}; color: {{item.btnColor}}; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{item.btnLabel}}</button>
-</div>
-<div style="font-size: 12px; line-height: 18px; color: var(--muted-foreground);">{{item.description}}</div>
-</div>
+<sc-for list="{{groups}}" as="g">
+<section class="ds-group">
+<div class="ds-gh"><h2>{{g.title}}</h2><span class="ds-muted">{{g.count}}</span></div>
+<ul class="ds-cards">
+<sc-for list="{{g.items}}" as="c">
+<li><button type="button" aria-pressed="{{c.on}}" class="ds-card {{c.focus}}"><div aria-hidden="true" class="ds-prev" style="height: 112px; --dp-h: 112px; --dp-pad: 12px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{c.kind}}" hint-size="100%,112px"></import></div><span class="ds-ct"><span class="ds-name">{{c.title}}</span><span class="ds-sub">{{c.usage}}</span></span></button></li>
 </sc-for>
+</ul>
+</section>
+</sc-for>
+<p class="ds-muted">Shows boards in the sections Controls, Layout and Overlays. <button type="button" class="ds-link">Choose sections</button></p>
 </div>
+<aside aria-label="Selected component" class="ds-side ds-panel">
+<div aria-hidden="true" class="ds-prev" style="height: 176px; --dp-h: 176px; --dp-pad: 20px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{d.kind}}" hint-size="100%,176px"></import></div>
+<div class="ds-pb" style="border-top: 1px solid var(--border);">
+<div>
+<h3>{{d.title}}</h3>
+<span class="ds-sub">{{d.file}}</span>
+</div>
+<div class="ds-acts">
+<button type="button" class="ds-btn solid" style="flex: 1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy import tag</button>
+<a href="#" class="ds-btn" style="flex: 1;">Open board</a>
+</div>
+<section>
+<h2 style="font-size: 13px;">{{d.usedTitle}}</h2>
+<sc-if value="{{d.used}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">A change to this board shows in all of them.</p><ul class="ds-dl" style="margin-top: 6px;"><sc-for list="{{d.boards}}" as="b">
+<li><a href="#" class="ds-grow" style="text-decoration: none;">{{b.name}}</a><span class="ds-muted" style="font-size: 12px;">{{b.page}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"/></svg></li>
+</sc-for></ul><sc-if value="{{d.more}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-link">{{d.more}}</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{d.unused}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">Copy the import tag into a board, or ask your agent to use this component.</p>
+</sc-if>
+</section>
+<section>
+<h2 style="font-size: 13px;">Options</h2>
+<ul class="ds-dl" style="margin-top: 4px;">
+<sc-for list="{{d.props}}" as="p">
+<li><span class="ds-grow">{{p.name}}</span><span class="ds-muted" style="font-size: 12px;">{{p.values}}</span></li>
+</sc-for>
+</ul>
+</section>
+</div>
+</aside>
 </div>
 </sc-if>
+<sc-if value="{{table}}" hint-placeholder-val="{{false}}">
+<div class="ds-list">
+<div class="ds-table ds-th"><span>Preview</span><span>Component</span><span class="ds-hide">Used in</span><span style="width: 206px;"></span></div>
+<sc-for list="{{all}}" as="c">
+<div class="ds-table" style="padding: 10px 16px; border-top: 1px solid var(--border);"><div style="border-radius: 8px; overflow: hidden; zoom: 0.72;"><div aria-hidden="true" class="ds-prev" style="height: 88px; --dp-h: 88px; --dp-pad: 6px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{c.kind}}" hint-size="100%,88px"></import></div></div><div style="min-width: 0;"><span class="ds-name">{{c.title}}</span><span class="ds-sub">{{c.group}}</span></div><div class="ds-hide" style="min-width: 0;"><span class="ds-name" style="font-size: 13px; font-weight: 400;">{{c.usage}}</span><span class="ds-sub">{{c.where}}</span></div><div class="ds-acts"><button type="button" class="ds-btn">Copy import tag</button><a href="#" class="ds-btn">Open</a></div></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank"><h3>No component matches “tooltip”</h3><p class="ds-muted">Check the spelling, or draw it as a new component.</p><div class="ds-acts"><button type="button" class="ds-btn " >Clear search</button></div></div>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank" style="margin-top: 24px;"><h3>No components yet</h3><p class="ds-muted">A component is a board you draw once and import into other boards. When you change it, every board that imports it changes too.</p><p style="margin-top: 8px; font-weight: 500;">6 elements already repeat across your boards.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Review duplicates</button><button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button></div></div>
+</sc-if>
 
+</sc-if>
+
+<!-- Duplicates -->
+<sc-if value="{{vDuplicates}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro"><p class="ds-muted">The same element drawn by hand in two or more boards. Make it a component so one change updates every board.</p></div>
+<sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
+<div class="ds-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span class="ds-grow">No agent session is listening. You can still copy the request and paste it into your agent.</span></div>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+<div role="status" class="ds-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg><span class="ds-grow">Request sent to your agent. Each element leaves this list when its boards import the new component.</span></div>
+</sc-if>
+<ul class="ds-list">
+<sc-for list="{{dups}}" as="x">
+<li class="ds-row"><span role="checkbox" tabindex="0" aria-checked="{{x.on}}" aria-label="Select {{x.title}}" class="ds-box {{x.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><div class="ds-dprev" style="width: 200px; border-radius: 8px; overflow: hidden;"><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class="ds-grow"><span class="ds-name">{{x.title}}</span><span class="ds-sub" style="white-space: normal;">{{x.where}}</span></div><sc-if value="{{x.sent}}" hint-placeholder-val="{{false}}"><span class="ds-muted">Waiting for agent</span></sc-if><sc-if value="{{x.open}}" hint-placeholder-val="{{true}}"><button type="button" class="ds-btn ghost">Ignore</button></sc-if></li>
+</sc-for>
+</ul>
+<div class="ds-send"><div class="ds-grow"><span class="ds-name">{{sendTitle}}</span><span class="ds-sub" style="white-space: normal;">{{sendSub}}</span></div><sc-if value="{{canSend}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn solid" >Ask agent to make components</button>
+</sc-if><sc-if value="{{cannotSend}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " disabled>Ask agent to make components</button>
+</sc-if><sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy request</button>
+</sc-if></div>
+<p class="ds-muted" style="margin-top: 16px;">Checked 24 boards. {{ignored}} ignored. <button type="button" class="ds-link">{{ignoredLink}}</button></p>
+<sc-if value="{{showIgnored}}" hint-placeholder-val="{{false}}">
+<ul class="ds-list" style="margin-top: 12px;">
+<sc-for list="{{ignoredRows}}" as="x">
+<li class='ds-row'><div class='ds-dprev' style='width: 200px; border-radius: 8px; overflow: hidden;'><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class='ds-grow'><span class='ds-name'>{{x.title}}</span><span class='ds-sub'>{{x.where}}</span></div><button type='button' class='ds-btn'>Restore</button></li>
+</sc-for>
+</ul>
+</sc-if>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank" style="margin-top: 24px;"><h3>No duplicates</h3><p class="ds-muted">No element is drawn by hand in more than one board. irsim checks again when a board changes.</p></div>
+</sc-if>
+</sc-if>
+
+<!-- Rules -->
+<sc-if value="{{vRules}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro"><p class="ds-muted">Agents read these rules before they draw or change a board.</p><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button></div>
+<sc-for list="{{ruleGroups}}" as="g">
+<section class="ds-group"><div class="ds-gh"><h2>{{g.title}}</h2></div><ul class="ds-list">
+<sc-for list="{{g.items}}" as="r">
+<li class="ds-row"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button><div class="ds-grow"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{r.text}}</span><sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="margin-top: 4px;">{{r.found}}</button></sc-if></div><span class="ds-muted ds-level" style="width: 96px;">{{r.level}}</span><button type="button" class="ds-btn">Edit</button></li>
+</sc-for>
+</ul></section>
+</sc-for>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank" style="margin-top: 24px;"><h3>No rules yet</h3><p class="ds-muted">Write down what every board must follow, for example which colors to use or how a dialog looks. Agents read the rules before they draw.</p><div class="ds-acts"><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button><button type="button" class="ds-btn " >Add the 5 starter rules</button></div></div>
+</sc-if>
+</sc-if>
+
+<!-- Skills -->
+<sc-if value="{{vSkills}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro"><p class="ds-muted">A skill is a set of written instructions. Your agent loads the installed ones when it designs.</p><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Import skill</button></div>
+<section class="ds-group"><div class="ds-gh"><h2>Installed</h2><span class="ds-muted">{{nIn}}</span></div><ul class="ds-list">
+<sc-for list="{{installed}}" as="s">
+<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><span class="ds-muted ds-hide" style="width: 130px;">{{s.from}}</span><button type="button" class="ds-btn">Read</button><sc-if value="{{s.can}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-btn ghost" style="width: 76px;">Remove</button></sc-if><sc-if value="{{s.fixed}}" hint-placeholder-val="{{true}}"><span class="ds-hide" style="width: 76px;"></span></sc-if></li>
+</sc-for>
+</ul></section>
+<section class="ds-group"><div class="ds-gh"><h2>Suggested</h2><span class="ds-muted">{{nSug}}</span></div><ul class="ds-list">
+<sc-for list="{{suggested}}" as="s">
+<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><button type="button" class="ds-btn">Read</button><button type="button" class="ds-btn" style="width: 76px;">Install</button></li>
+</sc-for>
+</ul></section>
+</sc-if>
+</sc-if>
+
+<!-- Loading and load error, same place in every tab -->
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
+<div role="status" aria-label="Loading" style="margin-top: 24px;"><div class="ds-sk" style="width: 300px; max-width: 100%; height: 34px; margin-bottom: 20px;"></div><div class="ds-split"><div class="ds-cards"><sc-for list="{{bones}}" as="n">
+<div class="ds-sk" style="height: 172px; border-radius: 12px;"></div>
+</sc-for></div><div class="ds-side ds-sk" style="height: 420px; border-radius: 12px;"></div></div></div>
+</sc-if>
+<sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
+<div role="alert" class="ds-blank" style="margin-top: 24px;"><h3>Could not load the components</h3><p class="ds-muted">design/canvas.json is not valid JSON. Fix the file, then try again. Nothing was changed.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Try again</button></div></div>
+</sc-if>
 </main>
 
-<!-- NEW COMPONENT MODAL -->
-<sc-if value="{{showNewComponent}}" hint-placeholder-val="{{false}}">
-<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,22,26,0.36); padding: 24px; box-sizing: border-box;">
-<div role="dialog" aria-modal="true" aria-label="New component" style="width: 460px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.18); overflow: hidden;">
-<div style="display: flex; align-items: center; height: 50px; padding: 0 16px; border-bottom: 1px solid var(--border);">
-<span style="flex: 1; font-size: 15px; font-weight: 600;">New reusable component</span>
-<button type="button" aria-label="Close" style="width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font-size: 18px; cursor: pointer;">×</button>
-</div>
-<div style="display: flex; flex-direction: column; gap: 14px; padding: 16px;">
+<sc-if value="{{mDetail}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil sheet"><div role="dialog" aria-modal="true" aria-label="Status pill" class="ds-dlg" style="max-width: 420px;"><div class="ds-dh"><h2>Component</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div aria-hidden="true" class="ds-prev" style="height: 176px; --dp-h: 176px; --dp-pad: 20px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{d.kind}}" hint-size="100%,176px"></import></div>
+<div class="ds-pb" style="border-top: 1px solid var(--border);">
 <div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Board name (PascalCase)</div>
-<input type="text" readonly value="StatusPill" style="width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; box-sizing: border-box;">
+<h3>{{d.title}}</h3>
+<span class="ds-sub">{{d.file}}</span>
 </div>
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Display title (optional)</div>
-<input type="text" readonly value="Status pill" style="width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; box-sizing: border-box;">
+<div class="ds-acts">
+<button type="button" class="ds-btn solid" style="flex: 1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy import tag</button>
+<a href="#" class="ds-btn" style="flex: 1;">Open board</a>
 </div>
+<section>
+<h2 style="font-size: 13px;">{{d.usedTitle}}</h2>
+<sc-if value="{{d.used}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">A change to this board shows in all of them.</p><ul class="ds-dl" style="margin-top: 6px;"><sc-for list="{{d.boards}}" as="b">
+<li><a href="#" class="ds-grow" style="text-decoration: none;">{{b.name}}</a><span class="ds-muted" style="font-size: 12px;">{{b.page}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"/></svg></li>
+</sc-for></ul><sc-if value="{{d.more}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-link">{{d.more}}</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{d.unused}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">Copy the import tag into a board, or ask your agent to use this component.</p>
+</sc-if>
+</section>
+<section>
+<h2 style="font-size: 13px;">Options</h2>
+<ul class="ds-dl" style="margin-top: 4px;">
+<sc-for list="{{d.props}}" as="p">
+<li><span class="ds-grow">{{p.name}}</span><span class="ds-muted" style="font-size: 12px;">{{p.values}}</span></li>
+</sc-for>
+</ul>
+</section>
+</div></div></div>
+</sc-if>
+<sc-if value="{{mNew}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="New component" class="ds-dlg">
+<div class="ds-dh"><h2>New component</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db">
+<div><label class="ds-label">Name</label><div class="ds-in {{nameCls}}">{{newName}}</div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
+<span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>A board named StatusPill already exists. Pick another name.</span>
+</sc-if><sc-if value="{{formOk}}" hint-placeholder-val="{{false}}">
+<span class="ds-help">Creates the board StatusPill.</span>
+</sc-if></div>
+<div><label class="ds-label">Section</label><div class="ds-in"><span class="ds-grow">Controls</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></div><span class="ds-help">irsim places the board in this section and opens it, so you can draw it or ask your agent to.</span></div>
 </div>
-<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface);">
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Cancel</button>
-<button type="button" style="height: 34px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Create component</button>
-</div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Create and open</button></div>
 </div>
 </div>
 </sc-if>
-
-<!-- ADD RULE MODAL -->
-<sc-if value="{{showAddRule}}" hint-placeholder-val="{{false}}">
-<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,22,26,0.36); padding: 24px; box-sizing: border-box;">
-<div role="dialog" aria-modal="true" aria-label="Add design system rule" style="width: 520px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.18); overflow: hidden;">
-<div style="display: flex; align-items: center; height: 50px; padding: 0 16px; border-bottom: 1px solid var(--border);">
-<span style="flex: 1; font-size: 15px; font-weight: 600;">Add design system rule</span>
-<button type="button" aria-label="Close" style="width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font-size: 18px; cursor: pointer;">×</button>
-</div>
-<div style="display: flex; flex-direction: column; gap: 14px; padding: 16px;">
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Rule title</div>
-<input type="text" readonly value="Use StatusPill component for status badges" style="width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; box-sizing: border-box;">
-</div>
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Category</div>
-<div style="display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); font-size: 13px;"><span>Components</span><span style="color: var(--muted-foreground);">▾</span></div>
-</div>
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Severity</div>
-<div style="display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); font-size: 13px;"><span>Warning</span><span style="color: var(--muted-foreground);">▾</span></div>
-</div>
-</div>
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Enforcement</div>
-<div style="display: flex; gap: 8px;">
-<span style="flex: 1; text-align: center; padding: 7px 10px; border: 1px solid var(--primary); border-radius: 8px; background: var(--secondary); font-size: 12px; font-weight: 600;">Agent guidance + lint</span>
-<span style="flex: 1; text-align: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--muted-foreground); font-size: 12px;">Agent guidance only</span>
-</div>
-</div>
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Rule instructions</div>
-<div style="padding: 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); font-size: 13px; line-height: 19px; color: var(--foreground);">Always import StatusPill instead of drawing inline rounded pill spans for integration or workflow states.</div>
-</div>
-</div>
-<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface);">
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Cancel</button>
-<button type="button" style="height: 34px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Save rule</button>
-</div>
+<sc-if value="{{mSections}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="Choose sections" class="ds-dlg">
+<div class="ds-dh"><h2>Choose sections</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db"><p class="ds-muted">Boards in these sections count as components.</p><ul class="ds-dl">
+<sc-for list="{{secs}}" as="s">
+<li style="min-height: 40px;"><span role="checkbox" tabindex="0" aria-checked="{{s.on}}" aria-label="{{s.title}}" class="ds-box {{s.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ds-grow">{{s.title}}</span><span class="ds-muted" style="font-size: 12px;">{{s.info}}</span></li>
+</sc-for>
+</ul></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Save</button></div>
 </div>
 </div>
 </sc-if>
-
-<!-- IMPORT SKILL MODAL -->
-<sc-if value="{{showImportSkill}}" hint-placeholder-val="{{false}}">
-<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,22,26,0.36); padding: 24px; box-sizing: border-box;">
-<div role="dialog" aria-modal="true" aria-label="Import design skill" style="width: 520px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.18); overflow: hidden;">
-<div style="display: flex; align-items: center; height: 50px; padding: 0 16px; border-bottom: 1px solid var(--border);">
-<span style="flex: 1; font-size: 15px; font-weight: 600;">Import design skill</span>
-<button type="button" aria-label="Close" style="width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font-size: 18px; cursor: pointer;">×</button>
+<sc-if value="{{mRule}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="{{ruleTitle}}" class="ds-dlg">
+<div class="ds-dh"><h2>{{ruleTitle}}</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db">
+<div><label class="ds-label">Rule</label><div class="ds-in {{nameCls}}">{{rName}}</div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
+<span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>Write the rule in a few words.</span>
+</sc-if></div>
+<div><label class="ds-label">What agents should do</label><div class="ds-in" style="align-items: flex-start; min-height: 84px;">{{rText}}</div></div>
+<div><label class="ds-label">Group</label><div class="ds-in"><span class="ds-grow">Components</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></div></div>
+<div><span class="ds-label">How strict</span><div role="radiogroup" aria-label="How strict" style="display: flex; flex-direction: column; gap: 2px;"><sc-for list="{{levels}}" as="l">
+<div role="radio" tabindex="0" aria-checked="{{l.on}}" style="display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px;"><span style="flex-shrink: 0; width: 16px; height: 16px; border: {{l.ring}}; border-radius: 50%;"></span><span style="width: 104px; font-weight: 500;">{{l.label}}</span><span class="ds-muted">{{l.text}}</span></div>
+</sc-for></div></div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 14px; padding: 16px;">
-<div style="display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--muted);">
-<span style="flex: 1; text-align: center; padding: 6px 8px; border-radius: 6px; background: var(--card); font-size: 12px; font-weight: 600;">GitHub / URL</span>
-<span style="flex: 1; text-align: center; padding: 6px 8px; border-radius: 6px; color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Local folder</span>
-<span style="flex: 1; text-align: center; padding: 6px 8px; border-radius: 6px; color: var(--muted-foreground); font-size: 12px; font-weight: 500;">Paste SKILL.md</span>
-</div>
-<div>
-<div style="margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Repository or skill URL</div>
-<input type="text" readonly value="https://github.com/org/design-skills/tree/main/ui-craft" style="width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; box-sizing: border-box;">
-</div>
-<div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);">
-<div style="display: flex; align-items: center; gap: 8px;">
-<span style="font-size: 13px; font-weight: 600;">ui-craft</span>
-<span style="padding: 2px 7px; border-radius: 999px; background: var(--success); color: var(--success-foreground); font-size: 11px; font-weight: 600;">SKILL.md found</span>
-</div>
-<div style="margin-top: 4px; font-size: 12px; color: var(--muted-foreground); line-height: 18px;">Spacing rhythm, typographic hierarchy, and anti-slop visual polish checks for UI boards.</div>
-</div>
-</div>
-<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface);">
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Cancel</button>
-<button type="button" style="height: 34px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Import skill</button>
-</div>
+<div class="ds-df"><sc-if value="{{editing}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn red" >Delete rule</button><div style="flex: 1;"></div>
+</sc-if><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Save rule</button></div>
 </div>
 </div>
 </sc-if>
-
+<sc-if value="{{mImport}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="Import skill" class="ds-dlg">
+<div class="ds-dh"><h2>Import skill</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db">
+<sc-if value="{{formLink}}" hint-placeholder-val="{{false}}">
+<div><label class="ds-label">Link or folder</label><div style="display: flex; gap: 8px;"><div class="ds-in {{nameCls}}" style="min-width: 0;"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{src}}</span></div><sc-if value="{{formIdle}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " >Find skill</button>
+</sc-if><sc-if value="{{formBusy}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " disabled aria-busy="true">Finding…</button>
+</sc-if></div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
+<span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>No SKILL.md at this link. Link to the folder that holds the file.</span>
+</sc-if><sc-if value="{{formPlain}}" hint-placeholder-val="{{false}}">
+<span class="ds-help">A GitHub link, an https link to a SKILL.md, or a folder in this project. <button type="button" class="ds-link" style="font-size: 12px!important;">Paste the text instead</button></span>
+</sc-if></div>
+</sc-if>
+<sc-if value="{{formPaste}}" hint-placeholder-val="{{false}}">
+<div><label class="ds-label">Text of the SKILL.md file</label><div class="ds-in focus" style="align-items: flex-start; min-height: 168px; font-family: ui-monospace, monospace; font-size: 12px; line-height: 18px;">---<br>name: table-layouts<br>description: Column order and alignment for tables.<br>---<br><br>- Put the name in the first column.<br>- Align numbers to the end of the cell.</div><span class="ds-help">Saved to .agents/skills/table-layouts. The name comes from the text. <button type="button" class="ds-link" style="font-size: 12px!important;">Use a link instead</button></span></div>
+</sc-if>
+<sc-if value="{{found}}" hint-placeholder-val="{{false}}">
+<div><span class="ds-label">Table layouts</span><p class="ds-muted" style="margin-bottom: 10px;">Column order, alignment and empty cells for data tables.</p><div class="ds-code" style="max-height: 150px; overflow: hidden;"># Table layouts<br><br>- Put the name in the first column.<br>- Align numbers to the end of the cell.<br>- Write a dash in an empty cell.<br>- Keep the header visible while the rows scroll.</div><span class="ds-help">Read it first: your agent follows these instructions. Saved to .agents/skills/table-layouts.</span></div>
+</sc-if>
+</div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><sc-if value="{{canImport}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn solid" >Import skill</button>
+</sc-if><sc-if value="{{notFound}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " disabled>Import skill</button>
+</sc-if></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{mRead}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="Accessible contrast and focus" class="ds-dlg">
+<div class="ds-dh"><h2>Accessible contrast and focus</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db"><p class="ds-muted">Contrast, focus rings and keyboard use for every control.</p><div class="ds-code"># Accessibility<br><br>- Keep at least 4.5:1 contrast for text and 3:1 for controls.<br>- Use real buttons, links and landmarks.<br>- Show a focus ring on every control.<br>- Never use color alone to show a status.</div><span class="ds-help">Installs to .agents/skills/a11y-wcag-aa.</span></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Close</button><button type="button" class="ds-btn solid" >Install</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+<div role="status" class="ds-toast"><span>{{toast}}</span><sc-if value="{{undo}}" hint-placeholder-val="{{true}}"><button type="button" class="ds-link" style="font-weight: 500!important;">Undo</button></sc-if></div>
+</sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","rules","skills"]},"modal":{"editor":"enum","default":"none","options":["none","new-component","add-rule","import-skill"]},"audit":{"editor":"enum","default":"no","options":["no","yes"]},"empty":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":1120,"height":820}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"layout":{"editor":"enum","default":"gallery","options":["gallery","table"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1134}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const tab = this.props.tab || 'components'
-    const modal = this.props.modal || 'none'
-    const isEmpty = this.props.empty === 'yes'
-    const tabs = [
-      { id: 'components', label: 'Components', count: isEmpty ? '0' : '6' },
-      { id: 'rules', label: 'Rules', count: '5' },
-      { id: 'skills', label: 'Skills', count: '3' },
-    ].map((t) => {
-      const active = t.id === tab
-      return {
-        label: t.label,
-        count: t.count,
-        bg: active ? 'var(--card)' : 'transparent',
-        color: active ? 'var(--foreground)' : 'var(--muted-foreground)',
-        shadow: active ? '0 1px 2px rgba(20,22,26,0.08)' : 'none',
-        badgeBg: active ? 'var(--muted)' : 'var(--secondary)',
-        badgeColor: active ? 'var(--foreground)' : 'var(--muted-foreground)',
-      }
+    const p = this.props
+    const tab = p.tab || 'components'
+    const state = p.state || 'ready'
+    const modal = p.modal || 'none'
+    const form = p.form || 'filled'
+    const sel = p.selected || 'pill'
+    const ready = state === 'ready' || state === 'nomatch' || state === 'sent' || state === 'nosession' || state === 'noselection' || state === 'ignored'
+    const data = [
+      ['Controls', 'pill', 'Status pill', 'StatusPill', 6, 'Overview, Orders, Customers, Billing, Team, Integrations'],
+      ['Controls', 'button', 'Button', 'Button', 11, 'Overview, Orders, Customers, Billing, Team and 6 more'],
+      ['Controls', 'badge', 'Integration badge', 'IntegrationBadge', 3, 'Integrations, Overview, Team'],
+      ['Controls', 'avatar', 'Avatar', 'Avatar', 4, 'Overview, Customers, Team, Orders'],
+      ['Controls', 'metric', 'Metric card', 'MetricCard', 0, ''],
+      ['Controls', 'empty', 'Empty state', 'EmptyState', 2, 'Billing, Orders'],
+      ['Layout', 'topbar', 'App top bar', 'AppTopBar', 8, 'Overview, Orders, Customers, Billing, Team and 3 more'],
+      ['Layout', 'nav', 'Side navigation', 'SideNav', 8, 'Overview, Orders, Customers, Billing, Team and 3 more'],
+      ['Overlays', 'dialog', 'Confirm dialog', 'ConfirmDialog', 2, 'Orders, Team'],
+    ]
+    const all = data.map(([group, kind, title, name, n, where]) => ({
+      group, kind, title, name, n, where,
+      on: kind === sel ? 'true' : 'false',
+      focus: '',
+      usage: n === 0 ? 'Not used' : `Used in ${n} boards`,
+    }))
+    const groups = ['Controls', 'Layout', 'Overlays'].map((title) => {
+      const items = all.filter((c) => c.group === title)
+      return { title, count: String(items.length), items }
     })
-
-    const components = [
-      { title: 'StatusPill', file: 'StatusPill.html', preview: '● Active', usage: 'Used by 6', usageBg: 'var(--success)', usageColor: 'var(--success-foreground)', category: 'Primitives', props: 'tone, label, theme' },
-      { title: 'IntegrationBadge', file: 'IntegrationBadge.html', preview: '◆ GitHub', usage: 'Used by 5', usageBg: 'var(--success)', usageColor: 'var(--success-foreground)', category: 'Primitives', props: 'provider, state' },
-      { title: 'AppTopBar', file: 'AppTopBar.html', preview: '≡ Search · Actions', usage: 'Used by 4', usageBg: 'var(--success)', usageColor: 'var(--success-foreground)', category: 'Navigation', props: 'title, session' },
-      { title: 'ConfirmDialog', file: 'ConfirmDialog.html', preview: 'Dialog · Confirm', usage: 'Used by 2', usageBg: 'var(--info)', usageColor: 'var(--info-foreground)', category: 'Overlays', props: 'title, destructive' },
-      { title: 'SidebarNav', file: 'SidebarNav.html', preview: '▤ Pages · Sections', usage: 'Used by 2', usageBg: 'var(--info)', usageColor: 'var(--info-foreground)', category: 'Navigation', props: 'active, collapsed' },
-      { title: 'MetricCard', file: 'MetricCard.html', preview: '98.4% ↑', usage: 'Unused', usageBg: 'var(--warning)', usageColor: 'var(--warning-foreground)', category: 'Primitives', props: 'label, value, delta' },
+    const cur = all.find((c) => c.kind === sel) || all[0]
+    const pages = { Overview: 'Home', Orders: 'Shop', Customers: 'Shop', Billing: 'Account', Team: 'Account', Integrations: 'Account' }
+    const d = {
+      kind: cur.kind,
+      title: cur.title,
+      file: `design/${cur.name}.html`,
+      used: cur.n > 0,
+      unused: cur.n === 0,
+      usedTitle: cur.usage,
+      boards: cur.where.replace(/ and .*/, '').split(', ').slice(0, 4).map((name) => ({ name, page: pages[name] || '' })),
+      more: cur.n > 4 ? `Show ${cur.n - 4} more` : '',
+      props: cur.kind === 'metric'
+        ? [{ name: 'label', values: 'text' }, { name: 'value', values: 'text' }, { name: 'theme', values: 'light, dark' }]
+        : [{ name: 'tone', values: 'success, warning, error' }, { name: 'label', values: 'text' }, { name: 'theme', values: 'light, dark' }],
+    }
+    const sent = state === 'sent'
+    const none = state === 'noselection' || state === 'ignored'
+    const dups = [
+      ['settings', 'Button “Settings”', '7 boards: Overview, Orders, Customers, Billing, Team and 2 more', true],
+      ['search', 'Field “Search orders”', '5 boards: Orders, Customers, Billing, Team, Integrations', true],
+      ['filter', 'Filter chips “All, Open”', '4 boards: Orders, Customers, Billing, Team', false],
+      ['count', 'Count “12”', '3 boards: Orders, Customers, Team', false],
+      ['empty', 'Card “No invoices yet”', '2 boards: Billing, Orders', false],
+      ['pill', 'Pill “Active”', '2 boards: Invoices, Refunds. Looks like the component Status pill.', false],
+    ].filter(([kind]) => !(p.toast === 'ignored' && kind === 'count')).map(([kind, title, where, on]) => ({
+      kind, title, where,
+      on: on && !none && !sent ? 'true' : 'false',
+      box: sent && on ? 'gone' : on && !none ? 'on' : '',
+      sent: sent && on,
+      open: !(sent && on),
+    }))
+    const gone = p.toast === 'skill-removed'
+    const basics = ['Clean interface basics', 'Clear hierarchy, spacing and type without decoration.', 'Suggested']
+    const removed = p.toast === 'rule-deleted'
+    const rule = (title, text, level, on, found) => ({ title, text, level: on ? level : 'Off', on: on ? 'true' : 'false', color: on ? 'var(--foreground)' : 'var(--muted-foreground)', found: found || '' })
+    const ruleGroups = [
+      { title: 'Components', items: [rule('Reuse repeated elements', 'Draw an element once as a component when two or more boards need it, then import it.', 'Recommended', true, '6 duplicates found')] },
+      { title: 'Color and theme', items: [
+        rule('Use design tokens only', 'Take every color and radius from the project tokens. Do not write a hex color in a board.', 'Required', true),
+        rule('Support light and dark', 'Give every board a theme option and pass it to the components it imports.', 'Required', true),
+      ] },
+      { title: 'Layout', items: [rule('Fit the frame', 'Keep the content inside the frame so nothing is cut off.', 'Recommended', false)] },
+      ...(removed ? [] : [{ title: 'Visual identity', items: [rule('Keep surfaces calm', 'Use thin borders and light shadows. Do not add decorative gradients.', 'Suggestion', true)] }]),
     ]
-
-    const rules = [
-      { title: 'Reuse repeated UI elements as components', category: 'Components', severity: 'Warning', sevBg: 'var(--warning)', sevColor: 'var(--warning-foreground)', mode: 'Agent + lint', description: 'Extract UI elements repeated across 2 or more boards into a component board and import it instead of duplicating markup.', status: '1 warning', statusBg: 'var(--warning)', statusColor: 'var(--warning-foreground)', toggleBg: 'var(--primary)', toggleLeft: '14px' },
-      { title: 'Use design tokens only', category: 'Tokens', severity: 'Error', sevBg: 'var(--destructive-tint)', sevColor: 'var(--destructive)', mode: 'Auto-lint', description: 'Boards must reference var(--token) from the project token sheet rather than hard-coded hex colors or arbitrary radii.', status: 'Passing', statusBg: 'var(--success)', statusColor: 'var(--success-foreground)', toggleBg: 'var(--primary)', toggleLeft: '14px' },
-      { title: 'Support light and dark themes', category: 'Tokens', severity: 'Error', sevBg: 'var(--destructive-tint)', sevColor: 'var(--destructive)', mode: 'Auto-lint', description: 'Every board exposes a theme prop (light or dark) and passes theme="{{theme}}" to imported components.', status: 'Passing', statusBg: 'var(--success)', statusColor: 'var(--success-foreground)', toggleBg: 'var(--primary)', toggleLeft: '14px' },
-      { title: 'No decorative slop or ungrounded gradients', category: 'Visual identity', severity: 'Guidance', sevBg: 'var(--info)', sevColor: 'var(--info-foreground)', mode: 'Agent rule', description: 'Keep surfaces calm, use consistent 1px borders and restrained elevation, and avoid generic rainbow gradients.', status: 'Passing', statusBg: 'var(--success)', statusColor: 'var(--success-foreground)', toggleBg: 'var(--primary)', toggleLeft: '14px' },
-      { title: 'Keep frame content within preview bounds', category: 'Layout', severity: 'Warning', sevBg: 'var(--warning)', sevColor: 'var(--warning-foreground)', mode: 'Auto-lint', description: 'Rendered board content should fit its $preview dimensions without horizontal or vertical clipping.', status: 'Passing', statusBg: 'var(--success)', statusColor: 'var(--success-foreground)', toggleBg: 'var(--border-strong)', toggleLeft: '0px' },
-    ]
-
-    const installedSkills = [
-      { name: 'irsim-design', source: 'Built-in', description: 'Board file format, component imports, tokens, and canvas.json layout rules.', action: 'View' },
-      { name: 'irsim-workflow', source: 'Built-in', description: 'Design-first workflow: update boards, check screenshots, confirm, then implement.', action: 'View' },
-      { name: 'anti-slop-ui', source: 'Curated', description: 'Visual identity craft, spacing discipline, and restraint guidelines for generated UI.', action: 'Remove' },
-    ]
-
-    const curatedSkills = [
-      { title: 'Anti-Slop UI Craft', repo: 'curated/anti-slop-ui', description: 'Eliminate generic AI-looking UI patterns with crisp hierarchy, typography, and surface discipline.', btnLabel: 'Installed', btnBg: 'var(--secondary)', btnColor: 'var(--muted-foreground)', btnBorder: 'var(--border)' },
-      { title: 'Accessibility (WCAG AA)', repo: 'curated/a11y-wcag-aa', description: 'Contrast ratios, focus rings, semantic landmarks, and keyboard-first interactive states.', btnLabel: 'Install', btnBg: 'var(--primary)', btnColor: 'var(--primary-foreground)', btnBorder: 'var(--primary)' },
-      { title: 'Component Library Patterns', repo: 'curated/component-library', description: 'Guidelines for designing composable, prop-driven component boards and avoiding duplication.', btnLabel: 'Install', btnBg: 'var(--primary)', btnColor: 'var(--primary-foreground)', btnBorder: 'var(--primary)' },
-      { title: 'Responsive Breakpoints', repo: 'curated/responsive-layout', description: 'Desktop, tablet, and mobile layout rules with clean state boards for each viewport.', btnLabel: 'Install', btnBg: 'var(--primary)', btnColor: 'var(--primary-foreground)', btnBorder: 'var(--primary)' },
-    ]
-
+    const skill = (title, text, from, can) => ({ title, text, from, can: !!can, fixed: !can })
+    const editing = modal === 'edit-rule'
+    const bad = form === 'error'
+    const blank = form === 'blank'
+    const toasts = { copied: 'Import tag copied', 'rule-deleted': 'Rule “Keep surfaces calm” deleted', 'skill-removed': 'Skill “Clean interface basics” removed', ignored: 'Ignored “Count 12”' }
+    const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '5', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', removed ? '4' : '5', gone ? '2' : '3']
     return {
-      theme: this.props.theme || 'light',
-      themeClass: this.props.theme === 'dark' ? 'dark' : '',
-      tabs,
-      isComponents: tab === 'components',
-      isRules: tab === 'rules',
-      isSkills: tab === 'skills',
-      isEmpty,
-      hasComponents: !isEmpty,
-      components,
-      rules,
-      installedSkills,
-      curatedSkills,
-      showAudit: this.props.audit === 'yes',
-      showNewComponent: modal === 'new-component',
-      showAddRule: modal === 'add-rule',
-      showImportSkill: modal === 'import-skill',
+      theme: p.theme || 'light',
+      themeClass: p.theme === 'dark' ? 'dark' : '',
+      lock: modal !== 'none' ? 'ds-lock' : p.toast && p.toast !== 'none' ? 'ds-toasted' : '',
+      session: state === 'nosession' ? 'none' : 'one',
+      tabs: [['components', 'Components'], ['duplicates', 'Duplicates'], ['rules', 'Rules'], ['skills', 'Skills']].map(([id, label], i) => ({ label, count: counts[i], on: id === tab ? 'true' : 'false' })),
+      vComponents: tab === 'components', vDuplicates: tab === 'duplicates', vRules: tab === 'rules', vSkills: tab === 'skills',
+      ready,
+      loading: state === 'loading', failed: state === 'failed', empty: state === 'empty', noMatch: state === 'nomatch',
+      gallery: state === 'ready' && p.layout !== 'table',
+      table: state === 'ready' && p.layout === 'table',
+      query: state === 'nomatch' ? 'tooltip' : 'Search components',
+      groups, all, d, dups, ruleGroups,
+      showIgnored: state === 'ignored', ignoredLink: state === 'ignored' ? 'Hide ignored' : 'Show ignored',
+      ignoredRows: [{ kind: 'avatar', title: 'Avatars “AK, MR”', where: '2 boards: Customers, Team' }, { kind: 'badge', title: 'Badge “Calendar”', where: '2 boards: Overview, Team' }],
+      ignored: p.toast === 'ignored' ? '3' : '2',
+      sent, noSession: state === 'nosession',
+      canSend: state === 'ready', cannotSend: sent || none,
+      sendTitle: none || sent ? 'Nothing selected' : '2 selected',
+      sendSub: none || sent ? 'Select the elements you want as components.' : state === 'nosession' ? 'The request names 2 elements and the 12 places to replace.' : 'Your agent adds 2 components and changes 7 boards. You review them as Changed.',
+      installed: [
+        skill('irsim design', 'The board file format, imports, tokens and layout.', 'Comes with irsim'),
+        skill('irsim workflow', 'Change the board first, check it, then write the code.', 'Comes with irsim'),
+        ...(gone ? [] : [skill(...basics, true)]),
+      ],
+      nIn: gone ? '2' : '3', nSug: gone ? '4' : '3',
+      suggested: [
+        ...(gone ? [skill(...basics)] : []),
+        skill('Accessible contrast and focus', 'Contrast, focus rings and keyboard use for every control.'),
+        skill('Component patterns', 'When to make a component and which options to give it.'),
+        skill('Responsive layouts', 'How screens change between desktop, tablet and phone.'),
+      ],
+      bones: [1, 2, 3, 4, 5, 6],
+      mDetail: modal === 'detail', mNew: modal === 'new-component', mSections: modal === 'sections', mRule: modal === 'new-rule' || editing, mImport: modal === 'import-skill', mRead: modal === 'read-skill',
+      editing, ruleTitle: editing ? 'Edit rule' : 'New rule',
+      formBad: bad, formOk: !bad, formPlain: !bad,
+      nameCls: bad ? 'bad' : 'focus',
+      newName: 'Status pill',
+      rName: bad ? '' : editing ? 'Reuse repeated elements' : 'Use Status pill for every status',
+      rText: editing ? 'Draw an element once as a component when two or more boards need it, then import it.' : 'Import StatusPill for order, invoice and team states. Do not draw a pill by hand.',
+      levels: [['Required', 'Agents always follow it.'], ['Recommended', 'Agents follow it unless you say otherwise.'], ['Suggestion', 'Agents use it when it fits.']].map(([label, text], i) => ({ label, text, on: i === 1 ? 'true' : 'false', ring: i === 1 ? '5px solid var(--primary)' : '1.5px solid var(--input)' })),
+      src: bad ? 'https://github.com/example/design-skills' : blank ? '' : 'https://github.com/example/design-skills/tree/main/table-layouts',
+      found: form === 'filled', canImport: form === 'filled' || form === 'paste', notFound: form !== 'filled' && form !== 'paste',
+      formLink: form !== 'paste', formPaste: form === 'paste', formBusy: form === 'busy', formIdle: form !== 'busy',
+      secs: [['Controls', '6 boards', 1], ['Layout', '2 boards', 1], ['Overlays', '1 board', 1], ['Screens', '14 boards', 0], ['Emails', '3 boards', 0]].map(([title, info, on]) => ({ title, info, on: on ? 'true' : 'false', box: on ? 'on' : '' })),
+      toast: toasts[p.toast] || '', undo: p.toast !== 'copied',
     }
   }
 }

@@ -172,8 +172,37 @@
         },
         {
           "id": "design-system",
-          "title": "Design system",
+          "title": "Design system page",
           "color": "purple"
+        },
+        {
+          "id": "design-system-direction-b",
+          "title": "Direction B, components as a table",
+          "parent": "design-system"
+        },
+        {
+          "id": "design-system-states",
+          "title": "States",
+          "parent": "design-system",
+          "color": "amber"
+        },
+        {
+          "id": "design-system-dialogs",
+          "title": "Dialogs",
+          "parent": "design-system",
+          "color": "blue"
+        },
+        {
+          "id": "design-system-narrow",
+          "title": "Narrow windows",
+          "parent": "design-system",
+          "color": "green"
+        },
+        {
+          "id": "design-system-dark",
+          "title": "Dark",
+          "parent": "design-system",
+          "color": "gray"
         }
       ],
       "boards": [
@@ -1629,73 +1658,415 @@
         {
           "name": "CanvasDesignSystem",
           "title": "Design system: components",
-          "x": 64,
-          "y": 29332,
-          "width": 1120,
-          "height": 820,
+          "x": 0,
+          "y": 29572,
+          "width": 1280,
+          "height": 1134,
           "section": "design-system"
         },
         {
-          "name": "CanvasDesignSystemEmpty",
-          "title": "Design system: empty",
-          "x": 1264,
-          "y": 29332,
-          "width": 1120,
-          "height": 820,
+          "name": "CanvasDesignSystemDuplicates",
+          "title": "Design system: duplicates",
+          "x": 1360,
+          "y": 29572,
+          "width": 1280,
+          "height": 1000,
           "section": "design-system"
         },
         {
           "name": "CanvasDesignSystemRules",
           "title": "Design system: rules",
-          "x": 2464,
-          "y": 29332,
-          "width": 1120,
-          "height": 820,
-          "section": "design-system"
-        },
-        {
-          "name": "CanvasDesignSystemAddRule",
-          "title": "Design system: add rule",
-          "x": 3664,
-          "y": 29332,
-          "width": 1120,
-          "height": 820,
+          "x": 2720,
+          "y": 29572,
+          "width": 1280,
+          "height": 1000,
           "section": "design-system"
         },
         {
           "name": "CanvasDesignSystemSkills",
           "title": "Design system: skills",
-          "x": 4864,
-          "y": 29332,
-          "width": 1120,
-          "height": 820,
+          "x": 4080,
+          "y": 29572,
+          "width": 1280,
+          "height": 1000,
           "section": "design-system"
         },
         {
-          "name": "CanvasDesignSystemImportSkill",
-          "title": "Design system: import skill",
-          "x": 6064,
-          "y": 29332,
-          "width": 1120,
-          "height": 820,
-          "section": "design-system"
+          "name": "CanvasDesignSystemTable",
+          "title": "Design system: components as a table (direction B)",
+          "x": 5844,
+          "y": 29684,
+          "width": 1280,
+          "height": 1033,
+          "section": "design-system-direction-b"
         },
         {
-          "name": "CanvasDesignSystemAudit",
-          "title": "Design system: duplicate audit",
+          "name": "CanvasDesignSystemEmpty",
+          "title": "Design system: no components",
           "x": 64,
-          "y": 30232,
-          "width": 1120,
-          "height": 920,
-          "section": "design-system"
+          "y": 30973,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemLoading",
+          "title": "Design system: loading",
+          "x": 1424,
+          "y": 30973,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemLoadError",
+          "title": "Design system: load error",
+          "x": 2784,
+          "y": 30973,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemNoMatch",
+          "title": "Design system: search with no match",
+          "x": 4144,
+          "y": 30973,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemUnused",
+          "title": "Design system: component not used",
+          "x": 64,
+          "y": 31893,
+          "width": 1280,
+          "height": 1198,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemDuplicatesNone",
+          "title": "Design system: no duplicates",
+          "x": 1424,
+          "y": 31893,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemDuplicatesNoSelection",
+          "title": "Design system: duplicates, nothing selected",
+          "x": 2784,
+          "y": 31893,
+          "width": 1280,
+          "height": 1027,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemDuplicatesIgnored",
+          "title": "Design system: duplicates, ignored list open",
+          "x": 4144,
+          "y": 31893,
+          "width": 1280,
+          "height": 1178,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemDuplicatesNoSession",
+          "title": "Design system: duplicates, no agent session",
+          "x": 64,
+          "y": 33171,
+          "width": 1280,
+          "height": 1021,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemDuplicatesSent",
+          "title": "Design system: duplicates, request sent",
+          "x": 1424,
+          "y": 33171,
+          "width": 1280,
+          "height": 1021,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemRulesEmpty",
+          "title": "Design system: no rules",
+          "x": 2784,
+          "y": 33171,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemRuleDeleted",
+          "title": "Design system: rule deleted",
+          "x": 4144,
+          "y": 33171,
+          "width": 1280,
+          "height": 1000,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemSkillRemoved",
+          "title": "Design system: skill removed",
+          "x": 64,
+          "y": 34272,
+          "width": 1280,
+          "height": 1000,
+          "section": "design-system-states"
         },
         {
           "name": "CanvasDesignSystemNewComponent",
           "title": "Design system: new component",
-          "x": 1264,
-          "y": 30232,
-          "width": 1120,
-          "height": 820,
+          "x": 64,
+          "y": 35528,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemNewComponentError",
+          "title": "Design system: new component, name taken",
+          "x": 1424,
+          "y": 35528,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemSections",
+          "title": "Design system: choose sections",
+          "x": 2784,
+          "y": 35528,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemAddRule",
+          "title": "Design system: new rule",
+          "x": 4144,
+          "y": 35528,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemAddRuleError",
+          "title": "Design system: new rule, no name",
+          "x": 64,
+          "y": 36448,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemEditRule",
+          "title": "Design system: edit rule",
+          "x": 1424,
+          "y": 36448,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemImportSkill",
+          "title": "Design system: import skill, found",
+          "x": 2784,
+          "y": 36448,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemImportSkillBlank",
+          "title": "Design system: import skill, first step",
+          "x": 4144,
+          "y": 36448,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemImportSkillError",
+          "title": "Design system: import skill, not found",
+          "x": 64,
+          "y": 37368,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemImportSkillFinding",
+          "title": "Design system: import skill, looking for the file",
+          "x": 1424,
+          "y": 37368,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemImportSkillPaste",
+          "title": "Design system: import skill, paste the text",
+          "x": 2784,
+          "y": 37368,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemReadSkill",
+          "title": "Design system: read a skill before install",
+          "x": 4144,
+          "y": 37368,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dialogs"
+        },
+        {
+          "name": "CanvasDesignSystemMobile",
+          "title": "Design system: components on a phone",
+          "x": 5632,
+          "y": 35528,
+          "width": 390,
+          "height": 1287,
+          "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasDesignSystemMobileDetail",
+          "title": "Design system: component sheet on a phone",
+          "x": 6102,
+          "y": 35528,
+          "width": 390,
+          "height": 844,
+          "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasDesignSystemMobileDuplicates",
+          "title": "Design system: duplicates on a phone",
+          "x": 6572,
+          "y": 35528,
+          "width": 390,
+          "height": 1405,
+          "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasDesignSystemMobileRules",
+          "title": "Design system: rules on a phone",
+          "x": 7042,
+          "y": 35528,
+          "width": 390,
+          "height": 1171,
+          "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasDesignSystemMobileSkills",
+          "title": "Design system: skills on a phone",
+          "x": 7512,
+          "y": 35528,
+          "width": 390,
+          "height": 1160,
+          "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasDesignSystemTablet",
+          "title": "Design system: components on a tablet",
+          "x": 5632,
+          "y": 37013,
+          "width": 820,
+          "height": 1134,
+          "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasDesignSystemDark",
+          "title": "Design system: components, dark",
+          "x": 64,
+          "y": 38464,
+          "width": 1280,
+          "height": 1134,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemDuplicatesDark",
+          "title": "Design system: duplicates, dark",
+          "x": 1424,
+          "y": 38464,
+          "width": 1280,
+          "height": 1000,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemRulesDark",
+          "title": "Design system: rules, dark",
+          "x": 2784,
+          "y": 38464,
+          "width": 1280,
+          "height": 1000,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemSkillsDark",
+          "title": "Design system: skills, dark",
+          "x": 64,
+          "y": 39678,
+          "width": 1280,
+          "height": 1000,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemEmptyDark",
+          "title": "Design system: no components, dark",
+          "x": 1424,
+          "y": 39678,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemLoadErrorDark",
+          "title": "Design system: load error, dark",
+          "x": 2784,
+          "y": 39678,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemAddRuleErrorDark",
+          "title": "Design system: new rule, no name, dark",
+          "x": 64,
+          "y": 40758,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemImportSkillDark",
+          "title": "Design system: import skill, dark",
+          "x": 1424,
+          "y": 40758,
+          "width": 1280,
+          "height": 840,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemMobileDark",
+          "title": "Design system: components on a phone, dark",
+          "x": 2784,
+          "y": 40758,
+          "width": 390,
+          "height": 1287,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemPreview",
+          "title": "Design system: sample preview",
+          "x": 5440,
+          "y": 29572,
+          "width": 260,
+          "height": 140,
           "section": "design-system"
         }
       ]

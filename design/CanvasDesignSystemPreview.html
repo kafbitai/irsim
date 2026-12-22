@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Design system: sample preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--popover-foreground:#14161a;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--popover:#1a1b1e;--popover-foreground:#ecece8;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--rented:#2a1f3d;--rented-foreground:#c4a7f5;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8}
+.dp-root{display:flex;align-items:center;justify-content:center;width:100%;height:var(--dp-h,100vh);box-sizing:border-box;padding:var(--dp-pad,20px);overflow:hidden;font-family:system-ui,sans-serif;font-size:13px;line-height:18px;color:var(--foreground);background:var(--dp-bg,var(--shell))}
+.dp-root i{font-style:normal}
+.dp-root small{font-size:12px;color:var(--muted-foreground)}
+.dp-root b{font-size:20px;line-height:26px;font-weight:600}
+.dp-root b.dp-sm{font-size:13px;line-height:18px}
+.dp-row{display:inline-flex;align-items:center;gap:6px}
+.dp-end{justify-content:flex-end;margin-top:8px}
+.dp-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--success);color:var(--success-foreground);font-size:12px;font-weight:500}
+.dp-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.dp-btn{display:inline-flex;align-items:center;height:28px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--card);font-size:12px;font-weight:500;white-space:nowrap}
+.dp-solid{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.dp-red{border-color:var(--destructive);background:var(--destructive-tint);color:var(--destructive)}
+.dp-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--card);font-size:12px;font-weight:500}
+.dp-onchip{background:var(--secondary);border-color:var(--foreground)}
+.dp-sq{width:10px;height:10px;border-radius:3px;background:var(--info-foreground)}
+.dp-av{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--info);color:var(--info-foreground);font-size:11px;font-weight:600}
+.dp-av2{background:var(--rented);color:var(--rented-foreground)}
+.dp-card{display:flex;flex-direction:column;gap:2px;min-width:132px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.dp-mid{text-align:center}
+.dp-bar{display:flex;align-items:center;gap:10px;width:100%;max-width:220px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.dp-line{flex:1}
+.dp-nav{display:flex;flex-direction:column;gap:2px;width:132px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:12px}
+.dp-nav span{padding:2px 8px;border-radius:6px;color:var(--muted-foreground)}
+.dp-nav .dp-on{background:var(--secondary);color:var(--foreground);font-weight:500}
+.dp-field{display:inline-flex;align-items:center;width:150px;height:28px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--muted-foreground);font-size:12px}
+.dp-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border:1px solid var(--border-strong);border-radius:999px;background:var(--card);font-size:12px;font-weight:500}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root dp-root {{themeClass}}">
+<sc-if value="{{k_pill}}" hint-placeholder-val="{{false}}">
+<span class="dp-pill"><i class="dp-dot"></i>Active</span>
+</sc-if>
+<sc-if value="{{k_button}}" hint-placeholder-val="{{false}}">
+<span class="dp-btn dp-solid">Save changes</span>
+</sc-if>
+<sc-if value="{{k_badge}}" hint-placeholder-val="{{false}}">
+<span class="dp-chip"><i class="dp-sq"></i>Calendar</span>
+</sc-if>
+<sc-if value="{{k_avatar}}" hint-placeholder-val="{{false}}">
+<span class="dp-row"><i class="dp-av">AK</i><i class="dp-av dp-av2">MR</i></span>
+</sc-if>
+<sc-if value="{{k_metric}}" hint-placeholder-val="{{false}}">
+<span class="dp-card"><small>Orders today</small><b>1,284</b></span>
+</sc-if>
+<sc-if value="{{k_empty}}" hint-placeholder-val="{{false}}">
+<span class="dp-card dp-mid"><b class="dp-sm">No invoices yet</b><small>They show up here.</small></span>
+</sc-if>
+<sc-if value="{{k_topbar}}" hint-placeholder-val="{{false}}">
+<span class="dp-bar"><b class="dp-sm">Overview</b><i class="dp-line"></i><i class="dp-av">AK</i></span>
+</sc-if>
+<sc-if value="{{k_nav}}" hint-placeholder-val="{{false}}">
+<span class="dp-nav"><span class="dp-on">Overview</span><span>Orders</span><span>Customers</span></span>
+</sc-if>
+<sc-if value="{{k_dialog}}" hint-placeholder-val="{{false}}">
+<span class="dp-card"><b class="dp-sm">Delete this order?</b><span class="dp-row dp-end"><span class="dp-btn">Cancel</span><span class="dp-btn dp-red">Delete</span></span></span>
+</sc-if>
+<sc-if value="{{k_settings}}" hint-placeholder-val="{{false}}">
+<span class="dp-btn">Settings</span>
+</sc-if>
+<sc-if value="{{k_search}}" hint-placeholder-val="{{false}}">
+<span class="dp-field">Search orders</span>
+</sc-if>
+<sc-if value="{{k_filter}}" hint-placeholder-val="{{false}}">
+<span class="dp-row"><span class="dp-chip dp-onchip">All</span><span class="dp-chip">Open</span></span>
+</sc-if>
+<sc-if value="{{k_count}}" hint-placeholder-val="{{false}}">
+<span class="dp-count">12</span>
+</sc-if>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"kind":{"editor":"enum","default":"pill","options":["pill","button","badge","avatar","metric","empty","topbar","nav","dialog","settings","search","filter","count"]},"$preview":{"width":260,"height":140}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const kind = this.props.kind || 'pill'
+    return {
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      k_pill: kind === 'pill',
+      k_button: kind === 'button',
+      k_badge: kind === 'badge',
+      k_avatar: kind === 'avatar',
+      k_metric: kind === 'metric',
+      k_empty: kind === 'empty',
+      k_topbar: kind === 'topbar',
+      k_nav: kind === 'nav',
+      k_dialog: kind === 'dialog',
+      k_settings: kind === 'settings',
+      k_search: kind === 'search',
+      k_filter: kind === 'filter',
+      k_count: kind === 'count',
+    }
+  }
+}
+</script>
+</body>
+</html>
