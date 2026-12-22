@@ -1,5 +1,5 @@
-import { type FSWatcher, watch } from 'node:fs'
 import { designDir } from './design-dir'
+import { watchDesign } from './watch-design.mjs'
 
 export type CanvasEvent =
   | { event: 'board'; data: { board: string } }
@@ -14,7 +14,7 @@ type Listener = (event: CanvasEvent) => void
 type State = {
   listeners: Set<Listener>
   timers: Map<string, ReturnType<typeof setTimeout>>
-  watcher: FSWatcher | null
+  watching: boolean
 }
 
 const DEBOUNCE_MS = 100
@@ -22,7 +22,7 @@ const CANVAS_FILE = 'canvas.json'
 const BOARD_FILE = /^([A-Za-z][A-Za-z0-9]*)(?:\.dc)?\.html$/
 
 const holder = globalThis as typeof globalThis & { __canvasEvents?: State }
-const state = (holder.__canvasEvents ??= { listeners: new Set(), timers: new Map(), watcher: null })
+const state = (holder.__canvasEvents ??= { listeners: new Set(), timers: new Map(), watching: false })
 
 export const emit = (event: CanvasEvent): void => {
   for (const listener of state.listeners) listener(event)
@@ -43,7 +43,7 @@ const SHARED_PREFIX = 'shared/'
 
 const onFile = (raw: string): void => {
   const file = raw.replace(/\\/g, '/')
-  if (file.startsWith(SHARED_PREFIX)) {
+  if (`${file}/`.startsWith(SHARED_PREFIX)) {
     return debounced(SHARED_PREFIX, () => emit({ event: 'shared', data: {} }))
   }
   if (file === CANVAS_FILE) return debounced(file, () => emit({ event: 'canvas', data: {} }))
@@ -52,16 +52,18 @@ const onFile = (raw: string): void => {
   debounced(file, () => emit({ event: 'board', data: { board } }))
 }
 
+const onReplaced = (): void => {
+  debounced(CANVAS_FILE, () => emit({ event: 'canvas', data: {} }))
+  debounced(SHARED_PREFIX, () => emit({ event: 'shared', data: {} }))
+}
+
 const ensureWatcher = (): void => {
-  if (state.watcher) return
+  if (state.watching) return
   try {
-    state.watcher = watch(designDir(), { recursive: true }, (_, file) => file && onFile(file))
-    state.watcher.on('error', () => {
-      state.watcher?.close()
-      state.watcher = null
-    })
+    watchDesign(designDir(), onFile, onReplaced)
+    state.watching = true
   } catch {
-    state.watcher = null
+    state.watching = false
   }
 }
 
