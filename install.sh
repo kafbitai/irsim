@@ -242,11 +242,17 @@ lock_held() {
   { [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; } || { [ -n "$build" ] && kill -0 -- "-$build" 2>/dev/null; }
 }
 
+# The mkdir of uutils coreutils (Ubuntu 26.04) can succeed for two processes that create the same
+# folder at the same time, so the lock uses the system call through node.
+make_lock() {
+  node -e 'require("node:fs").mkdirSync(process.argv[1])' "$1" 2>/dev/null
+}
+
 # The lock folder and its pid file are the ones irsim update uses.
 take_lock() {
   local lock="$1" pid="" build="" waited=0 unreadable=0
   mkdir -p "$(dirname "$lock")"
-  while ! mkdir "$lock" 2>/dev/null; do
+  while ! make_lock "$lock"; do
     if [ ! -w "$(dirname "$lock")" ]; then
       echo "install: cannot write to $(dirname "$lock")" >&2
       exit 1
