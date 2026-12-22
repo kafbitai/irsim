@@ -356,6 +356,60 @@ describe('deleteSectionEdits on subsections and top-level sections', () => {
     ])
   })
 
+  const afterDelete = (sections: Parameters<typeof deleteSectionEdits>[2], boards: ReturnType<typeof board>[]) => {
+    const { before, after } = deleteSectionEdits(sections!.find((entry) => entry.id === 'sub')!, boards, sections)
+    const applied = applyEdit({ pages: [{ id: 'p', sections, boards }] }, 'p', after)
+    if (!('canvas' in applied)) throw new Error(applied.error)
+    const undone = applyEdit(applied.canvas, 'p', before)
+    if (!('canvas' in undone)) throw new Error(undone.error)
+    return { deleted: applied.canvas.pages[0]!.boards, undone: undone.canvas.pages[0]!.boards }
+  }
+  const covers = (boards: Record<string, unknown>[]) => {
+    const rects = boards as unknown as { name: string; x: number; y: number; width: number; height: number }[]
+    return rects.flatMap((a, at) =>
+      rects.slice(at + 1).flatMap((b) =>
+        a.x < b.x + b.width && b.x < a.x + a.width && a.y - 48 < b.y + b.height && b.y - 48 < a.y + a.height ? [`${a.name}/${b.name}`] : [],
+      ),
+    )
+  }
+
+  it('keeps hand-placed boards still, lays the others out around them, and marks nothing', () => {
+    const sections = [
+      { id: 'parent', title: 'Parent', layout: { mode: 'grid' as const, gap: 40, columns: 2 } },
+      { id: 'sub', title: 'Sub', parent: 'parent' },
+    ]
+    const hand = (name: string, x: number, y: number, section: string) => ({ ...board(name, x, y, section), placed: 'hand' as const })
+    const boards = [board('A', 0, 0, 'parent'), hand('H', 340, 20, 'parent'), board('B', 900, 0, 'sub'), hand('K', 1300, 700, 'sub')]
+    const { deleted, undone } = afterDelete(sections, boards)
+    expect(deleted.find((entry) => entry.name === 'H')).toEqual(boards[1]!)
+    expect(deleted.find((entry) => entry.name === 'K')).toEqual({ ...boards[3]!, section: 'parent' })
+    expect(deleted.filter((entry) => entry.placed).map((entry) => entry.name)).toEqual(['H', 'K'])
+    expect(deleted.find((entry) => entry.name === 'B')?.x).not.toBe(900)
+    expect(covers(deleted)).toEqual([])
+    expect(undone).toEqual(boards)
+  })
+
+  it('does not lay boards out over a sub-section that stays in the parent', () => {
+    const sections = [
+      { id: 'parent', title: 'Parent', layout: { mode: 'row' as const, gap: 40 } },
+      { id: 'sub', title: 'Sub', parent: 'parent' },
+      { id: 'leaf', title: 'Leaf', parent: 'sub' },
+    ]
+    const boards = [board('A', 0, 0, 'parent'), board('L', 500, 0, 'leaf'), board('B', 1000, 0, 'sub')]
+    const { deleted } = afterDelete(sections, boards)
+    expect(deleted.find((entry) => entry.name === 'L')).toEqual(boards[1]!)
+    expect(covers(deleted)).toEqual([])
+  })
+
+  it('moves nothing in a flow parent, whose order comes from board links', () => {
+    const sections = [
+      { id: 'parent', title: 'Parent', layout: { mode: 'flow' as const } },
+      { id: 'sub', title: 'Sub', parent: 'parent' },
+    ]
+    const boards = [board('A', 0, 0, 'parent'), board('B', 900, 300, 'sub')]
+    expect(afterDelete(sections, boards).deleted).toEqual([boards[0]!, { ...boards[1]!, section: 'parent' }])
+  })
+
   it('lays out reparented boards in the parent column layout', () => {
     const sections = [
       { id: 'parent', title: 'Parent', layout: { mode: 'column' as const, gap: 40 } },

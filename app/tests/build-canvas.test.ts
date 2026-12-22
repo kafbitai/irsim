@@ -374,4 +374,41 @@ describe('irsim build', () => {
     expect(a).toMatchObject({ x: 564, y: 312 })
     expect(b).toMatchObject({ x: 1044, y: 312 })
   })
+
+  it('places a new board in an existing section without causing its section area to overlap a foreign section', () => {
+    add('H1', 'H1', { width: 300, height: 200 })
+    add('H2', 'H2', { width: 300, height: 200 })
+    add('V1', 'V1', { width: 300, height: 200 })
+    add('H3', 'H3', { width: 300, height: 200 })
+    writeFileSync(
+      join(dir, 'canvas.json'),
+      JSON.stringify({
+        version: 1,
+        pages: [
+          {
+            id: 'sales',
+            title: 'Sales',
+            sections: [
+              { id: 'H', title: 'Horizontal' },
+              { id: 'V', title: 'Vertical' },
+            ],
+            boards: [
+              { name: 'H1', title: 'H1', x: 0, y: 0, width: 300, height: 200, section: 'H' },
+              { name: 'H2', title: 'H2', x: 380, y: 0, width: 300, height: 200, section: 'H' },
+              { name: 'V1', title: 'V1', x: 860, y: 0, width: 300, height: 200, section: 'V' },
+              { name: 'H3', section: 'H' },
+            ],
+          },
+        ],
+        overrides: { colors: {}, radius: {}, type: {} },
+        bindings: {},
+      }),
+    )
+    run()
+    const boards = canvas().pages[0]?.boards ?? []
+    const h3 = boards.find((b) => b.name === 'H3')
+    expect(h3).toBeDefined()
+    // Right of H2 (x=760) would encroach on V's padded area (x=796..1224), so H3 goes below H1.
+    expect(h3).toMatchObject({ x: 0, y: 280 })
+  })
 })

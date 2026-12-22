@@ -1,10 +1,14 @@
+import { arrangeAround } from '../lib/layout-engine.mjs'
+import { type Rect, TITLE_BAR } from './geometry'
+
 export type TidyMode = 'row' | 'column' | 'wrap' | 'grid'
 
 export type TidyFrame = { name: string; x: number; y: number; width: number; height: number }
 
 export type TidyOptions = {
   mode: TidyMode
-  gap: number
+  /** Without it, the default gap of the layout engine. */
+  gap?: number | undefined
   width?: number
   columns?: number
   rows?: number
@@ -27,78 +31,39 @@ const readingOrder = (frames: TidyFrame[]): TidyFrame[] => {
   return lines.flatMap((line) => line.sort((a, b) => a.x - b.x))
 }
 
-const flow = (
-  ordered: TidyFrame[],
-  origin: { x: number; y: number },
-  gap: number,
-  limit: number,
-): Map<string, { x: number; y: number }> => {
-  const result = new Map<string, { x: number; y: number }>()
-  let x = origin.x
-  let y = origin.y
-  let lineHeight = 0
-  let count = 0
-  for (const frame of ordered) {
-    if (count > 0 && x + frame.width > origin.x + limit) {
-      y += lineHeight + gap
-      x = origin.x
-      lineHeight = 0
-      count = 0
-    }
-    result.set(frame.name, { x: Math.round(x), y: Math.round(y) })
-    x += frame.width + gap
-    lineHeight = Math.max(lineHeight, frame.height)
-    count += 1
-  }
-  return result
-}
-
-const grid = (
-  ordered: TidyFrame[],
-  origin: { x: number; y: number },
-  gap: number,
-  requested: number | undefined,
-): Map<string, { x: number; y: number }> => {
-  const columns = Math.max(
-    1,
-    Math.floor(requested ?? Math.ceil(Math.sqrt(ordered.length))) || 1,
-  )
-  const widths: number[] = Array.from({ length: columns }, () => 0)
-  const rowCount = Math.ceil(ordered.length / columns)
-  const heights: number[] = Array.from({ length: rowCount }, () => 0)
-  ordered.forEach((frame, index) => {
-    const column = index % columns
-    const row = Math.floor(index / columns)
-    widths[column] = Math.max(widths[column] ?? 0, frame.width)
-    heights[row] = Math.max(heights[row] ?? 0, frame.height)
-  })
-  const result = new Map<string, { x: number; y: number }>()
-  ordered.forEach((frame, index) => {
-    const column = index % columns
-    const row = Math.floor(index / columns)
-    const x = origin.x + widths.slice(0, column).reduce((sum, value) => sum + value + gap, 0)
-    const y = origin.y + heights.slice(0, row).reduce((sum, value) => sum + value + gap, 0)
-    result.set(frame.name, { x: Math.round(x), y: Math.round(y) })
-  })
-  return result
-}
-
-/** The new top left of every frame, in reading order of the current positions, with `gap` between frames. */
+/**
+ * The new top left of every frame, in reading order of the current positions, with `gap` between
+ * frames and around the rects of `fixed`, which stay.
+ */
 export const tidy = (
   frames: TidyFrame[],
   origin: { x: number; y: number },
   options: TidyOptions,
-): Map<string, { x: number; y: number }> => {
-  const ordered = readingOrder(frames)
-  const { mode, gap } = options
-  if (mode === 'row') return flow(ordered, origin, gap, Number.POSITIVE_INFINITY)
-  if (mode === 'wrap') return flow(ordered, origin, gap, options.width ?? 0)
-  if (mode === 'grid') return grid(ordered, origin, gap, options.columns)
-  const result = new Map<string, { x: number; y: number }>()
-  let y = origin.y
-  for (const frame of ordered) {
-    result.set(frame.name, { x: Math.round(origin.x), y: Math.round(y) })
-    y += frame.height + gap
-  }
-  return result
+  fixed: Rect[] = [],
+): Map<string, { x: number; y: number }> =>
+  arrangeAround(
+    readingOrder(frames),
+    origin,
+    {
+      mode: options.mode,
+      gap: options.gap,
+      columns: options.columns,
+      width: options.mode === 'wrap' ? (options.width ?? 0) : undefined,
+    },
+    fixed,
+  )
+
+/** The members that `tidy` moves, with their new x and y. Each member and fixed rect counts with a frame title. */
+export const tidyMembers = <T extends TidyFrame>(
+  members: T[],
+  origin: { x: number; y: number },
+  options: TidyOptions,
+  fixed: Rect[] = [],
+): { member: T; x: number; y: number }[] => {
+  const titled = <R extends Rect>(rect: R): R => ({ ...rect, height: rect.height + TITLE_BAR })
+  const positions = tidy(members.map(titled), origin, options, fixed.map(titled))
+  return members.flatMap((member) => {
+    const to = positions.get(member.name)
+    return to && (to.x !== member.x || to.y !== member.y) ? [{ member, ...to }] : []
+  })
 }

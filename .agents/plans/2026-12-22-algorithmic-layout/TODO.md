@@ -1,0 +1,9 @@
+- [x] engine + bin copy
+- [x] build, disk sync and the canvas read path share `layoutPage`
+- [x] a drag marks `placed: "hand"`; build and sync never move those boards
+- [x] tidy.ts uses engine arrange
+- [x] irsim arrange CLI
+- [x] agent texts, skills, docs
+- [x] property tests
+- [x] benchmark before/after
+- [x] gates + PR

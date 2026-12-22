@@ -71,7 +71,20 @@ Prints the port `serve` uses for this project. Each project root gets its own po
 
 ### `irsim build [--design-dir <path>]`
 
-Creates or updates `canvas.json` from the board files. It keeps pages, sections, positions, overrides and bindings. It takes `title`, `width` and `height` from each board file, adds unlisted boards to the `unsorted` page, and drops boards whose file is gone.
+Creates or updates `canvas.json` from the board files. It keeps pages, sections, positions, overrides and bindings. It takes `title`, `width` and `height` from each board file, adds unlisted boards to the `unsorted` page, and drops boards whose file is gone. It computes `x` and `y` for boards that lack them. A board that has them moves only when a new or resized board, or the section it grows, runs into it. A board with `"placed": "hand"`, which the canvas writes when a person moves it, is never moved. A running canvas does the same when `canvas.json` changes.
+
+### `irsim arrange --page <id> [--section <id>] [--design-dir <path>]`
+
+Recomputes the positions of a page, or of one section, and writes `canvas.json`. It replaces positions set by hand in that scope, clears their `"placed": "hand"` mark and drops stored section areas. It reads the section nesting, the order of `boards` and `sections`, each section `layout` and the `<a href="Name.html">` links between boards. A section in `free` mode moves as one block. With `--section`, neighbours that the section now crowds are pushed away. The same input gives the same output.
+
+| Section `layout.mode` | Arrangement |
+| --- | --- |
+| none | `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes; a variants section is a `row` |
+| `grid` | Columns (`columns`), reading order |
+| `row`, `column` | One line |
+| `wrap` | Rows that wrap; `gap` is required |
+| `flow` | Left to right layers along the board links |
+| `free` | Positions are kept |
 
 ### `irsim lint [--fix] [--json] [--design-dir <path>]`
 
