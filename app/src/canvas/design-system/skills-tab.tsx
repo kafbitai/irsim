@@ -1,106 +1,142 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { CuratedSkill, InstalledSkill } from '../../lib/design-system'
+import { Plus } from '../../ui/icons'
+import { Btn, LIST, ROW } from './parts'
 
-export function SkillsTab({
-  installedSkills,
-  curatedSkills,
-  skillBusy,
-  onInstallCurated,
-  onRemoveSkill,
+export type SkillsData = { installed: InstalledSkill[]; curated: CuratedSkill[] }
+export type SkillRef = {
+  name: string
+  title: string
+  description: string
+  suggested: boolean
+  source?: InstalledSkill['source']
+}
+
+const FROM: Record<InstalledSkill['source'], string> = {
+  'Built-in': 'Comes with irsim',
+  Curated: 'Suggested',
+  Imported: 'Imported',
+}
+
+function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  return (
+    <section className="mb-6">
+      <div className="mb-2.5 flex items-baseline gap-2">
+        <h2 className="m-0 text-sm leading-5 font-semibold">{title}</h2>
+        <span className="text-[13px] text-muted-foreground">{count}</span>
+      </div>
+      <ul className={LIST}>{children}</ul>
+    </section>
+  )
+}
+
+function Row({
+  title,
+  description,
+  onRead,
+  children,
 }: {
-  installedSkills: InstalledSkill[]
-  curatedSkills: CuratedSkill[]
-  skillBusy: string | null
-  onInstallCurated: (id: string) => void
-  onRemoveSkill: (name: string) => void
+  title: string
+  description: string
+  onRead: () => void
+  children: [ReactNode, ReactNode]
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <section>
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-muted-foreground">
-            Installed design skills ({installedSkills.length})
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            Stored in .agents/skills/ and loaded by connected coding agents
-          </span>
-        </div>
-        <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-          {installedSkills.map((skill) => (
-            <div
-              key={skill.name}
-              className="flex items-center gap-3.5 border-b border-border px-4 py-3 last:border-b-0"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">{skill.name}</span>
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {skill.source}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{skill.description}</p>
-              </div>
-              <span className="rounded-full bg-success px-2 py-0.5 text-[11px] font-semibold text-success-foreground">
-                Active
-              </span>
-              {skill.removable ? (
-                <button
-                  type="button"
-                  disabled={skillBusy === skill.name}
-                  onClick={() => onRemoveSkill(skill.name)}
-                  className="h-7 rounded-[7px] border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground hover:bg-destructive-tint hover:text-destructive disabled:opacity-50"
-                >
-                  Remove
-                </button>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      </section>
+    <li className={ROW}>
+      <div className="min-w-0 flex-1 max-sm:basis-full">
+        <span className="block truncate font-medium max-sm:whitespace-normal">{title}</span>
+        <span className="block text-[13px] leading-[18px] text-muted-foreground wrap-anywhere">
+          {description}
+        </span>
+      </div>
+      {children[0]}
+      <Btn aria-label={`Read ${title}`} onClick={onRead}>
+        Read
+      </Btn>
+      {children[1]}
+    </li>
+  )
+}
 
-      <section>
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-muted-foreground">
-            Curated public design skills
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            One-click install into .agents/skills/
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {curatedSkills.map((skill) => (
-            <div
+export function SkillsTab({
+  data,
+  busy,
+  onRead,
+  onInstall,
+  onRemove,
+  onImport,
+}: {
+  data: SkillsData
+  busy: string | null
+  onRead: (skill: SkillRef) => void
+  onInstall: (name: string) => void
+  onRemove: (name: string) => void
+  onImport: () => void
+}) {
+  const suggested = data.curated.filter((skill) => !skill.installed)
+  return (
+    <>
+      <div className="mt-6 mb-5 flex min-h-8.5 items-center gap-4 max-sm:my-4 max-sm:flex-wrap max-sm:gap-2.5">
+        <p className="m-0 min-w-0 flex-1 text-[13px] text-muted-foreground max-sm:basis-full">
+          A skill is a set of written instructions. Your agent loads the installed ones when it
+          designs.
+        </p>
+        <Btn tone="solid" className="max-sm:ms-auto" onClick={onImport}>
+          <Plus aria-hidden="true" />
+          Import skill
+        </Btn>
+      </div>
+      <Group title="Installed" count={data.installed.length}>
+        {data.installed.map((skill) => (
+          <Row
+            key={skill.name}
+            title={skill.title}
+            description={skill.description}
+            onRead={() => onRead({ ...skill, suggested: false })}
+          >
+            <span className="w-[130px] text-[13px] text-muted-foreground max-[900px]:hidden">
+              {FROM[skill.source]}
+            </span>
+            {skill.removable ? (
+              <Btn
+                tone="quiet"
+                aria-label={`Remove ${skill.title}`}
+                disabled={busy !== null}
+                onClick={() => onRemove(skill.name)}
+                className="w-19"
+              >
+                Remove
+              </Btn>
+            ) : (
+              <span className="w-19 max-[900px]:hidden" />
+            )}
+          </Row>
+        ))}
+      </Group>
+      {suggested.length > 0 ? (
+        <Group title="Suggested" count={suggested.length}>
+          {suggested.map((skill) => (
+            <Row
               key={skill.id}
-              className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+              title={skill.title}
+              description={skill.description}
+              onRead={() => onRead({ ...skill, name: skill.id, suggested: true })}
             >
-              <div className="flex items-start gap-2.5">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold">{skill.title}</div>
-                  <div className="text-xs text-muted-foreground">{skill.repo}</div>
-                </div>
-                <button
-                  type="button"
-                  disabled={skill.installed || skillBusy === skill.id}
-                  onClick={() => onInstallCurated(skill.id)}
-                  className={`h-7 rounded-[7px] px-3 text-xs font-medium ${
-                    skill.installed
-                      ? 'border border-border bg-secondary text-muted-foreground'
-                      : 'border border-primary bg-primary text-primary-foreground hover:opacity-90'
-                  }`}
-                >
-                  {skill.installed
-                    ? 'Installed'
-                    : skillBusy === skill.id
-                      ? 'Installing...'
-                      : 'Install'}
-                </button>
-              </div>
-              <p className="text-xs leading-[18px] text-muted-foreground">{skill.description}</p>
-            </div>
+              {null}
+              <Btn
+                aria-label={`Install ${skill.title}`}
+                disabled={busy !== null}
+                onClick={() => onInstall(skill.id)}
+                className="w-19"
+              >
+                Install
+              </Btn>
+            </Row>
           ))}
-        </div>
-      </section>
-    </div>
+        </Group>
+      ) : null}
+    </>
   )
 }

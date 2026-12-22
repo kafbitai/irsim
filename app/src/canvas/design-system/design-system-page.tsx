@@ -1,480 +1,455 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import type {
+  ComponentEntry,
   ComponentsOverview,
-  CuratedSkill,
   DesignRule,
-  DesignRuleStatus,
-  DuplicateAuditResult,
-  InstalledSkill,
+  RemovedSkill,
 } from '../../lib/design-system'
+import type { Duplicate, DuplicatesOverview } from '../../lib/duplicates'
+import { cn } from '../../ui'
+import { ArrowLeft } from '../../ui/icons'
 import { Shell } from '../canvas'
 import { copyPlainText } from '../clipboard'
 import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
 import { sendAsk } from '../page-requests'
 import { SettingsDialog } from '../settings-dialog'
-import { useThumbs } from '../use-thumbs'
 import { ComponentsTab } from './components-tab'
+import { DuplicatesTab } from './duplicates-tab'
 import { ImportSkillDialog } from './import-skill-dialog'
+import { duplicatesRequest } from './model'
 import { NewComponentDialog } from './new-component-dialog'
+import { Btn, LoadError, Loading, type Message, MessageBar } from './parts'
+import { ReadSkillDialog } from './read-skill-dialog'
 import { RuleDialog } from './rule-dialog'
-import { RulesTab } from './rules-tab'
-import { SkillsTab } from './skills-tab'
+import { type RulesData, RulesTab } from './rules-tab'
+import { SectionsDialog } from './sections-dialog'
+import { type SkillRef, type SkillsData, SkillsTab } from './skills-tab'
+import { call, reasonOf, type Resource, useResource } from './use-resource'
 
-type TabId = 'components' | 'rules' | 'skills'
+const API = '/api/design-system'
+const REFRESH_MS = 400
+const TOO_LONG = 'The request is too long. Select fewer elements.'
+
+const TABS = [
+  { id: 'components', label: 'Components' },
+  { id: 'duplicates', label: 'Duplicates' },
+  { id: 'rules', label: 'Rules' },
+  { id: 'skills', label: 'Skills' },
+] as const
+type TabId = (typeof TABS)[number]['id']
+
+type Open =
+  | { kind: 'new-component' | 'sections' | 'import-skill' }
+  | { kind: 'rule'; rule: DesignRule | null }
+  | { kind: 'read-skill'; skill: SkillRef }
+
+const without = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> => {
+  const next = new Set(ids)
+  next.delete(id)
+  return next
+}
+
+function Loaded<T>({
+  what,
+  resource,
+  children,
+}: {
+  what: string
+  resource: Resource<T>
+  children: (data: T) => ReactNode
+}) {
+  if (resource.error !== null) {
+    return <LoadError what={what} reason={resource.error} onRetry={resource.retry} />
+  }
+  return resource.data === null ? <Loading /> : children(resource.data)
+}
 
 export function DesignSystemPage() {
-  const [tab, setTab] = useState<TabId>('components')
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const router = useRouter()
   const session = useSession()
-  const thumbs = useThumbs()
+  const components = useResource<ComponentsOverview>(`${API}/components`)
+  const duplicates = useResource<DuplicatesOverview>(`${API}/duplicates`)
+  const rules = useResource<RulesData>(`${API}/rules`)
+  const skills = useResource<SkillsData>(`${API}/skills`)
 
-  const [componentsData, setComponentsData] = useState<ComponentsOverview | null>(null)
-  const [newCompOpen, setNewCompOpen] = useState(false)
-  const [auditResult, setAuditResult] = useState<DuplicateAuditResult | null>(null)
-  const [auditBusy, setAuditBusy] = useState(false)
-  const [infoBanner, setInfoBanner] = useState<string | null>(null)
-  const [rules, setRules] = useState<DesignRule[]>([])
-  const [ruleStatuses, setRuleStatuses] = useState<DesignRuleStatus[]>([])
-  const [ruleModalOpen, setRuleModalOpen] = useState(false)
-  const [editingRule, setEditingRule] = useState<DesignRule | null>(null)
+  const [tab, setTab] = useState<TabId>('components')
+  const [open, setOpen] = useState<Open | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [message, setMessage] = useState<Message | null>(null)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
+  const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set())
+  const [sending, setSending] = useState(false)
+  const [busySkill, setBusySkill] = useState<string | null>(null)
+  const close = useCallback(() => setOpen(null), [])
+  const clearMessage = useCallback(() => setMessage(null), [])
 
-  const [installedSkills, setInstalledSkills] = useState<InstalledSkill[]>([])
-  const [curatedSkills, setCuratedSkills] = useState<CuratedSkill[]>([])
-  const [importModalOpen, setImportModalOpen] = useState(false)
-  const [skillBusy, setSkillBusy] = useState<string | null>(null)
-  const [errorBanner, setErrorBanner] = useState<string | null>(null)
-
-  const loadComponents = useCallback(async () => {
-    try {
-      const res = await fetch('/api/design-system/components', { cache: 'no-store' })
-      if (!res.ok) {
-        setErrorBanner(`Failed to load components (${res.status})`)
-        return
-      }
-      setComponentsData((await res.json()) as ComponentsOverview)
-    } catch {
-      setErrorBanner('Network error while loading components')
-    }
-  }, [])
-
-  const loadRules = useCallback(async () => {
-    try {
-      const res = await fetch('/api/design-system/rules', { cache: 'no-store' })
-      if (!res.ok) {
-        setErrorBanner(`Failed to load rules (${res.status})`)
-        return
-      }
-      const data = (await res.json()) as { rules: DesignRule[]; statuses: DesignRuleStatus[] }
-      setRules(data.rules)
-      setRuleStatuses(data.statuses)
-    } catch {
-      setErrorBanner('Network error while loading rules')
-    }
-  }, [])
-
-  const loadSkills = useCallback(async () => {
-    try {
-      const res = await fetch('/api/design-system/skills', { cache: 'no-store' })
-      if (!res.ok) {
-        setErrorBanner(`Failed to load skills (${res.status})`)
-        return
-      }
-      const data = (await res.json()) as { installed: InstalledSkill[]; curated: CuratedSkill[] }
-      setInstalledSkills(data.installed)
-      setCuratedSkills(data.curated)
-    } catch {
-      setErrorBanner('Network error while loading skills')
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadComponents()
-    void loadRules()
-    void loadSkills()
-  }, [loadComponents, loadRules, loadSkills])
-
+  const { refresh: refreshComponents } = components
+  const { refresh: refreshDuplicates } = duplicates
   useEffect(() => {
     const source = new EventSource('/api/events')
-    const onThumb = (event: MessageEvent<string>) => {
-      try {
-        const data = JSON.parse(event.data) as { board?: string }
-        if (data.board) thumbs.onThumb(data.board)
-      } catch {
-        // ignore malformed event
-      }
+    let timer = 0
+    const changed = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        refreshComponents()
+        refreshDuplicates()
+      }, REFRESH_MS)
     }
-    const onBoards = () => {
-      void loadComponents()
-    }
-    source.addEventListener('thumb', onThumb as EventListener)
-    source.addEventListener('boards', onBoards)
+    source.addEventListener('board', changed)
+    source.addEventListener('canvas', changed)
+    source.addEventListener('shared', changed)
     return () => {
-      source.removeEventListener('thumb', onThumb as EventListener)
-      source.removeEventListener('boards', onBoards)
+      window.clearTimeout(timer)
       source.close()
     }
-  }, [thumbs.onThumb, loadComponents])
+  }, [refreshComponents, refreshDuplicates])
 
-  const handleToggleRule = async (rule: DesignRule) => {
-    setErrorBanner(null)
+  const attempt = async (work: () => Promise<void>) => {
     try {
-      const res = await fetch('/api/design-system/rules', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id: rule.id, enabled: !rule.enabled }),
+      await work()
+    } catch (error) {
+      setMessage({ text: reasonOf(error), tone: 'error' })
+    }
+  }
+
+  const copy = (text: string, done: string) =>
+    attempt(async () => {
+      await copyPlainText(text).catch(() => {
+        throw new Error('The browser did not copy the text.')
       })
-      const data = (await res.json().catch(() => ({}))) as {
-        rules?: DesignRule[]
-        statuses?: DesignRuleStatus[]
-        error?: string
-      }
-      if (!res.ok || !data.rules || !data.statuses) {
-        setErrorBanner(data.error || `Failed to update rule (${res.status})`)
-        return
-      }
-      setRules(data.rules)
-      setRuleStatuses(data.statuses)
-    } catch {
-      setErrorBanner('Network error while updating rule')
-    }
+      setMessage({ text: done })
+    })
+
+  const copyImport = (component: ComponentEntry) => {
+    const theme = component.props.some((prop) => prop.name === 'theme') ? ' theme="{{theme}}"' : ''
+    void copy(`<import name="${component.name}"${theme}></import>`, 'Import tag copied')
   }
 
-  const handleDeleteRule = async (id: string) => {
-    setErrorBanner(null)
-    try {
-      const res = await fetch(`/api/design-system/rules?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
+  const chosen = (duplicates.data?.duplicates ?? []).filter(
+    (one) => selected.has(one.id) && !sent.has(one.id),
+  )
+  const request = () => {
+    const prompt = duplicatesRequest(chosen, components.data?.sections ?? [])
+    if (prompt === null) setMessage({ text: TOO_LONG, tone: 'error' })
+    return prompt
+  }
+  const sendRequest = async () => {
+    const prompt = request()
+    const { sessionId } = session
+    if (prompt === null || !sessionId) return
+    setSending(true)
+    await attempt(async () => {
+      await sendAsk({ sessionId, page: '', scope: 'page', prompt })
+      setSent(new Set([...sent, ...chosen.map((one) => one.id)]))
+      setSelected(new Set())
+    })
+    setSending(false)
+  }
+
+  const setIgnored = (id: string, ignored: boolean) =>
+    call<DuplicatesOverview>(`${API}/duplicates`, 'PATCH', { id, ignored }).then(duplicates.set)
+  const ignore = (one: Duplicate) =>
+    attempt(async () => {
+      await setIgnored(one.id, true)
+      const wasSelected = selected.has(one.id)
+      setSelected((ids) => without(ids, one.id))
+      setMessage({
+        text: `Ignored ${one.title}`,
+        undo: () =>
+          void attempt(async () => {
+            await setIgnored(one.id, false)
+            if (wasSelected) setSelected((ids) => new Set([...ids, one.id]))
+          }),
       })
-      const data = (await res.json().catch(() => ({}))) as {
-        rules?: DesignRule[]
-        statuses?: DesignRuleStatus[]
-        error?: string
-      }
-      if (!res.ok || !data.rules || !data.statuses) {
-        setErrorBanner(data.error || `Failed to delete rule (${res.status})`)
-        return
-      }
-      setRules(data.rules)
-      setRuleStatuses(data.statuses)
-    } catch {
-      setErrorBanner('Network error while deleting rule')
-    }
-  }
+    })
 
-  const handleInstallCurated = async (id: string) => {
-    setSkillBusy(id)
-    setErrorBanner(null)
-    try {
-      const res = await fetch('/api/design-system/skills', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'install-curated', id }),
+  const toggleRule = (rule: DesignRule) =>
+    attempt(async () =>
+      rules.set(
+        await call<RulesData>(`${API}/rules`, 'PATCH', { id: rule.id, enabled: !rule.enabled }),
+      ),
+    )
+  const deleteRule = (rule: DesignRule) =>
+    attempt(async () => {
+      const data = await call<RulesData & { rule: DesignRule; index: number }>(
+        `${API}/rules?id=${encodeURIComponent(rule.id)}`,
+        'DELETE',
+      )
+      rules.set(data)
+      close()
+      setMessage({
+        text: `Rule “${data.rule.title}” deleted`,
+        undo: () =>
+          void attempt(async () =>
+            rules.set(
+              await call<RulesData>(`${API}/rules`, 'POST', {
+                action: 'restore',
+                rule: data.rule,
+                index: data.index,
+              }),
+            ),
+          ),
       })
-      const data = (await res.json().catch(() => ({}))) as {
-        installed?: InstalledSkill[]
-        curated?: CuratedSkill[]
-        error?: string
-      }
-      if (!res.ok) {
-        setErrorBanner(data.error || 'Failed to install skill')
-      } else if (data.installed && data.curated) {
-        setInstalledSkills(data.installed)
-        setCuratedSkills(data.curated)
-      }
-    } catch {
-      setErrorBanner('Network error while installing skill')
-    } finally {
-      setSkillBusy(null)
-    }
-  }
+    })
 
-  const handleRemoveSkill = async (name: string) => {
-    setSkillBusy(name)
-    setErrorBanner(null)
-    try {
-      const res = await fetch(`/api/design-system/skills?name=${encodeURIComponent(name)}`, {
-        method: 'DELETE',
+  const installSkill = async (id: string) => {
+    setBusySkill(id)
+    await attempt(async () => {
+      skills.set(await call<SkillsData>(`${API}/skills`, 'POST', { action: 'install-curated', id }))
+      close()
+    })
+    setBusySkill(null)
+  }
+  const removeSkill = async (name: string) => {
+    setBusySkill(name)
+    await attempt(async () => {
+      const data = await call<SkillsData & { removed: RemovedSkill | null }>(
+        `${API}/skills?name=${encodeURIComponent(name)}`,
+        'DELETE',
+      )
+      skills.set(data)
+      const { removed } = data
+      if (!removed) return
+      setMessage({
+        text: `Skill “${removed.title}” removed`,
+        undo: () =>
+          void attempt(async () =>
+            skills.set(
+              await call<SkillsData>(`${API}/skills`, 'POST', {
+                action: 'restore',
+                name: removed.name,
+                content: removed.content,
+              }),
+            ),
+          ),
       })
-      const data = (await res.json().catch(() => ({}))) as {
-        installed?: InstalledSkill[]
-        curated?: CuratedSkill[]
-        error?: string
-      }
-      if (!res.ok) {
-        setErrorBanner(data.error || 'Failed to remove skill')
-      } else if (data.installed && data.curated) {
-        setInstalledSkills(data.installed)
-        setCuratedSkills(data.curated)
-      }
-    } catch {
-      setErrorBanner('Network error while removing skill')
-    } finally {
-      setSkillBusy(null)
-    }
+    })
+    setBusySkill(null)
   }
 
-  const handleAuditDuplicates = async () => {
-    setAuditBusy(true)
-    setErrorBanner(null)
-    try {
-      const res = await fetch('/api/design-system/components/audit', { cache: 'no-store' })
-      if (!res.ok) {
-        setErrorBanner(`Failed to run duplicate audit (${res.status})`)
-        return
-      }
-      setAuditResult((await res.json()) as DuplicateAuditResult)
-    } catch {
-      setErrorBanner('Network error while auditing duplicates')
-    } finally {
-      setAuditBusy(false)
-    }
+  const repeated = duplicates.data?.duplicates.length ?? null
+  const counts: Record<TabId, number | undefined> = {
+    components: components.data?.components.length,
+    duplicates: duplicates.data?.duplicates.length,
+    rules: rules.data?.rules.length,
+    skills: skills.data?.installed.length,
   }
+  const review = () => setTab('duplicates')
 
-  const handleExtractWithAgent = async (customPrompt?: string) => {
-    const prompt =
-      customPrompt ||
-      'Audit all design boards for repeated UI elements (such as status pills, badges, headers, or cards), extract them into reusable component boards in the design-system section, and replace duplicated markup with <import> tags.'
-    setErrorBanner(null)
-    setInfoBanner(null)
-    if (session.sessionId) {
-      try {
-        await sendAsk({ sessionId: session.sessionId, page: '', scope: 'page', prompt })
-        setInfoBanner('Sent extraction request to the connected agent session.')
-        return
-      } catch {
-        // Fall back to clipboard copy below
-      }
-    }
-    try {
-      await copyPlainText(prompt)
-      setInfoBanner('No active agent session — copied the extraction prompt to your clipboard.')
-    } catch {
-      setErrorBanner('Could not send request or copy prompt to clipboard.')
-    }
+  const moveTab = (event: KeyboardEvent) => {
+    const at = TABS.findIndex((one) => one.id === tab)
+    const to = {
+      ArrowRight: (at + 1) % TABS.length,
+      ArrowLeft: (at - 1 + TABS.length) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[event.key]
+    const next = to === undefined ? undefined : TABS[to]
+    if (!next) return
+    event.preventDefault()
+    setTab(next.id)
+    document.getElementById(`tab-${next.id}`)?.focus()
   }
-
-  const componentsCount = componentsData?.components.length ?? 0
 
   return (
     <Shell>
-      <div className="min-h-screen w-full bg-surface text-foreground">
-        <main className="mx-auto max-w-[1120px] px-8 py-7">
-          <div className="mb-5 flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              ← Pages
-            </Link>
-            <h1 className="text-[22px] leading-7 font-semibold">Design system</h1>
-            <div className="flex-1" />
-            <div className="w-[240px] shrink-0">
-              <SessionRow
-                compact
-                sessions={session.sessions}
-                loaded={session.loaded}
-                sessionId={session.sessionId}
-                onPick={session.pick}
-              />
-            </div>
+      <main
+        className={cn(
+          'mx-auto max-w-6xl p-8 text-sm leading-5 max-sm:p-4',
+          message && 'pb-24 max-sm:pb-24',
+        )}
+      >
+        <div className="mb-5 flex items-center gap-3 max-sm:mb-3 max-sm:flex-wrap max-sm:gap-2">
+          <Link
+            href="/"
+            aria-label="Back to pages"
+            className="-ms-2 inline-flex size-8.5 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4.5" />
+          </Link>
+          <h1 className="m-0 flex-1 text-2xl leading-8 font-semibold max-sm:text-xl max-sm:leading-8">
+            Design system
+          </h1>
+          <div className="w-65 shrink-0 max-sm:order-last max-sm:w-full">
+            <SessionRow
+              compact
+              sessions={session.sessions}
+              loaded={session.loaded}
+              sessionId={session.sessionId}
+              onPick={session.pick}
+            />
+          </div>
+          <Btn onClick={() => setSettingsOpen(true)}>Settings</Btn>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Design system"
+          onKeyDown={moveTab}
+          className="inline-flex gap-0.5 rounded-[10px] border border-border bg-card p-[3px] max-sm:flex max-sm:overflow-x-auto"
+        >
+          {TABS.map(({ id, label }) => (
             <button
+              key={id}
+              id={`tab-${id}`}
               type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="h-[34px] rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
+              role="tab"
+              aria-selected={tab === id}
+              aria-controls="design-system-panel"
+              tabIndex={tab === id ? 0 : -1}
+              onClick={() => setTab(id)}
+              className={cn(
+                'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3.5 text-[13px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring max-sm:h-10 max-sm:flex-1 max-sm:px-1.5',
+                tab === id
+                  ? 'bg-secondary font-semibold text-foreground'
+                  : 'font-medium text-muted-foreground hover:text-foreground',
+              )}
             >
-              Settings
+              {label}
+              <span className="font-normal text-muted-foreground tabular-nums max-sm:hidden">
+                {counts[id]}
+              </span>
             </button>
-          </div>
+          ))}
+        </div>
 
-          <div className="mb-5 flex items-center gap-3 border-b border-border pb-3">
-            <div
-              role="tablist"
-              className="inline-flex gap-1 rounded-[10px] border border-border bg-muted p-[3px]"
-            >
-              {(
-                [
-                  { id: 'components', label: 'Components', count: componentsCount },
-                  { id: 'rules', label: 'Rules', count: rules.length },
-                  { id: 'skills', label: 'Skills', count: installedSkills.length },
-                ] as const
-              ).map((item) => {
-                const active = tab === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(item.id)}
-                    className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-3 text-[13px] font-medium ${
-                      active
-                        ? 'bg-card text-foreground shadow-xs'
-                        : 'bg-transparent text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                    <span
-                      className={`inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
-                        active
-                          ? 'bg-muted text-foreground'
-                          : 'bg-secondary text-muted-foreground'
-                      }`}
-                    >
-                      {item.count}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            <div className="flex-1" />
-            {tab === 'components' && (
-              <>
-                <button
-                  type="button"
-                  disabled={auditBusy}
-                  onClick={() => void handleAuditDuplicates()}
-                  className="h-[34px] rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent disabled:opacity-50"
-                >
-                  {auditBusy ? 'Auditing...' : 'Audit duplicates'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewCompOpen(true)}
-                  className="h-[34px] rounded-lg border border-primary bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90"
-                >
-                  + New component
-                </button>
-              </>
-            )}
-            {tab === 'rules' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void loadRules()}
-                  className="h-[34px] rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
-                >
-                  Run check
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingRule(null)
-                    setRuleModalOpen(true)
+        <div id="design-system-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === 'components' ? (
+            <Loaded what="components" resource={components}>
+              {(data) => (
+                <ComponentsTab
+                  data={data}
+                  duplicates={repeated}
+                  onCopy={copyImport}
+                  onNew={() => setOpen({ kind: 'new-component' })}
+                  onChooseSections={() => setOpen({ kind: 'sections' })}
+                  onReviewDuplicates={review}
+                />
+              )}
+            </Loaded>
+          ) : null}
+          {tab === 'duplicates' ? (
+            <Loaded what="duplicates" resource={duplicates}>
+              {(data) => (
+                <DuplicatesTab
+                  data={data}
+                  components={components.data?.components ?? []}
+                  selected={selected}
+                  sent={sent}
+                  sending={sending}
+                  agent={
+                    session.sessionId
+                      ? 'ready'
+                      : session.loaded && session.sessions.length === 0
+                        ? 'none'
+                        : 'pick'
+                  }
+                  onToggle={(id) =>
+                    setSelected(selected.has(id) ? without(selected, id) : new Set([...selected, id]))
+                  }
+                  onIgnore={(one) => void ignore(one)}
+                  onRestore={(one) => void attempt(() => setIgnored(one.id, false))}
+                  onSend={() => void sendRequest()}
+                  onCopyRequest={() => {
+                    const prompt = request()
+                    if (prompt !== null) void copy(prompt, 'Request copied')
                   }}
-                  className="h-[34px] rounded-lg border border-primary bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90"
-                >
-                  + Add rule
-                </button>
-              </>
-            )}
-            {tab === 'skills' && (
-              <button
-                type="button"
-                onClick={() => setImportModalOpen(true)}
-                className="h-[34px] rounded-lg border border-primary bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90"
-              >
-                Import skill
-              </button>
-            )}
-          </div>
-
-          {errorBanner ? (
-            <div className="mb-4 flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive-tint px-3.5 py-2 text-[13px] text-destructive">
-              <span>{errorBanner}</span>
-              <button
-                type="button"
-                onClick={() => setErrorBanner(null)}
-                className="text-xs font-medium underline"
-              >
-                Dismiss
-              </button>
-            </div>
+                />
+              )}
+            </Loaded>
           ) : null}
-
-          {infoBanner ? (
-            <div className="mb-4 flex items-center justify-between rounded-lg border border-border bg-info px-3.5 py-2 text-[13px] text-info-foreground">
-              <span>{infoBanner}</span>
-              <button
-                type="button"
-                onClick={() => setInfoBanner(null)}
-                className="text-xs font-medium underline"
-              >
-                Dismiss
-              </button>
-            </div>
+          {tab === 'rules' ? (
+            <Loaded what="rules" resource={rules}>
+              {(data) => (
+                <RulesTab
+                  data={data}
+                  duplicates={repeated}
+                  onToggle={(rule) => void toggleRule(rule)}
+                  onEdit={(rule) => setOpen({ kind: 'rule', rule })}
+                  onNew={() => setOpen({ kind: 'rule', rule: null })}
+                  onAddStarters={() =>
+                    void attempt(async () =>
+                      rules.set(
+                        await call<RulesData>(`${API}/rules`, 'POST', { action: 'add-starters' }),
+                      ),
+                    )
+                  }
+                  onReviewDuplicates={review}
+                />
+              )}
+            </Loaded>
           ) : null}
+          {tab === 'skills' ? (
+            <Loaded what="skills" resource={skills}>
+              {(data) => (
+                <SkillsTab
+                  data={data}
+                  busy={busySkill}
+                  onRead={(skill) => setOpen({ kind: 'read-skill', skill })}
+                  onInstall={(name) => void installSkill(name)}
+                  onRemove={(name) => void removeSkill(name)}
+                  onImport={() => setOpen({ kind: 'import-skill' })}
+                />
+              )}
+            </Loaded>
+          ) : null}
+        </div>
+      </main>
 
-          {tab === 'components' && (
-            <ComponentsTab
-              data={componentsData}
-              auditResult={auditResult}
-              thumbRevs={thumbs.revs}
-              onNewComponent={() => setNewCompOpen(true)}
-              onExtractWithAgent={(p) => void handleExtractWithAgent(p)}
-              onClearAudit={() => setAuditResult(null)}
-            />
-          )}
-          {tab === 'rules' && (
-            <RulesTab
-              rules={rules}
-              statuses={ruleStatuses}
-              onToggle={(r) => void handleToggleRule(r)}
-              onEdit={(r) => {
-                setEditingRule(r)
-                setRuleModalOpen(true)
-              }}
-              onDelete={(id) => void handleDeleteRule(id)}
-            />
-          )}
-          {tab === 'skills' && (
-            <SkillsTab
-              installedSkills={installedSkills}
-              curatedSkills={curatedSkills}
-              skillBusy={skillBusy}
-              onInstallCurated={(id) => void handleInstallCurated(id)}
-              onRemoveSkill={(name) => void handleRemoveSkill(name)}
-            />
-          )}
-        </main>
-      </div>
-
-      {newCompOpen ? (
+      {open?.kind === 'new-component' ? (
         <NewComponentDialog
-          onClose={() => setNewCompOpen(false)}
-          onCreated={(overview) => {
-            setComponentsData(overview)
-            setNewCompOpen(false)
+          sections={components.data?.sections ?? []}
+          onClose={close}
+          onCreated={({ created }) =>
+            router.push(`/p/${encodeURIComponent(created.pageId)}?board=${created.name}`)
+          }
+        />
+      ) : null}
+      {open?.kind === 'sections' ? (
+        <SectionsDialog
+          sections={components.data?.sections ?? []}
+          onClose={close}
+          onSaved={(data) => {
+            components.set(data)
+            refreshDuplicates()
+            close()
           }}
         />
       ) : null}
-
-      {ruleModalOpen ? (
+      {open?.kind === 'rule' ? (
         <RuleDialog
-          initial={editingRule}
-          onClose={() => setRuleModalOpen(false)}
-          onSaved={(nextRules, nextStatuses) => {
-            setRules(nextRules)
-            setRuleStatuses(nextStatuses)
-            setRuleModalOpen(false)
+          initial={open.rule}
+          onClose={close}
+          onSaved={(data) => {
+            rules.set(data)
+            close()
           }}
+          onDelete={(rule) => void deleteRule(rule)}
         />
       ) : null}
-
-      {importModalOpen ? (
+      {open?.kind === 'import-skill' ? (
         <ImportSkillDialog
-          onClose={() => setImportModalOpen(false)}
-          onImported={(installed, curated) => {
-            setInstalledSkills(installed)
-            setCuratedSkills(curated)
-            setImportModalOpen(false)
+          onClose={close}
+          onImported={(data) => {
+            skills.set(data)
+            close()
           }}
         />
       ) : null}
-
+      {open?.kind === 'read-skill' ? (
+        <ReadSkillDialog
+          skill={open.skill}
+          installing={busySkill === open.skill.name}
+          onClose={close}
+          onInstall={() => void installSkill(open.skill.name)}
+        />
+      ) : null}
+      {message ? <MessageBar message={message} onClose={clearMessage} /> : null}
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </Shell>
   )

@@ -176,11 +176,6 @@
           "color": "purple"
         },
         {
-          "id": "design-system-direction-b",
-          "title": "Direction B, components as a table",
-          "parent": "design-system"
-        },
-        {
           "id": "design-system-states",
           "title": "States",
           "parent": "design-system",
@@ -1690,15 +1685,6 @@
           "width": 1280,
           "height": 1000,
           "section": "design-system"
-        },
-        {
-          "name": "CanvasDesignSystemTable",
-          "title": "Design system: components as a table (direction B)",
-          "x": 5844,
-          "y": 29684,
-          "width": 1280,
-          "height": 1033,
-          "section": "design-system-direction-b"
         },
         {
           "name": "CanvasDesignSystemEmpty",

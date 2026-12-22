@@ -1,182 +1,182 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import type { CuratedSkill, InstalledSkill } from '../../lib/design-system'
+import { useId, useState } from 'react'
+import type { SkillPreview } from '../../lib/design-system'
+import { skillInstructions, slugifyId } from '../../lib/design-system-text'
+import { Input, Textarea } from '../../ui'
+import { Btn, CODE, Dialog, FIELD, FieldError, HELP, LABEL, LinkButton } from './parts'
+import type { SkillsData } from './skills-tab'
+import { call, reasonOf } from './use-resource'
 
-type ImportMode = 'url' | 'local' | 'paste'
+const URL = '/api/design-system/skills'
+
+const nameIn = (text: string): string => {
+  const name = /^name:\s*(.+)$/m.exec(text)?.[1]?.trim()
+  return name ? slugifyId(name) : 'custom-skill'
+}
 
 export function ImportSkillDialog({
   onClose,
   onImported,
 }: {
   onClose: () => void
-  onImported: (installed: InstalledSkill[], curated: CuratedSkill[]) => void
+  onImported: (data: SkillsData) => void
 }) {
-  const [mode, setMode] = useState<ImportMode>('url')
-  const [value, setValue] = useState('')
-  const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
+  const id = useId()
+  const [paste, setPaste] = useState(false)
+  const [source, setSource] = useState('')
+  const [text, setText] = useState('')
+  const [found, setFound] = useState<SkillPreview | null>(null)
+  const [busy, setBusy] = useState<'find' | 'import' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const errorId = `${id}-error`
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  const handleImport = async () => {
-    if (!value.trim()) {
-      setError('Please provide a URL, local path, or SKILL.md content')
+  const find = async () => {
+    const value = source.trim()
+    if (!value) {
+      setError('Write a link or a folder.')
       return
     }
-    setBusy(true)
+    setBusy('find')
     setError(null)
     try {
-      const res = await fetch('/api/design-system/skills', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          action: 'import',
-          mode,
-          value: value.trim(),
-          ...(name.trim() ? { name: name.trim() } : {}),
-        }),
-      })
-      const data = (await res.json().catch(() => ({}))) as {
-        installed?: InstalledSkill[]
-        curated?: CuratedSkill[]
-        error?: string
-      }
-      if (!res.ok || !data.installed || !data.curated) {
-        setError(data.error || 'Failed to import skill')
-      } else {
-        onImported(data.installed, data.curated)
-      }
-    } catch {
-      setError('Network error while importing skill')
+      const mode = /^[a-z][a-z\d+.-]*:\/\//i.test(value) ? 'url' : 'local'
+      const data = await call<{ found: SkillPreview }>(URL, 'POST', { action: 'find', mode, value })
+      setFound(data.found)
+    } catch (reason) {
+      setError(reasonOf(reason))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
+  // The text on the screen is what gets saved, so the source cannot change between the two steps.
+  const save = async () => {
+    setBusy('import')
+    setError(null)
+    try {
+      onImported(
+        await call<SkillsData>(URL, 'POST', {
+          action: 'import',
+          mode: 'paste',
+          value: paste ? text : found?.content,
+          ...(found && !paste ? { name: found.name } : {}),
+        }),
+      )
+    } catch (reason) {
+      setError(reasonOf(reason))
+      setBusy(null)
+    }
+  }
+
+  const swap = () => {
+    setPaste((value) => !value)
+    setError(null)
+  }
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Import design skill"
-        className="w-full max-w-[520px] overflow-hidden rounded-xl border border-border bg-card shadow-xl"
-      >
-        <div className="flex h-[50px] items-center border-b border-border px-4">
-          <span className="flex-1 text-[15px] font-semibold">Import design skill</span>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
-            className="inline-flex size-7 items-center justify-center rounded-lg text-lg text-muted-foreground hover:bg-accent"
+    <Dialog
+      title="Import skill"
+      onClose={onClose}
+      footer={
+        <>
+          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn
+            tone="solid"
+            pending={busy === 'import'}
+            disabled={paste ? !text.trim() : found === null}
+            onClick={() => void save()}
           >
-            ×
-          </button>
+            Import skill
+          </Btn>
+        </>
+      }
+    >
+      {paste ? (
+        <div>
+          <label htmlFor={`${id}-text`} className={LABEL}>
+            Text of the SKILL.md file
+          </label>
+          <Textarea
+            id={`${id}-text`}
+            autoFocus
+            value={text}
+            invalid={error !== null}
+            aria-describedby={error ? errorId : `${id}-help`}
+            onChange={(event) => {
+              setText(event.target.value)
+              setError(null)
+            }}
+            className="block max-h-80 min-h-42 rounded-[8px] px-2.5 py-[7px] font-mono text-xs leading-[18px] md:text-xs"
+          />
+          {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+          <span id={`${id}-help`} className={HELP}>
+            {text.trim()
+              ? `Saved to .agents/skills/${nameIn(text)}. The name comes from the text. `
+              : 'The name comes from the text. '}
+            <LinkButton className="text-xs" onClick={swap}>
+              Use a link instead
+            </LinkButton>
+          </span>
         </div>
-        <div className="flex flex-col gap-3.5 p-4">
-          {error ? (
-            <div className="rounded-lg bg-destructive-tint px-3 py-2 text-xs text-destructive">
-              {error}
+      ) : (
+        <>
+          <div>
+            <label htmlFor={`${id}-source`} className={LABEL}>
+              Link or folder
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id={`${id}-source`}
+                autoFocus
+                value={source}
+                invalid={error !== null}
+                aria-describedby={error ? errorId : `${id}-help`}
+                onChange={(event) => {
+                  setSource(event.target.value)
+                  setFound(null)
+                  setError(null)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && busy === null) void find()
+                }}
+                className={`${FIELD} min-w-0 flex-1`}
+              />
+              <Btn
+                aria-busy={busy === 'find'}
+                disabled={busy !== null}
+                onClick={() => void find()}
+                className="h-9 max-sm:h-9"
+              >
+                {busy === 'find' ? 'Finding…' : 'Find skill'}
+              </Btn>
+            </div>
+            {error ? (
+              <FieldError id={errorId}>{error}</FieldError>
+            ) : (
+              <span id={`${id}-help`} className={HELP}>
+                A GitHub link, an https link to a SKILL.md, or a folder in this project.{' '}
+                <LinkButton className="text-xs" onClick={swap}>
+                  Paste the text instead
+                </LinkButton>
+              </span>
+            )}
+          </div>
+          {found ? (
+            <div role="status">
+              <span className={LABEL}>{found.title}</span>
+              <p className="m-0 mb-2.5 text-[13px] text-muted-foreground">{found.description}</p>
+              <pre tabIndex={0} aria-label="Text of the skill" className={`${CODE} max-h-60`}>
+                {skillInstructions(found.content)}
+              </pre>
+              <span className={HELP}>
+                Read it first: your agent follows these instructions. Saved to .agents/skills/
+                {found.name}.
+              </span>
             </div>
           ) : null}
-          <div className="flex gap-1 rounded-[9px] border border-border bg-muted p-[3px]">
-            {(
-              [
-                { id: 'url', label: 'GitHub / URL' },
-                { id: 'local', label: 'Local folder' },
-                { id: 'paste', label: 'Paste SKILL.md' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setMode(opt.id)}
-                className={`flex-1 rounded-md px-2 py-1.5 text-xs font-medium ${
-                  mode === opt.id
-                    ? 'bg-card font-semibold text-foreground'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          {mode === 'paste' ? (
-            <>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
-                  Skill name (slug)
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. brand-typography"
-                  className="h-[34px] w-full rounded-lg border border-border-strong bg-background px-2.5 text-[13px] text-foreground"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
-                  SKILL.md content
-                </label>
-                <textarea
-                  rows={5}
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  placeholder="---\nname: brand-typography\ndescription: ...\n---"
-                  className="w-full rounded-lg border border-border-strong bg-background p-2.5 font-mono text-xs text-foreground"
-                />
-              </div>
-            </>
-          ) : (
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
-                {mode === 'url' ? 'Repository or skill URL' : 'Local folder or SKILL.md path'}
-              </label>
-              <input
-                type="text"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder={
-                  mode === 'url'
-                    ? 'https://github.com/org/skills/tree/main/ui-craft'
-                    : './path/to/skill-folder'
-                }
-                className="h-[34px] w-full rounded-lg border border-border-strong bg-background px-2.5 text-[13px] text-foreground"
-              />
-            </div>
-          )}
-        </div>
-        <div className="flex items-center justify-end gap-2 border-t border-border bg-surface px-4 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-[34px] rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleImport()}
-            className="h-[34px] rounded-lg border border-primary bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {busy ? 'Importing...' : 'Import skill'}
-          </button>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Dialog>
   )
 }

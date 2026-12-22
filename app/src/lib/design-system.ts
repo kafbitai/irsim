@@ -15,9 +15,11 @@ import {
 import { request as httpsRequest, type RequestOptions } from 'node:https'
 import { isIP } from 'node:net'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { listBoards } from './board-file.mjs'
+import { boardFileName, listBoards } from './board-file.mjs'
 import { readCanvasPages } from './canvas-pages'
 import { designDir, projectRoot } from './design-dir'
+import { readDesignSystemConfig, sectionKey, writeDesignSystemConfig } from './design-system-config'
+import { DUPLICATES_RULE, slugifyId, titleFromSlug } from './design-system-text'
 import { layoutPage } from './layout-engine.mjs'
 import { lintDesign } from './lint-design.mjs'
 
@@ -49,71 +51,86 @@ export interface DesignRule {
   lintCode?: string
 }
 
+/** What irsim found for a rule it checks. A rule without a status is not checked. */
 export interface DesignRuleStatus {
   ruleId: string
-  status: 'passing' | 'warning' | 'error' | 'agent-only'
   count: number
+}
+
+export interface ComponentUse {
+  name: string
+  title: string
+  pageId?: string
+  pageTitle?: string
 }
 
 export interface ComponentEntry {
   name: string
+  /** The canvas frame that shows the board, which can carry its own name. */
+  frame: string
+  width: number
+  height: number
+  /** Changes when the board, a board it imports or a shared file changes. */
+  rev?: string
   title: string
   file: string
   pageId: string
-  sectionId?: string
-  category: string
-  props: string[]
-  usedBy: string[]
-  width: number
-  height: number
+  group: string
+  groupKey: string
+  props: { name: string; values: string }[]
+  usedBy: ComponentUse[]
+}
+
+export interface LibrarySection {
+  key: string
+  title: string
+  page: string
+  boards: number
+  chosen: boolean
 }
 
 export interface ComponentsOverview {
   components: ComponentEntry[]
-  totalImports: number
-  unusedCount: number
-  pageCount: number
-}
-
-export interface DuplicateCandidate {
-  id: string
-  tag: string
-  snippet: string
-  boards: string[]
-  count: number
-}
-
-export interface DuplicateAuditResult {
-  candidates: DuplicateCandidate[]
-  scannedBoards: number
+  sections: LibrarySection[]
 }
 
 export interface InstalledSkill {
   name: string
+  title: string
   source: 'Built-in' | 'Curated' | 'Imported'
   description: string
-  path: string
   removable: boolean
 }
 
 export interface CuratedSkill {
   id: string
   title: string
-  repo: string
   description: string
   installed: boolean
 }
 
+export interface SkillPreview {
+  name: string
+  title: string
+  description: string
+  content: string
+}
+
+export interface RemovedSkill {
+  name: string
+  title: string
+  content: string
+}
+
 export const DEFAULT_DESIGN_RULES: DesignRule[] = [
   {
-    id: 'reuse-repeated-elements',
-    title: 'Reuse repeated UI elements as components',
+    id: DUPLICATES_RULE,
+    title: 'Reuse repeated elements',
     category: 'Components',
     severity: 'warning',
     enforcement: 'agent-only',
     enabled: true,
-    description:
-      'Extract UI elements repeated across 2 or more boards into a component board in the design system and import it instead of duplicating markup.',
+    description: 'Draw an element once as a component when two or more boards need it, then import it.',
   },
   {
     id: 'use-design-tokens-only',
@@ -123,53 +140,48 @@ export const DEFAULT_DESIGN_RULES: DesignRule[] = [
     enforcement: 'agent-only',
     enabled: true,
     description:
-      'Boards must reference var(--token) from the project token sheet rather than hard-coded hex colors or arbitrary radii.',
+      'Take every color and radius from the project tokens. Do not write a hex color in a board.',
   },
   {
     id: 'support-light-dark-themes',
-    title: 'Support light and dark themes',
+    title: 'Support light and dark',
     category: 'Tokens',
     severity: 'error',
     enforcement: 'agent-only',
     enabled: true,
-    description:
-      'Every board exposes a theme prop (light or dark) and passes theme="{{theme}}" to imported components.',
-  },
-  {
-    id: 'no-decorative-slop',
-    title: 'No decorative slop or ungrounded gradients',
-    category: 'Visual identity',
-    severity: 'guidance',
-    enforcement: 'agent-only',
-    enabled: true,
-    description:
-      'Keep surfaces calm, use consistent 1px borders and restrained elevation, and avoid generic rainbow gradients.',
+    description: 'Give every board a theme option and pass it to the components it imports.',
   },
   {
     id: 'keep-within-preview-bounds',
-    title: 'Keep frame content within preview bounds',
+    title: 'Fit the frame',
     category: 'Layout',
     severity: 'warning',
     enforcement: 'agent-only',
     enabled: false,
-    description:
-      'Rendered board content should fit its $preview dimensions without horizontal or vertical clipping.',
+    description: 'Keep the content inside the frame so nothing is cut off.',
+  },
+  {
+    id: 'no-decorative-slop',
+    title: 'Keep surfaces calm',
+    category: 'Visual identity',
+    severity: 'guidance',
+    enforcement: 'agent-only',
+    enabled: true,
+    description: 'Use thin borders and light shadows. Do not add decorative gradients.',
   },
 ]
 
 const CURATED_SKILL_CATALOG: Array<Omit<CuratedSkill, 'installed'> & { content: string }> = [
   {
     id: 'anti-slop-ui',
-    title: 'Anti-Slop UI Craft',
-    repo: 'kafbit/irsim-skills/anti-slop-ui',
-    description:
-      'Eliminate generic AI-looking UI patterns with crisp hierarchy, typography, and surface discipline.',
+    title: 'Clean interface basics',
+    description: 'Clear hierarchy, spacing and type without decoration.',
     content: `---
 name: anti-slop-ui
-description: Visual identity craft, spacing discipline, and restraint guidelines for generated UI boards.
+description: Clear hierarchy, spacing and type without decoration.
 ---
 
-# Anti-Slop UI Craft
+# Clean interface basics
 
 - Prefer calm, high-contrast surfaces using project design tokens (\`var(--surface)\`, \`var(--card)\`, \`var(--border)\`).
 - Avoid ungrounded rainbow gradients, neon glows, and decorative glassmorphism.
@@ -179,35 +191,31 @@ description: Visual identity craft, spacing discipline, and restraint guidelines
   },
   {
     id: 'a11y-wcag-aa',
-    title: 'Accessibility (WCAG AA)',
-    repo: 'kafbit/irsim-skills/a11y-wcag-aa',
-    description:
-      'Contrast ratios, focus rings, semantic landmarks, and keyboard-first interactive states.',
+    title: 'Accessible contrast and focus',
+    description: 'Contrast, focus rings and keyboard use for every control.',
     content: `---
 name: a11y-wcag-aa
-description: Accessibility guidelines for irsim boards and UI components targeting WCAG 2.1 AA.
+description: Contrast, focus rings and keyboard use for every control.
 ---
 
-# Accessibility (WCAG AA)
+# Accessibility
 
-- Maintain at least 4.5:1 contrast for normal text and 3:1 for large text and UI controls.
-- Use semantic HTML landmarks (\`<main>\`, \`<nav>\`, \`<aside>\`, \`<button>\`, \`role="dialog"\`).
-- Ensure every interactive element has a visible focus indicator (\`outline: 2px solid var(--ring)\`).
-- Never rely on color alone to communicate status; pair color with text or an icon.
+- Keep at least 4.5:1 contrast for text and 3:1 for controls.
+- Use real buttons, links and landmarks.
+- Show a focus ring on every control.
+- Never use color alone to show a status.
 `,
   },
   {
     id: 'component-library',
-    title: 'Component Library Patterns',
-    repo: 'kafbit/irsim-skills/component-library',
-    description:
-      'Guidelines for designing composable, prop-driven component boards and avoiding duplication.',
+    title: 'Component patterns',
+    description: 'When to make a component and which options to give it.',
     content: `---
 name: component-library
-description: Patterns for building reusable component boards in the design system and importing them across screens.
+description: When to make a component and which options to give it.
 ---
 
-# Component Library Patterns
+# Component patterns
 
 - Extract any UI element used on 2 or more screens (pills, badges, nav bars, dialogs, cards) into a dedicated component board in the \`design-system\` or \`components\` section/page.
 - Import components with \`<import name="ComponentName" theme="{{theme}}" ...></import>\` instead of copy-pasting markup.
@@ -216,16 +224,14 @@ description: Patterns for building reusable component boards in the design syste
   },
   {
     id: 'responsive-layout',
-    title: 'Responsive Breakpoints',
-    repo: 'kafbit/irsim-skills/responsive-layout',
-    description:
-      'Desktop, tablet, and mobile layout rules with clean state boards for each viewport.',
+    title: 'Responsive layouts',
+    description: 'How screens change between desktop, tablet and phone.',
     content: `---
 name: responsive-layout
-description: Responsive layout conventions and multi-viewport state boards for irsim designs.
+description: How screens change between desktop, tablet and phone.
 ---
 
-# Responsive Breakpoints
+# Responsive layouts
 
 - Design primary screens for desktop (1120–1440 px) and add dedicated state boards for tablet (768 px) and mobile (390 px) when layout changes.
 - Avoid horizontal overflow; verify with \`design_canvas {action: "check"}\` that no content is clipped.
@@ -263,88 +269,175 @@ export const computeUsedByMap = (dir: string = designDir()): Map<string, string[
   return usedBy
 }
 
-const extractBoardProps = (filePath: string): string[] => {
+const extractBoardProps = (filePath: string): ComponentEntry['props'] => {
   try {
     const text = readFileSync(filePath, 'utf8')
     const match = DATA_PROPS_RE.exec(text)
     if (!match?.[1]) return []
-    const parsed = JSON.parse(match[1]) as Record<string, unknown>
-    return Object.keys(parsed).filter((k) => !k.startsWith('$'))
+    const parsed = JSON.parse(match[1]) as Record<
+      string,
+      { editor?: unknown; options?: unknown } | null
+    >
+    return Object.entries(parsed)
+      .filter(([name]) => !name.startsWith('$'))
+      .map(([name, prop]) => ({
+        name,
+        values:
+          Array.isArray(prop?.options) && prop.options.length > 0
+            ? prop.options.map(String).join(', ')
+            : typeof prop?.editor === 'string' && prop.editor !== 'enum'
+              ? prop.editor
+              : 'text',
+      }))
   } catch {
     return []
   }
 }
 
-const isComponentContainer = (id?: string, title?: string): boolean => {
-  const v = `${id ?? ''} ${title ?? ''}`.toLowerCase()
-  return /\b(design[- ]?system|components?)\b/.test(v)
+/** Until a person chooses the sections, a page or section with one of these names is the library. */
+const isLibraryName = (id: unknown, title: unknown): boolean => {
+  const name = typeof title === 'string' && title.trim() !== '' ? title : id
+  return (
+    typeof name === 'string' &&
+    /^(?:design[- ]?system|components?|component library)$/i.test(name.trim())
+  )
+}
+
+export class CanvasFileError extends Error {}
+
+const readPages = async () => {
+  try {
+    return await readCanvasPages()
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      throw new CanvasFileError(
+        'design/canvas.json is not valid JSON. Fix the file, then try again. Nothing was changed.',
+      )
+    }
+    throw err
+  }
 }
 
 export const listDesignSystemComponents = async (
   dir: string = designDir(),
 ): Promise<ComponentsOverview> => {
-  const pages = await readCanvasPages()
+  const pages = await readPages()
+  const { sections: stored } = readDesignSystemConfig(dir)
+  const chosen = stored ? new Set(stored) : null
   const usedByMap = computeUsedByMap(dir)
-  const components: ComponentEntry[] = []
-  const listed = new Set<string>()
-
+  const placed = new Map<string, ComponentUse>()
   for (const page of pages) {
-    const pageIsComponentLib = isComponentContainer(page.id, page.title)
-    const sectionById = new Map((page.sections ?? []).map((s) => [s.id, s]))
-
-    const sectionIsComponentLib = (sectionId?: string): boolean => {
-      let cur = sectionId
-      const visited = new Set<string>()
-      while (cur && !visited.has(cur)) {
-        visited.add(cur)
-        const sec = sectionById.get(cur)
-        if (!sec) break
-        if (isComponentContainer(sec.id, sec.title)) return true
-        cur = sec.parent
-      }
-      return false
-    }
-
     for (const board of page.boards) {
-      if (!pageIsComponentLib && !sectionIsComponentLib(board.section)) continue
       const source = board.board || board.name
-      if (listed.has(source)) continue
-      listed.add(source)
-      const htmlPath = join(dir, `${source}.html`)
-      const legacyPath = join(dir, `${source}.dc.html`)
-      const file = existsSync(htmlPath)
-        ? `${source}.html`
-        : existsSync(legacyPath)
-          ? `${source}.dc.html`
-          : `${source}.html`
-      const sec = board.section ? sectionById.get(board.section) : undefined
-      const usedBy = (usedByMap.get(source) ?? []).sort()
-      components.push({
-        name: source,
-        title: board.title || source,
-        file,
+      if (placed.has(source)) continue
+      placed.set(source, {
+        name: board.name,
+        title: board.title || board.name,
         pageId: page.id,
-        ...(board.section ? { sectionId: board.section } : {}),
-        category: sec?.title ?? (pageIsComponentLib ? page.title : 'Components'),
-        props: extractBoardProps(join(dir, file)),
-        usedBy,
-        width: board.width,
-        height: board.height,
+        pageTitle: page.title ?? page.id,
       })
     }
   }
 
-  const totalImports = components.reduce((sum, c) => sum + c.usedBy.length, 0)
-  const unusedCount = components.filter((c) => c.usedBy.length === 0).length
-  return {
-    components,
-    totalImports,
-    unusedCount,
-    pageCount: pages.length,
+  const components: ComponentEntry[] = []
+  const sections: LibrarySection[] = []
+  const listed = new Set<string>()
+
+  for (const page of pages) {
+    const pageTitle = page.title ?? page.id
+    const byId = new Map((page.sections ?? []).map((section) => [section.id, section]))
+    const parents = new Set((page.sections ?? []).map((section) => section.parent))
+    const named = (id?: string): boolean => {
+      const seen = new Set<string>()
+      for (let at = id; at && !seen.has(at); at = byId.get(at)?.parent) {
+        seen.add(at)
+        const section = byId.get(at)
+        if (section && isLibraryName(section.id, section.title)) return true
+      }
+      return isLibraryName(page.id, page.title)
+    }
+    const isChosen = (id?: string): boolean => (chosen ? chosen.has(sectionKey(page.id, id)) : named(id))
+    const groups = new Map<string | undefined, typeof page.boards>()
+    for (const board of page.boards) {
+      const id = board.section && byId.has(board.section) ? board.section : undefined
+      groups.set(id, [...(groups.get(id) ?? []), board])
+    }
+
+    const entries: { id: string | undefined; title: string; label: string }[] = [
+      ...(groups.has(undefined) || byId.size === 0
+        ? [{ id: undefined, title: pageTitle, label: byId.size === 0 ? pageTitle : `${pageTitle}, no section` }]
+        : []),
+      ...[...byId.values()]
+        .filter((section) => groups.has(section.id) || !parents.has(section.id))
+        .map((section) => {
+          const parent = section.parent ? byId.get(section.parent) : undefined
+          return {
+            id: section.id,
+            title: section.title,
+            label: parent ? `${parent.title} / ${section.title}` : section.title,
+          }
+        }),
+    ]
+    for (const { id, title, label } of entries) {
+      const boards = groups.get(id) ?? []
+      const key = sectionKey(page.id, id)
+      sections.push({ key, title: label, page: pageTitle, boards: boards.length, chosen: isChosen(id) })
+      if (!isChosen(id)) continue
+      for (const board of boards) {
+        const source = board.board || board.name
+        if (listed.has(source)) continue
+        listed.add(source)
+        const file = boardFileName(dir, source) ?? `${source}.html`
+        components.push({
+          name: source,
+          frame: board.name,
+          width: board.width ?? 320,
+          height: board.height ?? 180,
+          title: board.title || source,
+          file,
+          pageId: page.id,
+          group: title,
+          groupKey: key,
+          props: extractBoardProps(join(dir, file)),
+          usedBy: [...(usedByMap.get(source) ?? [])]
+            .sort()
+            .map((name) => placed.get(name) ?? { name, title: name }),
+        })
+      }
+    }
   }
+  return { components, sections }
+}
+
+export const chooseLibrarySections = async (
+  keys: string[],
+  dir: string = designDir(),
+): Promise<ComponentsOverview> => {
+  const known = new Set((await listDesignSystemComponents(dir)).sections.map((section) => section.key))
+  const unknown = keys.find((key) => !known.has(key))
+  if (unknown !== undefined) throw new Error(`Unknown section: ${unknown}`)
+  writeDesignSystemConfig({ ...readDesignSystemConfig(dir), sections: [...new Set(keys)] }, dir)
+  return listDesignSystemComponents(dir)
 }
 
 export const rulesFilePath = (dir: string = designDir()): string => join(dir, 'rules.json')
+
+export const isDesignRule = (item: unknown): item is DesignRule => {
+  if (typeof item !== 'object' || item === null) return false
+  const r = item as Record<string, unknown>
+  return (
+    typeof r.id === 'string' &&
+    r.id.trim() !== '' &&
+    typeof r.title === 'string' &&
+    r.title.trim() !== '' &&
+    typeof r.description === 'string' &&
+    typeof r.enabled === 'boolean' &&
+    VALID_RULE_CATEGORIES.has(r.category as RuleCategory) &&
+    VALID_RULE_SEVERITIES.has(r.severity as RuleSeverity) &&
+    VALID_RULE_ENFORCEMENTS.has(r.enforcement as RuleEnforcement) &&
+    (r.lintCode === undefined || typeof r.lintCode === 'string')
+  )
+}
 
 export const readDesignRules = (dir: string = designDir()): DesignRule[] => {
   const file = rulesFilePath(dir)
@@ -365,30 +458,12 @@ export const readDesignRules = (dir: string = designDir()): DesignRule[] => {
   if (!list) {
     throw new Error('Malformed design/rules.json: expected a rules array')
   }
-  const seenIds = new Set<string>()
   const validated: DesignRule[] = []
   for (const item of list) {
-    if (typeof item !== 'object' || item === null) {
+    if (!isDesignRule(item) || validated.some((rule) => rule.id === item.id)) {
       throw new Error('Malformed design/rules.json: invalid rule entry')
     }
-    const r = item as Record<string, unknown>
-    if (
-      typeof r.id !== 'string' ||
-      !r.id.trim() ||
-      seenIds.has(r.id) ||
-      typeof r.title !== 'string' ||
-      !r.title.trim() ||
-      typeof r.description !== 'string' ||
-      typeof r.enabled !== 'boolean' ||
-      !VALID_RULE_CATEGORIES.has(r.category as RuleCategory) ||
-      !VALID_RULE_SEVERITIES.has(r.severity as RuleSeverity) ||
-      !VALID_RULE_ENFORCEMENTS.has(r.enforcement as RuleEnforcement) ||
-      (r.lintCode !== undefined && typeof r.lintCode !== 'string')
-    ) {
-      throw new Error('Malformed design/rules.json: invalid rule entry')
-    }
-    seenIds.add(r.id)
-    validated.push(item as DesignRule)
+    validated.push(item)
   }
   return validated
 }
@@ -401,38 +476,25 @@ export const writeDesignRules = (rules: DesignRule[], dir: string = designDir())
   renameSync(tmp, target)
 }
 
-export const slugifyId = (text: string): string =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48) || `rule-${Date.now()}`
-
+/** A status for each rule that is on and names a lint code. The duplicates list covers `DUPLICATES_RULE`. */
 export const checkDesignRules = (dir: string = designDir()): DesignRuleStatus[] => {
-  const rules = readDesignRules(dir)
+  const rules = readDesignRules(dir).filter(
+    (rule) => rule.enabled && rule.lintCode && rule.enforcement !== 'agent-only',
+  )
+  if (rules.length === 0) return []
   const { problems } = lintDesign(dir)
-  return rules.map((rule) => {
-    if (!rule.lintCode || rule.enforcement === 'agent-only') {
-      return { ruleId: rule.id, status: 'agent-only', count: 0 }
-    }
-    if (!rule.enabled) {
-      return { ruleId: rule.id, status: 'passing', count: 0 }
-    }
-    const matching = problems.filter((f) => f.rule === rule.lintCode)
-    if (matching.length === 0) {
-      return { ruleId: rule.id, status: 'passing', count: 0 }
-    }
-    const hasError = matching.some((f) => f.severity === 'error')
-    return {
-      ruleId: rule.id,
-      status: hasError ? 'error' : 'warning',
-      count: matching.length,
-    }
-  })
+  return rules.map((rule) => ({
+    ruleId: rule.id,
+    count: problems.filter((one) => one.rule === rule.lintCode).length,
+  }))
 }
 
 const VALID_SKILL_NAME = /^[a-z0-9][a-z0-9-_]{0,63}$/
 const MAX_SKILL_BYTES = 256 * 1024
+export const MAX_BODY_BYTES = MAX_SKILL_BYTES
+/** JSON escapes can double the text of a skill that is under its own limit. */
+export const MAX_SKILL_BODY_BYTES = 2 * MAX_SKILL_BYTES + 4096
+const TOO_LARGE = `Skill file exceeds maximum size (${MAX_SKILL_BYTES / 1024} KB)`
 const FETCH_TIMEOUT_MS = 10_000
 const MAX_REDIRECTS = 3
 
@@ -690,22 +752,36 @@ const readBoundedText = async (res: Response, maxBytes: number): Promise<string>
   return new TextDecoder().decode(merged)
 }
 
+const skillTitle = (name: string, source: InstalledSkill['source']): string =>
+  (source === 'Curated' && CURATED_SKILL_CATALOG.find((one) => one.id === name)?.title) ||
+  titleFromSlug(name)
+
+/** A skill folder reached through a link belongs to another tool, so irsim does not remove it. */
+const isPlainSkill = (folder: string, root: string): boolean => {
+  try {
+    assertNoSymlink(join(folder, 'SKILL.md'), root)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const listDesignSkills = (
   root: string = projectRoot(),
 ): { installed: InstalledSkill[]; curated: CuratedSkill[] } => {
   const installed: InstalledSkill[] = [
     {
       name: 'irsim-design',
+      title: 'irsim design',
       source: 'Built-in',
-      description: 'Board file format, component imports, tokens, and canvas.json layout rules.',
-      path: 'plugin/skills/irsim-design/SKILL.md',
+      description: 'The board file format, imports, tokens and layout.',
       removable: false,
     },
     {
       name: 'irsim-workflow',
+      title: 'irsim workflow',
       source: 'Built-in',
-      description: 'Design-first workflow: update boards, check screenshots, confirm, then implement.',
-      path: 'plugin/skills/irsim-workflow/SKILL.md',
+      description: 'Change the board first, check it, then write the code.',
       removable: false,
     },
   ]
@@ -717,7 +793,7 @@ export const listDesignSkills = (
       if (!VALID_SKILL_NAME.test(entry) || installedNames.has(entry)) continue
       const skillFile = join(dir, entry, 'SKILL.md')
       if (!existsSync(skillFile)) continue
-      let description = 'Project design skill'
+      let description = 'A skill of this project.'
       let source: 'Curated' | 'Imported' = 'Imported'
       try {
         const meta = parseSkillFrontmatter(readFileSync(skillFile, 'utf8'))
@@ -737,10 +813,10 @@ export const listDesignSkills = (
       installedNames.add(entry)
       installed.push({
         name: entry,
+        title: skillTitle(entry, source),
         source,
         description,
-        path: `.agents/skills/${entry}/SKILL.md`,
-        removable: true,
+        removable: isPlainSkill(join(dir, entry), root),
       })
     }
   }
@@ -748,7 +824,6 @@ export const listDesignSkills = (
   const curated: CuratedSkill[] = CURATED_SKILL_CATALOG.map((s) => ({
     id: s.id,
     title: s.title,
-    repo: s.repo,
     description: s.description,
     installed: installedNames.has(s.id),
   }))
@@ -797,6 +872,7 @@ const ensureSafeSkillDir = (name: string, root: string): string => {
 }
 
 const writeSkillFiles = (targetDir: string, content: string, source: 'Curated' | 'Imported'): void => {
+  if (Buffer.byteLength(content, 'utf8') > MAX_SKILL_BYTES) throw new Error(TOO_LARGE)
   const skillFile = join(targetDir, 'SKILL.md')
   const metaFile = join(targetDir, '.meta.json')
   const skillStat = lstatIfPresent(skillFile)
@@ -816,7 +892,7 @@ const writeSkillFiles = (targetDir: string, content: string, source: 'Curated' |
   let wroteSkill = false
   let wroteMeta = false
   try {
-    writeFileSync(skillFile, `${content.trim()}\n`, { encoding: 'utf8', flag: 'wx' })
+    writeFileSync(skillFile, content, { encoding: 'utf8', flag: 'wx' })
     wroteSkill = true
     writeFileSync(metaFile, `${JSON.stringify({ source }, null, 2)}\n`, {
       encoding: 'utf8',
@@ -856,9 +932,9 @@ export const installCuratedSkill = (id: string, root: string = projectRoot()): I
   writeSkillFiles(targetDir, item.content, 'Curated')
   return {
     name: item.id,
+    title: item.title,
     source: 'Curated',
     description: item.description,
-    path: `.agents/skills/${item.id}/SKILL.md`,
     removable: true,
   }
 }
@@ -873,13 +949,20 @@ const toRawSkillUrl = (input: string): string => {
   if (ghBlob) {
     return `https://raw.githubusercontent.com/${ghBlob[1]}/${ghBlob[2]}/${ghBlob[3]}/${ghBlob[4]}`
   }
+  const ghRoot = /^https:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(trimmed)
+  if (ghRoot) {
+    return `https://raw.githubusercontent.com/${ghRoot[1]}/${ghRoot[2]}/HEAD/SKILL.md`
+  }
   return trimmed
 }
 
-export const importDesignSkill = async (
+const NOT_AT_LINK = 'No SKILL.md at this link. Link to the folder that holds the file.'
+
+/** Reads a skill without saving it, so a person can read the text before the import. */
+export const findDesignSkill = async (
   input: { mode: 'url' | 'local' | 'paste'; value: string; name?: string | undefined },
   root: string = projectRoot(),
-): Promise<InstalledSkill> => {
+): Promise<SkillPreview> => {
   let content = ''
   let inferredName = input.name?.trim() || ''
 
@@ -888,54 +971,122 @@ export const importDesignSkill = async (
     if (!content) throw new Error('SKILL.md content is required')
   } else if (input.mode === 'local') {
     const resolved = resolve(root, input.value.trim())
-    if (!existsSync(resolved)) throw new Error('Local path not found')
+    if (!existsSync(resolved)) throw new Error('No folder at this path. Paths start at the project root.')
     const stat = statSync(resolved)
     if (!isInsideRoot(resolved, root, stat.isDirectory())) {
       throw new Error('Local path must stay inside project root')
     }
     const file = stat.isDirectory() ? join(resolved, 'SKILL.md') : resolved
-    if (!existsSync(file)) throw new Error('SKILL.md not found at local path')
+    if (!existsSync(file)) throw new Error('No SKILL.md in this folder.')
     if (!isInsideRoot(file, root, false)) {
       throw new Error('Skill file must stay inside project root')
     }
+    if (statSync(file).size > MAX_SKILL_BYTES) throw new Error(TOO_LARGE)
     content = readFileSync(file, 'utf8')
     if (!inferredName) {
       inferredName = stat.isDirectory() ? basename(resolved) : basename(resolved, '.md')
     }
   } else if (input.mode === 'url') {
     const rawUrl = toRawSkillUrl(input.value)
-    content = await fetchSafeSkillText(rawUrl)
+    try {
+      content = await fetchSafeSkillText(rawUrl)
+    } catch (err) {
+      if (err instanceof Error && err.message.endsWith('(404)')) throw new Error(NOT_AT_LINK)
+      throw err
+    }
+    if (/^\s*<(?:!doctype|html)\b/i.test(content)) throw new Error(NOT_AT_LINK)
     if (!inferredName) {
       const parts = rawUrl.replace(/\/SKILL\.md$/i, '').split('/').filter(Boolean)
       inferredName = parts[parts.length - 1] ?? ''
     }
   }
 
+  if (!content.trim()) throw new Error('This SKILL.md is empty.')
+  if (Buffer.byteLength(content, 'utf8') > MAX_SKILL_BYTES) throw new Error(TOO_LARGE)
   const meta = parseSkillFrontmatter(content)
-  const slug = slugifyId(meta.name || inferredName || 'custom-skill')
-  const targetDir = ensureSafeSkillDir(slug, root)
-  writeSkillFiles(targetDir, content, 'Imported')
-
+  const name = slugifyId(meta.name || inferredName || 'custom-skill')
+  if (lstatIfPresent(join(ensureSafeSkillDir(name, root), 'SKILL.md'))?.isFile()) {
+    throw new Error(`Skill "${name}" already exists. Remove it first.`)
+  }
   return {
-    name: slug,
-    source: 'Imported',
-    description: meta.description || 'Imported design skill',
-    path: `.agents/skills/${slug}/SKILL.md`,
-    removable: true,
+    name,
+    title: titleFromSlug(name),
+    description: meta.description || 'A skill of this project.',
+    content: `${content.trim()}\n`,
   }
 }
 
-export const removeDesignSkill = (name: string, root: string = projectRoot()): void => {
+export const importDesignSkill = async (
+  input: Parameters<typeof findDesignSkill>[0],
+  root: string = projectRoot(),
+): Promise<InstalledSkill> => {
+  const { name, title, description, content } = await findDesignSkill(input, root)
+  writeSkillFiles(ensureSafeSkillDir(name, root), content, 'Imported')
+  return { name, title, source: 'Imported', description, removable: true }
+}
+
+/** The folder of the skills that ship with irsim: beside the launcher, or in a source checkout. */
+const builtInSkillFile = (name: string): string | null => {
+  const launcher = process.env.IRSIM_LAUNCHER
+  const roots = [
+    ...(launcher ? [join(dirname(launcher), '..')] : []),
+    process.cwd(),
+    join(process.cwd(), '..'),
+  ]
+  return (
+    roots.map((root) => join(root, 'plugin', 'skills', name, 'SKILL.md')).find((file) => existsSync(file)) ??
+    null
+  )
+}
+
+export const readDesignSkill = (
+  input: { name: string; suggested: boolean },
+  root: string = projectRoot(),
+): SkillPreview => {
+  const { name, suggested } = input
+  if (suggested) {
+    const item = CURATED_SKILL_CATALOG.find((one) => one.id === name)
+    if (!item) throw new Error('No skill with this name')
+    return { name, title: item.title, description: item.description, content: item.content }
+  }
+  const skill = listDesignSkills(root).installed.find((one) => one.name === name)
+  if (!skill) throw new Error('No skill with this name')
+  const file =
+    skill.source === 'Built-in' ? builtInSkillFile(name) : join(skillsDir(root), name, 'SKILL.md')
+  if (!file) throw new Error('This irsim install has no copy of the skill to show.')
+  if (statSync(file).size > MAX_SKILL_BYTES) throw new Error(TOO_LARGE)
+  return {
+    name,
+    title: skill.title,
+    description: skill.description,
+    content: readFileSync(file, 'utf8'),
+  }
+}
+
+/** Removes the files irsim manages and returns the text, so the removal can be undone. */
+export const removeDesignSkill = (
+  name: string,
+  root: string = projectRoot(),
+): RemovedSkill | null => {
   if (!VALID_SKILL_NAME.test(name)) throw new Error('Invalid skill name')
   if (BUILTIN_SKILLS.has(name)) {
     throw new Error('Cannot remove built-in skill')
   }
   const targetDir = ensureSafeSkillDir(name, root)
-  if (!existsSync(targetDir)) return
+  if (!existsSync(targetDir)) return null
   const st = lstatSync(targetDir)
   if (st.isSymbolicLink() || !st.isDirectory()) {
     throw new Error('Refusing to remove non-directory skill target')
   }
+  const skillFile = join(targetDir, 'SKILL.md')
+  const removed =
+    lstatIfPresent(skillFile)?.isFile()
+      ? {
+          name,
+          title: listDesignSkills(root).installed.find((one) => one.name === name)?.title ?? name,
+          content: readFileSync(skillFile, 'utf8'),
+        }
+      : null
   for (const managed of ['SKILL.md', '.meta.json']) {
     const file = join(targetDir, managed)
     if (existsSync(file) && !lstatSync(file).isSymbolicLink()) {
@@ -945,6 +1096,17 @@ export const removeDesignSkill = (name: string, root: string = projectRoot()): v
   if (readdirSync(targetDir).length === 0) {
     rmdirSync(targetDir)
   }
+  return removed
+}
+
+/** Writes a removed skill back as it was. It counts as suggested only with the catalog's own text. */
+export const restoreDesignSkill = (
+  { name, content }: { name: string; content: string },
+  root: string = projectRoot(),
+): void => {
+  if (!content.trim()) throw new Error('SKILL.md content is required')
+  const curated = CURATED_SKILL_CATALOG.some((one) => one.id === name && one.content === content)
+  writeSkillFiles(ensureSafeSkillDir(name, root), content, curated ? 'Curated' : 'Imported')
 }
 
 const VALID_BOARD_NAME = /^[A-Za-z][A-Za-z0-9]{1,63}$/
@@ -985,7 +1147,7 @@ class Component extends BoardLogic {
 
 export const readBoundedJson = async (
   request: Request,
-  maxBytes: number = MAX_SKILL_BYTES,
+  maxBytes: number = MAX_BODY_BYTES,
 ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string }> => {
   const contentType = request.headers.get('content-type') || ''
   if (!contentType.toLowerCase().includes('application/json')) {
@@ -1036,7 +1198,7 @@ export const readBoundedJson = async (
 }
 
 export const createComponentBoard = (
-  input: { name: string; title?: string | undefined },
+  input: { name: string; title?: string | undefined; section?: string | undefined },
   dir: string = designDir(),
   persistCanvas?: (canvasPath: string, serialized: string) => void,
 ): { name: string; title: string; file: string; pageId: string } => {
@@ -1052,7 +1214,7 @@ export const createComponentBoard = (
     throw new Error('Component path escapes design directory')
   }
   if (existsSync(filePath) || existsSync(join(dir, `${name}.dc.html`))) {
-    throw new Error(`Board ${name} already exists`)
+    throw new Error(`A board named ${name} already exists. Pick another name.`)
   }
 
   // Validate and prepare canvas.json BEFORE writing the board HTML
@@ -1099,12 +1261,23 @@ export const createComponentBoard = (
     }
   }
 
-  let targetPage = raw.pages.find((p) => isComponentContainer(p.id, p.title))
+  let targetPage: CanvasShape['pages'][number] | undefined
   let targetSection: string | undefined
+  if (input.section !== undefined) {
+    const wanted = input.section
+    targetPage = raw.pages.find((page) => {
+      if (sectionKey(page.id) === wanted) return true
+      targetSection = (page.sections ?? []).find((one) => sectionKey(page.id, one.id) === wanted)?.id
+      return targetSection !== undefined
+    })
+    if (!targetPage) throw new Error('This section is not on the canvas anymore. Pick another section.')
+  }
+
+  targetPage ??= raw.pages.find((p) => isLibraryName(p.id, p.title))
 
   if (!targetPage) {
     for (const p of raw.pages) {
-      const sec = (p.sections ?? []).find((s) => isComponentContainer(s.id, s.title))
+      const sec = (p.sections ?? []).find((s) => isLibraryName(s.id, s.title))
       if (sec) {
         targetPage = p
         targetSection = sec.id
@@ -1143,6 +1316,11 @@ export const createComponentBoard = (
   renameSync(tmpBoard, filePath)
 
   try {
+    const config = readDesignSystemConfig(dir)
+    const key = sectionKey(pageId, targetSection)
+    if (config.sections && !config.sections.includes(key)) {
+      writeDesignSystemConfig({ ...config, sections: [...config.sections, key] }, dir)
+    }
     const serialized = `${JSON.stringify(raw, null, 2)}\n`
     if (persistCanvas) {
       persistCanvas(canvasPath, serialized)
@@ -1161,55 +1339,4 @@ export const createComponentBoard = (
   }
 
   return { name, title, file, pageId }
-}
-
-const ELEMENT_BLOCK_RE = /<(div|span|button|a|section|header|nav)\b([^>]*\b(?:style|class)=["'][^"']{24,}["'][^>]*)>([\s\S]{0,160}?)<\/\1>/gi
-
-export const auditDuplicateElements = (dir: string = designDir()): DuplicateAuditResult => {
-  if (!existsSync(dir)) return { candidates: [], scannedBoards: 0 }
-  const occurrences = new Map<string, { tag: string; snippet: string; boards: Set<string> }>()
-  let scannedBoards = 0
-
-  for (const { name: boardName, file } of listBoards(dir)) {
-    let text = ''
-    try {
-      text = readFileSync(join(dir, file), 'utf8').replace(HTML_COMMENT_RE, '')
-    } catch {
-      continue
-    }
-    const boardMatch = /<board>([\s\S]*?)<\/board>/i.exec(text)
-    if (!boardMatch?.[1]) continue
-    scannedBoards++
-    const body = boardMatch[1]
-    ELEMENT_BLOCK_RE.lastIndex = 0
-    let m: RegExpExecArray | null
-    while ((m = ELEMENT_BLOCK_RE.exec(body)) !== null) {
-      const tag = (m[1] ?? 'div').toLowerCase()
-      const attrs = (m[2] ?? '').replace(/\s+/g, ' ').trim()
-      const inner = (m[3] ?? '').replace(/\s+/g, ' ').trim()
-      if (!attrs || inner.includes('<import') || inner.includes('<dc-import')) continue
-      const key = `${tag}|${attrs}`
-      const existing = occurrences.get(key)
-      if (existing) {
-        existing.boards.add(boardName)
-      } else {
-        const snippet = `<${tag} ${attrs.slice(0, 90)}${attrs.length > 90 ? '…' : ''}>${inner.slice(0, 40)}${inner.length > 40 ? '…' : ''}</${tag}>`
-        occurrences.set(key, { tag, snippet, boards: new Set([boardName]) })
-      }
-    }
-  }
-
-  const candidates: DuplicateCandidate[] = Array.from(occurrences.entries())
-    .filter(([, entry]) => entry.boards.size >= 2)
-    .map(([key, entry], idx) => ({
-      id: `dup-${idx + 1}-${slugifyId(entry.tag)}-${key.length}`,
-      tag: entry.tag,
-      snippet: entry.snippet,
-      boards: Array.from(entry.boards).sort(),
-      count: entry.boards.size,
-    }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 20)
-
-  return { candidates, scannedBoards }
 }

@@ -2,11 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
-import { POST as postComponent } from '../app/api/design-system/components/route'
-import { PATCH as patchRule, POST as postRule } from '../app/api/design-system/rules/route'
-import { POST as postSkill } from '../app/api/design-system/skills/route'
+import { POST as postComponent } from '../src/app/api/design-system/components/route'
+import { PATCH as patchRule, POST as postRule } from '../src/app/api/design-system/rules/route'
+import { POST as postSkill } from '../src/app/api/design-system/skills/route'
 import {
-  auditDuplicateElements,
   checkDesignRules,
   computeUsedByMap,
   createComponentBoard,
@@ -21,8 +20,8 @@ import {
   readDesignRules,
   removeDesignSkill,
   writeDesignRules,
-} from './design-system'
-import { lintDesign } from './lint-design.mjs'
+} from '../src/lib/design-system'
+import { lintDesign } from '../src/lib/lint-design.mjs'
 
 const temps: string[] = []
 
@@ -86,11 +85,16 @@ describe('design-system', () => {
     expect(readDesignRules(dir)).toEqual(custom)
   })
 
-  test('checkDesignRules reports agent-only for rules without a lintCode', () => {
+  test('checkDesignRules counts only rules that are on and name a lint code', () => {
     const dir = makeTemp()
+    writeFileSync(join(dir, 'canvas.json'), '{broken')
+    expect(checkDesignRules(dir)).toEqual([])
+    const code = lintDesign(dir).problems[0]?.rule ?? ''
+    const rule = { ...DEFAULT_DESIGN_RULES[0]!, enforcement: 'auto-lint' as const, lintCode: code }
+    writeDesignRules([{ ...rule, id: 'on' }, { ...rule, id: 'off', enabled: false }], dir)
     const statuses = checkDesignRules(dir)
-    const tokensRule = statuses.find((s) => s.ruleId === 'use-design-tokens-only')
-    expect(tokensRule?.status).toBe('agent-only')
+    expect(statuses.map((one) => one.ruleId)).toEqual(['on'])
+    expect(statuses[0]?.count).toBeGreaterThan(0)
   })
 
   test('isPrivateIp blocks loopback, RFC1918, CGNAT, link-local, ULA, and IPv4-mapped IPv6', () => {
@@ -272,19 +276,6 @@ describe('design-system', () => {
 
     expect(() => createComponentBoard({ name: 'StatusPill' }, dir)).toThrow('already exists')
     expect(() => createComponentBoard({ name: '../Evil' }, dir)).toThrow('start with a letter')
-  })
-
-  test('auditDuplicateElements detects repeated styled elements across 2+ boards', () => {
-    const dir = makeTemp()
-    const pill = '<span style="padding:2px 8px;border-radius:999px;background:var(--success)">Active</span>'
-    writeFileSync(join(dir, 'BoardA.html'), `<board><div>${pill}</div></board>`)
-    writeFileSync(join(dir, 'BoardB.html'), `<board><div>${pill}</div></board>`)
-    writeFileSync(join(dir, 'BoardC.html'), '<board><span style="padding:4px 12px;border-radius:6px;background:var(--muted)">Unique</span></board>')
-
-    const audit = auditDuplicateElements(dir)
-    expect(audit.scannedBoards).toBe(3)
-    expect(audit.candidates.length).toBe(1)
-    expect(audit.candidates[0]?.boards).toEqual(['BoardA', 'BoardB'])
   })
 
   test('dangling symlinks for SKILL.md and .meta.json are rejected without creating outside targets', async () => {

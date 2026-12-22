@@ -1,330 +1,333 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import type { ComponentEntry, ComponentsOverview, DuplicateAuditResult } from '../../lib/design-system'
-import { copyPlainText } from '../clipboard'
+import { type KeyboardEvent, useState } from 'react'
+import type { ComponentEntry, ComponentsOverview } from '../../lib/design-system'
+import { cn, Input } from '../../ui'
+import { ChevronRight, CopyIcon, Plus, SearchIcon } from '../../ui/icons'
+import { ComponentPreview } from './component-preview'
+import { groupComponents, listText, matchComponents, plural, usageOf } from './model'
+import { Blank, BLANK_TEXT, Btn, Dialog, FIELD, LinkButton } from './parts'
 
-function ComponentThumb({ name, title, rev }: { name: string; title: string; rev: number }) {
-  const [state, setState] = useState<'pending' | 'ready' | 'failed'>('pending')
-  const [src, setSrc] = useState<string | null>(null)
-  const [attempt, setAttempt] = useState(0)
+const SHOWN_USES = 4
+const STEPS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+}
 
-  useEffect(() => {
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-    let objectUrl: string | null = null
+/** The nearest card in the direction of the arrow key, so the move follows the rows on the screen. */
+const neighbour = (from: HTMLElement, cards: HTMLElement[], [dx, dy]: [number, number]) => {
+  if (dx !== 0) return cards[cards.indexOf(from) + dx]
+  const start = from.getBoundingClientRect()
+  return cards
+    .map((card) => ({ card, box: card.getBoundingClientRect() }))
+    .filter(({ box }) => (box.top - start.top) * dy > 1)
+    .sort(
+      (a, b) =>
+        (a.box.top - b.box.top) * dy || Math.abs(a.box.left - start.left) - Math.abs(b.box.left - start.left),
+    )[0]?.card
+}
 
-    const load = async () => {
-      try {
-        const res = await fetch(`/api/thumbs/${encodeURIComponent(name)}?r=${rev}&a=${attempt}`, {
-          cache: 'no-store',
-        })
-        if (cancelled) return
-        if (res.status === 202) {
-          setState('pending')
-          timer = setTimeout(() => {
-            if (!cancelled) setAttempt((n) => n + 1)
-          }, 2500)
-          return
-        }
-        if (!res.ok) {
-          setState('failed')
-          return
-        }
-        const blob = await res.blob()
-        if (cancelled) return
-        objectUrl = URL.createObjectURL(blob)
-        setSrc((prev) => {
-          if (prev) URL.revokeObjectURL(prev)
-          return objectUrl
-        })
-        setState('ready')
-      } catch {
-        if (!cancelled) setState('failed')
-      }
-    }
+const boardHref = (pageId: string, board: string) =>
+  `/p/${encodeURIComponent(pageId)}?board=${encodeURIComponent(board)}`
 
-    void load()
-    return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [name, rev, attempt])
-
-  if (state === 'ready' && src) {
-    return (
-      <img
-        src={src}
-        alt={`${title} preview`}
-        className="max-h-full max-w-full rounded object-contain"
-      />
-    )
-  }
-  if (state === 'failed') {
-    return (
-      <span className="text-xs font-medium text-destructive">Preview unavailable</span>
-    )
-  }
+function Detail({
+  component,
+  onCopy,
+}: {
+  component: ComponentEntry
+  onCopy: () => void
+}) {
+  const [all, setAll] = useState(false)
+  const { usedBy, props } = component
+  const uses = all ? usedBy : usedBy.slice(0, SHOWN_USES)
   return (
-    <span className="animate-pulse text-xs text-muted-foreground motion-reduce:animate-none">
-      Rendering preview…
-    </span>
+    <>
+      <ComponentPreview component={component} padding={20} className="h-44" />
+      <div className="flex flex-col gap-4.5 border-t border-border p-4">
+        <div>
+          <h3 className="m-0 text-base leading-6 font-semibold wrap-anywhere">{component.title}</h3>
+          <span className="block truncate text-xs leading-[18px] text-muted-foreground">
+            design/{component.file}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Btn tone="solid" className="flex-1" onClick={onCopy}>
+            <CopyIcon aria-hidden="true" />
+            Copy import tag
+          </Btn>
+          <Btn asChild className="flex-1">
+            <Link href={boardHref(component.pageId, component.frame)}>Open board</Link>
+          </Btn>
+        </div>
+        <section>
+          <h2 className="m-0 text-[13px] leading-5 font-semibold">{usageOf(component)}</h2>
+          <p className="m-0 mt-0.5 text-xs leading-[18px] text-muted-foreground">
+            {usedBy.length > 0
+              ? `A change to this board shows in ${usedBy.length === 1 ? 'it' : 'all of them'}.`
+              : 'Copy the import tag into a board, or ask your agent to use this component.'}
+          </p>
+          {usedBy.length > 0 ? (
+            <ul className="m-0 mt-1.5 flex list-none flex-col p-0">
+              {uses.map((use) => (
+                <li key={use.name} className="border-t border-border text-[13px] first:border-t-0">
+                  {use.pageId ? (
+                    <Link
+                      href={boardHref(use.pageId, use.name)}
+                      className="flex min-h-8 items-center gap-2 text-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{use.title}</span>
+                      <span className="max-w-28 truncate text-xs text-muted-foreground">{use.pageTitle}</span>
+                      <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+                    </Link>
+                  ) : (
+                    <span className="flex min-h-8 items-center truncate">{use.title}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {usedBy.length > uses.length ? (
+            <LinkButton onClick={() => setAll(true)}>Show {usedBy.length - uses.length} more</LinkButton>
+          ) : null}
+        </section>
+        {props.length > 0 ? (
+          <section>
+            <h2 className="m-0 text-[13px] leading-5 font-semibold">Options</h2>
+            <ul className="m-0 mt-1 flex list-none flex-col p-0">
+              {props.map((prop) => (
+                <li
+                  key={prop.name}
+                  className="flex min-h-8 items-center gap-2 border-t border-border py-1 text-[13px] first:border-t-0"
+                >
+                  <span className="min-w-0 flex-1 truncate">{prop.name}</span>
+                  <span className="max-w-[65%] text-end text-xs text-muted-foreground wrap-anywhere">
+                    {prop.values}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </>
   )
 }
 
+const SEGMENT =
+  'inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-[7px] px-3.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default max-sm:h-8 max-sm:px-3'
+
 export function ComponentsTab({
   data,
-  auditResult,
-  thumbRevs,
-  onNewComponent,
-  onExtractWithAgent,
-  onClearAudit,
+  duplicates,
+  onCopy,
+  onNew,
+  onChooseSections,
+  onReviewDuplicates,
 }: {
-  data: ComponentsOverview | null
-  auditResult: DuplicateAuditResult | null
-  thumbRevs: Record<string, number>
-  onNewComponent: () => void
-  onExtractWithAgent: (customPrompt?: string) => void
-  onClearAudit: () => void
+  data: ComponentsOverview
+  /** The count of repeated elements, or null while it is unknown. */
+  duplicates: number | null
+  onCopy: (component: ComponentEntry) => void
+  onNew: () => void
+  onChooseSections: () => void
+  onReviewDuplicates: () => void
 }) {
-  const [filter, setFilter] = useState('')
-  const [category, setCategory] = useState<string>('All')
-  const [copiedName, setCopiedName] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [unusedOnly, setUnusedOnly] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const { components, sections } = data
+  const unused = components.filter((one) => one.usedBy.length === 0).length
 
-  const componentsCount = data?.components.length ?? 0
-
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const c of data?.components ?? []) {
-      counts.set(c.category, (counts.get(c.category) ?? 0) + 1)
-    }
-    return Array.from(counts.entries())
-  }, [data])
-
-  const filtered = useMemo(() => {
-    const q = filter.trim().toLowerCase()
-    return (data?.components ?? []).filter((c) => {
-      if (category !== 'All' && c.category !== category) return false
-      if (!q) return true
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.title.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q)
-      )
-    })
-  }, [data, filter, category])
-
-  const handleCopyImport = async (comp: ComponentEntry) => {
-    const snippet = `<import name="${comp.name}" theme="{{theme}}"></import>`
-    try {
-      await copyPlainText(snippet)
-      setCopiedName(comp.name)
-      setTimeout(() => setCopiedName((cur) => (cur === comp.name ? null : cur)), 1800)
-    } catch {
-      // ignore clipboard errors
-    }
-  }
-
-  if (componentsCount === 0) {
+  if (components.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-border-strong bg-card px-6 py-16 text-center">
-        <div className="mb-3.5 inline-flex size-11 items-center justify-center rounded-xl bg-muted text-xl text-foreground">
-          ❖
-        </div>
-        <div className="mb-1.5 text-base font-semibold">No reusable components yet</div>
-        <p className="mb-5 max-w-[440px] text-[13px] leading-5 text-muted-foreground">
-          Draw repeated UI elements like status pills, badges, and headers once as component boards
-          in a <code className="rounded bg-muted px-1">design-system</code> or{' '}
-          <code className="rounded bg-muted px-1">components</code> page/section, then import them
-          across screens so every board stays in sync.
-        </p>
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onExtractWithAgent()}
-            className="h-9 rounded-lg border border-primary bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90"
-          >
-            Extract repeated elements with agent
-          </button>
-          <button
-            type="button"
-            onClick={onNewComponent}
-            className="h-9 rounded-lg border border-border-strong bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-accent"
-          >
-            + New component
-          </button>
-        </div>
+      <div className="mt-6">
+        <Blank
+          title="No components yet"
+          actions={
+            <>
+              {duplicates ? (
+                <Btn tone="solid" onClick={onReviewDuplicates}>
+                  Review duplicates
+                </Btn>
+              ) : null}
+              <Btn tone={duplicates ? 'plain' : 'solid'} onClick={onNew}>
+                <Plus aria-hidden="true" />
+                New component
+              </Btn>
+            </>
+          }
+        >
+          <p className={BLANK_TEXT}>
+            A component is a board you draw once and import into other boards. When you change it,
+            every board that imports it changes too.
+          </p>
+          {duplicates ? (
+            <p className="m-0 mt-2 max-w-110 font-medium">
+              {plural(duplicates, 'element')} already {duplicates === 1 ? 'repeats' : 'repeat'} across
+              your boards.
+            </p>
+          ) : null}
+        </Blank>
+        {sections.length > 0 ? (
+          <p className="m-0 mt-4 text-center text-[13px] text-muted-foreground">
+            Are your components on the canvas already?{' '}
+            <LinkButton onClick={onChooseSections}>Choose sections</LinkButton>
+          </p>
+        ) : null}
       </div>
     )
+  }
+
+  const onlyUnused = unusedOnly && unused > 0
+  const shown = matchComponents(components, query, onlyUnused)
+  const current = shown.find((one) => one.name === selected) ?? shown[0]
+  const chosen = sections.filter((section) => section.chosen && section.boards > 0)
+
+  const move = (event: KeyboardEvent<HTMLElement>) => {
+    const step = STEPS[event.key]
+    const from = (event.target as HTMLElement).closest<HTMLElement>('[data-card]')
+    if (!step || !from) return
+    event.preventDefault()
+    const cards = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-card]')]
+    const next = neighbour(from, cards, step)
+    if (!next) return
+    setSelected(next.dataset.card ?? null)
+    next.focus()
   }
 
   return (
     <>
-      {auditResult ? (
-        <div className="mb-4 rounded-xl border border-border bg-card p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="text-sm font-semibold">
-              Duplicate markup audit ({auditResult.candidates.length} repeated{' '}
-              {auditResult.candidates.length === 1 ? 'element' : 'elements'} across{' '}
-              {auditResult.scannedBoards} boards)
-            </div>
-            <button
-              type="button"
-              onClick={onClearAudit}
-              className="text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              Close
-            </button>
-          </div>
-          {auditResult.candidates.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No duplicated UI blocks found across boards.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {auditResult.candidates.slice(0, 8).map((cand) => (
-                <div
-                  key={cand.id}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-mono text-xs text-foreground">{cand.snippet}</div>
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">
-                      Repeated in {cand.count} boards: {cand.boards.slice(0, 5).join(', ')}
-                      {cand.boards.length > 5 ? ` +${cand.boards.length - 5} more` : ''}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onExtractWithAgent(
-                        `Extract the repeated <${cand.tag}> element found in ${cand.boards.join(', ')} into a reusable component board in the design-system section and import it across those boards.`,
-                      )
-                    }
-                    className="h-7 shrink-0 rounded-[7px] border border-primary bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                  >
-                    Extract with agent
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+      <div className="mt-6 mb-5 flex min-h-8.5 items-center gap-4 max-sm:my-4 max-sm:flex-wrap max-sm:gap-2.5">
+        <div className="relative max-w-75 flex-1 max-sm:max-w-none max-sm:basis-full">
+          <SearchIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="Search components"
+            placeholder="Search components"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className={cn(FIELD, 'h-8.5 ps-8.5 max-sm:h-10')}
+          />
         </div>
-      ) : null}
-
-      <div className="mb-4 flex items-center gap-3 rounded-[10px] border border-border bg-info px-3.5 py-2.5 text-[13px] text-info-foreground">
-        <span className="font-semibold">Component library</span>
-        <span className="flex-1">
-          Draw shared elements once and import them via{' '}
-          <code className="rounded bg-card px-1.5 py-0.5 text-xs text-foreground">
-            &lt;import name=&quot;...&quot;&gt;
-          </code>
-          . {componentsCount} components · {data?.totalImports ?? 0} imports across{' '}
-          {data?.pageCount ?? 0} pages.
-        </span>
-        {(data?.unusedCount ?? 0) > 0 ? (
-          <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-medium text-warning-foreground">
-            {data?.unusedCount} unused
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter components..."
-          className="h-[34px] w-[240px] rounded-lg border border-border-strong bg-card px-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-ring"
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="Show"
+          className="inline-flex gap-0.5 rounded-[10px] border border-border bg-card p-[3px]"
+        >
           <button
             type="button"
-            onClick={() => setCategory('All')}
-            className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-              category === 'All'
-                ? 'bg-primary text-primary-foreground'
-                : 'border border-border bg-card text-muted-foreground hover:text-foreground'
-            }`}
+            aria-pressed={!onlyUnused}
+            onClick={() => setUnusedOnly(false)}
+            className={cn(SEGMENT, onlyUnused ? 'text-muted-foreground' : 'bg-secondary text-foreground')}
           >
-            All ({componentsCount})
+            All
           </button>
-          {categories.map(([cat, count]) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                category === cat
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border border-border bg-card text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {cat} ({count})
-            </button>
-          ))}
+          <button
+            type="button"
+            aria-pressed={onlyUnused}
+            disabled={unused === 0}
+            onClick={() => setUnusedOnly(true)}
+            className={cn(SEGMENT, onlyUnused ? 'bg-secondary text-foreground' : 'text-muted-foreground')}
+          >
+            Not used
+            <span className="font-normal text-muted-foreground tabular-nums max-sm:hidden">{unused}</span>
+          </button>
         </div>
+        <div className="flex-1 max-sm:hidden" />
+        <Btn className="max-sm:ms-auto" onClick={onNew}>
+          <Plus aria-hidden="true" />
+          New component
+        </Btn>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((comp) => {
-          const unused = comp.usedBy.length === 0
-          return (
-            <div
-              key={comp.name}
-              className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
-            >
-              <div className="relative flex h-24 items-center justify-center overflow-hidden border-b border-border bg-shell p-3">
-                <ComponentThumb name={comp.name} title={comp.title} rev={thumbRevs[comp.name] ?? 0} />
-              </div>
-              <div className="flex flex-col gap-2 p-3.5">
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">{comp.title}</div>
-                    <div className="truncate text-xs text-muted-foreground">{comp.file}</div>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      unused
-                        ? 'bg-warning text-warning-foreground'
-                        : 'bg-success text-success-foreground'
-                    }`}
-                  >
-                    {unused ? 'Unused' : `Used by ${comp.usedBy.length}`}
-                  </span>
+      {current ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_336px] items-start gap-6 max-[900px]:grid-cols-1">
+          <div onKeyDown={move}>
+            {groupComponents(shown).map((group) => (
+              <section key={group.key} className="mb-6">
+                <div className="mb-2.5 flex items-baseline gap-2">
+                  <h2 className="m-0 text-sm leading-5 font-semibold">{group.title}</h2>
+                  <span className="text-[13px] text-muted-foreground">{group.items.length}</span>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                    {comp.category}
-                  </span>
-                  {comp.props.length > 0 ? (
-                    <span className="truncate rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                      {comp.props.slice(0, 4).join(', ')}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-1.5 border-t border-border pt-2">
-                  <Link
-                    href={`/p/${encodeURIComponent(comp.pageId)}?board=${encodeURIComponent(comp.name)}`}
-                    className="inline-flex h-7 flex-1 items-center justify-center rounded-[7px] border border-border-strong bg-card text-xs font-medium text-foreground hover:bg-accent"
-                  >
-                    Open board
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyImport(comp)}
-                    className="h-7 flex-1 rounded-[7px] border border-border bg-secondary text-xs font-medium text-foreground hover:bg-accent"
-                  >
-                    {copiedName === comp.name ? 'Copied' : 'Copy import'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
+                <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 max-sm:grid-cols-2">
+                  {group.items.map((one) => {
+                    const on = one === current
+                    return (
+                      <li key={one.name} className="min-w-0">
+                        <button
+                          type="button"
+                          data-card={one.name}
+                          aria-pressed={on}
+                          tabIndex={on ? 0 : -1}
+                          onClick={() => {
+                            setSelected(one.name)
+                            if (window.matchMedia('(width < 900px)').matches) setOpen(true)
+                          }}
+                          className={cn(
+                            'block w-full cursor-pointer overflow-hidden rounded-xl border border-border bg-card p-0 text-start text-foreground hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                            on &&
+                              'min-[900px]:border-foreground min-[900px]:shadow-[0_0_0_1px_var(--foreground)] min-[900px]:hover:border-foreground',
+                          )}
+                        >
+                          <ComponentPreview
+                            component={one}
+                            padding={12}
+                            className="h-28 max-sm:h-[90px]"
+                          />
+                          <span className="block border-t border-border px-3 pt-2.5 pb-3">
+                            <span className="block truncate text-sm leading-5 font-medium">{one.title}</span>
+                            <span className="block truncate text-xs leading-[18px] text-muted-foreground">
+                              {usageOf(one)}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            ))}
+            <p className="m-0 text-[13px] text-muted-foreground">
+              Shows boards in the {chosen.length === 1 ? 'section' : 'sections'}{' '}
+              {listText(chosen.map((section) => section.title))}.{' '}
+              <LinkButton onClick={onChooseSections}>Choose sections</LinkButton>
+            </p>
+          </div>
+          <aside
+            aria-label="Selected component"
+            className="sticky top-8 max-h-[calc(100vh-64px)] overflow-y-auto rounded-xl border border-border bg-card max-[900px]:hidden"
+          >
+            <Detail
+              key={current.name}
+              component={current}
+              onCopy={() => onCopy(current)}
+            />
+          </aside>
+        </div>
+      ) : (
+        <Blank
+          title={`No component matches “${query.trim()}”`}
+          actions={<Btn onClick={() => setQuery('')}>Clear search</Btn>}
+        >
+          <p className={BLANK_TEXT}>Check the spelling, or draw it as a new component.</p>
+        </Blank>
+      )}
+
+      {open && current ? (
+        <Dialog sheet title="Component" onClose={() => setOpen(false)}>
+          <Detail
+            component={current}
+            onCopy={() => onCopy(current)}
+          />
+        </Dialog>
+      ) : null}
     </>
   )
 }

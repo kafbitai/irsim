@@ -71,8 +71,6 @@ body{margin:0}
 .ds-blank p{max-width:440px}
 .ds-acts{display:flex;align-items:center;gap:8px}
 .ds-blank .ds-acts{margin-top:12px}
-.ds-table{display:grid;grid-template-columns:120px minmax(0,1.1fr) minmax(0,1.6fr) auto;column-gap:20px;align-items:center}
-.ds-th{padding:8px 16px;font-size:12px;color:var(--muted-foreground);background:var(--surface)}
 .ds-sk{border-radius:6px;background:var(--muted);animation:ds-p 1.4s ease-in-out infinite}
 @keyframes ds-p{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.ds-sk{animation:none}}
@@ -94,7 +92,7 @@ body{margin:0}
 .ds-lock .ds-main{height:100vh;overflow:hidden}
 .ds-toasted .ds-main{padding-bottom:96px}
 .ds-only{display:none}
-@media (max-width:899px){.ds-card[aria-pressed=true]{border-color:var(--border);box-shadow:none}.ds-split{grid-template-columns:minmax(0,1fr)}.ds-side{display:none}.ds-table{grid-template-columns:96px minmax(0,1fr) auto}.ds-hide{display:none!important}}
+@media (max-width:899px){.ds-card[aria-pressed=true]{border-color:var(--border);box-shadow:none}.ds-split{grid-template-columns:minmax(0,1fr)}.ds-side{display:none}.ds-hide{display:none!important}}
 @media (max-width:639px){
 .ds-main{padding:16px}
 .ds-head{flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -206,19 +204,12 @@ body{margin:0}
 </aside>
 </div>
 </sc-if>
-<sc-if value="{{table}}" hint-placeholder-val="{{false}}">
-<div class="ds-list">
-<div class="ds-table ds-th"><span>Preview</span><span>Component</span><span class="ds-hide">Used in</span><span style="width: 206px;"></span></div>
-<sc-for list="{{all}}" as="c">
-<div class="ds-table" style="padding: 10px 16px; border-top: 1px solid var(--border);"><div style="border-radius: 8px; overflow: hidden; zoom: 0.72;"><div aria-hidden="true" class="ds-prev" style="height: 88px; --dp-h: 88px; --dp-pad: 6px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{c.kind}}" hint-size="100%,88px"></import></div></div><div style="min-width: 0;"><span class="ds-name">{{c.title}}</span><span class="ds-sub">{{c.group}}</span></div><div class="ds-hide" style="min-width: 0;"><span class="ds-name" style="font-size: 13px; font-weight: 400;">{{c.usage}}</span><span class="ds-sub">{{c.where}}</span></div><div class="ds-acts"><button type="button" class="ds-btn">Copy import tag</button><a href="#" class="ds-btn">Open</a></div></div>
-</sc-for>
-</div>
-</sc-if>
 <sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
 <div class="ds-blank"><h3>No component matches “tooltip”</h3><p class="ds-muted">Check the spelling, or draw it as a new component.</p><div class="ds-acts"><button type="button" class="ds-btn " >Clear search</button></div></div>
 </sc-if>
 <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
 <div class="ds-blank" style="margin-top: 24px;"><h3>No components yet</h3><p class="ds-muted">A component is a board you draw once and import into other boards. When you change it, every board that imports it changes too.</p><p style="margin-top: 8px; font-weight: 500;">6 elements already repeat across your boards.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Review duplicates</button><button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button></div></div>
+<p class="ds-muted" style="margin-top: 16px; text-align: center;">Are your components on the canvas already? <button type="button" class="ds-link">Choose sections</button></p>
 </sc-if>
 
 </sc-if>
@@ -432,7 +423,7 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"layout":{"editor":"enum","default":"gallery","options":["gallery","table"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1134}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1134}}'>
 class Component extends BoardLogic {
   renderVals() {
     const p = this.props
@@ -522,10 +513,9 @@ class Component extends BoardLogic {
       vComponents: tab === 'components', vDuplicates: tab === 'duplicates', vRules: tab === 'rules', vSkills: tab === 'skills',
       ready,
       loading: state === 'loading', failed: state === 'failed', empty: state === 'empty', noMatch: state === 'nomatch',
-      gallery: state === 'ready' && p.layout !== 'table',
-      table: state === 'ready' && p.layout === 'table',
+      gallery: state === 'ready',
       query: state === 'nomatch' ? 'tooltip' : 'Search components',
-      groups, all, d, dups, ruleGroups,
+      groups, d, dups, ruleGroups,
       showIgnored: state === 'ignored', ignoredLink: state === 'ignored' ? 'Hide ignored' : 'Show ignored',
       ignoredRows: [{ kind: 'avatar', title: 'Avatars “AK, MR”', where: '2 boards: Customers, Team' }, { kind: 'badge', title: 'Badge “Calendar”', where: '2 boards: Overview, Team' }],
       ignored: p.toast === 'ignored' ? '3' : '2',
@@ -557,7 +547,7 @@ class Component extends BoardLogic {
       src: bad ? 'https://github.com/example/design-skills' : blank ? '' : 'https://github.com/example/design-skills/tree/main/table-layouts',
       found: form === 'filled', canImport: form === 'filled' || form === 'paste', notFound: form !== 'filled' && form !== 'paste',
       formLink: form !== 'paste', formPaste: form === 'paste', formBusy: form === 'busy', formIdle: form !== 'busy',
-      secs: [['Controls', '6 boards', 1], ['Layout', '2 boards', 1], ['Overlays', '1 board', 1], ['Screens', '14 boards', 0], ['Emails', '3 boards', 0]].map(([title, info, on]) => ({ title, info, on: on ? 'true' : 'false', box: on ? 'on' : '' })),
+      secs: [['Controls', 'Library, 6 boards', 1], ['Layout', 'Library, 2 boards', 1], ['Overlays', 'Library, 1 board', 1], ['Screens', 'Shop, 14 boards', 0], ['Emails', 'Shop, 3 boards', 0]].map(([title, info, on]) => ({ title, info, on: on ? 'true' : 'false', box: on ? 'on' : '' })),
       toast: toasts[p.toast] || '', undo: p.toast !== 'copied',
     }
   }

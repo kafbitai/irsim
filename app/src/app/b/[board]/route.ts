@@ -83,7 +83,9 @@ export async function GET(
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' },
     })
   }
-  const etag = `"${FORMAT}-${hash}"`
+  const theme = new URL(request.url).searchParams.get('theme')
+  const props = theme === 'dark' || theme === 'light' ? { theme, ...frameProps } : frameProps
+  const etag = `"${FORMAT}-${hash}${props === frameProps ? '' : `-${theme}`}"`
   const headers = { 'Cache-Control': 'no-cache', ETag: etag }
   if (matches(request.headers.get('if-none-match'), etag)) {
     return new Response(null, { status: 304, headers })
@@ -111,7 +113,7 @@ export async function GET(
       '</head>',
       () =>
         (head ? '' : style) +
-        `<script>window.__CANVAS_ENV__=${escape(envFor(board, Object.keys(boards), sourceBoard, frameProps))}</script>` +
+        `<script>window.__CANVAS_ENV__=${escape(envFor(board, Object.keys(boards), sourceBoard, props))}</script>` +
         `<script>${ZOOM_GUARD}</script>` +
         `<script type="application/json" id="irsim-bundle">${bundle}</script>` +
         `<template id="irsim-root">${source.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</template></head>`,
