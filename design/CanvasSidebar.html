@@ -20,6 +20,7 @@ body{margin:0}
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; width: 100%; min-height: 100vh; background: var(--card); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <aside aria-label="Sidebar" style="display: flex; flex-direction: column; gap: 12px; width: 288px; flex-shrink: 0; box-sizing: border-box; min-height: 100vh; padding: 12px; background: var(--card); border-right: 1px solid var(--border);">
 <nav aria-label="Pages" style="position: relative; display: flex; flex-direction: column; flex-shrink: 0;">
+<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding: 6px 8px; border-radius: 10px; color: var(--foreground); font-weight: 500;"><span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: -4px 0 -4px -4px; flex-shrink: 0; border-radius: 6px; background: var(--muted); color: var(--foreground); font-size: 12px;">❖</span><span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Design system</span></div>
 <div style="display: flex; align-items: center; justify-content: space-between; padding: 3px 4px 3px 8px; border-radius: 10px; color: var(--muted-foreground);"><span>All pages</span></div>
 <sc-for list="{{navRows}}" as="item">
 <sc-if value="{{item.isGroup}}" hint-placeholder-val="{{false}}">

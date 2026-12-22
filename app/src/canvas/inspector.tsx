@@ -457,6 +457,19 @@ export function Inspector({
                 />
               )}
             </Row>
+            <Row label={`Used by (${board.usedBy?.length ?? 0})`}>
+              {!board.usedBy || board.usedBy.length === 0 ? (
+                <span className="text-muted-foreground">None</span>
+              ) : (
+                <ImportsList
+                  key={`${board.name}-used-by`}
+                  imports={board.usedBy}
+                  placed={placed}
+                  ownerOf={ownerOf}
+                  onFocusBoard={onFocusBoard}
+                />
+              )}
+            </Row>
           </dl>
         ) : null}
       </section>

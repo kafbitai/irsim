@@ -52,7 +52,7 @@ const padded = ({ x, y, width, height }) => ({
 })
 
 export const storedArea = (entry) =>
-  entry && finite(entry.x) && finite(entry.y) && finite(entry.width) && finite(entry.height)
+  entry && finite(entry.x) && finite(entry.y) && finite(entry.width) && finite(entry.height) && entry.width >= 1 && entry.height >= 1
     ? { x: entry.x, y: entry.y, width: entry.width, height: entry.height }
     : null
 
@@ -858,17 +858,36 @@ const linesOf = (rects) => {
   return lines.map((line) => line.sort((a, b) => a.x - b.x))
 }
 
+const MAX_ROWS_PER_COLUMN = 2
+
+const longestOf = (lines) => Math.max(...lines.map((line) => line.length))
+
+const isTall = (rows, columns) => rows > columns * MAX_ROWS_PER_COLUMN
+
+/** The columns of a grid without `columns`, in rows `lines`, when it holds `count` units: as they are until it gets tall, then as an arrange picks them. */
+const gridColumns = (lines, count) => {
+  const columns = longestOf(lines)
+  return lines.length < 2 || isTall(Math.ceil(count / columns), columns) ? Math.max(columns, Math.ceil(Math.sqrt(count))) : columns
+}
+
 const hasStoredArea = (tree, id, seen = new Set()) => {
   if (seen.has(id)) return false
   seen.add(id)
   return storedArea(tree.byId.get(id)) !== null || tree.children(id).some((child) => hasStoredArea(tree, child, seen))
 }
 
+const shiftsStoredArea = (tree, units, spots) =>
+  units.some((unit) => {
+    const to = spots.get(unit.name)
+    return unit.section !== null && (to.x !== unit.x || to.y !== unit.y) && hasStoredArea(tree, unit.section)
+  })
+
 /**
  * The spots, by unit name, that the layout of section `id` gives its units and the `joining` boards in
  * page order, or `null` when the units do not stand where that layout puts them. The canvas arranges with
  * the title bar added to each height, so both forms count. The number of columns
- * and the width of wrapped rows stay as they are, so a board at the end of the order moves no other one.
+ * and the width of wrapped rows stay as they are, so a board at the end of the order moves no other one,
+ * except when `gridColumns` adds columns.
  */
 const relayout = (space, id, joining, order, links) => {
   const { tree } = space
@@ -898,8 +917,7 @@ const relayout = (space, id, joining, order, links) => {
     const lines = linesOf(units.filter((unit) => !linked.has(unit.name)))
     const grows = list !== units && lines.length < 2
     if (mode === 'grid') {
-      const longest = Math.max(...lines.map((line) => line.length))
-      return { mode, gap, columns: layout.columns ?? (grows ? Math.max(longest, Math.ceil(Math.sqrt(list.length))) : longest) }
+      return { mode, gap, columns: layout.columns ?? (list === units ? longestOf(lines) : gridColumns(lines, list.length)) }
     }
     const extent = Math.max(0, ...lines.flat().map((unit) => unit.x + unit.width - box.x))
     const free = list.filter((unit) => !linked.has(unit.name))
@@ -915,10 +933,21 @@ const relayout = (space, id, joining, order, links) => {
     const now = spotsFor(units, titled)
     if (!units.every((unit) => now.get(unit.name).x === unit.x && now.get(unit.name).y === unit.y)) continue
     const spots = spotsFor(all, titled)
-    const shifts = (unit) => spots.get(unit.name).x !== unit.x || spots.get(unit.name).y !== unit.y
-    return units.some((unit) => unit.section !== null && shifts(unit) && hasStoredArea(tree, unit.section)) ? null : spots
+    return shiftsStoredArea(tree, units, spots) ? null : spots
   }
   return null
+}
+
+/** The spots of a grid that does not stand as laid out, for example with a hole, in its reading order, or `null` when it is not tall. */
+const compactGrid = (space, id, layout) => {
+  const lines = linesOf(space.units(id))
+  if (layout.columns !== undefined || !isTall(lines.length, longestOf(lines))) return null
+  const units = lines.flat()
+  const { x, y } = hull(units)
+  const gap = layout.gap ?? GAP
+  const title = gap < TITLE_BAR ? TITLE_BAR : 0
+  const spots = arrange(units.map((unit) => ({ ...unit, height: unit.height + title })), { x, y }, { mode: 'grid', gap })
+  return shiftsStoredArea(space.tree, units, spots) ? null : spots
 }
 
 /** The next free place of a row, column, grid or wrap layout after `units`, which all stay. */
@@ -934,7 +963,7 @@ const nextSlot = (units, size, mode, layout) => {
   const end = Math.max(...last.map((unit) => unit.x + unit.width)) + gap
   const spot = { x: end, y: last[0].y }
   if (mode === 'grid') {
-    const columns = layout.columns ?? (lines.length < 2 ? Math.max(last.length, Math.ceil(Math.sqrt(units.length + 1))) : longest.length)
+    const columns = layout.columns ?? (lines.length < 2 ? gridColumns(lines, units.length + 1) : longest.length)
     if (last.length >= columns) return below
     spot.x = Math.max(end, longest[last.length]?.x ?? end)
   } else {
@@ -977,11 +1006,12 @@ const joinLayout = (space, id, joining, order, links) => {
     return joining.map((board) => board.name)
   }
   if (space.members(id).some(isHandPlaced)) return null
-  const spots = relayout(space, id, joining, order, links)
+  let spots = relayout(space, id, joining, order, links)
   if (spots === null) {
     if (mode === 'flow') return null
     for (const board of joining) space.put({ ...board, ...nextSlot(inPlaceOrder(), board, mode, entry.layout) })
-    return joining.map((board) => board.name)
+    spots = mode === 'grid' ? compactGrid(space, id, entry.layout) : null
+    if (spots === null) return joining.map((board) => board.name)
   }
   const moved = joining.map((board) => board.name)
   for (const unit of space.units(id)) {

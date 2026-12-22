@@ -242,6 +242,12 @@ function Groups({
             onPick={session.pick}
           />
         </div>
+        <Link
+          href="/design-system"
+          className="inline-flex h-8.5 shrink-0 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
+        >
+          Design system
+        </Link>
         <Button variant="secondary" size="sm" onClick={onOpenSettings} className="h-8.5 shrink-0 px-3 text-[13px]">
           Settings
         </Button>

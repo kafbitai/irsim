@@ -246,6 +246,65 @@ describe('boards that join a section', () => {
     expect(collisions(sections as Section[], after)).toEqual([])
   })
 
+  describe('a grid without columns', () => {
+    const sections = [{ id: 's', title: 'S', layout: { mode: 'grid' } }, { id: 't', title: 'T' }]
+    const neighbour = { name: 'Near', ...size, section: 't' }
+    const shape = (boards: Board[]) => {
+      const rows = new Map<number, number>()
+      for (const { y, section } of boards) if (section === 's') rows.set(y, (rows.get(y) ?? 0) + 1)
+      return [Math.max(...rows.values()), rows.size]
+    }
+    const grow = (tree: object[], from: Board[], names: string[], check: (after: Board[], before: Board[]) => void = () => {}) =>
+      names.reduce((boards, name) => {
+        const after = write(tree, boards, [...boards, { name, ...size, section: 's' }])
+        check(after, boards)
+        return after
+      }, from)
+    const names = (count: number) => Array.from({ length: count }, (_, at) => `B${at}`)
+    const readingOrder = (boards: Board[]) =>
+      boards.filter((board) => board.section === 's').sort((a, b) => a.y - b.y || a.x - b.x).map((board) => board.name)
+
+    it('adds columns when it has more than twice as many rows, in the same order and clear of its neighbour', () => {
+      const reflows: number[] = []
+      const start = write(sections, [], [{ ...added, name: 'First' }, neighbour])
+      const end = grow(sections, start, names(29), (after, before) => {
+        const [columns, rows] = shape(after) as [number, number]
+        expect(rows).toBeLessThanOrEqual(columns * 2)
+        expect(readingOrder(after)).toEqual(after.filter((board) => board.section === 's').map((board) => board.name))
+        expect(collisions(sections as Section[], after)).toEqual([])
+        if (before.some((board, at) => board.section === 's' && (board.x !== after[at]!.x || board.y !== after[at]!.y))) reflows.push(after.length - 1)
+      })
+      expect(reflows).toEqual([9, 19])
+      expect(shape(end)).toEqual([5, 6])
+    })
+
+    it('keeps its columns when boards leave and join again', () => {
+      const nine = grow(sections, [], names(9))
+      let boards = nine
+      for (let round = 0; round < 3; round += 1) {
+        const fewer = boards.slice(0, 7)
+        expect(write(sections, boards, fewer)).toBe(fewer)
+        boards = grow(sections, fewer, ['B7', 'B8'])
+        expect(spots(boards)).toEqual(spots(nine))
+      }
+    })
+
+    it('stays compact in reading order after a board left a hole', () => {
+      const holed = grow(sections, [], names(6)).filter((board) => board.name !== 'B1')
+      const end = grow(sections, holed, ['C0', 'C1', 'C2', 'C3', 'C4', 'C5'])
+      expect(shape(end)[1]).toBeLessThanOrEqual(shape(end)[0]! * 2)
+      expect(readingOrder(end)).toEqual(end.map((board) => board.name))
+      expect(collisions(sections as Section[], end)).toEqual([])
+    })
+
+    it('keeps set columns, and moves nothing in a section with a hand-placed board', () => {
+      const set = [{ ...sections[0]!, layout: { mode: 'grid', columns: 2 } }]
+      expect(shape(grow(set, [], names(12)))).toEqual([2, 6])
+      const marked = grow(sections, [], names(8)).map((board): Board => (board.name === 'B5' ? { ...board, placed: 'hand' } : board))
+      expect(grow(sections, marked, ['C0', 'C1', 'C2']).slice(0, 8)).toEqual(marked)
+    })
+  })
+
   it('keeps the order a person arranged when it differs from the page order', () => {
     const sections = [{ id: 's', title: 'S', layout: { mode: 'row', gap: 40 } }]
     const start = [

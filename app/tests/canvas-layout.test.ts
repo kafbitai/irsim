@@ -362,6 +362,26 @@ describe('applyEdit moves only the boards the edit names', () => {
     expect(boardOf(tidied, 'A')).not.toHaveProperty('placed')
   })
 
+  it.each([
+    [{ x: 0, y: 0, width: 0, height: 600 }],
+    [{ x: 0, y: 0 }],
+    [{ color: 'pink' }],
+    [{ color: null }],
+  ])('edits a page that already has the section fields %j, and a section edit removes them', (fields) => {
+    const canvas = row()
+    canvas.pages[0]!.sections = [{ id: 's', title: 'S', ...fields }, { id: 't', title: 'T' }]
+    expect(boardOf(placed(applyEdit(canvas, 'p', { boards: [{ name: 'A', x: 7 }] })), 'A')).toMatchObject({ x: 7 })
+    const renamed = placed(applyEdit(canvas, 'p', { sections: { set: [{ id: 't', title: 'New' }] } }))
+    expect(renamed.pages[0]!.sections).toEqual([{ id: 's', title: 'S' }, { id: 't', title: 'New' }])
+  })
+
+  it('rejects an edit that sets an empty area on a section that has one already', () => {
+    const canvas = row()
+    canvas.pages[0]!.sections = [{ id: 's', title: 'S', x: 0, y: 0, width: 0, height: 600 }]
+    const set = [{ id: 's', title: 'S', x: 0, y: 0, width: 0, height: 600 }]
+    expect(applyEdit(canvas, 'p', { sections: { set } })).toMatchObject({ status: 400 })
+  })
+
   it('rejects a mark that is not hand or null', () => {
     const edit = { boards: [{ name: 'A', x: 0, placed: 'agent' }] } as unknown as Parameters<typeof applyEdit>[2]
     expect(applyEdit(row(), 'p', edit)).toMatchObject({ status: 400 })
