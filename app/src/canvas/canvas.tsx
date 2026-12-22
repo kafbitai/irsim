@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { type ReactNode, Suspense, useCallback } from 'react'
+import { useEvents } from './comments/use-events'
 import { PageCanvas } from './page-canvas'
 import { usePagesChanged } from './page-menu'
 import { useMountEffect } from './use-mount-effect'
@@ -77,7 +78,20 @@ function PageData({ pageId }: { pageId: string }) {
       />
     )
   }
-  return <Status state={manifest} missing={`No page named ${pageId}.`} />
+  return (
+    <>
+      {manifest.status === 'loading' ? null : <PageReturn onChange={onCanvasChange} onRevision={onRevision} />}
+      <Status state={manifest} missing={`No page named ${pageId}.`} />
+    </>
+  )
+}
+
+const noop = () => {}
+
+/** Listens while the page is missing, so it shows again when `canvas.json` or the page comes back. */
+function PageReturn({ onChange, onRevision }: { onChange: () => void; onRevision: (revision: string) => void }) {
+  useEvents({ onBoard: onChange, onComments: noop, onCanvas: onChange, onRevision })
+  return null
 }
 
 export function Status({ state, missing }: { state: ApiState<unknown>; missing: string }) {
