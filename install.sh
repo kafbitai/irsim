@@ -98,7 +98,10 @@ stamp="$(date -u +%Y%m%d%H%M%S)-$$"
 partial=""
 build_lock=""
 prefix_lock=""
+build_group=""
 cleanup() {
+  trap '' INT TERM HUP
+  stop_build
   rm -rf "$work"
   if [ -n "$partial" ]; then rm -rf "$partial"; fi
   if [ -n "$prefix_lock" ]; then rm -rf "$prefix_lock"; fi
@@ -200,9 +203,48 @@ irsim_warn_no_browser() {
 }
 # irsim-browser-end
 
+# The build runs in its own process group. A signal that reaches only this script would otherwise
+# leave the build writing to dist after the lock is gone.
+run_build() {
+  local script="$1" log="$2" status=0
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  set -m
+  { "$script" </dev/null | tee "$log"; } &
+  build_group=$!
+  set +m
+  printf '%s' "$build_group" > "$build_lock/build"
+  wait "$build_group" || status=$?
+  stop_build
+  trap - INT TERM HUP
+  return "$status"
+}
+
+stop_build() {
+  local tries=0
+  [ -n "$build_group" ] || return 0
+  kill -TERM -- "-$build_group" 2>/dev/null || true
+  while kill -0 -- "-$build_group" 2>/dev/null; do
+    if [ "$tries" -ge 50 ]; then
+      kill -KILL -- "-$build_group" 2>/dev/null || true
+      break
+    fi
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  build_group=""
+}
+
+# A killed install can leave its build running, and that build still holds the lock.
+lock_held() {
+  local pid="$1" build="$2"
+  { [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; } || { [ -n "$build" ] && kill -0 -- "-$build" 2>/dev/null; }
+}
+
 # The lock folder and its pid file are the ones irsim update uses.
 take_lock() {
-  local lock="$1" pid="" waited=0 unreadable=0
+  local lock="$1" pid="" build="" waited=0 unreadable=0
   mkdir -p "$(dirname "$lock")"
   while ! mkdir "$lock" 2>/dev/null; do
     if [ ! -w "$(dirname "$lock")" ]; then
@@ -210,7 +252,8 @@ take_lock() {
       exit 1
     fi
     pid="$(cat "$lock/pid" 2>/dev/null || true)"
-    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    build="$(cat "$lock/build" 2>/dev/null || true)"
+    if lock_held "$pid" "$build"; then
       unreadable=0
       if [ "$waited" = 0 ]; then echo "install: waiting for another install or update (pid $pid)"; fi
     elif [ -n "$pid" ] || [ "$unreadable" -ge 5 ]; then
@@ -405,7 +448,7 @@ install_local() {
   build_lock="$dir/dist/.install.lock"
   echo "install: building irsim in $dir"
   output="$work/build.log"
-  "$dir/scripts/build-release.sh" | tee "$output"
+  run_build "$dir/scripts/build-release.sh" "$output"
   tarball="$(tail -n 1 "$output")"
   tarball="${tarball#build-release: }"
   [ -f "$tarball" ] || { echo "install: build-release did not produce a tarball" >&2; exit 1; }

@@ -68,7 +68,7 @@ The script installs into `$IRSIM_PREFIX/<version>`, points `$IRSIM_PREFIX/curren
 
 A running server reads its pages and scripts from the folder it was started from. An install never writes to a folder that exists: it extracts the build next to the others, runs it once, and then switches `current` in one rename. A server that was started before the install keeps its files.
 
-After the switch the script prints each running server on an older build, with the command that moves it to the new one. It does not restart any server. `irsim serve` in a project whose server runs an older build restarts that server on its port, and the canvas offers the same restart in its sidebar.
+After the switch the script prints each running server on an older build, with the command that moves it to the new one. The script does not restart any server. A running canvas still restarts itself when the new build has a newer version number than its own, see [Update and uninstall](#update-and-uninstall). A local build of the same version does not trigger that. `irsim serve` in a project whose server runs an older build restarts that server on its port, and the canvas offers the same restart in its sidebar.
 
 An install with `--local` or `--force` then removes the builds that nothing uses. It keeps:
 
@@ -85,7 +85,7 @@ ls ~/.local/share/irsim
 ln -sfn '<folder>' ~/.local/share/irsim/current
 ```
 
-An install that fails or is stopped before the switch leaves `current` as it was. Two installs at the same time run one after the other. A `<version>-local` folder from an older installer stays until nothing uses it. The old installer still replaces that folder in place, so run `install.sh` from a checkout that has this change.
+An install that fails or is stopped before the switch leaves `current` as it was. When it is stopped during the build, it stops the build too. Two installs at the same time run one after the other, and an install also waits for a build that outlived its killed installer. A `<version>-local` folder from an older installer stays until nothing uses it. The old installer still replaces that folder in place, so run `install.sh` from a checkout that has this change.
 
 Install the Claude Code plugin:
 

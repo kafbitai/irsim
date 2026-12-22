@@ -53,6 +53,7 @@ id="$(cat "$root/id")"
 echo "$id" > "$stage/server/chunks/a-$id.js"
 echo "$id" > "$stage/server/chunks/b-$id.js"
 echo 1.0.0 > "$stage/VERSION"
+echo "$$" > "$root/build.pid"
 sleep "\${BUILD_SECONDS:-0}"
 tar -czf "$stage.tar.gz" -C "$root/dist" irsim-1.0.0
 echo "build-release: $stage.tar.gz"
@@ -233,6 +234,51 @@ describe('install.sh --local', () => {
     mkdirSync(join(prefix, '1.0.0+local.20200101000000-1.partial', 'bin'), { recursive: true })
     const second = installed('two').folder
     expect(folders()).toEqual([first, second].sort())
+  }, TIMEOUT)
+
+  const interrupted = async (signal: NodeJS.Signals, seconds: string) => {
+    rmSync(join(checkout, 'build.pid'), { force: true })
+    writeFileSync(join(checkout, 'id'), 'stopped')
+    const child = spawn('/bin/bash', [INSTALL_SH, '--local', checkout], {
+      cwd: dir,
+      env: { ...env, BUILD_SECONDS: seconds },
+      stdio: 'ignore',
+    })
+    const closed = new Promise((done) => child.once('exit', done))
+    const pidFile = join(checkout, 'build.pid')
+    await until(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').endsWith('\n'))
+    child.kill(signal)
+    await closed
+    return Number(readFileSync(pidFile, 'utf8'))
+  }
+
+  const alive = (pid: number) => {
+    try {
+      return process.kill(pid, 0)
+    } catch {
+      return false
+    }
+  }
+
+  it('stops the build and keeps the current install when it is terminated during the build', async () => {
+    const first = installed('one').folder
+    const server = await serve('project')
+    const build = await interrupted('SIGTERM', '30')
+    expect(alive(build)).toBe(false)
+    expect(existsSync(join(checkout, 'dist', '.install.lock'))).toBe(false)
+    expect(readlinkSync(join(prefix, 'current'))).toBe(first)
+    expect(folders()).toEqual([first])
+    expect(await scripts(server.url)).toEqual([200, 200])
+    expect(installed('two').folder).not.toBe(first)
+  }, TIMEOUT)
+
+  it('waits for a build that outlives its killed install', async () => {
+    const build = await interrupted('SIGKILL', '3')
+    expect(alive(build)).toBe(true)
+    const { folder, stdout } = installed('two')
+    expect(stdout).toContain('waiting for another install')
+    expect(alive(build)).toBe(false)
+    expect(readdirSync(join(prefix, folder, 'server', 'chunks')).sort()).toEqual(['a-two.js', 'b-two.js'])
   }, TIMEOUT)
 
   it('finishes two installs of one checkout that run at the same time', async () => {
