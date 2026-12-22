@@ -1046,7 +1046,7 @@ export function PageCanvas({
   )
 
   // The top bar, the sidebar, the toolbar and the dialogs are memoized: a drag, a hover and a pan
-  // render this component, and none of them changes what those parts show.
+  // render this component. Of those parts only the toolbar can change, when a drag reorders its Play menu.
   const openSearch = useCallback(() => setSearchOpen(true), [])
   const openSettings = useCallback(() => setSettingsOpen(true), [])
   const toggleInspector = useStableCallback(() => {
