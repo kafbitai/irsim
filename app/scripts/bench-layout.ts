@@ -16,12 +16,16 @@ const SAMPLE_MS = 700
 
 type Board = { name: string; title: string; width: number; height: number; section: string; x?: number; y?: number }
 
-const SHAPES = { sections: 10, single: Number.POSITIVE_INFINITY }
+const SHAPES = { sections: 10, single: Number.POSITIVE_INFINITY, modes: 10, 'single-grid': Number.POSITIVE_INFINITY }
+const MODES = [{ mode: 'row' }, { mode: 'grid' }, { mode: 'column' }, { mode: 'wrap', gap: 80 }, { mode: 'flow' }]
 
-const fixture = (count: number, perSection: number) => {
-  const sections: { id: string; title: string; parent?: string }[] = []
+const fixture = (count: number, shape: keyof typeof SHAPES) => {
+  const perSection = SHAPES[shape]
+  const layoutOf = (at: number): { layout?: object } =>
+    shape === 'modes' ? { layout: MODES[at % MODES.length] as object } : shape === 'single-grid' ? { layout: { mode: 'grid' } } : {}
+  const sections: { id: string; title: string; parent?: string; layout?: object }[] = []
   for (let at = 0; at < Math.max(1, Math.ceil(count / perSection)); at += 1) {
-    sections.push({ id: `s${at}`, title: `S${at}`, ...(at % 3 === 2 ? { parent: `s${at - 1}` } : {}) })
+    sections.push({ id: `s${at}`, title: `S${at}`, ...layoutOf(at), ...(at % 3 === 2 ? { parent: `s${at - 1}` } : {}) })
   }
   const boards: Board[] = Array.from({ length: count }, (_, at) => ({
     name: `B${at}`,
@@ -61,12 +65,12 @@ const time = (run: () => void, setup: () => void = () => {}): string => {
 }
 
 const counts = (process.argv[2] ?? '20,100,300,1000').split(',').map(Number)
-const shapes = (process.argv[3] ?? 'sections,single').split(',') as (keyof typeof SHAPES)[]
+const shapes = (process.argv[3] ?? 'sections,single,modes,single-grid').split(',') as (keyof typeof SHAPES)[]
 const only = process.argv[4]?.split(',')
 
 for (const shape of shapes) for (const count of counts) {
   const dir = mkdtempSync(join(tmpdir(), 'irsim-bench-'))
-  const { sections, boards } = fixture(count, SHAPES[shape])
+  const { sections, boards } = fixture(count, shape)
   const blank = canvasOf(sections, boards.map(({ width: _w, height: _h, title: _t, ...rest }) => rest))
   writeFolder(dir, boards, blank)
   const canvasFile = join(dir, 'canvas.json')
@@ -88,6 +92,9 @@ for (const shape of shapes) for (const count of counts) {
   report('sync-add-one', () => time(() => syncFromDisk(built, unplaced)))
   const wider = canvasOf(sections, page.boards.map((b, at) => (at === 0 ? { ...b, width: b.width + 600 } : b)))
   report('sync-resize-one', () => time(() => syncFromDisk(built, wider)))
+  const last = sections.at(-1)?.id
+  const regrouped = canvasOf(sections, page.boards.map((b, at) => (at === 0 ? { ...b, section: last } : b)))
+  report('sync-change-section', () => time(() => syncFromDisk(built, regrouped)))
   report('sync-all-new', () => time(() => syncFromDisk(canvasOf([], []), canvasOf(sections, boards.map((b) => ({ ...b }))))))
   const more = Array.from({ length: Math.ceil(count / 10) }, (_, at) => ({ name: `More${at}`, title: `More${at}`, width: 800, height: 600, section: `s${at % sections.length}` }))
   const withMore = canvasOf(sections, [...page.boards, ...more.map(({ name, section }) => ({ name, section }))])

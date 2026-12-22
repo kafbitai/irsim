@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { boardFileName, listBoards } from './board-file.mjs'
-import { arrangeContent, isPlaced, layoutPage, linksIn } from './layout-engine.mjs'
+import { arrangeContent, isPlaced, layoutPage, linksIn, needsLinks } from './layout-engine.mjs'
 import { readBoardMeta } from './lint-design.mjs'
+import { committedPlaces, readSectionRecord, recordedSection, writeSectionRecord } from './section-record.mjs'
 
 const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
 
@@ -54,8 +55,11 @@ const keptSections = (sections) =>
         }))
     : undefined
 
-/** True when `canvas.json` is missing, a listed board has no x or y, or a board file in `designDir` is not listed on any page. */
-export const needsRegistration = (designDir) => {
+/**
+ * True when `canvas.json` is missing, a listed board has no x or y, a board changed section since
+ * `recordFile` was written, or a board file in `designDir` is not listed on any page.
+ */
+export const needsRegistration = (designDir, recordFile = null) => {
   const file = join(designDir, 'canvas.json')
   if (!existsSync(file)) return true
   const previous = readPrevious(file)
@@ -65,17 +69,25 @@ export const needsRegistration = (designDir) => {
     ),
   )
   const unplaced = (previous.pages ?? []).some((page) => page.boards.some((b) => !isPlaced(b)))
-  return unplaced || boardsOnDisk(designDir).some((name) => !assigned.has(name))
+  const recorded = readSectionRecord(recordFile, designDir)
+  const isCommitted = committedPlaces(designDir)
+  const regrouped = (previous.pages ?? []).some((page) =>
+    page.boards.some((board) => recordedSection(recorded[page.id], page.id, board, isCommitted) !== board.section),
+  )
+  return unplaced || regrouped || boardsOnDisk(designDir).some((name) => !assigned.has(name))
 }
 
 /**
  * Writes `<designDir>/canvas.json`. Keeps existing pages, positions, overrides and bindings, adds
  * unlisted boards to the `unsorted` page, drops boards whose file is gone, and lets `layoutPage` compute
- * the missing positions.
+ * the missing positions. With `recordFile`, it also moves the boards whose section changed since the
+ * last write, except a change that is committed in git, and records the new sections there.
  * Throws when the design folder is unreadable or an existing `canvas.json` is not valid JSON.
  */
-export const buildCanvas = (designDir) => {
+export const buildCanvas = (designDir, recordFile = null) => {
   const file = join(designDir, 'canvas.json')
+  const recorded = readSectionRecord(recordFile, designDir)
+  const isCommitted = committedPlaces(designDir)
   const previous = readPrevious(file)
   const earlier = new Map(
     (previous.pages ?? []).flatMap((page) => page.boards.map((board) => [board.name, board])),
@@ -143,8 +155,15 @@ export const buildCanvas = (designDir) => {
         ...(typeof kept?.baseHash === 'string' ? { baseHash: kept.baseHash } : {}),
       }
     })
-    const before = { sections, boards: boards.filter(isPlaced).map((board) => ({ ...board, ...sizeBefore(earlier.get(board.name)) })) }
-    const links = boards.every(isPlaced) ? [] : linksOf(designDir, sized, sourceOf)
+    const before = {
+      sections,
+      boards: boards.filter(isPlaced).map((board) => ({
+        ...board,
+        ...sizeBefore(earlier.get(board.name)),
+        section: recordedSection(recorded[page.id], page.id, board, isCommitted),
+      })),
+    }
+    const links = needsLinks(before, { sections, boards }) ? linksOf(designDir, sized, sourceOf) : []
     const laid = layoutPage(before, { sections, boards }, links)
     return {
       id: page.id,
@@ -162,6 +181,7 @@ export const buildCanvas = (designDir) => {
     bindings: previous.bindings ?? {},
   }
   writeFileSync(file, `${JSON.stringify(canvas, null, 2)}\n`)
+  writeSectionRecord(recordFile, designDir, canvas)
   const boards = pages.reduce((sum, page) => sum + page.boards.length, 0)
   return { file, pages: pages.length, boards }
 }
@@ -171,8 +191,8 @@ export const buildCanvas = (designDir) => {
  * `<designDir>/canvas.json`. Positions a person set by hand in that scope are replaced. Runs
  * `buildCanvas` first, so new boards are listed and sized.
  */
-export const arrangeCanvas = (designDir, pageId, sectionId = null) => {
-  buildCanvas(designDir)
+export const arrangeCanvas = (designDir, pageId, sectionId = null, recordFile = null) => {
+  buildCanvas(designDir, recordFile)
   const file = join(designDir, 'canvas.json')
   const canvas = readPrevious(file)
   const page = canvas.pages.find((entry) => entry.id === pageId)
@@ -185,5 +205,6 @@ export const arrangeCanvas = (designDir, pageId, sectionId = null) => {
   page.boards = result.boards
   if (page.sections) page.sections = result.sections
   writeFileSync(file, `${JSON.stringify(canvas, null, 2)}\n`)
+  writeSectionRecord(recordFile, designDir, canvas)
   return { file, boards: page.boards.length, moved }
 }

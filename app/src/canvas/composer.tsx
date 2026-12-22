@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowUp, Paperclip } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PRESETS } from '../lib/variant-presets'
 import { Button, Textarea, cn } from '../ui'
 import { ChevronDown, Sparkles } from '../ui/icons'
@@ -152,7 +152,7 @@ function OptionsMenu({
 }
 
 /** The prompt box that talks to the agent session. `hero` is the large empty-state box, `slim` one line. */
-export function AgentComposer({
+export const AgentComposer = memo(function AgentComposer({
   page,
   scope,
   size = 'hero',
@@ -370,4 +370,4 @@ export function AgentComposer({
       ) : null}
     </div>
   )
-}
+})

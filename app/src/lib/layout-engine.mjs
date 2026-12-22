@@ -37,6 +37,8 @@ export const drawnRect = (board) => ({
   height: board.height + TITLE_BAR,
 })
 
+const drawnUnit = (unit) => (unit.section === null ? drawnRect(unit) : unit)
+
 export const overlaps = (a, b) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
@@ -193,9 +195,17 @@ export const createSpace = (tree, boards) => {
  * pushed. A unit that holds a hand-placed board never moves: the edited unit moves away from it, or,
  * when that one holds a hand-placed board too, neither moves as a unit. Last, an edited or pushed
  * board that newly covers another board moves on its own, or the other one does when the first is
- * hand-placed.
+ * hand-placed or in `pinned`. In the containers of `settled`, which a layout just placed with its own
+ * gap, only units that overlap are pushed.
  */
-export const resolveLayout = (boards, sections, edited, before = boards, regrouped = new Set()) => {
+export const resolveLayout = (
+  boards,
+  sections,
+  edited,
+  before = boards,
+  regrouped = new Set(),
+  { settled: arranged = new Set(), pinned = new Set() } = {},
+) => {
   const moved = new Map()
   const tree = sectionTree(sections)
   const names = new Set(edited)
@@ -235,6 +245,7 @@ export const resolveLayout = (boards, sections, edited, before = boards, regroup
     }
     for (const [a, b] of findOverlaps(units, GAP)) {
       if (wasClose.has(`${a}|${b}`)) continue
+      if (arranged.has(container) && !overlaps(drawnUnit(unitByName.get(a)), drawnUnit(unitByName.get(b)))) continue
       if (touched.has(a) && !touched.has(b)) push(b, a)
       else if (touched.has(b) && !touched.has(a)) push(a, b)
       else if (touched.has(a) && touched.has(b)) {
@@ -264,7 +275,8 @@ export const resolveLayout = (boards, sections, edited, before = boards, regroup
     if (!names.has(board.name) && !shifted(board)) return
     settled.forEach((other, index) => {
       if (index === at || !overlaps(drawn[at], drawn[index]) || wasCovered(board, other)) return
-      const loose = isHandPlaced(board) ? other : board
+      const stays = isHandPlaced(board) || (pinned.has(board.name) && !pinned.has(other.name) && !isHandPlaced(other))
+      const loose = stays ? other : board
       if (!isHandPlaced(loose)) covering.add(loose.name)
     })
   })
@@ -349,7 +361,7 @@ const gridOf = (items, origin, gap, requested, out) => {
  * item sits one column after its furthest predecessor, and a column is ordered by the mean row of the
  * predecessors. Items without a link go in rows below.
  */
-const layered = (items, edges, origin, gap, out) => {
+const layered = (items, edges, origin, gap, out, width) => {
   const index = new Map(items.map((item, at) => [item.name, at]))
   const next = items.map(() => [])
   const linked = new Set()
@@ -411,7 +423,7 @@ const layered = (items, edges, origin, gap, out) => {
   }
   const rest = items.filter((_item, at) => !linked.has(at))
   if (rest.length === 0) return out
-  const limit = Math.max(x - gap - origin.x, wrapWidthOf(rest, gap))
+  const limit = Math.max(x - gap - origin.x, width ?? wrapWidthOf(rest, gap))
   return flowLine(rest, { x: origin.x, y: columns.length > 0 ? bottom : origin.y }, gap, limit, out)
 }
 
@@ -430,7 +442,7 @@ export const arrange = (items, origin, options = {}) => {
   const uniform = items.every((item) => item.width === first.width && item.height === first.height)
   const isFlow = edges.length > 0 && edges.length <= items.length * MAX_LINKS_PER_ITEM
   const mode = options.mode ?? (isFlow ? 'flow' : uniform ? 'grid' : 'wrap')
-  if (mode === 'flow') return layered(items, edges, origin, gap, out)
+  if (mode === 'flow') return layered(items, edges, origin, gap, out, options.width)
   if (mode === 'grid') {
     const columns = options.columns ?? (options.mode ? undefined : Math.min(AUTO_COLUMNS, Math.ceil(Math.sqrt(items.length))))
     return gridOf(items, origin, gap, columns, out)
@@ -459,6 +471,14 @@ export const arrangeAround = (items, origin, options, fixed) => {
   return spots
 }
 
+const modeOf = (entry) => entry.layout?.mode ?? (entry.variantOf ? 'row' : undefined)
+
+/** The layout mode that says where a board joining the section goes, or `null` when the best free spot does. */
+const joinModeOf = (entry) => {
+  const mode = modeOf(entry)
+  return mode === undefined || mode === 'free' ? null : mode
+}
+
 /**
  * A block is a set of board positions with the size of the rect that holds them, from (0, 0). For a
  * section that rect is the area the canvas draws for it, so a parent lays it out like a board.
@@ -481,7 +501,7 @@ const blockOfSection = (tree, id, context) => {
     }),
   ]
   if (items.length === 0) return null
-  const mode = entry.layout?.mode === 'free' ? 'row' : (entry.layout?.mode ?? (entry.variantOf ? 'row' : undefined))
+  const mode = entry.layout?.mode === 'free' ? 'row' : modeOf(entry)
   const inner = blockOfItems(items, context, {
     mode,
     gap: entry.layout?.gap,
@@ -513,6 +533,7 @@ const blockOfRigid = (boards, box) => ({
   positions: new Map(boards.map((board) => [board.name, { x: board.x - box.x, y: board.y - box.y }])),
 })
 
+/** Lays out boards and section blocks. With a gap smaller than the title bar, each height counts with a title bar, as the canvas counts it. */
 const blockOfItems = (items, context, options) => {
   const itemOf = new Map()
   for (const item of items) {
@@ -524,7 +545,8 @@ const blockOfItems = (items, context, options) => {
     const b = itemOf.get(to)
     return a && b && a !== b ? [[a, b]] : []
   })
-  const spots = arrange(items, { x: 0, y: 0 }, { ...options, edges })
+  const title = (options.gap ?? GAP) < TITLE_BAR ? TITLE_BAR : 0
+  const spots = arrange(items.map((item) => ({ ...item, height: item.height + title })), { x: 0, y: 0 }, { ...options, edges })
   const positions = new Map()
   let width = 0
   let height = 0
@@ -823,15 +845,249 @@ export const shiftAreas = (sections, before, after, skip = new Set()) => {
   return changed ? next : sections
 }
 
+const LINE_TOLERANCE = 16
+
+/** The rects grouped in rows by their top, each row left to right. */
+const linesOf = (rects) => {
+  const lines = []
+  for (const rect of [...rects].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const line = lines.at(-1)
+    if (line && rect.y - line[0].y <= LINE_TOLERANCE) line.push(rect)
+    else lines.push([rect])
+  }
+  return lines.map((line) => line.sort((a, b) => a.x - b.x))
+}
+
+const hasStoredArea = (tree, id, seen = new Set()) => {
+  if (seen.has(id)) return false
+  seen.add(id)
+  return storedArea(tree.byId.get(id)) !== null || tree.children(id).some((child) => hasStoredArea(tree, child, seen))
+}
+
+/**
+ * The spots, by unit name, that the layout of section `id` gives its units and the `joining` boards in
+ * page order, or `null` when the units do not stand where that layout puts them. The canvas arranges with
+ * the title bar added to each height, so both forms count. The number of columns
+ * and the width of wrapped rows stay as they are, so a board at the end of the order moves no other one.
+ */
+const relayout = (space, id, joining, order, links) => {
+  const { tree } = space
+  const { layout } = tree.byId.get(id)
+  const mode = joinModeOf(tree.byId.get(id))
+  const gap = layout?.gap ?? GAP
+  const byOrder = (a, b) => order.get(a.name) - order.get(b.name)
+  const units = [...space.units(id)].sort(byOrder)
+  const all = [
+    ...units,
+    ...joining.map((board) => ({ name: `board:${board.name}`, width: board.width, height: board.height, section: null })),
+  ].sort(byOrder)
+  const box = hull(units)
+  const edges = []
+  if (mode === 'flow') {
+    const unitOf = new Map(joining.map((board) => [board.name, `board:${board.name}`]))
+    for (const unit of units) for (const member of space.membersOf(unit)) unitOf.set(member.name, unit.name)
+    for (const [from, to] of links) {
+      const [a, b] = [unitOf.get(from), unitOf.get(to)]
+      if (a && b && a !== b) edges.push([a, b])
+    }
+  }
+  const optionsFor = (list) => {
+    if (mode === 'row' || mode === 'column') return { mode, gap }
+    const names = new Set(list.map((unit) => unit.name))
+    const linked = new Set(edges.filter((edge) => edge.every((name) => names.has(name))).flat())
+    const lines = linesOf(units.filter((unit) => !linked.has(unit.name)))
+    const grows = list !== units && lines.length < 2
+    if (mode === 'grid') {
+      const longest = Math.max(...lines.map((line) => line.length))
+      return { mode, gap, columns: layout.columns ?? (grows ? Math.max(longest, Math.ceil(Math.sqrt(list.length))) : longest) }
+    }
+    const extent = Math.max(0, ...lines.flat().map((unit) => unit.x + unit.width - box.x))
+    const free = list.filter((unit) => !linked.has(unit.name))
+    return { mode, gap, edges, width: grows && free.length > 0 ? Math.max(extent, wrapWidthOf(free, gap)) : extent }
+  }
+  const spotsFor = (list, titled) =>
+    arrange(
+      list.map(({ name, width, height }) => ({ name, width, height: height + (titled ? TITLE_BAR : 0) })),
+      { x: box.x, y: box.y },
+      optionsFor(list),
+    )
+  for (const titled of gap < TITLE_BAR ? [true] : [false, true]) {
+    const now = spotsFor(units, titled)
+    if (!units.every((unit) => now.get(unit.name).x === unit.x && now.get(unit.name).y === unit.y)) continue
+    const spots = spotsFor(all, titled)
+    const shifts = (unit) => spots.get(unit.name).x !== unit.x || spots.get(unit.name).y !== unit.y
+    return units.some((unit) => unit.section !== null && shifts(unit) && hasStoredArea(tree, unit.section)) ? null : spots
+  }
+  return null
+}
+
+/** The next free place of a row, column, grid or wrap layout after `units`, which all stay. */
+const nextSlot = (units, size, mode, layout) => {
+  const gap = layout?.gap ?? GAP
+  const box = hull(units)
+  const below = { x: box.x, y: box.y + box.height + (gap < TITLE_BAR ? gap + TITLE_BAR : gap) }
+  if (mode === 'row') return { x: box.x + box.width + gap, y: units[0].y }
+  if (mode === 'column') return { ...below, x: units[0].x }
+  const lines = linesOf(units)
+  const last = lines.at(-1)
+  const longest = lines.reduce((best, line) => (line.length > best.length ? line : best))
+  const end = Math.max(...last.map((unit) => unit.x + unit.width)) + gap
+  const spot = { x: end, y: last[0].y }
+  if (mode === 'grid') {
+    const columns = layout.columns ?? (lines.length < 2 ? Math.max(last.length, Math.ceil(Math.sqrt(units.length + 1))) : longest.length)
+    if (last.length >= columns) return below
+    spot.x = Math.max(end, longest[last.length]?.x ?? end)
+  } else {
+    const width = lines.length < 2 ? Math.max(box.width, wrapWidthOf([...units, size], gap)) : box.width
+    if (end + size.width > box.x + width) return below
+  }
+  const drawn = drawnRect({ ...size, ...spot })
+  return units.some((unit) => overlaps(drawn, drawnUnit(unit))) ? below : spot
+}
+
+/** The spots of `joining` as one row right of the units of a variants section, or below them when hand-placed boards are in the way. */
+const variantRow = (space, units, joining, gap) => {
+  const box = hull(units)
+  const names = new Set(units.map((unit) => unit.name))
+  const others = space.all().filter((board) => isHandPlaced(board) && !names.has(`board:${board.name}`))
+  const rowAt = (origin) => {
+    const spots = arrange(joining, origin, { mode: 'row', gap })
+    return joining.map((board) => ({ ...board, ...spots.get(board.name) }))
+  }
+  const right = rowAt({ x: box.x + box.width + gap, y: units[0].y })
+  const isClear = (row) => !row.some((board) => others.some((other) => overlaps(drawnRect(board), drawnRect(other))))
+  if (isClear(right)) return right
+  const below = rowAt({ x: units[0].x, y: box.y + box.height + Math.max(gap, TITLE_BAR) })
+  return isClear(below) ? below : right
+}
+
+/**
+ * Puts the `joining` boards in section `id` where its layout puts them, and returns the names of the
+ * boards that got a new position. Returns `null` when the best free spot decides instead: a section
+ * without a layout mode, one that holds a hand-placed board, or a flow that no longer stands as laid
+ * out. In a variants section nothing but the joining boards moves, so a hand-placed board is no obstacle to its row.
+ */
+const joinLayout = (space, id, joining, order, links) => {
+  const entry = space.tree.byId.get(id)
+  const mode = joinModeOf(entry)
+  if (mode === null || space.units(id).length === 0) return null
+  const inPlaceOrder = () => [...space.units(id)].sort((a, b) => order.get(a.name) - order.get(b.name))
+  if (entry.variantOf && mode === 'row') {
+    for (const board of variantRow(space, inPlaceOrder(), joining, entry.layout?.gap ?? GAP)) space.put(board)
+    return joining.map((board) => board.name)
+  }
+  if (space.members(id).some(isHandPlaced)) return null
+  const spots = relayout(space, id, joining, order, links)
+  if (spots === null) {
+    if (mode === 'flow') return null
+    for (const board of joining) space.put({ ...board, ...nextSlot(inPlaceOrder(), board, mode, entry.layout) })
+    return joining.map((board) => board.name)
+  }
+  const moved = joining.map((board) => board.name)
+  for (const unit of space.units(id)) {
+    const to = spots.get(unit.name)
+    if (to.x === unit.x && to.y === unit.y) continue
+    for (const member of space.membersOf(unit)) {
+      space.put({ ...member, x: member.x + to.x - unit.x, y: member.y + to.y - unit.y })
+      moved.push(member.name)
+    }
+  }
+  for (const board of joining) space.put({ ...board, ...spots.get(`board:${board.name}`) })
+  return moved
+}
+
+/** The place of every unit name in the order `blockOfSection` lays units out: boards, then sections. */
+const unitOrder = (boards, sections) =>
+  new Map([...boards.map((board) => `board:${board.name}`), ...sections.map((entry) => `section:${entry.id}`)].map((name, at) => [name, at]))
+
+/** Whether boards that all move into section `id` in one write can stay where they are: nothing else stands between them. */
+const standsAlone = (space, id) => {
+  const { tree } = space
+  const members = space.members(id)
+  const names = new Set(members.map((member) => member.name))
+  const box = hull(members.map(drawnRect))
+  if (space.all().some((other) => !names.has(other.name) && overlaps(box, drawnRect(other)))) return false
+  const chain = tree.chain(id)
+  return [...tree.byId.keys()].every((key) => {
+    if (chain.includes(key) || tree.chain(key).includes(id)) return true
+    const area = space.area(key)
+    return area === null || !overlaps(box, area)
+  })
+}
+
+const contains = (outer, inner) =>
+  inner.x >= outer.x &&
+  inner.y >= outer.y &&
+  inner.x + inner.width <= outer.x + outer.width &&
+  inner.y + inner.height <= outer.y + outer.height
+
+const changedSection = (old, board) =>
+  old !== undefined && isPlaced(old) && old.section !== board.section && old.x === board.x && old.y === board.y
+
+/**
+ * The names of the boards whose section changed while their x and y did not, and that have to move into
+ * the new section. Hand-placed boards stay, and so do the boards of a renamed section, the source of
+ * new variants, a board already inside a section without a layout mode, and boards that form a new
+ * section where they stand.
+ */
+const boardsToMove = (space, prior, boards, links, order) => {
+  const { tree } = space
+  const groups = new Map()
+  for (const board of boards) {
+    if (!space.get(board.name) || isHandPlaced(board) || !tree.known(board.section)) continue
+    if (!changedSection(prior.get(board.name), board)) continue
+    const group = groups.get(board.section)
+    if (group) group.push(board)
+    else groups.set(board.section, [board])
+  }
+  const out = new Set()
+  if (groups.size === 0) return out
+  const changed = new Set([...groups.values()].flat().map((board) => board.name))
+  const rest = createSpace(tree, space.all().filter((board) => !changed.has(board.name)))
+  for (const [id, group] of groups) {
+    const entry = tree.byId.get(id)
+    if (entry.variantOf && group.every((board) => board.name === entry.variantOf)) continue
+    const mode = joinModeOf(entry)
+    if (rest.members(id).length > 0) {
+      const area = rest.area(id)
+      for (const board of group) {
+        if (mode !== null || !contains(area, drawnRect(board)) || collides(space, board)) out.add(board.name)
+      }
+      continue
+    }
+    const from = new Set(group.map((board) => prior.get(board.name).section))
+    const [old] = from
+    if (from.size === 1 && typeof old === 'string' && !tree.known(old)) continue
+    const wasInside = (key) => group.every((board) => {
+      const { section } = prior.get(board.name)
+      return tree.known(section) && tree.chain(section).includes(key)
+    })
+    const stretches = tree.chain(id).some((key) => rest.members(key).length > 0 && !wasInside(key))
+    if (!stretches && standsAlone(space, id) && (mode === null || relayout(space, id, [], order, links) !== null)) continue
+    for (const board of group) out.add(board.name)
+  }
+  return out
+}
+
+/** Whether `layoutPage` reads the links of `page`: it holds a board without x and y, or a board that is new in a `flow` section. */
+export const needsLinks = (before, page) => {
+  if (!page.boards.every(isPlaced)) return true
+  const flows = new Set((page.sections ?? []).filter((entry) => entry.layout?.mode === 'flow').map((entry) => entry.id))
+  if (flows.size === 0) return false
+  const prior = new Map((before?.boards ?? []).map((board) => [board.name, board]))
+  return page.boards.some((board) => flows.has(board.section) && prior.get(board.name)?.section !== board.section)
+}
+
 const GEOMETRY = ['x', 'y', 'width', 'height']
 const AREA_KEYS = ['parent', ...GEOMETRY]
 
 /**
  * The page that `page` becomes after the layout rules ran on what changed since `before`, the one
  * path `irsim build`, disk sync and the canvas read path share. Boards without x and y are placed:
- * a section without boards is laid out as a block, a board joining a section with boards goes beside
- * them, and a board without a section goes below the page. `links` are board name pairs. A board with
- * x and y keeps them unless its drawn rect, title bar included, overlaps another board or a section it
+ * a section without boards is laid out as a block, a board joining a section with boards goes where the
+ * layout mode of the section puts it, or beside them, and a board without a section goes below the page.
+ * A board whose section changed while its x and y did not is placed the same way, as `boardsToMove`
+ * says. `links` are board name pairs. A board with x and y keeps them unless its drawn rect, title bar included, overlaps another board or a section it
  * is not in, or it was added far outside its section. The neighbours that the placed, new, moved or
  * resized boards crowd are then pushed, as `resolveLayout` says. A section that is new or whose parent
  * or stored area changed, and whose drawn area overlaps another unit of its container, makes its
@@ -843,8 +1099,15 @@ export const layoutPage = (before, page, links = []) => {
   const tree = sectionTree(sections)
   const usable = (board) => finite(board.width) && finite(board.height)
   const laidOut = (board) => usable(board) && isPlaced(board)
-  const priorBoards = [...prior.values()].filter(laidOut)
-  const space = createSpace(tree, page.boards.filter(laidOut))
+  const order = unitOrder(page.boards, sections)
+  const listed = createSpace(tree, page.boards.filter(laidOut))
+  const moving = boardsToMove(listed, prior, page.boards, links, order)
+  const priorBoards = [...prior.values()].filter((board) => laidOut(board) && !moving.has(board.name))
+  const candidates =
+    moving.size === 0
+      ? page.boards
+      : page.boards.map((board) => (moving.has(board.name) ? { ...board, x: undefined, y: undefined } : board))
+  const space = moving.size === 0 ? listed : createSpace(tree, candidates.filter(laidOut))
   const sectionNow = new Map(page.boards.map((board) => [board.name, board.section]))
   const was = createSpace(
     tree,
@@ -861,14 +1124,36 @@ export const layoutPage = (before, page, links = []) => {
   }
   const edited = new Set()
   const regrouped = new Set()
-  const joining = page.boards.filter((board) => usable(board) && !isPlaced(board) && tree.known(board.section))
+  const settled = new Set()
+  const pinned = new Set()
+  const isAnchored = (entry) => typeof entry?.variantOf === 'string' && isPlaced(prior.get(entry.variantOf) ?? {})
+  const join = (board) => {
+    const id = board.section
+    if (!tree.known(id) || joinModeOf(tree.byId.get(id)) === null) return false
+    const joiners = isPlaced(board)
+      ? [board]
+      : candidates.filter((other) => other.section === id && usable(other) && !isPlaced(other) && !edited.has(other.name))
+    space.remove(board.name)
+    const names = joinLayout(space, id, joiners, order, links)
+    if (names === null) {
+      if (isPlaced(board)) space.put(board)
+      return false
+    }
+    for (const name of names) edited.add(name)
+    settled.add(id)
+    if (isAnchored(tree.byId.get(id))) for (const name of names) pinned.add(name)
+    else for (const key of tree.chain(id)) if (sectionCrowds(space, key)) regrouped.add(key)
+    return true
+  }
+  const joining = candidates.filter((board) => usable(board) && !isPlaced(board) && tree.known(board.section))
   for (const name of layoutNewSections(space, was, joining, links).keys()) edited.add(name)
   const pending = []
-  for (const board of page.boards) {
+  for (const board of candidates) {
     if (!usable(board) || edited.has(board.name)) continue
     const old = prior.get(board.name)
     const added = !old || !isPlaced(old)
     if (!isPlaced(board)) {
+      if (join(board)) continue
       const spot = spotFor(board)
       if (spot) {
         space.put({ ...board, ...spot })
@@ -878,9 +1163,12 @@ export const layoutPage = (before, page, links = []) => {
     }
     const resized = !added && GEOMETRY.some((key) => old[key] !== board[key])
     if (!added && !resized && old.section === board.section) continue
-    if (tree.known(board.section) && !isHandPlaced(board) && (added || old.section !== board.section)) {
+    const stayed = changedSection(old, board)
+    if (tree.known(board.section) && !isHandPlaced(board) && !stayed && (added || old.section !== board.section)) {
       const members = space.members(board.section).filter((other) => other.name !== board.name)
-      const spot = (added && isOutlier(board, members)) || collides(space, board) ? spotFor(board) : null
+      const misplaced = (added && isOutlier(board, members)) || collides(space, board)
+      if (misplaced && join(board)) continue
+      const spot = misplaced ? spotFor(board) : null
       if (spot) {
         space.put({ ...board, ...spot })
         edited.add(board.name)
@@ -900,10 +1188,11 @@ export const layoutPage = (before, page, links = []) => {
         continue
       }
     }
+    if (stayed && isAnchored(tree.byId.get(board.section))) continue
     if (collides(space, board)) edited.add(board.name)
-    else if ((added || resized) && tree.known(board.section) && tree.chain(board.section).some((id) => sectionCrowds(space, id))) {
+    else if ((added || resized || stayed) && tree.known(board.section) && tree.chain(board.section).some((id) => sectionCrowds(space, id))) {
       edited.add(board.name)
-      for (const id of tree.chain(board.section)) regrouped.add(id)
+      for (const id of tree.chain(board.section)) if (!stayed || id === board.section) regrouped.add(id)
     }
   }
   if (pending.length > 0) {
@@ -924,13 +1213,13 @@ export const layoutPage = (before, page, links = []) => {
     const old = priorSections.get(entry.id)
     if (old && AREA_KEYS.every((key) => (old[key] ?? null) === (entry[key] ?? null))) continue
     areaEdited.add(entry.id)
-    if (!sectionCrowds(space, entry.id)) continue
+    if (isAnchored(entry) || !sectionCrowds(space, entry.id)) continue
     for (const board of space.members(entry.id)) edited.add(board.name)
     regrouped.add(entry.id)
   }
   if (edited.size === 0) return page
-  const laid = page.boards.flatMap((board) => space.get(board.name) ?? [])
-  const moves = resolveLayout(laid, sections, edited, priorBoards, regrouped)
+  const laid = candidates.flatMap((board) => space.get(board.name) ?? [])
+  const moves = resolveLayout(laid, sections, edited, priorBoards, regrouped, { settled, pinned })
   const final = new Map(laid.map((board) => [board.name, { ...board, ...moves.get(board.name) }]))
   const shifted = shiftAreas(sections, laid, [...final.values()], areaEdited)
   let changed = shifted !== sections

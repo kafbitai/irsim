@@ -10,6 +10,7 @@ import {
   Fragment,
   type ReactNode,
   type Ref,
+  memo,
   useCallback,
   useEffect,
   useRef,
@@ -47,7 +48,7 @@ type Point = { x: number; y: number };
 const row =
   "block rounded-lg px-2 py-1.5 text-sm text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
 
-function BoardRow({
+const BoardRow = memo(function BoardRow({
   board,
   selected,
   status,
@@ -114,7 +115,7 @@ function BoardRow({
       </button>
     </li>
   );
-}
+});
 
 function SectionHeader({
   title,
@@ -437,7 +438,7 @@ function PageNav({ pages, pageId }: { pages: PageSummary[]; pageId: string }) {
 }
 
 /** Pages with their board counts, then this page's boards with a search (`/` focuses it). */
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   pages,
   pageId,
   boards,
@@ -500,11 +501,12 @@ export function Sidebar({
   const loose = shown
     .filter((board) => !board.section || !known.has(board.section))
     .sort(byTitle);
+  const chosen = new Set(selected);
   const renderBoard = (board: ManifestBoard, indent: number) => (
     <BoardRow
       key={board.name}
       board={board}
-      selected={selected.includes(board.name)}
+      selected={chosen.has(board.name)}
       status={reviewStatus(statusOf(board.name))}
       indent={indent}
       onFocusBoard={onFocusBoard}
@@ -633,4 +635,4 @@ export function Sidebar({
       <UpdateNotice />
     </aside>
   );
-}
+})
