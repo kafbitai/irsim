@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { findOverlaps, type PlacementRect } from '../src/lib/board-placement.mjs'
+import { type SectionEntry, validateSections } from '../src/lib/canvas-layout'
 import { lintDesign, readBoardMeta } from '../src/lib/lint-design.mjs'
 import { parseBoard } from '../public/runtime/parse.js'
 
@@ -124,6 +125,53 @@ describe('lintDesign canvas.json', () => {
         'section-depth',
       ]),
     )
+  })
+
+  const lintSections = (sections: object[]) => {
+    canvas({ version: 1, pages: [page([], { sections })] })
+    return lintDesign(dir).problems.map(({ severity, path, rule, message }) => `${severity} ${path} ${rule}: ${message}`)
+  }
+
+  it.each([
+    [{ mode: 'masonry' }, 'mode', 'section s has an unknown layout mode "masonry"'],
+    [{ gap: 40 }, 'mode', 'section s has an unknown layout mode undefined'],
+    [{ mode: 'wrap' }, 'gap', 'section s has a wrap layout without a gap'],
+    [{ mode: 'grid', gap: '40' }, 'gap', 'the layout gap of section s must be a number from 0 to 400'],
+    [{ mode: 'row', gap: -1 }, 'gap', 'the layout gap of section s must be a number from 0 to 400'],
+    [{ mode: 'grid', columns: 0 }, 'columns', 'the layout columns of section s must be an integer from 1 to 20'],
+    [{ mode: 'grid', columns: 2.5 }, 'columns', 'the layout columns of section s must be an integer from 1 to 20'],
+  ])('reports the layout %j, which an edit on the canvas rejects with the same message', (layout, key, message) => {
+    const section = { id: 's', title: 'S', layout }
+    expect(lintSections([section])).toEqual([`error pages[0].sections[0].layout.${key} section-layout: ${message}`])
+    expect(validateSections([section as SectionEntry])).toBe(message)
+  })
+
+  it('reports a parent cycle on the sections in it, and not on a section under it', () => {
+    const sections = [
+      { id: 'a', title: 'A', parent: 'b' },
+      { id: 'b', title: 'B', parent: 'a' },
+      { id: 'under', title: 'Under', parent: 'a' },
+      { id: 'self', title: 'Self', parent: 'self' },
+    ]
+    expect(lintSections(sections)).toEqual([
+      'error pages[0].sections[0].parent section-cycle: section a is its own ancestor',
+      'error pages[0].sections[1].parent section-cycle: section b is its own ancestor',
+      'error pages[0].sections[3].parent section-cycle: section self is its own ancestor',
+    ])
+    expect(validateSections(sections)).toBe('section a is its own ancestor')
+  })
+
+  it('accepts every layout the canvas accepts', () => {
+    const layouts = [
+      { mode: 'wrap', gap: 0 },
+      { mode: 'grid', gap: 400, columns: 20 },
+      { mode: 'grid', gap: 12.5, columns: 1 },
+      ...['grid', 'free', 'row', 'column', 'flow'].map((mode) => ({ mode })),
+      null,
+    ]
+    const sections = layouts.map((layout, at) => ({ id: `s${at}`, title: 'S', layout }))
+    expect(lintSections(sections)).toEqual([])
+    expect(validateSections(sections as SectionEntry[])).toBeNull()
   })
 
   it('warns, and does not fail, for a board smaller than the resize minimum', () => {

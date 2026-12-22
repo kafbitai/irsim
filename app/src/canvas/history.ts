@@ -46,7 +46,7 @@ function missingName(error: string, edit: CanvasEdit): string {
  * that repeats it, each with only the fields the change touched. `apply` sends an edit to the
  * server. A 400 or 404 answer means a board or section is gone: the entry is dropped. Any other
  * failure keeps the entry. Consecutive entries with the same `merge` key within `MERGE_WINDOW_MS`
- * become one entry that keeps the first `before`.
+ * become one entry that keeps the first `before` of each field.
  */
 export function createHistory(apply: Apply, now: () => number = Date.now) {
   let undos: Entry[] = []
@@ -61,6 +61,7 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
       undos[undos.length - 1] = {
         ...last,
         label,
+        before: mergeEdits(before, last.before),
         after: mergeEdits(last.after, after),
         at,
       }

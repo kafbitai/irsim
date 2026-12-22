@@ -51,14 +51,14 @@ describe('arrangeCanvasPage', () => {
     expect(pageOf(result.canvas).boards.some((board) => board.placed)).toBe(false)
   })
 
-  it.each([null, 's'])('one undo restores every position and stored area (section %s)', (section) => {
+  it.each([null, 's'])('one undo restores every position, placed-by-hand mark and stored area (section %s)', (section) => {
     const canvas = scattered()
     const { canvas: next, arranged } = arrange(canvas, section)
     expect(arranged.moves.length).toBeGreaterThan(0)
     const { before, after } = arrangeEdits(arranged)
     const undone = applyEdit(next, 'p', before)
     if ('error' in undone) throw new Error(undone.error)
-    expect(places(undone.canvas)).toEqual(places(canvas))
+    expect(pageOf(undone.canvas).boards).toEqual(pageOf(canvas).boards)
     expect(pageOf(undone.canvas).sections).toEqual(pageOf(canvas).sections)
     const redone = applyEdit(undone.canvas, 'p', after)
     expect(redone).toEqual({ canvas: next })

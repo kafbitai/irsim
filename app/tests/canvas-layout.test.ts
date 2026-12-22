@@ -362,6 +362,11 @@ describe('applyEdit moves only the boards the edit names', () => {
     expect(boardOf(tidied, 'A')).not.toHaveProperty('placed')
   })
 
+  it('rejects a mark that is not hand or null', () => {
+    const edit = { boards: [{ name: 'A', x: 0, placed: 'agent' }] } as unknown as Parameters<typeof applyEdit>[2]
+    expect(applyEdit(row(), 'p', edit)).toMatchObject({ status: 400 })
+  })
+
   it('does not push anything when an edit only changes a section membership', () => {
     const next = placed(applyEdit(row(), 'p', { boards: [{ name: 'A', section: 's' }] }))
     expect(boardOf(next, 'B')).toMatchObject({ x: 480, y: 0 })

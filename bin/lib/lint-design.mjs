@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
+import { layoutProblems, parentProblem } from './section-rules.mjs'
 
 const NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const ICON = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red']
 const MIN_WIDTH = 240
 const MIN_HEIGHT = 160
-const MAX_DEPTH = 3
 const DEFAULT_SIZE = { width: 1440, height: 900 }
 const FIX_BUILD = 'run irsim build'
 const KEPT_SCRIPT_FIX = 'irsim lint --fix rewrites only type="text/x-dc" data-dc-script: write type="text/x-board" in this <script> by hand, then approve the board again'
@@ -235,7 +235,7 @@ const lintSections = (file, at, sections, add) => {
     add('error', file, `${at}.sections`, 'section-id-duplicate', 'sections must be an array', 'set sections to an array or remove it')
     return ids
   }
-  const parents = new Map()
+  const byId = new Map()
   sections.forEach((section, s) => {
     const spot = `${at}.sections[${s}]`
     if (!isObject(section)) {
@@ -248,7 +248,7 @@ const lintSections = (file, at, sections, add) => {
       add('error', file, `${spot}.id`, 'section-id-duplicate', `section id "${section.id}" is used twice on the page`, 'give every section its own id')
     } else {
       ids.add(section.id)
-      parents.set(section.id, section.parent)
+      byId.set(section.id, section)
     }
     if (!isText(section.title)) {
       add('error', file, `${spot}.title`, 'section-title', 'section title must be a non-empty string', 'set a title text')
@@ -263,26 +263,10 @@ const lintSections = (file, at, sections, add) => {
     }
   })
   sections.forEach((section, s) => {
-    if (!isObject(section) || section.parent === undefined) return
-    const spot = `${at}.sections[${s}].parent`
-    if (!parents.has(section.parent)) {
-      add('error', file, spot, 'section-parent-missing', `parent ${JSON.stringify(section.parent)} is not a section of this page`, 'use an existing section id or remove parent')
-      return
-    }
-    const seen = new Set([section.id])
-    let depth = 1
-    let current = section.parent
-    while (current !== undefined && parents.has(current)) {
-      if (seen.has(current)) {
-        add('error', file, spot, 'section-cycle', `section ${section.id} is its own ancestor`, 'remove one parent link in the cycle')
-        return
-      }
-      seen.add(current)
-      depth += 1
-      current = parents.get(current)
-    }
-    if (depth > MAX_DEPTH) {
-      add('error', file, spot, 'section-depth', `section ${section.id} is nested ${depth} levels, the limit is ${MAX_DEPTH}`, `nest at most ${MAX_DEPTH} levels`)
+    if (!isObject(section) || !isText(section.id)) return
+    const parent = parentProblem(section, byId)
+    for (const { key, rule, message, fix } of [...layoutProblems(section), ...(parent ? [parent] : [])]) {
+      add('error', file, `${at}.sections[${s}].${key}`, rule, message, fix)
     }
   })
   return ids

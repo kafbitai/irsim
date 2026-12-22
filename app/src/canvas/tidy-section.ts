@@ -1,5 +1,5 @@
 import type { CanvasEdit } from '../lib/canvas-layout'
-import { editsOf, type Move } from './frame-edit'
+import { editsOf, type Move, type Place, placeOf } from './frame-edit'
 import { boundsOf, type Rect } from './geometry'
 import { SECTION_PAD, storedRect } from './sections'
 import { tidyMembers, type TidyMode } from './tidy'
@@ -17,7 +17,7 @@ export type TidyRequest = {
   area?: Rect
 }
 
-type Member = Rect & { name: string; section?: string | undefined }
+type Member = Place & { name: string; section?: string | undefined }
 
 const widest = (members: Member[]) => Math.max(0, ...members.map((member) => member.width))
 
@@ -58,8 +58,8 @@ export function sectionTidyEdits(
       ...(columns === undefined ? {} : { columns }),
     },
   ).map(({ member, x, y }) => {
-    const before = { x: member.x, y: member.y, width: member.width, height: member.height }
-    return { name: member.name, before, rect: { ...before, x, y } }
+    const { width, height } = member
+    return { name: member.name, before: placeOf(member), rect: { x, y, width, height } }
   })
   const layout = mode === 'wrap' ? { mode: 'wrap' as const, gap } : null
   const layoutChanged =
