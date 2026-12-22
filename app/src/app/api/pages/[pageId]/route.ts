@@ -23,6 +23,7 @@ export async function GET(
   const boards = await Promise.all(
     page.boards.map(async ({
       name,
+      board,
       title,
       x,
       y,
@@ -48,7 +49,7 @@ export async function GET(
         height,
         hash: render,
         closure: Object.keys(boards),
-        usedBy: (usedByMap.get(name) ?? []).sort(),
+        usedBy: (usedByMap.get(board ?? name) ?? []).sort(),
         interactive: isInteractive(interactive, boards[name]),
         fill: fillsWindow(expand, boards[name], width),
         device: deviceOf(device, width, height),

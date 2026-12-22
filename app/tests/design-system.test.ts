@@ -113,11 +113,14 @@ describe('design-system', () => {
       'fe80::1',
       '::ffff:127.0.0.1',
       '::ffff:169.254.169.254',
+      '::ffff:7f00:1',
+      '::ffff:a00:1',
     ]) {
       expect(isPrivateIp(blocked)).toBe(true)
     }
     expect(isPrivateIp('93.184.216.34')).toBe(false)
     expect(isPrivateIp('2606:2800:220:1::')).toBe(false)
+    expect(isPrivateIp('::ffff:5db8:d822')).toBe(false)
   })
 
   test('fetchSafeSkillText blocks non-https, private hosts, redirects, and oversized bodies', async () => {

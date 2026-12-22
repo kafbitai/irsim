@@ -540,6 +540,13 @@ export const isPrivateIp = (ip: string): boolean => {
   const normalized = ip.toLowerCase().replace(/^\[|\]$/g, '')
   const v4Mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(normalized)
   if (v4Mapped?.[1]) return isPrivateIp(v4Mapped[1])
+  // A URL parser writes a mapped address in hex: ::ffff:7f00:1 is 127.0.0.1.
+  const hexMapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(normalized)
+  if (hexMapped?.[1] && hexMapped[2]) {
+    const high = Number.parseInt(hexMapped[1], 16)
+    const low = Number.parseInt(hexMapped[2], 16)
+    return isPrivateIp(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`)
+  }
 
   const family = isIP(normalized)
   if (family === 4) {
