@@ -73,6 +73,7 @@ import { type Tool, Toolbar } from './toolbar'
 import type { Device } from '../lib/device-frame'
 import type { PageManifest, PageSummary } from './types'
 import { useBoardEditing } from './use-board-editing'
+import { useStableCallback } from './use-stable-callback'
 import { useBoardLayout } from './use-board-layout'
 import { useFrameEscape } from './use-frame-escape'
 import { useMounts } from './use-mounts'
@@ -81,7 +82,6 @@ import {
   linkProblem,
   type PlayMode,
   playHref,
-  usePlayFlags,
   usePlayLinks,
 } from './use-play-links'
 import { type CommandHandlers, useShortcuts } from './use-shortcuts'
@@ -256,10 +256,8 @@ export function PageCanvas({
   const reloads = useBoardReloads()
   const numbers = useMemo(() => numberComments(comments.comments), [comments.comments])
   const commenting = tool === 'comment'
-  const playFlags = usePlayFlags(manifest.id)
   const approvals = useApprovals(manifest.id)
   const { reload: reloadBoard, reloadAll: reloadAllBoards } = reloads
-  const { refresh: refreshFlags } = playFlags
   const { refetch: refetchApprovals } = approvals
   // A changed board may gain or lose its handlers and links, so its Play chip is read again, and
   // an approval of it may no longer hold. The manifest carries the render hash of each board and of
@@ -267,18 +265,16 @@ export function PageCanvas({
   const onBoardChange = useCallback(
     (name: string) => {
       reloadBoard(name)
-      refreshFlags()
       void refetchApprovals()
       onCanvasChange?.()
     },
-    [reloadBoard, refreshFlags, refetchApprovals, onCanvasChange],
+    [reloadBoard, refetchApprovals, onCanvasChange],
   )
   const onSharedChange = useCallback(() => {
     reloadAllBoards()
-    refreshFlags()
     void refetchApprovals()
     onCanvasChange?.()
-  }, [reloadAllBoards, refreshFlags, refetchApprovals, onCanvasChange])
+  }, [reloadAllBoards, refetchApprovals, onCanvasChange])
   const thumbs = useThumbs()
   const server = useServerStatus()
   const onEventsOpen = useCallback(() => {
@@ -518,6 +514,7 @@ export function PageCanvas({
     },
     [editSections],
   )
+  const { commit: commitMoves, preview: previewMoves } = edit
   const moveSection = useCallback(
     (id: string, moves: Move[], label: string) => {
       const [first] = moves
@@ -529,17 +526,17 @@ export function PageCanvas({
             first.rect.y - first.before.y,
           )
         : null
-      if (!stored) return edit.commit(moves, 'move', label)
+      if (!stored) return commitMoves(moves, 'move', label)
       // The boards and the stored areas move together, so one undo puts both back.
       const { before, after } = editsOf(moves)
-      edit.preview(null)
+      previewMoves(null)
       editSections(
         label,
         { ...before, ...stored.before },
         { ...after, ...stored.after },
       )
     },
-    [edit, editSections],
+    [commitMoves, previewMoves, editSections],
   )
   const assignSection = useCallback(
     (names: string[], id: string | null) => {
@@ -774,18 +771,7 @@ export function PageCanvas({
     sidebarShown,
     toggleSidebar,
   ])
-  // Boards with the flags read again after a change; the same objects when nothing changed.
-  const shown = useMemo(
-    () =>
-      boards.map((board) => {
-        const flags = playFlags.flags.get(board.name)
-        return flags && (flags.interactive !== board.interactive || flags.fill !== board.fill)
-          ? { ...board, ...flags }
-          : board
-      }),
-    [boards, playFlags.flags],
-  )
-  const byName = useMemo(() => new Map(shown.map((board) => [board.name, board])), [shown])
+  const byName = useMemo(() => new Map(boards.map((board) => [board.name, board])), [boards])
   const locate = (comment: Comment) => {
     setActiveComment(comment.id)
     const board = byName.get(comment.board)
@@ -830,19 +816,21 @@ export function PageCanvas({
     ? sections.find((candidate) => candidate.id === sectionSelected)
     : undefined
   /** What the composer at the bottom of the right sidebar sends about. */
-  const composerScope = composerScopeFor({
-    pageTitle: manifest.title,
-    selectedNames: selection.names,
-    board: inspectorBoard,
-    section: activeSection,
-  })
-  const pending = useMemo(
+  const composerScope = useMemo(
     () =>
-      pendingOf(
-        boards.map((board) => board.name),
-        approvals.stateOf,
-      ),
-    [boards, approvals.stateOf],
+      composerScopeFor({
+        pageTitle: manifest.title,
+        selectedNames: selection.names,
+        board: selectedBoard,
+        section: activeSection,
+      }),
+    [manifest.title, selection.names, selectedBoard, activeSection],
+  )
+  // From the manifest, so the list stays the same while a drag moves the boards.
+  const boardNames = useMemo(() => manifest.boards.map((board) => board.name), [manifest.boards])
+  const pending = useMemo(
+    () => pendingOf(boardNames, approvals.stateOf),
+    [boardNames, approvals.stateOf],
   )
   const approveBoards = useCallback(
     async ({ boards: names, sessionId }: { boards: string[]; sessionId: string }) => {
@@ -1054,35 +1042,60 @@ export function PageCanvas({
     [manifest.id, onCanvasChange, setNotice],
   )
 
+  // The top bar, the sidebar, the toolbar and the dialogs are memoized: a drag, a hover and a pan
+  // render this component, and none of them changes what those parts show.
+  const openSearch = useCallback(() => setSearchOpen(true), [])
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
+  const toggleInspector = useStableCallback(() => {
+    if (narrow) {
+      const next = toggleNarrowRightDrawer({ sidebarShown, rightOpen, rightTab })
+      setSidebarShown(next.sidebarShown)
+      setRightOpen(next.rightOpen)
+      setRightTab(next.rightTab)
+      return
+    }
+    setRightOpen((value) => !value)
+  })
+  const pickTool = useStableCallback(changeTool)
+  const undo = useStableCallback(() => commands.undo?.())
+  const redo = useStableCallback(() => commands.redo?.())
+  const approveAll = useStableCallback(approveBoards)
+  const selectFound = useStableCallback(selectGlobal)
+  const fitSelected = useStableCallback(() => commands['fit-selection']?.())
+  const switchMinimap = useStableCallback(toggleMinimap)
+  const sectionBoxes = useMemo(
+    () => placedSectionList.map((placed) => placed.bounds),
+    [placedSectionList],
+  )
+  const sidebarFocusBoard = useStableCallback(focusBoard)
+  const sidebarFocusSection = useStableCallback(focusSection)
+  const sidebarFrameMenu = useStableCallback((name: string, point: { x: number; y: number }) =>
+    openFrameMenu(name, point, true),
+  )
+  const sidebarSectionMenu = useStableCallback((id: string, point: { x: number; y: number }) =>
+    openSectionMenu(id, point, true),
+  )
+
   return (
     <div className="flex h-screen flex-col">
       <TopBar
         pageTitle={manifest.title}
-        boards={boards.map((board) => board.name)}
+        boards={boardNames}
         pending={pending}
         sidebarShown={sidebarShown}
         onToggleSidebar={toggleSidebar}
         layoutMode={layoutMode}
         inspectorOpen={rightOpen}
         hasSelection={selection.names.length > 0}
-        onToggleInspector={() => {
-          if (narrow) {
-            const next = toggleNarrowRightDrawer({ sidebarShown, rightOpen, rightTab })
-            setSidebarShown(next.sidebarShown)
-            setRightOpen(next.rightOpen)
-            setRightTab(next.rightTab)
-            return
-          }
-          setRightOpen((value) => !value)
-        }}
-        onSearch={() => setSearchOpen(true)}
-        onSettings={() => setSettingsOpen(true)}
-        onApprove={approveBoards}
+        onToggleInspector={toggleInspector}
+        onSearch={openSearch}
+        onSettings={openSettings}
+        onApprove={approveAll}
         pageId={manifest.id}
         canUndo={edit.history.canUndo()}
         canRedo={edit.history.canRedo()}
-        onUndo={() => commands.undo?.()}
-        onRedo={() => commands.redo?.()}
+        onUndo={undo}
+        onRedo={redo}
       />
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
@@ -1096,12 +1109,12 @@ export function PageCanvas({
               selected={selection.names}
               searchRef={searchRef}
               statusOf={approvals.stateOf}
-              onFocusBoard={focusBoard}
+              onFocusBoard={sidebarFocusBoard}
               onSelectBoards={selectBoards}
-              onFocusSection={focusSection}
-              onArrangeSection={(id) => setArrangeFor(id)}
-              onFrameMenu={(name, point) => openFrameMenu(name, point, true)}
-              onSectionMenu={(id, point) => openSectionMenu(id, point, true)}
+              onFocusSection={sidebarFocusSection}
+              onArrangeSection={setArrangeFor}
+              onFrameMenu={sidebarFrameMenu}
+              onSectionMenu={sidebarSectionMenu}
             />
           </div>
         ) : (
@@ -1113,12 +1126,12 @@ export function PageCanvas({
           selected={selection.names}
           searchRef={searchRef}
           statusOf={approvals.stateOf}
-          onFocusBoard={focusBoard}
+          onFocusBoard={sidebarFocusBoard}
           onSelectBoards={selectBoards}
-          onFocusSection={focusSection}
-          onArrangeSection={(id) => setArrangeFor(id)}
-          onFrameMenu={(name, point) => openFrameMenu(name, point, true)}
-          onSectionMenu={(id, point) => openSectionMenu(id, point, true)}
+          onFocusSection={sidebarFocusSection}
+          onArrangeSection={setArrangeFor}
+          onFrameMenu={sidebarFrameMenu}
+          onSectionMenu={sidebarSectionMenu}
         />
         )
       ) : null}
@@ -1177,7 +1190,7 @@ export function PageCanvas({
             onResizeSection={resizeSection}
             onGuides={showGuides}
           />
-          {shown.map((board) => {
+          {boards.map((board) => {
             const entry = mounts.state.entries[board.name]
             return (
               <Frame
@@ -1243,7 +1256,7 @@ export function PageCanvas({
         ) : null}
         <Toolbar
           tool={tool}
-          onTool={changeTool}
+          onTool={pickTool}
           boards={ordered}
           onPlay={playFull}
           layoutMode={layoutMode}
@@ -1265,13 +1278,13 @@ export function PageCanvas({
         <ViewControls
           camera={camera}
           layout={placedLayout}
-          sections={placedSectionList.map((placed) => placed.bounds)}
+          sections={sectionBoxes}
           k={view.k}
           actions={actions}
           selected={selection.names}
-          onFitSelection={commands['fit-selection'] ?? (() => {})}
+          onFitSelection={fitSelected}
           minimap={minimap}
-          onToggleMinimap={toggleMinimap}
+          onToggleMinimap={switchMinimap}
           queued={visibleQueuedThumbs(thumbs.queued, server.serverDown)}
           offline={server.serverDown}
           layoutMode={layoutMode}
@@ -1372,8 +1385,8 @@ export function PageCanvas({
         open={searchOpen}
         onOpenChange={setSearchOpen}
         pageId={manifest.id}
-        onSelectBoards={selectGlobal}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onSelectBoards={selectFound}
+        onOpenSettings={openSettings}
       />
       <ContextMenu
         menu={menu}
