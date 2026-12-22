@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Design system: components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--popover-foreground:#14161a;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--popover:#1a1b1e;--popover-foreground:#ecece8;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--rented:#281f3b;--rented-foreground:#bda7ec;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8}
+.ds{width:100%;min-height:100vh;box-sizing:border-box;position:relative;background:var(--surface);font-family:system-ui,sans-serif;color:var(--foreground);font-size:14px;line-height:20px}
+.ds *{box-sizing:border-box}
+.ds-main{max-width:1152px;margin:0 auto;padding:32px}
+.ds h1{margin:0;font-size:24px;line-height:32px;font-weight:600}
+.ds h2{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.ds h3{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.ds p{margin:0}
+.ds button,.ds input,.ds textarea{font:inherit}
+.ds button{cursor:pointer}
+.ds a{color:inherit}
+.ds :focus-visible,.ds .is-focus{outline:2px solid var(--ring);outline-offset:2px}
+.ds-muted{color:var(--muted-foreground);font-size:13px}
+.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;height:34px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--card);color:var(--foreground);font-size:13px!important;font-weight:500!important;white-space:nowrap;text-decoration:none}
+.ds-btn.solid{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.ds-btn.ghost{border-color:transparent;background:transparent;color:var(--muted-foreground)}
+.ds-btn.red{border-color:transparent;background:transparent;color:var(--destructive)}
+.ds-btn[disabled]{border-color:var(--border);background:var(--secondary);color:var(--muted-foreground);cursor:not-allowed}
+.ds-link{height:auto;min-height:24px;padding:0;border:0;background:transparent;color:var(--foreground);font-size:13px!important;text-decoration:underline;text-underline-offset:3px}
+.ds-head{display:flex;align-items:center;gap:12px;margin:0 0 20px}
+.ds-back{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin-left:-8px;border-radius:8px;color:var(--muted-foreground)!important}
+.ds-tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.ds-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font-size:13px!important;font-weight:500!important;white-space:nowrap}
+.ds-tab[aria-selected=true]{background:var(--secondary);color:var(--foreground);font-weight:600!important}
+.ds-n{font-weight:400;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ds-intro{display:flex;align-items:center;gap:16px;min-height:34px;margin:24px 0 20px}
+.ds-intro>p{flex:1;min-width:0}
+.ds-search{display:flex;align-items:center;gap:8px;flex:1;max-width:300px;height:34px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--muted-foreground);font-size:13px}
+.ds-split{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:24px;align-items:start}
+.ds-group{margin:0 0 24px}
+.ds-gh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+.ds-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.ds-card{display:block;width:100%;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);color:inherit;text-align:left;overflow:hidden}
+.ds-card[aria-pressed=true]{border-color:var(--foreground);box-shadow:0 0 0 1px var(--foreground)}
+.ds-prev{overflow:hidden}
+.ds-ct{display:block;padding:10px 12px 12px;border-top:1px solid var(--border)}
+.ds-name{display:block;overflow:hidden;font-size:14px;line-height:20px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+.ds-sub{display:block;overflow:hidden;font-size:12px;line-height:18px;color:var(--muted-foreground);text-overflow:ellipsis;white-space:nowrap}
+.ds-panel{border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
+.ds-pb{display:flex;flex-direction:column;gap:18px;padding:16px}
+.ds-dl{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.ds-dl li{display:flex;align-items:center;gap:8px;min-height:32px;border-top:1px solid var(--border);font-size:13px}
+.ds-dl li:first-child{border-top:0}
+.ds-list{margin:0;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);list-style:none;overflow:hidden}
+.ds-row{display:flex;align-items:center;gap:16px;padding:14px 16px;border-top:1px solid var(--border)}
+.ds-row:first-child{border-top:0}
+.ds-grow{flex:1;min-width:0}
+.ds-box{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:18px;height:18px;border:1.5px solid var(--input);border-radius:5px;background:var(--card);color:transparent}
+.ds-box.gone{visibility:hidden}
+.ds-box.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.ds-switch{display:inline-flex;align-items:center;flex-shrink:0;width:36px;height:20px;padding:2px;border:0;border-radius:999px;background:var(--input)}
+.ds-switch i{width:16px;height:16px;border-radius:50%;background:var(--card)}
+.ds-switch[aria-checked=true]{justify-content:flex-end;background:var(--primary)}
+.ds-code{display:block;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-family:ui-monospace,monospace;font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.ds-send{position:sticky;bottom:16px;display:flex;align-items:center;gap:12px;margin:16px 0 0;padding:12px 16px;border:1px solid var(--border-strong);border-radius:12px;background:var(--card)}
+.ds-note{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px}
+.ds-blank{display:flex;flex-direction:column;align-items:center;gap:8px;padding:72px 24px;border:1px solid var(--border);border-radius:12px;background:var(--card);text-align:center}
+.ds-blank p{max-width:440px}
+.ds-acts{display:flex;align-items:center;gap:8px}
+.ds-blank .ds-acts{margin-top:12px}
+.ds-sk{border-radius:6px;background:var(--muted);animation:ds-p 1.4s ease-in-out infinite}
+@keyframes ds-p{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.ds-sk{animation:none}}
+.ds-veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,22,26,.36)}
+.ds-dlg{display:flex;flex-direction:column;width:100%;max-width:520px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,.18);overflow:hidden}
+.ds-dh{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--border)}
+.ds-dh h2{flex:1;font-size:15px}
+.ds-x{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted-foreground)}
+.ds-db{display:flex;flex-direction:column;gap:18px;padding:16px}
+.ds-df{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.ds-label{display:block;margin:0 0 6px;font-size:13px;font-weight:500}
+.ds-help{display:block;margin:6px 0 0;font-size:12px;line-height:18px;color:var(--muted-foreground)}
+.ds-err{display:flex;align-items:flex-start;gap:6px;margin:6px 0 0;font-size:12px;line-height:18px;color:var(--destructive)}
+.ds-in{display:flex;align-items:center;width:100%;min-height:36px;padding:7px 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);font-size:13px;line-height:20px}
+.ds-in.bad{border-color:var(--destructive)}
+.ds-in.focus{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 12%,transparent)}
+.ds-ph{color:var(--muted-foreground)}
+.ds-toast{position:absolute;left:50%;bottom:24px;display:flex;align-items:center;gap:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,.14);font-size:13px;white-space:nowrap}
+.ds-lock .ds-main{height:100vh;overflow:hidden}
+.ds-toasted .ds-main{padding-bottom:96px}
+.ds-only{display:none}
+@media (max-width:899px){.ds-card[aria-pressed=true]{border-color:var(--border);box-shadow:none}.ds-split{grid-template-columns:minmax(0,1fr)}.ds-side{display:none}.ds-hide{display:none!important}}
+@media (max-width:639px){
+.ds-main{padding:16px}
+.ds-head{flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ds-head h1{flex:1;font-size:20px}
+.ds-sess{order:9;width:100%!important}
+.ds-spring{display:none}
+.ds-tabs{display:flex;overflow-x:auto}
+.ds-tab{flex:1;height:40px;padding:0 6px}
+.ds-tab .ds-n{display:none}
+.ds-intro{flex-wrap:wrap;gap:10px;margin:16px 0}
+.ds-intro>p{flex-basis:100%}
+.ds-intro .ds-show{display:inline-flex}
+.ds-show .ds-tab{height:32px!important;padding:0 12px}
+.ds-intro .ds-btn{margin-left:auto}
+.ds-search{flex-basis:100%;max-width:none;height:40px}
+.ds-btn{height:40px}
+.ds-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ds-row{flex-wrap:wrap;gap:10px 12px;padding:14px 12px}
+.ds-dprev{order:9;flex-basis:100%}
+.ds-row .ds-name{white-space:normal}
+.ds-level{order:9;flex-basis:100%;width:auto!important;padding-left:48px}
+.ds-row.skill .ds-grow{flex-basis:100%}
+.ds-cards .ds-prev{zoom:.8}
+.ds-send{flex-wrap:wrap}
+.ds-send .ds-btn{flex-basis:100%}
+.ds-only{display:flex}
+.ds-veil.sheet{align-items:flex-end;padding:0}
+.ds-veil.sheet .ds-dlg{max-width:none!important;border-radius:16px 16px 0 0}
+.ds-toast{width:calc(100% - 32px);white-space:normal}
+}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root ds {{themeClass}} {{lock}}">
+<main class="ds-main">
+<div class="ds-head">
+<a href="#" class="ds-back" aria-label="Back to pages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+<h1>Design system</h1>
+<div class="ds-spring" style="flex: 1;"></div>
+<div class="ds-sess" style="flex-shrink: 0; width: 260px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{session}}" size="compact" hint-size="260px,32px"></import></div>
+<button type="button" class="ds-btn " >Settings</button>
+</div>
+<div role="tablist" aria-label="Design system" class="ds-tabs">
+<sc-for list="{{tabs}}" as="t">
+<button type="button" role="tab" aria-selected="{{t.on}}" class="ds-tab">{{t.label}}<span class="ds-n">{{t.count}}</span></button>
+</sc-for>
+</div>
+
+<!-- Components -->
+<sc-if value="{{vComponents}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro">
+<div class="ds-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>{{query}}</span></div>
+<div role="group" aria-label="Show" class="ds-tabs ds-show">
+<button type="button" aria-pressed="true" class="ds-tab" style="height: 26px; background: var(--secondary); color: var(--foreground);">All</button>
+<button type="button" aria-pressed="false" class="ds-tab" style="height: 26px;">Not used<span class="ds-n">1</span></button>
+</div>
+<div class="ds-spring" style="flex: 1;"></div>
+<button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button>
+</div>
+</sc-if>
+<sc-if value="{{gallery}}" hint-placeholder-val="{{false}}">
+<div class="ds-split">
+<div>
+<sc-for list="{{groups}}" as="g">
+<section class="ds-group">
+<div class="ds-gh"><h2>{{g.title}}</h2><span class="ds-muted">{{g.count}}</span></div>
+<ul class="ds-cards">
+<sc-for list="{{g.items}}" as="c">
+<li><button type="button" aria-pressed="{{c.on}}" class="ds-card {{c.focus}}"><div aria-hidden="true" class="ds-prev" style="height: 112px; --dp-h: 112px; --dp-pad: 12px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{c.kind}}" hint-size="100%,112px"></import></div><span class="ds-ct"><span class="ds-name">{{c.title}}</span><span class="ds-sub">{{c.usage}}</span></span></button></li>
+</sc-for>
+</ul>
+</section>
+</sc-for>
+<p class="ds-muted">Shows boards in the sections Controls, Layout and Overlays. <button type="button" class="ds-link">Choose sections</button></p>
+</div>
+<aside aria-label="Selected component" class="ds-side ds-panel">
+<div aria-hidden="true" class="ds-prev" style="height: 176px; --dp-h: 176px; --dp-pad: 20px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{d.kind}}" hint-size="100%,176px"></import></div>
+<div class="ds-pb" style="border-top: 1px solid var(--border);">
+<div>
+<h3>{{d.title}}</h3>
+<span class="ds-sub">{{d.file}}</span>
+</div>
+<div class="ds-acts">
+<button type="button" class="ds-btn solid" style="flex: 1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy import tag</button>
+<a href="#" class="ds-btn" style="flex: 1;">Open board</a>
+</div>
+<section>
+<h2 style="font-size: 13px;">{{d.usedTitle}}</h2>
+<sc-if value="{{d.used}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">A change to this board shows in all of them.</p><ul class="ds-dl" style="margin-top: 6px;"><sc-for list="{{d.boards}}" as="b">
+<li><a href="#" class="ds-grow" style="text-decoration: none;">{{b.name}}</a><span class="ds-muted" style="font-size: 12px;">{{b.page}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"/></svg></li>
+</sc-for></ul><sc-if value="{{d.more}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-link">{{d.more}}</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{d.unused}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">Copy the import tag into a board, or ask your agent to use this component.</p>
+</sc-if>
+</section>
+<section>
+<h2 style="font-size: 13px;">Options</h2>
+<ul class="ds-dl" style="margin-top: 4px;">
+<sc-for list="{{d.props}}" as="p">
+<li><span class="ds-grow">{{p.name}}</span><span class="ds-muted" style="font-size: 12px;">{{p.values}}</span></li>
+</sc-for>
+</ul>
+</section>
+</div>
+</aside>
+</div>
+</sc-if>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank"><h3>No component matches “tooltip”</h3><p class="ds-muted">Check the spelling, or draw it as a new component.</p><div class="ds-acts"><button type="button" class="ds-btn " >Clear search</button></div></div>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank" style="margin-top: 24px;"><h3>No components yet</h3><p class="ds-muted">A component is a board you draw once and import into other boards. When you change it, every board that imports it changes too.</p><p style="margin-top: 8px; font-weight: 500;">6 elements already repeat across your boards.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Review duplicates</button><button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button></div></div>
+<p class="ds-muted" style="margin-top: 16px; text-align: center;">Are your components on the canvas already? <button type="button" class="ds-link">Choose sections</button></p>
+</sc-if>
+
+</sc-if>
+
+<!-- Duplicates -->
+<sc-if value="{{vDuplicates}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro"><p class="ds-muted">The same element drawn by hand in two or more boards. Make it a component so one change updates every board.</p></div>
+<sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
+<div class="ds-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span class="ds-grow">No agent session is listening. You can still copy the request and paste it into your agent.</span></div>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+<div role="status" class="ds-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg><span class="ds-grow">Request sent to your agent. Each element leaves this list when its boards import the new component.</span></div>
+</sc-if>
+<ul class="ds-list">
+<sc-for list="{{dups}}" as="x">
+<li class="ds-row"><span role="checkbox" tabindex="0" aria-checked="{{x.on}}" aria-label="Select {{x.title}}" class="ds-box {{x.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><div class="ds-dprev" style="width: 200px; border-radius: 8px; overflow: hidden;"><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class="ds-grow"><span class="ds-name">{{x.title}}</span><span class="ds-sub" style="white-space: normal;">{{x.where}}</span></div><sc-if value="{{x.sent}}" hint-placeholder-val="{{false}}"><span class="ds-muted">Waiting for agent</span></sc-if><sc-if value="{{x.open}}" hint-placeholder-val="{{true}}"><button type="button" class="ds-btn ghost">Ignore</button></sc-if></li>
+</sc-for>
+</ul>
+<div class="ds-send"><div class="ds-grow"><span class="ds-name">{{sendTitle}}</span><span class="ds-sub" style="white-space: normal;">{{sendSub}}</span></div><sc-if value="{{canSend}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn solid" >Ask agent to make components</button>
+</sc-if><sc-if value="{{cannotSend}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " disabled>Ask agent to make components</button>
+</sc-if><sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy request</button>
+</sc-if></div>
+<p class="ds-muted" style="margin-top: 16px;">Checked 24 boards. {{ignored}} ignored. <button type="button" class="ds-link">{{ignoredLink}}</button></p>
+<sc-if value="{{showIgnored}}" hint-placeholder-val="{{false}}">
+<ul class="ds-list" style="margin-top: 12px;">
+<sc-for list="{{ignoredRows}}" as="x">
+<li class='ds-row'><div class='ds-dprev' style='width: 200px; border-radius: 8px; overflow: hidden;'><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class='ds-grow'><span class='ds-name'>{{x.title}}</span><span class='ds-sub'>{{x.where}}</span></div><button type='button' class='ds-btn'>Restore</button></li>
+</sc-for>
+</ul>
+</sc-if>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank" style="margin-top: 24px;"><h3>No duplicates</h3><p class="ds-muted">No element is drawn by hand in more than one board. irsim checks again when a board changes.</p></div>
+</sc-if>
+</sc-if>
+
+<!-- Rules -->
+<sc-if value="{{vRules}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro"><p class="ds-muted">Agents read these rules before they draw or change a board.</p><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button></div>
+<sc-for list="{{ruleGroups}}" as="g">
+<section class="ds-group"><div class="ds-gh"><h2>{{g.title}}</h2></div><ul class="ds-list">
+<sc-for list="{{g.items}}" as="r">
+<li class="ds-row"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button><div class="ds-grow"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{r.text}}</span><sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="margin-top: 4px;">{{r.found}}</button></sc-if></div><span class="ds-muted ds-level" style="width: 96px;">{{r.level}}</span><button type="button" class="ds-btn">Edit</button></li>
+</sc-for>
+</ul></section>
+</sc-for>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="ds-blank" style="margin-top: 24px;"><h3>No rules yet</h3><p class="ds-muted">Write down what every board must follow, for example which colors to use or how a dialog looks. Agents read the rules before they draw.</p><div class="ds-acts"><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button><button type="button" class="ds-btn " >Add the 5 starter rules</button></div></div>
+</sc-if>
+</sc-if>
+
+<!-- Skills -->
+<sc-if value="{{vSkills}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+<div class="ds-intro"><p class="ds-muted">A skill is a set of written instructions. Your agent loads the installed ones when it designs.</p><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Import skill</button></div>
+<section class="ds-group"><div class="ds-gh"><h2>Installed</h2><span class="ds-muted">{{nIn}}</span></div><ul class="ds-list">
+<sc-for list="{{installed}}" as="s">
+<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><span class="ds-muted ds-hide" style="width: 130px;">{{s.from}}</span><button type="button" class="ds-btn">Read</button><sc-if value="{{s.can}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-btn ghost" style="width: 76px;">Remove</button></sc-if><sc-if value="{{s.fixed}}" hint-placeholder-val="{{true}}"><span class="ds-hide" style="width: 76px;"></span></sc-if></li>
+</sc-for>
+</ul></section>
+<section class="ds-group"><div class="ds-gh"><h2>Suggested</h2><span class="ds-muted">{{nSug}}</span></div><ul class="ds-list">
+<sc-for list="{{suggested}}" as="s">
+<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><button type="button" class="ds-btn">Read</button><button type="button" class="ds-btn" style="width: 76px;">Install</button></li>
+</sc-for>
+</ul></section>
+</sc-if>
+</sc-if>
+
+<!-- Loading and load error, same place in every tab -->
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
+<div role="status" aria-label="Loading" style="margin-top: 24px;"><div class="ds-sk" style="width: 300px; max-width: 100%; height: 34px; margin-bottom: 20px;"></div><div class="ds-split"><div class="ds-cards"><sc-for list="{{bones}}" as="n">
+<div class="ds-sk" style="height: 172px; border-radius: 12px;"></div>
+</sc-for></div><div class="ds-side ds-sk" style="height: 420px; border-radius: 12px;"></div></div></div>
+</sc-if>
+<sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
+<div role="alert" class="ds-blank" style="margin-top: 24px;"><h3>Could not load the components</h3><p class="ds-muted">design/canvas.json is not valid JSON. Fix the file, then try again. Nothing was changed.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Try again</button></div></div>
+</sc-if>
+</main>
+
+<sc-if value="{{mDetail}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil sheet"><div role="dialog" aria-modal="true" aria-label="Status pill" class="ds-dlg" style="max-width: 420px;"><div class="ds-dh"><h2>Component</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div aria-hidden="true" class="ds-prev" style="height: 176px; --dp-h: 176px; --dp-pad: 20px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{d.kind}}" hint-size="100%,176px"></import></div>
+<div class="ds-pb" style="border-top: 1px solid var(--border);">
+<div>
+<h3>{{d.title}}</h3>
+<span class="ds-sub">{{d.file}}</span>
+</div>
+<div class="ds-acts">
+<button type="button" class="ds-btn solid" style="flex: 1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy import tag</button>
+<a href="#" class="ds-btn" style="flex: 1;">Open board</a>
+</div>
+<section>
+<h2 style="font-size: 13px;">{{d.usedTitle}}</h2>
+<sc-if value="{{d.used}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">A change to this board shows in all of them.</p><ul class="ds-dl" style="margin-top: 6px;"><sc-for list="{{d.boards}}" as="b">
+<li><a href="#" class="ds-grow" style="text-decoration: none;">{{b.name}}</a><span class="ds-muted" style="font-size: 12px;">{{b.page}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"/></svg></li>
+</sc-for></ul><sc-if value="{{d.more}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-link">{{d.more}}</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{d.unused}}" hint-placeholder-val="{{false}}">
+<p class="ds-help" style="margin-top: 2px;">Copy the import tag into a board, or ask your agent to use this component.</p>
+</sc-if>
+</section>
+<section>
+<h2 style="font-size: 13px;">Options</h2>
+<ul class="ds-dl" style="margin-top: 4px;">
+<sc-for list="{{d.props}}" as="p">
+<li><span class="ds-grow">{{p.name}}</span><span class="ds-muted" style="font-size: 12px;">{{p.values}}</span></li>
+</sc-for>
+</ul>
+</section>
+</div></div></div>
+</sc-if>
+<sc-if value="{{mNew}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="New component" class="ds-dlg">
+<div class="ds-dh"><h2>New component</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db">
+<div><label class="ds-label">Name</label><div class="ds-in {{nameCls}}">{{newName}}</div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
+<span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>A board named StatusPill already exists. Pick another name.</span>
+</sc-if><sc-if value="{{formOk}}" hint-placeholder-val="{{false}}">
+<span class="ds-help">Creates the board StatusPill.</span>
+</sc-if></div>
+<div><label class="ds-label">Section</label><div class="ds-in"><span class="ds-grow">Controls</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></div><span class="ds-help">irsim places the board in this section and opens it, so you can draw it or ask your agent to.</span></div>
+</div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Create and open</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{mSections}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="Choose sections" class="ds-dlg">
+<div class="ds-dh"><h2>Choose sections</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db"><p class="ds-muted">Boards in these sections count as components.</p><ul class="ds-dl">
+<sc-for list="{{secs}}" as="s">
+<li style="min-height: 40px;"><span role="checkbox" tabindex="0" aria-checked="{{s.on}}" aria-label="{{s.title}}" class="ds-box {{s.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ds-grow">{{s.title}}</span><span class="ds-muted" style="font-size: 12px;">{{s.info}}</span></li>
+</sc-for>
+</ul></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Save</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{mRule}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="{{ruleTitle}}" class="ds-dlg">
+<div class="ds-dh"><h2>{{ruleTitle}}</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db">
+<div><label class="ds-label">Rule</label><div class="ds-in {{nameCls}}">{{rName}}</div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
+<span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>Write the rule in a few words.</span>
+</sc-if></div>
+<div><label class="ds-label">What agents should do</label><div class="ds-in" style="align-items: flex-start; min-height: 84px;">{{rText}}</div></div>
+<div><label class="ds-label">Group</label><div class="ds-in"><span class="ds-grow">Components</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></div></div>
+<div><span class="ds-label">How strict</span><div role="radiogroup" aria-label="How strict" style="display: flex; flex-direction: column; gap: 2px;"><sc-for list="{{levels}}" as="l">
+<div role="radio" tabindex="0" aria-checked="{{l.on}}" style="display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px;"><span style="flex-shrink: 0; width: 16px; height: 16px; border: {{l.ring}}; border-radius: 50%;"></span><span style="width: 104px; font-weight: 500;">{{l.label}}</span><span class="ds-muted">{{l.text}}</span></div>
+</sc-for></div></div>
+</div>
+<div class="ds-df"><sc-if value="{{editing}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn red" >Delete rule</button><div style="flex: 1;"></div>
+</sc-if><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Save rule</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{mImport}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="Import skill" class="ds-dlg">
+<div class="ds-dh"><h2>Import skill</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db">
+<sc-if value="{{formLink}}" hint-placeholder-val="{{false}}">
+<div><label class="ds-label">Link or folder</label><div style="display: flex; gap: 8px;"><div class="ds-in {{nameCls}}" style="min-width: 0;"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{src}}</span></div><sc-if value="{{formIdle}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " >Find skill</button>
+</sc-if><sc-if value="{{formBusy}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " disabled aria-busy="true">Finding…</button>
+</sc-if></div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
+<span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>No SKILL.md at this link. Link to the folder that holds the file.</span>
+</sc-if><sc-if value="{{formPlain}}" hint-placeholder-val="{{false}}">
+<span class="ds-help">A GitHub link, an https link to a SKILL.md, or a folder in this project. <button type="button" class="ds-link" style="font-size: 12px!important;">Paste the text instead</button></span>
+</sc-if></div>
+</sc-if>
+<sc-if value="{{formPaste}}" hint-placeholder-val="{{false}}">
+<div><label class="ds-label">Text of the SKILL.md file</label><div class="ds-in focus" style="align-items: flex-start; min-height: 168px; font-family: ui-monospace, monospace; font-size: 12px; line-height: 18px;">---<br>name: table-layouts<br>description: Column order and alignment for tables.<br>---<br><br>- Put the name in the first column.<br>- Align numbers to the end of the cell.</div><span class="ds-help">Saved to .agents/skills/table-layouts. The name comes from the text. <button type="button" class="ds-link" style="font-size: 12px!important;">Use a link instead</button></span></div>
+</sc-if>
+<sc-if value="{{found}}" hint-placeholder-val="{{false}}">
+<div><span class="ds-label">Table layouts</span><p class="ds-muted" style="margin-bottom: 10px;">Column order, alignment and empty cells for data tables.</p><div class="ds-code" style="max-height: 150px; overflow: hidden;"># Table layouts<br><br>- Put the name in the first column.<br>- Align numbers to the end of the cell.<br>- Write a dash in an empty cell.<br>- Keep the header visible while the rows scroll.</div><span class="ds-help">Read it first: your agent follows these instructions. Saved to .agents/skills/table-layouts.</span></div>
+</sc-if>
+</div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><sc-if value="{{canImport}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn solid" >Import skill</button>
+</sc-if><sc-if value="{{notFound}}" hint-placeholder-val="{{false}}">
+<button type="button" class="ds-btn " disabled>Import skill</button>
+</sc-if></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{mRead}}" hint-placeholder-val="{{false}}">
+<div class="ds-veil ">
+<div role="dialog" aria-modal="true" aria-label="Accessible contrast and focus" class="ds-dlg">
+<div class="ds-dh"><h2>Accessible contrast and focus</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="ds-db"><p class="ds-muted">Contrast, focus rings and keyboard use for every control.</p><div class="ds-code"># Accessibility<br><br>- Keep at least 4.5:1 contrast for text and 3:1 for controls.<br>- Use real buttons, links and landmarks.<br>- Show a focus ring on every control.<br>- Never use color alone to show a status.</div><span class="ds-help">Installs to .agents/skills/a11y-wcag-aa.</span></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Close</button><button type="button" class="ds-btn solid" >Install</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+<div role="status" class="ds-toast"><span>{{toast}}</span><sc-if value="{{undo}}" hint-placeholder-val="{{true}}"><button type="button" class="ds-link" style="font-weight: 500!important;">Undo</button></sc-if></div>
+</sc-if>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1140}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const p = this.props
+    const tab = p.tab || 'components'
+    const state = p.state || 'ready'
+    const modal = p.modal || 'none'
+    const form = p.form || 'filled'
+    const sel = p.selected || 'pill'
+    const ready = state === 'ready' || state === 'nomatch' || state === 'sent' || state === 'nosession' || state === 'noselection' || state === 'ignored'
+    const data = [
+      ['Controls', 'pill', 'Status pill', 'StatusPill', 6, 'Overview, Orders, Customers, Billing, Team, Integrations'],
+      ['Controls', 'button', 'Button', 'Button', 11, 'Overview, Orders, Customers, Billing, Team and 6 more'],
+      ['Controls', 'badge', 'Integration badge', 'IntegrationBadge', 3, 'Integrations, Overview, Team'],
+      ['Controls', 'avatar', 'Avatar', 'Avatar', 4, 'Overview, Customers, Team, Orders'],
+      ['Controls', 'metric', 'Metric card', 'MetricCard', 0, ''],
+      ['Controls', 'empty', 'Empty state', 'EmptyState', 2, 'Billing, Orders'],
+      ['Layout', 'topbar', 'App top bar', 'AppTopBar', 8, 'Overview, Orders, Customers, Billing, Team and 3 more'],
+      ['Layout', 'nav', 'Side navigation', 'SideNav', 8, 'Overview, Orders, Customers, Billing, Team and 3 more'],
+      ['Overlays', 'dialog', 'Confirm dialog', 'ConfirmDialog', 2, 'Orders, Team'],
+    ]
+    const all = data.map(([group, kind, title, name, n, where]) => ({
+      group, kind, title, name, n, where,
+      on: kind === sel ? 'true' : 'false',
+      focus: '',
+      usage: n === 0 ? 'Not used' : `Used in ${n} boards`,
+    }))
+    const groups = ['Controls', 'Layout', 'Overlays'].map((title) => {
+      const items = all.filter((c) => c.group === title)
+      return { title, count: String(items.length), items }
+    })
+    const cur = all.find((c) => c.kind === sel) || all[0]
+    const pages = { Overview: 'Home', Orders: 'Shop', Customers: 'Shop', Billing: 'Account', Team: 'Account', Integrations: 'Account' }
+    const d = {
+      kind: cur.kind,
+      title: cur.title,
+      file: `design/${cur.name}.html`,
+      used: cur.n > 0,
+      unused: cur.n === 0,
+      usedTitle: cur.usage,
+      boards: cur.where.replace(/ and .*/, '').split(', ').slice(0, 4).map((name) => ({ name, page: pages[name] || '' })),
+      more: cur.n > 4 ? `Show ${cur.n - 4} more` : '',
+      props: cur.kind === 'metric'
+        ? [{ name: 'label', values: 'text' }, { name: 'value', values: 'text' }, { name: 'theme', values: 'light, dark' }]
+        : [{ name: 'tone', values: 'success, warning, error' }, { name: 'label', values: 'text' }, { name: 'theme', values: 'light, dark' }],
+    }
+    const sent = state === 'sent'
+    const none = state === 'noselection' || state === 'ignored'
+    const dups = [
+      ['settings', 'Button “Settings”', '7 boards: Overview, Orders, Customers, Billing, Team and 2 more', true],
+      ['search', 'Field “Search orders”', '5 boards: Orders, Customers, Billing, Team, Integrations', true],
+      ['filter', 'Filter chips “All, Open”', '4 boards: Orders, Customers, Billing, Team', false],
+      ['count', 'Count “12”', '3 boards: Orders, Customers, Team', false],
+      ['empty', 'Card “No invoices yet”', '2 boards: Billing, Orders', false],
+      ['pill', 'Pill “Active”', '2 boards: Invoices, Refunds. Looks like the component Status pill.', false],
+    ].filter(([kind]) => !(p.toast === 'ignored' && kind === 'count')).map(([kind, title, where, on]) => ({
+      kind, title, where,
+      on: on && !none && !sent ? 'true' : 'false',
+      box: sent && on ? 'gone' : on && !none ? 'on' : '',
+      sent: sent && on,
+      open: !(sent && on),
+    }))
+    const gone = p.toast === 'skill-removed'
+    const basics = ['Clean interface basics', 'Clear hierarchy, spacing and type without decoration.', 'Suggested']
+    const removed = p.toast === 'rule-deleted'
+    const rule = (title, text, level, on, found) => ({ title, text, level: on ? level : 'Off', on: on ? 'true' : 'false', color: on ? 'var(--foreground)' : 'var(--muted-foreground)', found: found || '' })
+    const ruleGroups = [
+      { title: 'Components', items: [rule('Reuse repeated elements', 'Draw an element once as a component when two or more boards need it, then import it.', 'Recommended', true, '6 duplicates found')] },
+      { title: 'Color and theme', items: [
+        rule('Use design tokens only', 'Take every color and radius from the project tokens. Do not write a hex color in a board.', 'Required', true),
+        rule('Support light and dark', 'Give every board a theme option and pass it to the components it imports.', 'Required', true),
+      ] },
+      { title: 'Layout', items: [rule('Fit the frame', 'Keep the content inside the frame so nothing is cut off.', 'Recommended', false)] },
+      ...(removed ? [] : [{ title: 'Visual identity', items: [rule('Keep surfaces calm', 'Use thin borders and light shadows. Do not add decorative gradients.', 'Suggestion', true)] }]),
+    ]
+    const skill = (title, text, from, can) => ({ title, text, from, can: !!can, fixed: !can })
+    const editing = modal === 'edit-rule'
+    const bad = form === 'error'
+    const blank = form === 'blank'
+    const toasts = { copied: 'Import tag copied', 'rule-deleted': 'Rule “Keep surfaces calm” deleted', 'skill-removed': 'Skill “Clean interface basics” removed', ignored: 'Ignored Count “12”' }
+    const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '5', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', removed ? '4' : '5', gone ? '2' : '3']
+    return {
+      theme: p.theme || 'light',
+      themeClass: p.theme === 'dark' ? 'dark' : '',
+      lock: modal !== 'none' ? 'ds-lock' : p.toast && p.toast !== 'none' ? 'ds-toasted' : '',
+      session: state === 'nosession' ? 'none' : 'one',
+      tabs: [['components', 'Components'], ['duplicates', 'Duplicates'], ['rules', 'Rules'], ['skills', 'Skills']].map(([id, label], i) => ({ label, count: counts[i], on: id === tab ? 'true' : 'false' })),
+      vComponents: tab === 'components', vDuplicates: tab === 'duplicates', vRules: tab === 'rules', vSkills: tab === 'skills',
+      ready,
+      loading: state === 'loading', failed: state === 'failed', empty: state === 'empty', noMatch: state === 'nomatch',
+      gallery: state === 'ready',
+      query: state === 'nomatch' ? 'tooltip' : 'Search components',
+      groups, d, dups, ruleGroups,
+      showIgnored: state === 'ignored', ignoredLink: state === 'ignored' ? 'Hide ignored' : 'Show ignored',
+      ignoredRows: [{ kind: 'avatar', title: 'Avatars “AK, MR”', where: '2 boards: Customers, Team' }, { kind: 'badge', title: 'Badge “Calendar”', where: '2 boards: Overview, Team' }],
+      ignored: p.toast === 'ignored' ? '3' : '2',
+      sent, noSession: state === 'nosession',
+      canSend: state === 'ready', cannotSend: sent || none,
+      sendTitle: none || sent ? 'Nothing selected' : '2 selected',
+      sendSub: none || sent ? 'Select the elements you want as components.' : state === 'nosession' ? 'The request names 2 elements and the 12 places to replace.' : 'Your agent adds 2 components and changes 7 boards. You review them as Changed.',
+      installed: [
+        skill('irsim design', 'The board file format, imports, tokens and layout.', 'Comes with irsim'),
+        skill('irsim workflow', 'Change the board first, check it, then write the code.', 'Comes with irsim'),
+        ...(gone ? [] : [skill(...basics, true)]),
+      ],
+      nIn: gone ? '2' : '3', nSug: gone ? '4' : '3',
+      suggested: [
+        ...(gone ? [skill(...basics)] : []),
+        skill('Accessible contrast and focus', 'Contrast, focus rings and keyboard use for every control.'),
+        skill('Component patterns', 'When to make a component and which options to give it.'),
+        skill('Responsive layouts', 'How screens change between desktop, tablet and phone.'),
+      ],
+      bones: [1, 2, 3, 4, 5, 6],
+      mDetail: modal === 'detail', mNew: modal === 'new-component', mSections: modal === 'sections', mRule: modal === 'new-rule' || editing, mImport: modal === 'import-skill', mRead: modal === 'read-skill',
+      editing, ruleTitle: editing ? 'Edit rule' : 'New rule',
+      formBad: bad, formOk: !bad, formPlain: !bad,
+      nameCls: bad ? 'bad' : 'focus',
+      newName: 'Status pill',
+      rName: bad ? '' : editing ? 'Reuse repeated elements' : 'Use Status pill for every status',
+      rText: editing ? 'Draw an element once as a component when two or more boards need it, then import it.' : 'Import StatusPill for order, invoice and team states. Do not draw a pill by hand.',
+      levels: [['Required', 'Agents always follow it.'], ['Recommended', 'Agents follow it unless you say otherwise.'], ['Suggestion', 'Agents use it when it fits.']].map(([label, text], i) => ({ label, text, on: i === 1 ? 'true' : 'false', ring: i === 1 ? '5px solid var(--primary)' : '1.5px solid var(--input)' })),
+      src: bad ? 'https://github.com/example/design-skills' : blank ? '' : 'https://github.com/example/design-skills/tree/main/table-layouts',
+      found: form === 'filled', canImport: form === 'filled' || form === 'paste', notFound: form !== 'filled' && form !== 'paste',
+      formLink: form !== 'paste', formPaste: form === 'paste', formBusy: form === 'busy', formIdle: form !== 'busy',
+      secs: [['Controls', 'Library, 6 boards', 1], ['Layout', 'Library, 2 boards', 1], ['Overlays', 'Library, 1 board', 1], ['Screens', 'Shop, 14 boards', 0], ['Emails', 'Shop, 3 boards', 0]].map(([title, info, on]) => ({ title, info, on: on ? 'true' : 'false', box: on ? 'on' : '' })),
+      toast: toasts[p.toast] || '', undo: p.toast !== 'copied',
+    }
+  }
+}
+</script>
+</body>
+</html>

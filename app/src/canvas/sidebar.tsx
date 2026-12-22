@@ -398,6 +398,15 @@ function PageNav({ pages, pageId }: { pages: PageSummary[]; pageId: string }) {
       aria-label="Pages"
       className="flex max-h-64 shrink-0 flex-col overflow-y-auto"
     >
+      <Link
+        href="/design-system"
+        className="mb-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span className="inline-flex size-5.5 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-foreground">
+          ❖
+        </span>
+        <span className="min-w-0 flex-1 truncate">Design system</span>
+      </Link>
       <div className="flex items-center justify-between ps-0 pe-1">
         <Link href="/" className={`${row} flex-1 text-muted-foreground`}>
           All pages

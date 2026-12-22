@@ -24,6 +24,7 @@ That product has no app code in this repository yet, so those boards have no row
 | `canvas/view-controls.tsx`, `canvas/minimap.tsx` | `CanvasZoomBar`, `CanvasZoomBarMenu`, `CanvasZoomBarQueued` (prop `queued`: the count of thumbnails that are rendering) |
 | `canvas/settings-dialog.tsx` (its entry in the More menu of the top bar) | `CanvasTopBarMore` |
 | `canvas/page-index.tsx` (its Settings button) | `CanvasPages` |
+| `canvas/design-system/*.tsx` | `CanvasDesignSystem` (props `tab`, `state`, `modal`, `form`, `selected`, `toast`) and its state boards: tabs `CanvasDesignSystemDuplicates`, `Rules`, `Skills`; states `Empty`, `Loading`, `LoadError`, `NoMatch`, `Unused`, `DuplicatesNone`, `DuplicatesNoSelection`, `DuplicatesIgnored`, `DuplicatesNoSession`, `DuplicatesSent`, `RulesEmpty`, `RuleDeleted`, `SkillRemoved`; dialogs `NewComponent`, `NewComponentError`, `Sections`, `AddRule`, `AddRuleError`, `EditRule`, `ImportSkill`, `ImportSkillBlank`, `ImportSkillFinding`, `ImportSkillPaste`, `ImportSkillError`, `ReadSkill`; narrow windows `Mobile`, `MobileDetail`, `MobileDuplicates`, `MobileRules`, `MobileSkills`, `Tablet`; the `*Dark` boards; `CanvasDesignSystemPreview` (the sample elements in the previews) |
 | `canvas/focus-bar.tsx` | `CanvasFocusBar` |
 | `canvas/toast.tsx` | `CanvasToast` |
 | `canvas/search-dialog.tsx` | `CanvasSearch`, `CanvasSearchRecent`, `CanvasSearchEmpty` |
