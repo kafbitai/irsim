@@ -37,9 +37,9 @@ function setup() {
     return { ok: true }
   })
   const boards = () => loaded.map(({ placed, ...rest }) => ({ ...rest, ...(local[rest.name] ?? { placed }) }))
-  const edit = ({ before, after }: { before: CanvasEdit; after: CanvasEdit }) => {
+  const edit = ({ before, after }: { before: CanvasEdit; after: CanvasEdit }, merge?: string) => {
     send(after)
-    history.record('edit', before, after)
+    history.record('edit', before, after, merge)
   }
   const movesOf = (names: string[], dx: number, dy: number): Move[] =>
     boards()
@@ -121,15 +121,33 @@ describe('undo and redo of the placement mark', () => {
     expect(page.server()[0]).toEqual(board('A', 0))
   })
 
-  it('restores the whole position with its mark after another writer changed the board', async () => {
+  it('keeps the axis another writer changed, with its mark, through a drag, undo and redo of the other axis', async () => {
+    const page = setup()
+    page.write({ boards: [{ name: 'A', y: 500 }] })
+    page.drag(['A'], 50, 0)
+    expect(page.server()[0]).toEqual({ ...board('A', 50, 'hand'), y: 500 })
+    await page.history.undo()
+    expect(page.server()[0]).toEqual({ ...board('A', 0, 'hand'), y: 500 })
+    await page.history.redo()
+    expect(page.server()[0]).toEqual({ ...board('A', 50, 'hand'), y: 500 })
+  })
+
+  it('marks nothing when another writer computed the axis the undo keeps', async () => {
     const page = setup()
     page.drag(['A', 'B'], 50, 0)
-    page.write({ boards: [{ name: 'A', y: 500 }, { name: 'B', x: 10, y: 600, width: 700, placed: null }] })
+    page.write({ boards: [{ name: 'A', y: 500, placed: null }, { name: 'B', y: 600, width: 700, placed: null }] })
     await page.history.undo()
-    expect(page.server()).toEqual([board('A', 0), { ...board('B', 900, 'hand'), width: 700 }])
-    page.write({ boards: [{ name: 'A', x: 50, y: 0, placed: null }] })
-    await page.history.redo()
-    expect(page.server()[0]).toEqual({ ...board('A', 50), placed: 'hand' })
+    expect(page.server()).toEqual([{ ...board('A', 0), y: 500 }, { ...board('B', 900, 'hand'), y: 600, width: 700 }])
+  })
+
+  it('restores both axes and the mark of two nudges that became one entry', async () => {
+    const page = setup()
+    page.edit(editsOf(page.movesOf(['A'], 10, 0)), 'nudge')
+    page.edit(editsOf(page.movesOf(['A'], 0, 10)), 'nudge')
+    expect(page.server()[0]).toEqual({ ...board('A', 10, 'hand'), y: 10 })
+    await page.history.undo()
+    expect(page.server()[0]).toEqual(board('A', 0))
+    expect(page.history.canUndo()).toBe(false)
   })
 
   it('keeps the mark another writer set when the undo restores only a size', async () => {

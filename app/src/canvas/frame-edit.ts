@@ -38,7 +38,7 @@ export function resizeRect(
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
-/** A rect with its placement mark. The mark says how `x` and `y` were set, so the two are saved and restored together. */
+/** A rect with its placement mark, which says how `x` and `y` were set. */
 export type Place = Rect & { placed?: 'hand' | undefined }
 export type Move = { name: string; rect: Rect; before: Place }
 
@@ -67,14 +67,14 @@ function changed(from: Rect, to: Rect): Partial<Rect> {
 
 /**
  * The edit that applies `moves` and the edit that reverts them. Each holds only the fields that
- * changed, so undoing a move does not rewrite the size of the board. A change of `x` or `y` holds both
- * and the mark: when another writer changed one of them since, the mark still fits the position.
+ * changed, so undoing a move does not rewrite the size of the board or the axis another writer changed.
+ * A change of `x` or `y` also holds the mark. Clearing it needs the whole old position, in `placedAt`.
  */
 export function editsOf(moves: Move[]): { before: CanvasEdit; after: CanvasEdit } {
-  const edit = (move: Move, from: Rect, { x, y, placed, ...size }: Place): BoardEdit => ({
+  const edit = (move: Move, from: Rect, to: Place): BoardEdit => ({
     name: move.name,
-    ...changed(from, { x, y, ...size }),
-    ...(isMoved(move) ? { x, y, placed: placed ?? null } : {}),
+    ...changed(from, to),
+    ...(isMoved(move) ? (to.placed ? { placed: to.placed } : { placed: null, placedAt: { x: to.x, y: to.y } }) : {}),
   })
   return {
     before: { boards: moves.map((move) => edit(move, move.rect, move.before)) },

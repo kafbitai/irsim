@@ -66,7 +66,16 @@ export type BoardEdit = {
   device?: Device | null
   /** The mark to store: `"hand"`, or `null` for a computed position. Without it, an edit that changes x or y stores `"hand"`. */
   placed?: 'hand' | null
+  /** With `placed: null`: clear the mark only when the edit leaves the board at this position. Elsewhere another writer moved it. */
+  placedAt?: { x: number; y: number }
 }
+
+/** Whether `edit`, which leaves its board at `x` and `y`, keeps the mark the board has instead of clearing it. */
+export const keepsMark = ({ placed, placedAt }: BoardEdit, x: number, y: number): boolean =>
+  placed === null &&
+  placedAt != null &&
+  (Math.round(placedAt.x) !== Math.round(x) || Math.round(placedAt.y) !== Math.round(y))
+
 export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red'] as const
 export type SectionColor = (typeof SECTION_COLORS)[number]
 export type SectionLayout = {
@@ -289,8 +298,9 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
         item.placed === undefined
           ? (['x', 'y'] as const).some((key) => key in patch && patch[key] !== board[key])
           : item.placed === 'hand'
+      const kept = keepsMark(item, patch.x ?? (board.x as number), patch.y ?? (board.y as number))
       next = {
-        ...(item.placed === null ? (unmarked as CanvasBoardEntry) : board),
+        ...(item.placed === null && !kept ? (unmarked as CanvasBoardEntry) : board),
         ...patch,
         ...(byHand ? { placed: 'hand' } : {}),
       }

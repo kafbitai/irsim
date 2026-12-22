@@ -1,4 +1,4 @@
-import type { CanvasEdit } from '../lib/canvas-layout'
+import { type CanvasEdit, keepsMark } from '../lib/canvas-layout'
 import { type Place, placeOf } from './frame-edit'
 import type { Rect } from './geometry'
 import type { CanvasSection } from './types'
@@ -25,12 +25,14 @@ export function applyPlaces(
     if (GEOMETRY.every((key) => item[key] === undefined)) continue
     const from = placed[item.name] ?? boards.find((board) => board.name === item.name)
     if (!from) continue
+    const x = item.x ?? from.x
+    const y = item.y ?? from.y
     next[item.name] = placeOf({
-      x: item.x ?? from.x,
-      y: item.y ?? from.y,
+      x,
+      y,
       width: item.width ?? from.width,
       height: item.height ?? from.height,
-      placed: item.placed === undefined ? from.placed : (item.placed ?? undefined),
+      placed: item.placed === undefined || keepsMark(item, x, y) ? from.placed : (item.placed ?? undefined),
     })
   }
   return next
