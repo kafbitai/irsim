@@ -52,6 +52,18 @@ describe('readCanvasPages normalization', () => {
     expect(page?.boards.map((b) => b.name)).toEqual(['A'])
   })
 
+  it('leaves out a section color and area that a canvas edit would reject', async () => {
+    const area = { x: 0, y: 0, width: 900, height: 600 }
+    const sections = [
+      { id: 'a', title: 'A', ...area, width: 0, color: 'red' },
+      { id: 'b', title: 'B', ...area, color: 'pink' },
+      { id: 'c', title: 'C', ...area, height: null, color: null },
+    ]
+    canvas({ version: 1, pages: [{ id: 'p', title: 'P', sections, boards: [] }] })
+    const [page] = await readCanvasPages()
+    expect(page?.sections).toEqual([{ id: 'a', title: 'A', color: 'red' }, { id: 'b', title: 'B', ...area }, { id: 'c', title: 'C' }])
+  })
+
   it('returns a valid file unchanged', async () => {
     writeFileSync(join(dir, 'A.html'), board('A'))
     const value = {

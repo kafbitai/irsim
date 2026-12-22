@@ -1,7 +1,54 @@
 export const MAX_SECTION_DEPTH = 3
 export const LAYOUT_MODES = ['wrap', 'grid', 'free', 'row', 'column', 'flow']
+export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red']
+const AREA = ['x', 'y', 'width', 'height']
 const MAX_GAP = 400
 const MAX_COLUMNS = 20
+
+const isSet = (value) => value !== undefined && value !== null
+
+/** The problem in the color of a section, or `null`. */
+export const colorProblem = ({ id, color }) =>
+  isSet(color) && !SECTION_COLORS.includes(color)
+    ? {
+        key: 'color',
+        rule: 'section-color',
+        message: `section ${id} has an unknown color ${JSON.stringify(color)}`,
+        fix: `use one of ${SECTION_COLORS.join(', ')}, or remove color`,
+      }
+    : null
+
+/** The problem in the stored area of a section, or `null`. The key is empty when it is not in one field. */
+export const areaProblem = (section) => {
+  const given = AREA.filter((key) => isSet(section[key]))
+  const problem = (key, message, fix) => ({
+    key,
+    rule: 'section-area',
+    message,
+    fix: `${fix}, or remove x, y, width and height so the section fits its boards`,
+  })
+  if (given.length === 0) return null
+  if (given.length < AREA.length) return problem('', `section ${section.id} needs x, y, width and height together`, 'set all four')
+  if (!given.every((key) => Number.isFinite(section[key]))) {
+    return problem('', `the area of section ${section.id} must be finite numbers`, 'set all four to numbers')
+  }
+  const small = ['width', 'height'].find((key) => section[key] < 1)
+  return small ? problem(small, `section ${section.id} needs a width and height of at least 1`, `set ${small} to 1 or more`) : null
+}
+
+/**
+ * A section of `canvas.json` without a color or an area that breaks the rules or is `null`, so one wrong
+ * value does not block the other edits on its page. The same object when there is none.
+ */
+export const usableSection = (section) => {
+  const badColor = colorProblem(section) !== null
+  const badArea = areaProblem(section) !== null
+  const drops = (key, value) =>
+    (key === 'color' && (badColor || value === null)) || (AREA.includes(key) && (badArea || value === null))
+  const entries = Object.entries(section)
+  const kept = entries.filter(([key, value]) => !drops(key, value))
+  return kept.length === entries.length ? section : Object.fromEntries(kept)
+}
 
 /** Every problem in the `layout` of a section. A canvas edit and `irsim lint` both use these rules. */
 export const layoutProblems = ({ id, layout }) => {

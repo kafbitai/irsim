@@ -8,11 +8,20 @@ import {
   sectionTree,
   shiftAreas,
 } from './layout-engine.mjs'
-import { type LayoutMode, layoutProblems, MAX_SECTION_DEPTH, parentProblem } from './section-rules.mjs'
+import {
+  areaProblem,
+  colorProblem,
+  type LayoutMode,
+  layoutProblems,
+  MAX_SECTION_DEPTH,
+  parentProblem,
+  type SectionColor,
+  usableSection,
+} from './section-rules.mjs'
 
 export const MIN_BOARD_WIDTH = 240
 export const MIN_BOARD_HEIGHT = 160
-export { MAX_SECTION_DEPTH, SECTION_PAD }
+export { MAX_SECTION_DEPTH, SECTION_PAD, type SectionColor }
 
 type CanvasBoardEntry = { name: string } & Record<string, unknown>
 type CanvasPageEntry = { id: string; sections?: unknown[]; boards: CanvasBoardEntry[] } & Record<string, unknown>
@@ -76,8 +85,6 @@ export const keepsMark = ({ placed, placedAt }: BoardEdit, x: number, y: number)
   placedAt != null &&
   (Math.round(placedAt.x) !== Math.round(x) || Math.round(placedAt.y) !== Math.round(y))
 
-export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red'] as const
-export type SectionColor = (typeof SECTION_COLORS)[number]
 export type SectionLayout = {
   mode: LayoutMode
   gap?: number
@@ -141,22 +148,7 @@ const clean = (entry: SectionEntry): SectionEntry => {
 export function validateSections(sections: SectionEntry[]): string | null {
   const byId = new Map(sections.map((entry) => [entry.id, entry]))
   for (const entry of sections) {
-    if (entry.color != null && !(SECTION_COLORS as readonly string[]).includes(entry.color)) {
-      return `section ${entry.id} has an unknown color ${String(entry.color)}`
-    }
-    const given = [entry.x, entry.y, entry.width, entry.height].filter(
-      (value) => value !== undefined && value !== null,
-    )
-    if (given.length > 0 && given.length < 4) {
-      return `section ${entry.id} needs x, y, width and height together`
-    }
-    if (given.some((value) => !Number.isFinite(value))) {
-      return `the area of section ${entry.id} must be finite numbers`
-    }
-    if (given.length === 4 && ((entry.width as number) <= 0 || (entry.height as number) <= 0)) {
-      return `section ${entry.id} needs a positive width and height`
-    }
-    const problem = layoutProblems(entry)[0] ?? parentProblem(entry, byId)
+    const problem = colorProblem(entry) ?? areaProblem(entry) ?? layoutProblems(entry)[0] ?? parentProblem(entry, byId)
     if (problem) return problem.message
   }
   return null
@@ -229,7 +221,8 @@ export function syncFromDisk(
  * Returns a copy of `canvas` with `edit` applied to `page`: board geometry (rounded) and section
  * membership, and section upserts and removals. Sections are applied first, so a board can join a
  * section created by the same edit. Fails with 404 for an unknown page or board, and with 400 for a
- * non-finite number, a size under 240 x 160, or a section that does not exist. `canvas` is not mutated.
+ * non-finite number, a size under 240 x 160, or a section that does not exist. A color or area the page
+ * already has that breaks the section rules does not fail: an edit of a section removes it. `canvas` is not mutated.
  *
  * This is what a person does on the canvas, so it moves exactly the boards the edit names and nothing
  * else: a frame dropped on top of another stays there. Auto layout is an explicit action, the page's
@@ -240,7 +233,7 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
   const target = canvas.pages.find((candidate) => candidate.id === page)
   if (!target) return { error: `no page named ${page}`, status: 404 }
 
-  let sections = (target.sections ?? []) as SectionEntry[]
+  let sections = ((target.sections ?? []) as SectionEntry[]).map(usableSection)
   const removed = new Set(edit.sections?.remove ?? [])
   for (const entry of edit.sections?.set ?? []) {
     if (typeof entry?.id !== 'string' || typeof entry.title !== 'string') {
