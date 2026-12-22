@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMountEffect } from './use-mount-effect'
 
 type LinkMessage = { type?: unknown; board?: unknown; details?: { target?: unknown; href?: unknown } }
@@ -25,32 +25,6 @@ export async function findBoardPage(board: string): Promise<string | null> {
 /** The notice for a link whose board could not be opened. */
 export const linkProblem = (target: string, error?: unknown) =>
   error === undefined ? `No board named ${target}.` : `Could not open ${target}: ${String(error)}`
-
-export type PlayFlags = Map<string, { interactive: boolean; fill: boolean }>
-
-/**
- * The `interactive` and `fill` flags of a page's boards, read again with `refresh`, so a board
- * edited while the canvas is open gains or loses its Play chip without a page reload.
- */
-export function usePlayFlags(pageId: string) {
-  const [flags, setFlags] = useState<PlayFlags>(() => new Map())
-  const latest = useRef(0)
-  const refresh = useCallback(() => {
-    const call = ++latest.current
-    fetch(`/api/pages/${encodeURIComponent(pageId)}`, { cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) return
-        const body = (await response.json()) as {
-          boards: { name: string; interactive: boolean; fill: boolean }[]
-        }
-        if (call !== latest.current) return
-        setFlags(new Map(body.boards.map((b) => [b.name, { interactive: b.interactive, fill: b.fill }])))
-      })
-      // The flags are a convenience: on failure the ones from the first load stay.
-      .catch(() => {})
-  }, [pageId])
-  return { flags, refresh }
-}
 
 /**
  * Link clicks inside a frame (see `public/runtime/links.js`). `onNavigate(from, target)` runs for
