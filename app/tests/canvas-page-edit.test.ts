@@ -46,6 +46,21 @@ describe('canvas page edits', () => {
     expect(page().title).toBe('Deals')
   })
 
+  it('places a board without x and y on the first edit and leaves the boards that already overlap', async () => {
+    ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
+    const canvas = base()
+    const size = { title: 'T', width: 800, height: 600 }
+    ;(canvas.pages[0] as Record<string, unknown>).boards = [
+      { name: 'A', x: 0, y: 0, ...size },
+      { name: 'B', x: 100, y: 50, ...size },
+      { name: 'New', ...size },
+    ]
+    writeFileSync(file(), JSON.stringify(canvas))
+    expect((await patch({ page: 'sales', title: 'Deals' })).status).toBe(200)
+    const boards = page().boards as { x: number; y: number }[]
+    expect(boards.map(({ x, y }) => [x, y])).toEqual([[0, 0], [100, 50], [0, 730]])
+  })
+
   it('400 for an empty or long title', async () => {
     expect((await patch({ page: 'sales', title: '   ' })).status).toBe(400)
     expect((await patch({ page: 'sales', title: 'x'.repeat(121) })).status).toBe(400)

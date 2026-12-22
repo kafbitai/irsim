@@ -43,6 +43,9 @@ commands:
                                              --fresh clears the dev cache of a git checkout;
                                              --detach runs the server in the background)
   build [--design-dir <path>]                create or update canvas.json from the boards on disk
+  arrange --page <id> [--section <id>] [--design-dir <path>]
+                                             recompute the positions of a page or section from its sections,
+                                             board order, layout modes and board links (replaces positions set by hand)
   export [--design-dir <path>] [--out <dir>] [--title <text>]
                                              build a standalone static preview of the boards
   port                                       print the port serve would use here
@@ -259,6 +262,19 @@ const build = async (args) => {
   try {
     const result = buildCanvas(design)
     console.log(`wrote ${result.file}: ${result.pages} pages, ${result.boards} boards`)
+  } catch (error) {
+    fail(error.message)
+  }
+}
+
+const arrange = async (args) => {
+  const opts = parse(args, { '--design-dir': 'value', '--page': 'value', '--section': 'value' })
+  if (!opts.page) fail('arrange needs --page <id>', 2)
+  const design = resolveDesignDir(process.cwd(), opts['design-dir'])
+  const { arrangeCanvas } = await loadBuildCanvas()
+  try {
+    const result = arrangeCanvas(design, opts.page, opts.section ?? null)
+    console.log(`wrote ${result.file}: moved ${result.moved} of ${result.boards} boards on page ${opts.page}`)
   } catch (error) {
     fail(error.message)
   }
@@ -989,6 +1005,9 @@ switch (command) {
     break
   case 'build':
     await build(rest)
+    break
+  case 'arrange':
+    await arrange(rest)
     break
   case 'export':
     await exportSite(rest)

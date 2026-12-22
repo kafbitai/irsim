@@ -1,3 +1,4 @@
+import type { SectionLayout } from '../lib/canvas-layout'
 import type { Device } from '../lib/device-frame'
 
 export type CanvasBoard = {
@@ -11,6 +12,8 @@ export type CanvasBoard = {
   variantOf?: string
   variantLabel?: string
   baseHash?: string
+  /** A person moved the board; only an arrange moves it. */
+  placed?: 'hand' | undefined
 }
 
 export type CanvasSection = {
@@ -24,7 +27,7 @@ export type CanvasSection = {
   y?: number
   width?: number
   height?: number
-  layout?: { mode: 'wrap' | 'grid' | 'row' | 'column' | 'free'; gap?: number; columns?: number }
+  layout?: SectionLayout
 }
 
 /**
