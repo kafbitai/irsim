@@ -147,7 +147,7 @@ A complete 2-page example (the fields marked filled are left out on purpose):
 }
 ```
 
-`irsim build` fills `title`, `width`, `height`, `x` and `y` from the board files, computes `x` and `y` for boards that lack them (a new section is laid out as a block, a board joining a section with boards goes beside them, and neighbours the section grows into are pushed, except boards a person placed), adds boards that no page lists to the `unsorted` page, and drops entries whose file is gone. A file that has no entry yet shows up on the `unsorted` page.
+`irsim build` fills `title`, `width`, `height`, `x` and `y` from the board files, computes `x` and `y` for boards that lack them (a new section is laid out as a block, a board joining a section with boards goes where the section's `layout` puts it, or beside them, a board whose `section` changed moves into the new section, and neighbours the section grows into are pushed, except boards a person placed), adds boards that no page lists to the `unsorted` page, and drops entries whose file is gone. A file that has no entry yet shows up on the `unsorted` page.
 
 ### Organizing sections and frames
 

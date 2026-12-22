@@ -3,8 +3,9 @@ import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { boardFileName } from './board-file.mjs'
 import { type CanvasFile, syncFromDisk } from './canvas-layout'
-import { designDir } from './design-dir'
-import { isPlaced, linksIn } from './layout-engine.mjs'
+import { designDir, projectRoot } from './design-dir'
+import { isPlaced, linksIn, needsLinks } from './layout-engine.mjs'
+import { committedBefore, sectionRecordFile, writeSectionRecord } from './section-record.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 import { emit } from './events'
 
@@ -135,12 +136,19 @@ export const setCanvasSnapshot = (canvas: CanvasFile): void => {
   ;(globalThis as unknown as SnapshotHolder).__irsimCanvasSnapshot = canvas
 }
 
+/** Records the sections of `canvas` for the next `irsim build`. */
+export const recordSections = (canvas: CanvasFile): void => {
+  const override = process.env.IRSIM_DATA_DIR || process.env.CANVAS_DATA_DIR
+  writeSectionRecord(sectionRecordFile(projectRoot(), designDir(), override), designDir(), canvas)
+}
+
 export const writeCanvas = async (canvas: unknown): Promise<void> => {
   setCanvasSnapshot(canvas as CanvasFile)
   const file = canvasFile()
   const temp = `${file}.${process.pid}.tmp`
   await writeFile(temp, `${JSON.stringify(canvas, null, 2)}\n`)
   await rename(temp, file)
+  recordSections(canvas as CanvasFile)
   emit({ event: 'canvas', data: {} })
 }
 
@@ -166,11 +174,11 @@ export const placedOnly = (canvas: CanvasFile): CanvasFile => ({
   pages: canvas.pages.map((page) => ({ ...page, boards: page.boards.filter(isPlaced) })),
 })
 
-/** The links between the boards of every page that holds a board without x and y, for the flow layout of a new section. */
-export const linksOfUnplaced = async (next: CanvasFile): Promise<[string, string][]> => {
+/** The links between the boards of every page of `next` that `needsLinks` names, compared to `previous`, for a flow layout. */
+export const linksOfUnplaced = async (next: CanvasFile, previous: CanvasFile = placedOnly(next)): Promise<[string, string][]> => {
   const links: [string, string][] = []
   for (const page of next.pages) {
-    if (page.boards.every(isPlaced)) continue
+    if (!needsLinks(previous.pages.find((entry) => entry.id === page.id), page)) continue
     const sourceOf = (board: CanvasFile['pages'][number]['boards'][number]) =>
       typeof board.board === 'string' && board.board !== '' ? board.board : board.name
     const names = new Map(page.boards.map((board) => [sourceOf(board), board.name]))
@@ -186,6 +194,15 @@ export const linksOfUnplaced = async (next: CanvasFile): Promise<[string, string
   return links
 }
 
+/** `syncFromDisk` with the board links, for a `next` read from disk. What git wrote since `previous` keeps its committed positions. */
+export const syncDisk = async (previous: CanvasFile, next: CanvasFile): Promise<CanvasFile | null> => {
+  const laid = async (before: CanvasFile) => syncFromDisk(before, next, await linksOfUnplaced(next, before))
+  const synced = await laid(previous)
+  if (!synced) return null
+  const before = committedBefore(designDir(), previous, next)
+  return before === previous ? synced : laid(before)
+}
+
 /** Reads, edits, validates and writes `canvas.json` under the lock, so two writers cannot lose each other's edit. */
 export const editCanvas = (
   apply: (canvas: CanvasFile) => EditResult | Promise<EditResult>,
@@ -196,10 +213,7 @@ export const editCanvas = (
     if (unreadable(current)) return { error: `canvas.json is invalid: ${unreadable(current)}`, status: 500 }
     const snapshot = canvasSnapshot()
     const previous = snapshot ?? placedOnly(current as CanvasFile)
-    const synced =
-      snapshot || invalid(current)
-        ? syncFromDisk(previous, current as CanvasFile, await linksOfUnplaced(current as CanvasFile))
-        : null
+    const synced = snapshot || invalid(current) ? await syncDisk(previous, current as CanvasFile) : null
     const base = synced ?? (current as CanvasFile)
     const stored = invalid(base)
     if (stored) return { error: `canvas.json is invalid: ${stored}`, status: 500 }

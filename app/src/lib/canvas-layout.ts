@@ -178,15 +178,6 @@ export const resolveLayout = (
   boards: resolvePositions(boards, sections, edited, before, regrouped),
 })
 
-/** The board moves of `resolveLayout`. */
-export const resolveMoves = (
-  boards: PlacedRect[],
-  sections: AreaSection[],
-  edited: Iterable<string>,
-  before: PlacedRect[] = boards,
-  regrouped: ReadonlySet<string> = new Set(),
-): Map<string, { x: number; y: number }> => resolveLayout(boards, sections, edited, before, regrouped).boards
-
 /** The x and y for the board `name` inside its section, as `placeInSpace` of the layout engine picks them. */
 export function placeInSection(
   boards: PlacedRect[],
