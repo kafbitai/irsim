@@ -276,12 +276,17 @@ const loadBuildCanvas = async () => {
   return { ...lib, buildCanvas: noted(lib.buildCanvas), arrangeCanvas: noted(lib.arrangeCanvas) }
 }
 
+const recordFileOf = async (design) => {
+  const { sectionRecordFile } = await import(pathToFileURL(join(ROOT, 'bin', 'lib', 'section-record.mjs')).href)
+  return sectionRecordFile(projectRoot(process.cwd()), design, process.env.IRSIM_DATA_DIR || process.env.CANVAS_DATA_DIR)
+}
+
 const build = async (args) => {
   const opts = parse(args, { '--design-dir': 'value' })
   const design = resolveDesignDir(process.cwd(), opts['design-dir'])
   const { buildCanvas } = await loadBuildCanvas()
   try {
-    const result = buildCanvas(design)
+    const result = buildCanvas(design, await recordFileOf(design))
     console.log(`wrote ${result.file}: ${result.pages} pages, ${result.boards} boards`)
   } catch (error) {
     fail(error.message)
@@ -294,7 +299,7 @@ const arrange = async (args) => {
   const design = resolveDesignDir(process.cwd(), opts['design-dir'])
   const { arrangeCanvas } = await loadBuildCanvas()
   try {
-    const result = arrangeCanvas(design, opts.page, opts.section ?? null)
+    const result = arrangeCanvas(design, opts.page, opts.section ?? null, await recordFileOf(design))
     console.log(`wrote ${result.file}: moved ${result.moved} of ${result.boards} boards on page ${opts.page}`)
   } catch (error) {
     fail(error.message)
@@ -338,8 +343,8 @@ const register = async (design) => {
   if (!existsSync(design)) return
   try {
     const { buildCanvas, needsRegistration } = await loadBuildCanvas()
-    if (!needsRegistration(design)) return
-    const result = buildCanvas(design)
+    if (!needsRegistration(design, await recordFileOf(design))) return
+    const result = buildCanvas(design, await recordFileOf(design))
     console.log(`irsim: registered boards in ${result.file} (${result.pages} pages, ${result.boards} boards)`)
   } catch (error) {
     console.error(`irsim: could not update canvas.json: ${error.message}`)
@@ -922,7 +927,7 @@ const lint = async (args) => {
     }
     const { buildCanvas } = await loadBuildCanvas()
     try {
-      const result = buildCanvas(design)
+      const result = buildCanvas(design, await recordFileOf(design))
       notes.push(`wrote ${result.file}: ${result.pages} pages, ${result.boards} boards`)
     } catch (error) {
       notes.push(`build failed: ${error.message}`)

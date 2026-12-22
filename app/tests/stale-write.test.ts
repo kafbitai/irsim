@@ -4,9 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PATCH, POST } from '../src/app/api/canvas/route'
-import { locked } from '../src/lib/canvas-file'
-import { startCanvasSync } from '../src/lib/canvas-sync'
-import { emit } from '../src/lib/events'
+import { startCanvasSync, syncCanvas } from '../src/lib/canvas-sync'
 
 type Board = { name: string; x: number; y: number; width: number; height: number; section?: string; placed?: string }
 type Canvas = { version: number; pages: { id: string; title: string; sections: Record<string, unknown>[]; boards: Board[] }[] }
@@ -29,12 +27,6 @@ describe('an outside write of canvas.json after a drag', () => {
   const git = (...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t.t', ...args])
   const irsim = (...args: string[]) =>
     execFileSync('node', [IRSIM, ...args, '--design-dir', join(root, 'design')], { cwd: root, env: process.env })
-  /** What the file watcher starts: one sync, which this waits for. */
-  const sync = async () => {
-    emit({ event: 'canvas', data: {} })
-    await locked(async () => {})
-  }
-
   beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), 'stale-write-'))
     mkdirSync(join(root, 'design'))
@@ -57,7 +49,7 @@ describe('an outside write of canvas.json after a drag', () => {
     } as Canvas)
     Object.assign(globalThis, { __irsimCanvasSnapshot: null, __irsimPersonEdits: null })
     startCanvasSync()
-    await sync()
+    await syncCanvas()
   })
 
   afterEach(() => {
@@ -74,7 +66,7 @@ describe('an outside write of canvas.json after a drag', () => {
     copy.pages[0]!.boards.find((entry) => entry.name === 'C')!.x = 3000
     copy.pages[0]!.title = 'Renamed'
     save(copy)
-    await sync()
+    await syncCanvas()
     expect(board('A')).toMatchObject({ x: 40, y: 2000, placed: 'hand' })
     expect(board('C').x).toBe(3000)
     expect(read().pages[0]!.title).toBe('Renamed')
@@ -87,7 +79,7 @@ describe('an outside write of canvas.json after a drag', () => {
     await drag('A', 80, 4000)
     for (const copy of [first, second, first]) {
       save(copy)
-      await sync()
+      await syncCanvas()
       expect(board('A')).toMatchObject({ x: 80, y: 4000 })
     }
   })
@@ -105,7 +97,7 @@ describe('an outside write of canvas.json after a drag', () => {
     const copy = read()
     await patch({ boards: [{ name: 'A', x: 40, y: 2000, width: 640, height: 480, section: 't' }], sections: { set: [{ id: 's', title: 'S', layout: null }] } })
     save(copy)
-    await sync()
+    await syncCanvas()
     expect(board('A')).toMatchObject({ x: 40, y: 2000, width: 640, height: 480, section: 't' })
     expect(read().pages[0]!.sections[0]!.layout).toBeUndefined()
   })
@@ -116,7 +108,7 @@ describe('an outside write of canvas.json after a drag', () => {
     await drag('B', 500, 5000)
     await drag('B', 500, 0)
     save(copy)
-    await sync()
+    await syncCanvas()
     expect(board('A')).toMatchObject({ x: 40, y: 2000 })
   })
 
@@ -133,7 +125,7 @@ describe('an outside write of canvas.json after a drag', () => {
       const copy = read()
       Object.assign(copy.pages[0]!.boards[0]!, { x, y })
       save(copy)
-      await sync()
+      await syncCanvas()
       expect(board('A')).toMatchObject({ x, y })
     }
   })
@@ -143,17 +135,17 @@ describe('an outside write of canvas.json after a drag', () => {
     await drag('A', 40, 2000)
     Object.assign(copy.pages[0]!.boards[0]!, { x: 0, y: 7000 })
     save(copy)
-    await sync()
+    await syncCanvas()
     expect(board('A')).toMatchObject({ x: 0, y: 7000 })
   })
 
   it('takes irsim arrange, which puts the board where it was and clears its mark', async () => {
     irsim('arrange', '--page', 'p')
-    await sync()
+    await syncCanvas()
     const before = board('A')
     await drag('A', before.x, before.y + 900)
     irsim('arrange', '--page', 'p')
-    await sync()
+    await syncCanvas()
     expect(board('A')).toEqual(before)
   })
 
@@ -162,7 +154,7 @@ describe('an outside write of canvas.json after a drag', () => {
     await drag('A', 40, 2000)
     save(copy)
     irsim('build')
-    await sync()
+    await syncCanvas()
     expect(board('A')).toMatchObject({ x: 40, y: 2000 })
   })
 
@@ -185,7 +177,7 @@ describe('an outside write of canvas.json after a drag', () => {
         const committed = read()
         await drag('A', 40, 2000)
         for (const command of commands) git(...command)
-        await sync()
+        await syncCanvas()
         expect(read()).toEqual(committed)
       })
     }
@@ -197,14 +189,14 @@ describe('an outside write of canvas.json after a drag', () => {
       save(other)
       git('commit', '-qam', 'two')
       git('checkout', '-q', '--detach', 'HEAD~1')
-      await sync()
+      await syncCanvas()
       await drag('A', 40, 2000)
       git('checkout', '-q', '-f', '-')
-      await sync()
+      await syncCanvas()
       expect(read()).toEqual(other)
       await drag('A', 40, 2000)
       git('restore', '--source=HEAD~1', 'design/canvas.json')
-      await sync()
+      await syncCanvas()
       expect(read()).toEqual(committed)
     })
 
@@ -212,12 +204,12 @@ describe('an outside write of canvas.json after a drag', () => {
       const copy = read()
       await drag('A', 40, 2000)
       save(copy)
-      await sync()
+      await syncCanvas()
       expect(board('A')).toMatchObject({ x: 40, y: 2000 })
       copy.pages[0]!.title = 'Renamed'
       save(copy)
       git('commit', '-qam', 'stale')
-      await sync()
+      await syncCanvas()
       expect(board('A')).toMatchObject({ x: 40, y: 2000 })
       expect(read().pages[0]!.title).toBe('Renamed')
     })

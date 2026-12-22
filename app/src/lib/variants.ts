@@ -3,16 +3,16 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BOARD_SUFFIX, boardFileName, LEGACY_SUFFIX } from './board-file.mjs'
 import { editCanvas } from './canvas-file'
-import { type CanvasFile, resolveMoves } from './canvas-layout'
+import type { CanvasFile } from './canvas-layout'
 import { type CanvasBoard, type CanvasPage, type CanvasSection, readCanvasPages } from './canvas-pages'
 import { closureOf, importsOf } from './closure'
 import { designDir } from './design-dir'
+import { layoutPage } from './layout-engine.mjs'
 import { type Preset, PRESETS } from './variant-presets'
 
 export { type Preset, PRESETS }
 
 export const MAX_PRESETS = 6
-const GAP = 80
 
 export type Failure = { error: string; status: 400 | 404 | 409 | 500 }
 
@@ -109,20 +109,18 @@ export const createVariants = async (input: {
 
   const source = await readFile(fileOf(base.name), 'utf8')
   const baseTitle = titleOf(source) ?? base.title
-  const existingVariants = page.boards.filter((board) => board.variantOf === base.name).length
-  const created: CreatedVariant[] = items.map((item, index) => ({
+  const drafts = items.map((item) => ({
     name: item.name,
     label: item.label,
     direction: item.direction,
     board: {
       name: item.name,
       title: `${baseTitle}: ${item.label}`,
-      x: base.x + (base.width + GAP) * (existingVariants + index + 1),
-      y: base.y,
       width: base.width,
       height: base.height,
       variantOf: base.name,
       variantLabel: item.label,
+      baseHash: '',
     },
   }))
 
@@ -130,18 +128,18 @@ export const createVariants = async (input: {
   const written: string[] = []
   const cleanup = () => Promise.all(written.map((file) => rm(file, { force: true })))
   try {
-    for (const variant of created) {
+    for (const variant of drafts) {
       const file = fileOf(variant.name, suffix)
       await writeFile(file, withTitle(source, variant.board.title), { flag: 'wx' })
       written.push(file)
     }
-    for (const variant of created) variant.board.baseHash = (await closureOf(variant.name)).render
+    for (const variant of drafts) variant.board.baseHash = (await closureOf(variant.name)).render
   } catch (error) {
     await cleanup()
     throw error
   }
 
-  let sectionId = ''
+  let created: CreatedVariant[] = []
   let failure: Failure | null
   try {
     failure = await editCanvas((canvas) => {
@@ -149,10 +147,11 @@ export const createVariants = async (input: {
       const target = next.pages.find((entry) => entry.id === input.page)
       const baseEntry = target?.boards.find((entry) => entry.name === base.name)
       if (!target || !baseEntry) return { error: `board ${base.name} is not on page ${input.page}`, status: 404 }
-      if (target.boards.some((entry) => created.some((variant) => variant.name === entry.name))) {
+      if (target.boards.some((entry) => drafts.some((variant) => variant.name === entry.name))) {
         return { error: 'a variant name is already used, try again', status: 400 }
       }
       const sections = (target.sections ?? []) as CanvasSection[]
+      let sectionId: string
       const reused = sections.find((entry) => entry.variantOf === base.name)
       if (reused) {
         sectionId = reused.id
@@ -170,19 +169,13 @@ export const createVariants = async (input: {
         target.sections = sections
       }
       baseEntry.section = sectionId
-      for (const variant of created) target.boards.push({ ...variant.board, section: sectionId })
-      const moves = resolveMoves(
-        target.boards as unknown as { name: string; x: number; y: number; width: number; height: number; section?: unknown }[],
-        sections,
-        created.map((variant) => variant.name),
-      )
-      for (const entry of target.boards) {
-        const to = moves.get(entry.name)
-        if (to) {
-          entry.x = to.x
-          entry.y = to.y
-        }
-      }
+      for (const variant of drafts) target.boards.push({ ...variant.board, section: sectionId })
+      const laid = layoutPage(canvas.pages.find((entry) => entry.id === input.page), target)
+      created = drafts.map((variant) => ({
+        ...variant,
+        board: laid.boards.find((entry) => entry.name === variant.name) as unknown as CanvasBoard,
+      }))
+      next.pages = next.pages.map((entry) => (entry === target ? laid : entry))
       return { canvas: next }
     })
   } catch (error) {
@@ -193,7 +186,7 @@ export const createVariants = async (input: {
     await cleanup()
     return failure
   }
-  return { boards: created.map((variant) => ({ ...variant, board: { ...variant.board, section: sectionId } })) }
+  return { boards: created }
 }
 
 const restoreBase = (
