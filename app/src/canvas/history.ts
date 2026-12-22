@@ -70,10 +70,10 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
     undos = [...undos, { label, before, after, ...(merge === undefined ? {} : { merge }), at }]
   }
 
-  const step = async (direction: Direction): Promise<Outcome> => {
+  const step = async (direction: Direction, only?: Entry): Promise<Outcome> => {
     const from = direction === 'undo' ? undos : redos
     const entry = from.at(-1)
-    if (!entry) return { kind: 'empty', direction }
+    if (!entry || (only && entry !== only)) return { kind: 'empty', direction }
     const edit = direction === 'undo' ? entry.before : entry.after
     const result = await apply(edit)
     const rest = from.filter((candidate) => candidate !== entry)
@@ -95,15 +95,16 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
     return { kind: 'done', direction, label: entry.label }
   }
 
-  const run = (direction: Direction) => {
-    const next = busy.then(() => step(direction))
+  const run = (direction: Direction, only?: Entry) => {
+    const next = busy.then(() => step(direction, only))
     busy = next.catch(() => undefined)
     return next
   }
 
   return {
     record,
-    undo: () => run('undo'),
+    /** With `only`, does nothing unless that entry is the latest one when the earlier undos are done. */
+    undo: (only?: Entry) => run('undo', only),
     redo: () => run('redo'),
     /** The entry the next undo reverts. */
     latest: () => undos.at(-1) ?? null,

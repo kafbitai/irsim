@@ -137,6 +137,17 @@ describe('createHistory', () => {
     )
   })
 
+  it('undoes one entry when its Undo button is clicked twice', async () => {
+    const { history } = setup()
+    history.record('move of A', at('A', 0), at('A', 1))
+    history.record('arrange', at('A', 1), at('A', 2))
+    const entry = history.latest() ?? undefined
+    const [first, second] = await Promise.all([history.undo(entry), history.undo(entry)])
+    expect(first.kind).toBe('done')
+    expect(second.kind).toBe('empty')
+    expect(history.latest()?.label).toBe('move of A')
+  })
+
   it('clear empties both stacks', async () => {
     const { history } = setup()
     history.record('a', at('A', 0), at('A', 1))

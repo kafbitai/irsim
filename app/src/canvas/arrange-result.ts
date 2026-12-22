@@ -1,6 +1,8 @@
 import type { Arranged } from '../lib/arrange-canvas'
 import type { CanvasEdit } from '../lib/canvas-layout'
 import { editsOf } from './frame-edit'
+import type { Entry } from './history'
+import type { Notice } from './toast'
 
 export const NOTHING_TO_ARRANGE = 'The boards are already arranged'
 
@@ -9,6 +11,20 @@ export function arrangeEdits({ moves, sections, after }: Arranged): { before: Ca
   const { before } = editsOf(moves)
   return { before: { ...before, ...(sections.length > 0 ? { sections: { set: sections } } : {}) }, after }
 }
+
+/** The last arrange that moved boards. `section` is `null` for the page. */
+export type LastArrange = { entry: Entry; section: string | null }
+
+/**
+ * Whether `shown`, the message on screen now, still answers an arrange of `section` that moved nothing: it is the
+ * message of the same arrange, and its Undo button works. Any other arrange needs a message of its own.
+ */
+export const answersRepeat = (
+  shown: Notice | null,
+  last: LastArrange | null,
+  latest: Entry | null,
+  section: string | null,
+): boolean => last !== null && shown?.entry === last.entry && latest === last.entry && last.section === section
 
 const boardCount = (count: number) => `${count} ${count === 1 ? 'board' : 'boards'}`
 

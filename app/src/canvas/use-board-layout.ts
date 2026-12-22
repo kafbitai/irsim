@@ -8,6 +8,7 @@ import { arrangeEdits } from './arrange-result'
 import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
+import { createSaveQueue } from './save-queue'
 import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
 import {
   applySectionEdit,
@@ -101,7 +102,7 @@ export function useBoardLayout(
     }
   }
   const pending = useRef<Pending | null>(null)
-  const saves = useRef<Promise<unknown>>(Promise.resolve())
+  const [saves] = useState(createSaveQueue)
   const nudgeTimer = useRef(0)
   const errorTimer = useRef(0)
   const baseRef = useRef(base)
@@ -221,9 +222,9 @@ export function useBoardLayout(
         const names = moves.map((move) => move.name).join(', ')
         fail(`Could not save ${names}: ${result.error}`)
       })
-      saves.current = saves.current.then(() => saved)
+      void saves.add(() => saved)
     },
-    [applyLocal, confirm, fail, history, layoutClears, pageId],
+    [applyLocal, confirm, fail, history, layoutClears, pageId, saves],
   )
 
   const flush = useCallback(() => {
@@ -251,22 +252,19 @@ export function useBoardLayout(
         applyLocal(before)
         fail(`Could not save ${label}: ${result.error}`)
       })
-      saves.current = saves.current.then(() => saved)
+      void saves.add(() => saved)
     },
-    [applyLocal, confirm, fail, flush, history, pageId],
+    [applyLocal, confirm, fail, flush, history, pageId, saves],
   )
 
-  const arranging = useRef(false)
   /**
    * Arranges the page, or one section, on the server and records one history entry. `null` while
-   * another arrange runs and after a failure, which sets `error`.
+   * an arrange of the same page or section runs, and after a failure, which sets `error`.
    */
   const arrange = useCallback(
     async (section: string | null): Promise<{ arranged: Arranged; entry: Entry | null } | null> => {
-      if (arranging.current) return null
-      arranging.current = true
       flush()
-      const run = saves.current.then(async () => {
+      return saves.addOnce(section, async () => {
         const answer = await request<Arranged>('/api/canvas/arrange', 'POST', { page: pageId, section })
         if (!answer.ok) {
           fail(`Could not arrange the ${section === null ? 'page' : 'section'}: ${answer.error}`)
@@ -281,14 +279,8 @@ export function useBoardLayout(
         history.record(describe('arrange', arranged.moves.map((move) => move.name)), before, after)
         return { arranged, entry: history.latest() }
       })
-      saves.current = run
-      try {
-        return await run
-      } finally {
-        arranging.current = false
-      }
     },
-    [applyLocal, confirm, describe, fail, flush, history, pageId],
+    [applyLocal, confirm, describe, fail, flush, history, pageId, saves],
   )
 
   const preview = useCallback((rects: Record<string, Rect> | null) => setLive(rects), [])
@@ -375,13 +367,11 @@ export function useBoardLayout(
   )
 
   const walk = useCallback(
-    async (direction: 'undo' | 'redo', only?: Entry): Promise<Outcome> => {
+    (direction: 'undo' | 'redo', only?: Entry): Promise<Outcome> => {
       flush()
-      await saves.current
-      if (only && history.latest() !== only) return { kind: 'empty', direction }
-      return direction === 'undo' ? history.undo() : history.redo()
+      return saves.add(() => (direction === 'undo' ? history.undo(only) : history.redo()))
     },
-    [flush, history],
+    [flush, history, saves],
   )
   /** With `only`, does nothing when a later edit is on top of that entry. */
   const undo = useCallback((only?: Entry) => walk('undo', only), [walk])

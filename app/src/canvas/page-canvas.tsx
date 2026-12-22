@@ -25,7 +25,7 @@ import { GlobalSearch } from './global-search'
 import { editsOf, type Move } from './frame-edit'
 import { boardsInRect, buildPageLayout, type Rect } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
-import { arrangeMessage } from './arrange-result'
+import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
 import { composerScopeFor } from './composer-model'
 import { Inspector, InspectorColumn, InspectorMulti } from './inspector'
@@ -526,15 +526,27 @@ export function PageCanvas({
     },
     [setNotice],
   )
-  const arrange = useStableCallback((section: string | null) => {
-    void edit.arrange(section).then((done) => {
-      if (!done) return
-      const title = edit.sections.find((candidate) => candidate.id === section)?.title ?? null
+  const lastArrange = useRef<LastArrange | null>(null)
+  // Runs when the answer arrives, so it reads the message on screen then and not the one at the click.
+  const showArranged = useStableCallback(
+    (section: string | null, done: NonNullable<Awaited<ReturnType<typeof edit.arrange>>>) => {
+      const { arranged, entry } = done
+      if (entry) lastArrange.current = { entry, section }
       // A second arrange that moves nothing keeps the Undo button of the first one on screen.
-      if (!done.entry && notice?.entry && notice.entry === edit.history.latest()) return
-      setNotice(arrangeMessage(done.arranged, title), 'info', done.entry ?? undefined)
-    })
-  })
+      else if (notice && answersRepeat(notice, lastArrange.current, edit.history.latest(), section)) {
+        return setNotice(notice.message, notice.tone, notice.entry)
+      }
+      const title = edit.sections.find((candidate) => candidate.id === section)?.title ?? null
+      setNotice(arrangeMessage(arranged, title), 'info', entry ?? undefined)
+    },
+  )
+  const { arrange: arrangeBoards } = edit
+  const arrange = useCallback(
+    (section: string | null) => {
+      void arrangeBoards(section).then((done) => done && showArranged(section, done))
+    },
+    [arrangeBoards, showArranged],
+  )
   const arrangePage = useCallback(() => arrange(null), [arrange])
   const moveSection = useCallback(
     (id: string, moves: Move[], label: string) => {

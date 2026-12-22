@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { POST } from '../src/app/api/canvas/arrange/route'
-import { arrangeEdits, arrangeMessage, NOTHING_TO_ARRANGE } from '../src/canvas/arrange-result'
+import { answersRepeat, arrangeEdits, arrangeMessage, NOTHING_TO_ARRANGE } from '../src/canvas/arrange-result'
+import { createSaveQueue } from '../src/canvas/save-queue'
 import { type Arranged, arrangeCanvasPage } from '../src/lib/arrange-canvas'
 import { applyEdit, type CanvasFile } from '../src/lib/canvas-layout'
 import { arrangeContent } from '../src/lib/layout-engine.mjs'
@@ -114,6 +115,43 @@ describe('arrangeMessage', () => {
     expect(arrangeMessage(moved([true, true, false]), null)).toBe('Arranged 3 boards, 2 of them placed by hand')
     expect(arrangeMessage(moved([true]), null)).toBe('Arranged 1 board, placed by hand')
     expect(arrangeMessage(moved([false, false, false], 1), 'Checkout')).toBe('Arranged 2 boards in Checkout, moved 1 nearby')
+  })
+})
+
+describe('answersRepeat', () => {
+  const entry = { label: 'arrange', before: {}, after: {}, at: 0 }
+  const shown = { message: 'Arranged 2 boards', tone: 'info' as const, entry }
+  const last = { entry, section: null }
+  it('keeps the message of the same arrange, and asks for a new one when it is gone or of another section', () => {
+    expect(answersRepeat(shown, last, entry, null)).toBe(true)
+    expect(answersRepeat(null, last, entry, null)).toBe(false)
+    expect(answersRepeat(shown, last, entry, 's')).toBe(false)
+    expect(answersRepeat(shown, last, { ...entry }, null)).toBe(false)
+  })
+})
+
+describe('createSaveQueue', () => {
+  it('runs an arrange of another section after the one that runs, and drops a repeat of the same one', async () => {
+    const queue = createSaveQueue()
+    const ran: string[] = []
+    let finish = () => {}
+    const first = queue.addOnce('s', () => new Promise<void>((resolve) => (finish = resolve)).then(() => void ran.push('s')))
+    expect(queue.addOnce('s', async () => void ran.push('again'))).toBeNull()
+    const second = queue.addOnce('t', async () => void ran.push('t'))
+    await Promise.resolve()
+    finish()
+    await Promise.all([first, second])
+    expect(ran).toEqual(['s', 't'])
+    await queue.addOnce('s', async () => void ran.push('s'))
+    expect(ran).toEqual(['s', 't', 's'])
+  })
+
+  it('runs the next task after one that throws', async () => {
+    const queue = createSaveQueue()
+    const failed = queue.add(() => Promise.reject(new Error('no')))
+    const next = queue.add(async () => 'ran')
+    await expect(failed).rejects.toThrow('no')
+    expect(await next).toBe('ran')
   })
 })
 
