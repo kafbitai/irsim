@@ -18,14 +18,15 @@ That product has no app code in this repository yet, so those boards have no row
 | `canvas/inspector.tsx`, `canvas/approvals/approve-box.tsx` | `CanvasInspector` (prop `device` for the Device select, mode `none` for nothing selected, prop `collapsed` for the 44 px rail with the Show inspector button; the agent composer is docked at its bottom in every mode; Device and Size sit above the Details accordion), `CanvasInspectorNone` (mode `none`), `CanvasInspectorMulti`, `CanvasInspectorImports`, `CanvasInspectorImportsExpanded`, `CanvasInspectorMultiShared` (all selected boards in one section, with Delete section), `CanvasInspectorMultiMenu` (the Section menu), `CanvasArrange`, `CanvasArrangeGrid`, `CanvasArrangeWrap` (the Arrange modal: row, column, wrap, grid; prop `tidy`; opened from the section row in the sidebar, not from the inspector) |
 | `canvas/variants/variants-box.tsx` | `CanvasInspector` (mode `variant`), `CanvasInspectorVariant`; variants are generated from the composer Options (`CanvasComposerOptions`) |
 | `canvas/composer.tsx` | `CanvasComposer`, `CanvasComposerTyped`, `CanvasComposerScoped`, `CanvasComposerImages`, `CanvasComposerOptions` (Generate variants), `CanvasComposerNoSession`, `CanvasComposerCompact` (props `size`, `narrow`, `scope`, `target`), and its place in `CanvasPages` (hero and slim bar), `CanvasInspector` (docked at the bottom of the right sidebar, shown with nothing selected too) and `CanvasThread` (before the Resolved accordion, and under the hint when empty) |
-| `canvas/top-bar.tsx` | `CanvasTopBar` (the Approve all and build button; the More menu is `CanvasTopBarMore`), `CanvasTopBarIdle` |
-| `canvas/toolbar.tsx` | `CanvasToolbar`, `CanvasToolbarComment` |
+| `canvas/top-bar.tsx` | `CanvasTopBar` (the Approve all and build button; the More menu is `CanvasTopBarMore`), `CanvasTopBarIdle`, `CanvasTopBarMoreNoSession` (Arrange page enabled and Reorganize frames with agent disabled with no session) |
+| `canvas/toolbar.tsx` | `CanvasToolbar` (prop `arrange` for the Arrange page button), `CanvasToolbarComment`, `CanvasToolbarArrangeOff` (disabled on an empty page), `CanvasToolbarNoArrange` (option B, no button) |
 | `canvas/thumb.tsx`, `canvas/thumb-model.ts`, `canvas/use-thumbs.ts` | `CanvasFramePending`, `CanvasFrameFailed` and the `CanvasFrameFailed*` boards, `CanvasFrameThumbnail`, `CanvasZoomBarQueued` (the count) |
 | `canvas/view-controls.tsx`, `canvas/minimap.tsx` | `CanvasZoomBar`, `CanvasZoomBarMenu`, `CanvasZoomBarQueued` (prop `queued`: the count of thumbnails that are rendering) |
 | `canvas/settings-dialog.tsx` (its entry in the More menu of the top bar) | `CanvasTopBarMore` |
 | `canvas/page-index.tsx` (its Settings button) | `CanvasPages` |
 | `canvas/focus-bar.tsx` | `CanvasFocusBar` |
-| `canvas/toast.tsx` | `CanvasToast` |
+| `canvas/toast.tsx` | `CanvasToast` (prop `action` for the Undo button), `CanvasToastArranged`, `CanvasToastArrangedHand`, `CanvasToastArrangedSection`, `CanvasToastArrangeNone` |
+| the page Arrange action in `canvas/page-canvas.tsx` | `CanvasAppArrangeBefore`, `CanvasAppArranged`, `CanvasAppArrangeUndone`, `CanvasAppArrangeNone`, `CanvasArrangeConfirm` (option B, confirm before hand-placed boards move) |
 | `canvas/search-dialog.tsx` | `CanvasSearch`, `CanvasSearchRecent`, `CanvasSearchEmpty` |
 | `canvas/search-dialog.tsx` (its search field in the top bar) | `CanvasTopBar` |
 | `canvas/section-layer.tsx` | `CanvasSection`, `CanvasSectionHover`, `CanvasSectionRenaming`, `CanvasSectionNested`, `CanvasSectionNestedFar` (section labels paint above frame titles, the parent label above sub-section labels, and the label is smaller when zoomed out), `CanvasSectionSelected`, `CanvasSectionDrop`, `CanvasSectionVariants` |
