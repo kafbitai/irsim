@@ -1,15 +1,23 @@
 import type { Arranged } from '../lib/arrange-canvas'
 import type { CanvasEdit } from '../lib/canvas-layout'
-import { editsOf } from './frame-edit'
+import { editsOf, type Place } from './frame-edit'
 import type { Entry } from './history'
+import { withCovers } from './layout-sync'
 import type { Notice } from './toast'
 
 export const NOTHING_TO_ARRANGE = 'The boards are already arranged'
 
-/** The history entry of an arrange: the edit that puts every board and stored area back, and the one that repeats it. */
-export function arrangeEdits({ moves, sections, after }: Arranged): { before: CanvasEdit; after: CanvasEdit } {
+/**
+ * The history entry of an arrange: the edit that puts every board and stored area back, and the one that repeats it.
+ * `boards` are all boards of the page. Each edit names the boards that cover each other in the state it leads to, so an
+ * undo or a redo covers no other board.
+ */
+export function arrangeEdits(
+  { moves, sections, after }: Arranged,
+  boards: (Place & { name: string })[],
+): { before: CanvasEdit; after: CanvasEdit } {
   const { before } = editsOf(moves)
-  return { before: { ...before, ...(sections.length > 0 ? { sections: { set: sections } } : {}) }, after }
+  return withCovers({ before: { ...before, ...(sections.length > 0 ? { sections: { set: sections } } : {}) }, after }, boards)
 }
 
 /** The last arrange that moved boards. `section` is `null` for the page. */

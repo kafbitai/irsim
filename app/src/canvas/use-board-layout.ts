@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Arranged } from '../lib/arrange-canvas'
-import { type CanvasEdit } from '../lib/canvas-layout'
+import type { CanvasEdit, ClearedBoard } from '../lib/canvas-layout'
 import { type Device, deviceOf } from '../lib/device-frame'
 import { arrangeEdits } from './arrange-result'
 import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
 import { createSaveQueue } from './save-queue'
-import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
+import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey, withCovers } from './layout-sync'
 import {
   applySectionEdit,
   assignEdits,
@@ -55,8 +55,10 @@ async function request<T>(url: string, method: 'PATCH' | 'POST', body: unknown):
   }
 }
 
-const send = (page: string, edit: CanvasEdit): Promise<ApplyResult> =>
-  request('/api/canvas', 'PATCH', { page, ...edit })
+async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
+  const answer = await request<{ cleared?: ClearedBoard[] }>('/api/canvas', 'PATCH', { page, ...edit })
+  return answer.ok ? { ok: true, cleared: answer.data.cleared } : answer
+}
 
 /**
  * The page's boards with the user's moves and resizes applied: committed overrides, the rects being
@@ -107,6 +109,7 @@ export function useBoardLayout(
   const errorTimer = useRef(0)
   const baseRef = useRef(base)
   const stateRef = useRef(sectionState)
+  const boardsRef = useRef(base)
 
   /** Sections with a stored layout that these moves break: a frame moved or resized by hand, not the whole section. */
   const layoutClears = useCallback((moves: Move[]) => {
@@ -152,6 +155,7 @@ export function useBoardLayout(
   useEffect(() => {
     baseRef.current = base
     stateRef.current = sectionState
+    boardsRef.current = boards
   })
 
   const applyLocal = useCallback((edit: CanvasEdit) => {
@@ -181,6 +185,9 @@ export function useBoardLayout(
         if (result.ok) {
           applyLocal(edit)
           confirm(edit.boards)
+          const cleared = result.cleared?.map(({ name, x, y }) => ({ name, x, y }))
+          if (cleared) applyLocal({ boards: cleared })
+          confirm(cleared)
         }
         return result
       }),
@@ -209,10 +216,11 @@ export function useBoardLayout(
       const before: CanvasEdit = { ...geometry.before, ...cleared?.before }
       const after: CanvasEdit = { ...geometry.after, ...cleared?.after }
       if (cleared) applyLocal(cleared.after)
+      const recorded = withCovers({ before, after }, boardsRef.current)
       const saved = send(pageId, after).then((result) => {
         if (result.ok) {
           confirm(moves.map(({ name, rect }) => ({ name, ...rect })))
-          return history.record(label, before, after, merge)
+          return history.record(label, recorded.before, recorded.after, merge)
         }
         if (cleared) applyLocal(cleared.before)
         setPlaced((current) => ({
@@ -243,11 +251,12 @@ export function useBoardLayout(
   const editSections = useCallback(
     (label: string, before: CanvasEdit, after: CanvasEdit) => {
       flush()
+      const recorded = withCovers({ before, after }, boardsRef.current)
       applyLocal(after)
       const saved = send(pageId, after).then((result) => {
         if (result.ok) {
           confirm(after.boards)
-          return history.record(label, before, after)
+          return history.record(label, recorded.before, recorded.after)
         }
         applyLocal(before)
         fail(`Could not save ${label}: ${result.error}`)
@@ -273,7 +282,7 @@ export function useBoardLayout(
         const arranged = answer.data
         setError(null)
         if (arranged.moves.length === 0) return { arranged, entry: null }
-        const { before, after } = arrangeEdits(arranged)
+        const { before, after } = arrangeEdits(arranged, boardsRef.current)
         applyLocal(after)
         confirm(after.boards)
         history.record(describe('arrange', arranged.moves.map((move) => move.name)), before, after)

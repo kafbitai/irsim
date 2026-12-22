@@ -6,7 +6,7 @@ import { POST } from '../src/app/api/canvas/arrange/route'
 import { answersRepeat, arrangeEdits, arrangeMessage, NOTHING_TO_ARRANGE } from '../src/canvas/arrange-result'
 import { createSaveQueue } from '../src/canvas/save-queue'
 import { type Arranged, arrangeCanvasPage } from '../src/lib/arrange-canvas'
-import { applyEdit, type CanvasFile } from '../src/lib/canvas-layout'
+import { applyEdit, type CanvasFile, coveredPairs } from '../src/lib/canvas-layout'
 import { arrangeContent } from '../src/lib/layout-engine.mjs'
 
 type Board = { name: string; x: number; y: number; placed?: string }
@@ -56,13 +56,32 @@ describe('arrangeCanvasPage', () => {
     const canvas = scattered()
     const { canvas: next, arranged } = arrange(canvas, section)
     expect(arranged.moves.length).toBeGreaterThan(0)
-    const { before, after } = arrangeEdits(arranged)
+    const { before, after } = arrangeEdits(arranged, pageOf(canvas).boards as never[])
     const undone = applyEdit(next, 'p', before)
     if ('error' in undone) throw new Error(undone.error)
     expect(pageOf(undone.canvas).boards).toEqual(pageOf(canvas).boards)
     expect(pageOf(undone.canvas).sections).toEqual(pageOf(canvas).sections)
     const redone = applyEdit(undone.canvas, 'p', after)
     expect(redone).toEqual({ canvas: next })
+  })
+
+  it('one undo puts overlapping boards back, and does not cover a board that took a place since', () => {
+    const canvas = scattered()
+    const [a, b] = pageOf(canvas).boards as [Board, Board]
+    Object.assign(b, { x: a.x + 20, y: a.y + 20 })
+    const { canvas: next, arranged } = arrange(canvas)
+    const { before } = arrangeEdits(arranged, pageOf(canvas).boards as never[])
+    const undone = applyEdit(next, 'p', before)
+    if ('error' in undone) throw new Error(undone.error)
+    expect(pageOf(undone.canvas).boards).toEqual(pageOf(canvas).boards)
+
+    const taken = structuredClone(next)
+    const d = pageOf(canvas).boards.find((board) => board.name === 'D') as Board
+    pageOf(taken).boards.push({ name: 'New', title: 'New', x: d.x + 20, y: d.y + 20, ...size, placed: 'hand' } as Board)
+    const clear = applyEdit(taken, 'p', before)
+    if ('error' in clear) throw new Error(clear.error)
+    const drawn = pageOf(clear.canvas).boards as never[]
+    expect(coveredPairs(drawn, new Set(['New']))).toEqual([])
   })
 
   it('returns the same canvas when no board moves', () => {

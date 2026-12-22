@@ -1,8 +1,9 @@
-import type { BoardEdit, CanvasEdit } from '../lib/canvas-layout'
+import type { BoardEdit, CanvasEdit, ClearedBoard } from '../lib/canvas-layout'
 
 export const MERGE_WINDOW_MS = 1000
 
-export type ApplyResult = { ok: true } | { ok: false; status: number; error: string }
+/** `cleared` lists the boards that did not go where the edit puts them. */
+export type ApplyResult = { ok: true; cleared?: ClearedBoard[] | undefined } | { ok: false; status: number; error: string }
 export type Apply = (edit: CanvasEdit) => Promise<ApplyResult>
 export type Direction = 'undo' | 'redo'
 
@@ -26,10 +27,43 @@ function mergeEdits(first: CanvasEdit, second: CanvasEdit): CanvasEdit {
   const merged: CanvasEdit = { boards: mergeBoards(first.boards, second.boards) }
   const sections = second.sections ?? first.sections
   if (sections) merged.sections = sections
+  const covers = second.covers ?? first.covers
+  if (covers) merged.covers = covers
   return merged
 }
 
 const unmerged = ({ merge: _merge, ...rest }: Entry): Entry => rest
+
+type Side = 'before' | 'after'
+
+const setsPlace = (item: BoardEdit) => item.x !== undefined || item.y !== undefined
+
+const withPlace = (entry: Entry, side: Side, name: string, place: { x: number; y: number }): Entry => ({
+  ...entry,
+  [side]: {
+    ...entry[side],
+    boards: entry[side].boards?.map((item) =>
+      item.name === name && setsPlace(item) ? { ...item, x: item.x ?? place.x, y: item.y ?? place.y } : item,
+    ),
+  },
+})
+
+/**
+ * `entries` for the boards an undo or a redo put elsewhere. An edit holds only the axis it changed, so
+ * the latest entry that places such a board gets the other axis from `placeOf`, or it would mix two places.
+ */
+function fillPlaces(entries: Entry[], side: Side, cleared: ClearedBoard[], placeOf: 'wanted' | 'from'): Entry[] {
+  const next = [...entries]
+  for (const board of cleared) {
+    const place = board[placeOf]
+    const at = next.findLastIndex((entry) =>
+      entry[side].boards?.some((item) => item.name === board.name && setsPlace(item)),
+    )
+    const entry = next[at]
+    if (place && entry) next[at] = withPlace(entry, side, board.name, place)
+  }
+  return next
+}
 
 const missing = /no (?:board|section) named (\S+)/
 
@@ -85,12 +119,13 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
       }
       return { kind: 'failed', direction, message: result.error }
     }
+    const cleared = result.cleared ?? []
     if (direction === 'undo') {
-      undos = rest
-      redos = [...redos, unmerged(entry)]
+      undos = fillPlaces(rest, 'before', cleared, 'wanted')
+      redos = fillPlaces([...redos, unmerged(entry)], 'after', cleared, 'from')
     } else {
-      redos = rest
-      undos = [...undos, unmerged(entry)]
+      redos = fillPlaces(rest, 'after', cleared, 'wanted')
+      undos = fillPlaces([...undos, unmerged(entry)], 'before', cleared, 'from')
     }
     return { kind: 'done', direction, label: entry.label }
   }

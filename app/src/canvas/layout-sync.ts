@@ -1,4 +1,4 @@
-import { type CanvasEdit, keepsMark } from '../lib/canvas-layout'
+import { type CanvasEdit, coveredPairs, keepsMark } from '../lib/canvas-layout'
 import { type Place, placeOf } from './frame-edit'
 import type { Rect } from './geometry'
 import type { CanvasSection } from './types'
@@ -36,6 +36,19 @@ export function applyPlaces(
     })
   }
   return next
+}
+
+/** `edits` with the pairs of `boards` that cover each other in the state each of them leads to, so an undo or a redo can restore them. */
+export function withCovers(
+  edits: { before: CanvasEdit; after: CanvasEdit },
+  boards: (Place & { name: string })[],
+): { before: CanvasEdit; after: CanvasEdit } {
+  const side = (edit: CanvasEdit): CanvasEdit => {
+    if (!edit.boards) return edit
+    const places = applyPlaces({}, edit.boards, boards)
+    return { ...edit, covers: coveredPairs(boards.map((board) => ({ ...board, ...places[board.name] })), new Set(Object.keys(places))) }
+  }
+  return { before: side(edits.before), after: side(edits.after) }
 }
 
 /** `placed` with `savedAt` on each rect that still holds what `saved` stored. A rect changed since then stays unsaved. */

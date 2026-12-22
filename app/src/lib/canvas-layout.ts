@@ -1,8 +1,14 @@
 import { type Device, isDevice } from './device-frame'
+import { resolveCollisions } from './board-placement.mjs'
 import {
   createSpace,
+  drawnRect,
+  isHandPlaced,
   layoutPage,
+  overlaps,
+  type Point,
   placeInSpace,
+  type Rect,
   resolveLayout as resolvePositions,
   SECTION_PAD,
   sectionTree,
@@ -28,7 +34,9 @@ type CanvasPageEntry = { id: string; sections?: unknown[]; boards: CanvasBoardEn
 export type CanvasFile = { pages: CanvasPageEntry[] } & Record<string, unknown>
 
 export type RectInput = { x: unknown; y: unknown; width: unknown; height: unknown }
-export type Placement = { canvas: CanvasFile } | { error: string; status: 400 | 404 }
+/** A board that `applyEdit` put clear of the others. `wanted` is where the edit put it and `from` where it was before, for a board the edit places. */
+export type ClearedBoard = Point & { name: string; wanted?: Point; from?: Point }
+export type Placement = { canvas: CanvasFile; cleared?: ClearedBoard[] } | { error: string; status: 400 | 404 }
 
 /**
  * Returns a copy of `canvas` with the board's x, y, width and height replaced by `rect`, rounded to
@@ -109,6 +117,8 @@ export type PageEdit = { title?: string; icon?: string | null }
 export type CanvasEdit = {
   boards?: BoardEdit[]
   sections?: { set?: SectionEntry[]; remove?: string[] }
+  /** Set on an undo or a redo: it covers no board except in these pairs, which already covered each other in the state it restores. */
+  covers?: [string, string][]
 }
 
 const withParent = (entry: SectionEntry, parent: string | null): SectionEntry => ({
@@ -208,17 +218,57 @@ export function syncFromDisk(
   return pages.some((page, at) => page !== next.pages[at]) ? { ...next, pages } : null
 }
 
+/** The pairs of `boards` that cover each other, frame titles included, with a board of `names` first in each. */
+export function coveredPairs(boards: (Rect & { name: string })[], names: ReadonlySet<string>): [string, string][] {
+  const drawn = boards.map((board) => ({ name: board.name, rect: drawnRect(board) }))
+  return drawn.flatMap((board, at) =>
+    names.has(board.name)
+      ? drawn.flatMap((other, index): [string, string][] =>
+          index === at || (index < at && names.has(other.name)) || !overlaps(board.rect, other.rect)
+            ? []
+            : [[board.name, other.name]],
+        )
+      : [],
+  )
+}
+
+/**
+ * `page` after an undo or a redo placed the boards `names`, without a board that newly covers another
+ * one. A computed board joins its section again, as `layoutPage` places a new board, so in a grid that
+ * was laid out again it gets its place there. A hand-placed board stays, and the computed boards under
+ * it move away. When both are hand-placed, the one of the edit goes to the nearest free spot.
+ */
+function clearCovered(page: CanvasPageEntry, names: ReadonlySet<string>, covers: [string, string][]): CanvasPageEntry {
+  const known = new Set(covers.flatMap(([a, b]) => [`${a}\0${b}`, `${b}\0${a}`]))
+  const covering = ({ boards }: CanvasPageEntry) => {
+    const byName = new Map(boards.map((board) => [board.name, board]))
+    const isHand = (name: string) => isHandPlaced(byName.get(name) ?? {})
+    return coveredPairs(boards as (CanvasBoardEntry & Rect)[], names)
+      .filter(([a, b]) => !known.has(`${a}\0${b}`))
+      .map(([a, b]) => ({ first: a, loose: isHand(a) && !isHand(b) ? b : a }))
+  }
+  const pairs = covering(page)
+  if (pairs.length === 0) return page
+  const joining = new Set(pairs.map((pair) => pair.first))
+  const laid = layoutPage({ ...page, boards: page.boards.filter((board) => !joining.has(board.name)) }, page)
+  const left = new Set(covering(laid).map((pair) => pair.loose))
+  if (left.size === 0) return laid
+  const boards = laid.boards as (CanvasBoardEntry & Rect)[]
+  const spots = resolveCollisions(boards, boards.filter((board) => !left.has(board.name)).map((board) => board.name))
+  return { ...laid, boards: boards.map((board) => ({ ...board, ...spots.get(board.name) })) }
+}
+
 /**
  * Returns a copy of `canvas` with `edit` applied to `page`: board geometry (rounded) and section
  * membership, and section upserts and removals. Sections are applied first, so a board can join a
  * section created by the same edit. Fails with 404 for an unknown page or board, and with 400 for a
- * non-finite number, a size under 240 x 160, or a section that does not exist. A color or area the page
- * already has that breaks the section rules does not fail: an edit of a section removes it. `canvas` is not mutated.
+ * non-finite number, a size under 240 x 160, or a section that does not exist. A color, area or layout
+ * the page already has that breaks the section rules does not fail: an edit of a section removes it. `canvas` is not mutated.
  *
  * This is what a person does on the canvas, so it moves exactly the boards the edit names and nothing
  * else: a frame dropped on top of another stays there. Auto layout is an explicit action, the page's
  * Arrange or `tidy`. An agent's write to `canvas.json` is the other path, `syncFromDisk`, which does
- * push the frames the write crowds.
+ * push the frames the write crowds. An edit with `covers`, an undo or a redo, goes through `clearCovered`.
  */
 export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): Placement {
   const target = canvas.pages.find((candidate) => candidate.id === page)
@@ -335,10 +385,19 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
   )
   if (sections !== original) sectionsTouched = true
 
-  const nextPage: CanvasPageEntry = sectionsTouched
+  const edited: CanvasPageEntry = sectionsTouched
     ? { ...target, sections, boards }
     : { ...target, boards }
+  const placed = [...edits.values()].filter((item) => GEOMETRY.some((key) => item[key] !== undefined))
+  const nextPage = edit.covers ? clearCovered(edited, new Set(placed.map((item) => item.name)), edit.covers) : edited
+  const cleared = nextPage.boards.flatMap((board, at): ClearedBoard[] => {
+    const pointOf = (entry: CanvasBoardEntry | undefined) => ({ x: entry?.x as number, y: entry?.y as number })
+    const [to, wanted] = [pointOf(board), pointOf(boards[at])]
+    if (to.x === wanted.x && to.y === wanted.y) return []
+    return [{ name: board.name, ...to, ...(edits.has(board.name) ? { wanted, from: pointOf(target.boards[at]) } : {}) }]
+  })
   return {
+    ...(cleared.length > 0 ? { cleared } : {}),
     canvas: {
       ...canvas,
       pages: canvas.pages.map((entry) => (entry === target ? nextPage : entry)),

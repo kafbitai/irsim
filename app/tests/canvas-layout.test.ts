@@ -367,6 +367,10 @@ describe('applyEdit moves only the boards the edit names', () => {
     [{ x: 0, y: 0 }],
     [{ color: 'pink' }],
     [{ color: null }],
+    [{ layout: { mode: 'wrap' } }],
+    [{ layout: { mode: 'grid', columns: 0 } }],
+    [{ layout: 'grid' }],
+    [{ layout: null }],
   ])('edits a page that already has the section fields %j, and a section edit removes them', (fields) => {
     const canvas = row()
     canvas.pages[0]!.sections = [{ id: 's', title: 'S', ...fields }, { id: 't', title: 'T' }]
@@ -379,6 +383,13 @@ describe('applyEdit moves only the boards the edit names', () => {
     const canvas = row()
     canvas.pages[0]!.sections = [{ id: 's', title: 'S', x: 0, y: 0, width: 0, height: 600 }]
     const set = [{ id: 's', title: 'S', x: 0, y: 0, width: 0, height: 600 }]
+    expect(applyEdit(canvas, 'p', { sections: { set } })).toMatchObject({ status: 400 })
+  })
+
+  it('rejects an edit that sets a wrap layout without a gap on a section that has one already', () => {
+    const canvas = row()
+    canvas.pages[0]!.sections = [{ id: 's', title: 'S', layout: { mode: 'wrap' } }]
+    const set = [{ id: 's', title: 'S', layout: { mode: 'wrap' as const } }]
     expect(applyEdit(canvas, 'p', { sections: { set } })).toMatchObject({ status: 400 })
   })
 
