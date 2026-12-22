@@ -1,6 +1,6 @@
 // Runs on plain Node, because the test runner has its own fs.watch: node app/tests/watch-design.check.mjs
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -44,6 +44,15 @@ try {
   await step('board written after that', () => writeFileSync(join(design, 'Home.html'), '2'), 'Home.html')
   await step('new board', () => writeFileSync(join(design, 'New.html'), '1'), 'New.html')
 
+  if (process.platform === 'linux') {
+    const target = join(root, 'outside', 'Target.html')
+    mkdirSync(join(root, 'outside'))
+    writeFileSync(target, '1')
+    await step('link to a board outside', () => symlinkSync(target, join(design, 'Linked.html')), 'Linked.html')
+    await step('target of the link replaced', () => atomic(target, '2'), 'Linked.html')
+    await step('target of the link written after that', () => writeFileSync(target, '3'), 'Linked.html')
+  }
+
   const shared = join(design, 'shared')
   await step('shared folder created', () => mkdirSync(shared), 'shared')
   await step('shared file', () => writeFileSync(join(shared, 'a.css'), '1'), 'shared/a.css')
@@ -51,6 +60,19 @@ try {
   await step('shared file written after that', () => writeFileSync(join(shared, 'a.css'), '3'), 'shared/a.css')
   await step('folder in shared', () => mkdirSync(join(shared, 'deep', 'er'), { recursive: true }), 'shared/deep')
   await step('file in a folder in shared', () => writeFileSync(join(shared, 'deep', 'er', 'b.js'), '1'), 'shared/deep/er/b.js')
+  await step('folder in shared renamed', () => renameSync(join(shared, 'deep'), join(shared, 'moved')), 'shared/moved')
+  await step('file in the renamed folder', () => writeFileSync(join(shared, 'moved', 'er', 'b.js'), '2'), 'shared/moved/er/b.js')
+
+  const many = Array.from({ length: 100 }, (_, at) => join(shared, `many${at}`))
+  for (const folder of many) mkdirSync(folder)
+  await sleep(300)
+  const before = process.cpuUsage()
+  await step('500 shared files saved', () => {
+    for (const folder of many) for (const name of ['a', 'b', 'c', 'd', 'e']) atomic(join(folder, `${name}.css`), '1')
+  }, 'shared/many99/e.css')
+  const { user, system } = process.cpuUsage(before)
+  assert.ok(user + system < 700_000, `${process.version}: 500 saved files took ${(user + system) / 1000} ms of CPU`)
+
   await step('shared folder created again', () => {
     rmSync(shared, { recursive: true })
     mkdirSync(shared)

@@ -149,6 +149,17 @@ describe('an outside write of canvas.json after a drag', () => {
     expect(board('A')).toEqual(before)
   })
 
+  it('keeps a drag made after irsim arrange when the output of that command is written back', async () => {
+    await drag('A', 40, 2000)
+    irsim('arrange', '--page', 'p')
+    await syncCanvas()
+    const copy = read()
+    await drag('A', 80, 4000)
+    save(copy)
+    await syncCanvas()
+    expect(board('A')).toMatchObject({ x: 80, y: 4000 })
+  })
+
   it('keeps the drag when irsim build runs on the stale copy', async () => {
     const copy = read()
     await drag('A', 40, 2000)

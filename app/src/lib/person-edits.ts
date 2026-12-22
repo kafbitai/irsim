@@ -15,6 +15,7 @@ type Edit = { base: string; changes: Map<string, { old: string; now: string }> }
 type Log = { edits: Edit[]; latest: Map<string, string> }
 
 const MAX_EDITS = 200
+const MAX_NAMED = 10
 const GIT_POLL_MS = 100
 const GIT_WAIT_MS = 3000
 
@@ -148,9 +149,13 @@ const withCurrent = (file: CanvasFile, current: CanvasFile, keys: string[]): Can
   return { ...file, pages }
 }
 
-const isWrittenBy = async (text: string, current: CanvasFile): Promise<boolean> => {
+/** Whether an `irsim` command that had read the edits wrote `file`. A write after its receipt is from another program. */
+const isWrittenBy = async (file: string, current: CanvasFile): Promise<boolean> => {
+  const note = join(dataDir(), 'canvas-write.json')
   try {
-    const receipt = JSON.parse(await readFile(join(dataDir(), 'canvas-write.json'), 'utf8')) as { hash?: unknown; base?: unknown }
+    const [text, source, written, noted] = await Promise.all([readFile(file, 'utf8'), readFile(note, 'utf8'), stat(file), stat(note)])
+    if (written.mtimeMs > noted.mtimeMs) return false
+    const receipt = JSON.parse(source) as { hash?: unknown; base?: unknown }
     return receipt.hash === digest(text) && staleKeys(JSON.parse(String(receipt.base)) as CanvasFile, current).length === 0
   } catch {
     return false
@@ -194,9 +199,10 @@ export const keepPlacements = async (current: CanvasFile, file: CanvasFile, from
   if (fromDisk) {
     const path = join(designDir(), 'canvas.json')
     const seen = log().edits.some(({ base }) => base === digest(JSON.stringify(file)))
-    if ((await isWrittenBy(await readFile(path, 'utf8'), current)) || (await isWrittenByGit(path, seen))) return file
+    if ((await isWrittenBy(path, current)) || (await isWrittenByGit(path, seen))) return file
   }
-  const names = [...new Set(stale.map((key) => key.split(SEPARATOR)[2]))].join(', ')
+  const all = [...new Set(stale.map((key) => key.split(SEPARATOR)[2]))]
+  const names = all.slice(0, MAX_NAMED).join(', ') + (all.length > MAX_NAMED ? ` and ${all.length - MAX_NAMED} more` : '')
   console.warn(`irsim: canvas.json was written from a copy older than the last edits on the canvas. Kept the placement of ${names}.`)
   return withCurrent(file, current, stale)
 }
