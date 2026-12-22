@@ -54,6 +54,15 @@ function PageData({ pageId }: { pageId: string }) {
     refetchManifest()
     refetchPages()
   }, [refetchManifest, refetchPages])
+  const { catchUp: catchUpManifest } = manifest
+  const { catchUp: catchUpPages } = pages
+  const onRevision = useCallback(
+    (revision: string) => {
+      catchUpPages(revision)
+      return catchUpManifest(revision)
+    },
+    [catchUpManifest, catchUpPages],
+  )
 
   if (manifest.status === 'ready') {
     return (
@@ -61,6 +70,7 @@ function PageData({ pageId }: { pageId: string }) {
         manifest={manifest.data}
         sentAt={manifest.sentAt}
         onCanvasChange={onCanvasChange}
+        onRevision={onRevision}
         pages={pages.status === 'ready' ? pages.data : []}
         focus={board}
         play={play === 'full' || play === 'canvas' ? play : null}

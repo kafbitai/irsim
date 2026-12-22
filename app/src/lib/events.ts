@@ -21,6 +21,9 @@ const DEBOUNCE_MS = 100
 const CANVAS_FILE = 'canvas.json'
 const BOARD_FILE = /^([A-Za-z][A-Za-z0-9]*)(?:\.dc)?\.html$/
 
+/** Whether a change of this file in the design folder sends an event. */
+export const isWatched = (file: string): boolean => file === CANVAS_FILE || BOARD_FILE.test(file)
+
 const holder = globalThis as typeof globalThis & { __canvasEvents?: State }
 const state = (holder.__canvasEvents ??= { listeners: new Set(), timers: new Map(), watching: false })
 
