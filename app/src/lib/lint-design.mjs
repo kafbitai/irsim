@@ -1,11 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
-import { layoutProblems, parentProblem } from './section-rules.mjs'
+import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
 
 const NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const ICON = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red']
 const MIN_WIDTH = 240
 const MIN_HEIGHT = 160
 const DEFAULT_SIZE = { width: 1440, height: 900 }
@@ -253,20 +252,14 @@ const lintSections = (file, at, sections, add) => {
     if (!isText(section.title)) {
       add('error', file, `${spot}.title`, 'section-title', 'section title must be a non-empty string', 'set a title text')
     }
-    if (section.color !== undefined && !COLORS.includes(section.color)) {
-      add('error', file, `${spot}.color`, 'section-color', `color ${JSON.stringify(section.color)} is not one of ${COLORS.join(', ')}`, `use one of ${COLORS.join(', ')}`)
-    }
-    const keys = ['x', 'y', 'width', 'height']
-    const present = keys.filter((key) => section[key] !== undefined)
-    if (present.length > 0 && !keys.every((key) => isNumber(section[key]))) {
-      add('error', file, spot, 'section-area', 'x, y, width and height must be all four finite numbers or none', 'set all four or remove them')
-    }
   })
   sections.forEach((section, s) => {
     if (!isObject(section) || !isText(section.id)) return
-    const parent = parentProblem(section, byId)
-    for (const { key, rule, message, fix } of [...layoutProblems(section), ...(parent ? [parent] : [])]) {
-      add('error', file, `${at}.sections[${s}].${key}`, rule, message, fix)
+    const problems = [colorProblem(section), areaProblem(section), ...layoutProblems(section), parentProblem(section, byId)]
+    for (const problem of problems) {
+      if (!problem) continue
+      const { key, rule, message, fix } = problem
+      add('error', file, `${at}.sections[${s}]${key && `.${key}`}`, rule, message, fix)
     }
   })
   return ids
