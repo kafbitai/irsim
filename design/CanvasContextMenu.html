@@ -26,7 +26,7 @@ body{margin:0}
 <sc-if value="{{showSub}}" hint-placeholder-val="{{false}}"><div role="menu" aria-label="{{subLabel}}" style="position: absolute; left: 100%; top: {{subTop}}px; margin-left: 4px; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);"><sc-for list="{{subItems}}" as="si"><div role="menuitem" style="display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-radius: 6px; font-size: 14px; color: {{si.color}}; background: {{si.bg}}; opacity: {{si.op}};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: {{si.iconColor}};"><path d="{{si.d1}}"></path><path d="{{si.d2}}"></path><path d="{{si.d3}}"></path></svg><span style="flex: 1; white-space: nowrap;">{{si.label}}</span><sc-if value="{{si.key}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: var(--muted-foreground);">{{si.key}}</span></sc-if><sc-if value="{{si.busy}}" hint-placeholder-val="{{false}}"><svg class="cm-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2.5" opacity="0.25"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke-width="2.5" stroke-linecap="round"></path></svg></sc-if></div></sc-for></div></sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"target":{"editor":"enum","default":"frame","options":["frame","frames","section","part","mixed","page","canvas"]},"submenu":{"editor":"enum","default":"none","options":["none","agent","section","copy","page","view"]},"sidebar":{"editor":"enum","default":"no","options":["no","yes"]},"count":{"editor":"number","default":2},"session":{"editor":"enum","default":"one","options":["one","none"]},"play":{"editor":"enum","default":"yes","options":["yes","no"]},"variant":{"editor":"enum","default":"no","options":["no","yes"]},"pending":{"editor":"number","default":1},"nestable":{"editor":"enum","default":"yes","options":["yes","no"]},"member":{"editor":"enum","default":"no","options":["no","yes"]},"source":{"editor":"enum","default":"ready","options":["ready","loading"]},"$preview":{"width":240,"height":300}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"target":{"editor":"enum","default":"frame","options":["frame","frames","section","part","mixed","page","canvas"]},"submenu":{"editor":"enum","default":"none","options":["none","agent","section","copy","page","view"]},"sidebar":{"editor":"enum","default":"no","options":["no","yes"]},"count":{"editor":"number","default":2},"session":{"editor":"enum","default":"one","options":["one","none"]},"play":{"editor":"enum","default":"yes","options":["yes","no"]},"variant":{"editor":"enum","default":"no","options":["no","yes"]},"pending":{"editor":"number","default":1},"nestable":{"editor":"enum","default":"yes","options":["yes","no"]},"member":{"editor":"enum","default":"no","options":["no","yes"]},"source":{"editor":"enum","default":"ready","options":["ready","loading"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"$preview":{"width":240,"height":300}}'>
 const ICONS = {
   copy: ['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z', 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2', ''],
   image: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'],
@@ -49,7 +49,6 @@ const ICONS = {
   fit: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
   hundred: 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2',
   hide: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM9 3v18',
-  grid: 'M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1zM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1zM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1zM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z',
   locate: 'M2 12L5 12M19 12L22 12M12 2L12 5M12 19L12 22M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
   tidy: 'M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1zM15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zM15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1zM4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z',
   row: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM9 3v18M15 3v18',
@@ -91,8 +90,8 @@ class Component extends BoardLogic {
       const pageParent = item('rename', 'Page', { sub: true, id: 'page', flyout: [item('rename', 'Rename page'), item('icon', 'Change icon…'), item('copy', 'Copy page name'), item('link', 'Copy page link')], flyoutLabel: 'Page' })
       const viewParent = item('fit', 'View', { sub: true, id: 'view', flyout: [item('select', 'Select all', { key: 'Ctrl+A' }), item('fit', 'Zoom to fit', { key: 'Shift+1' }), item('hundred', 'Zoom to 100%', { key: 'Shift+0' }), item('hide', 'Hide sidebar', { key: 'Ctrl+\\' })], flyoutLabel: 'View' })
       pageGroups = [
-        [ask, item('grid', 'Reorganize frames with agent', { off: !connected }), item('sparkles', 'Choose icon with agent', { off: !connected })],
-        [item('tidy', 'Arrange page', { key: 'Shift+A' }), pageParent, viewParent],
+        [ask, item('sparkles', 'Reorganize frames with agent', { off: !connected }), item('sparkles', 'Choose icon with agent', { off: !connected })],
+        [item('tidy', 'Arrange page', { key: 'Shift+A', off: this.props.boards === 'none' }), pageParent, viewParent],
       ]
     }
     const locate = sidebar === 'yes' && (target === 'frame' || target === 'section') ? [item('locate', 'Show on canvas')] : []
@@ -106,7 +105,7 @@ class Component extends BoardLogic {
       part: [[ask], [sectionParent, copyParent]],
       mixed: [[ask], [sectionParent, copyParent]],
       section: [
-        [ask, item('grid', 'Reorganize with agent', { off: !connected })],
+        [ask, item('sparkles', 'Reorganize with agent', { off: !connected })],
         [item('tidy', 'Arrange section'), item('column', 'Arrange as…'), sectionParent, copyParent],
       ],
     }[target]

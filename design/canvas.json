@@ -997,24 +997,6 @@
           "section": "bars-search-and-controls-toolbar-and-focus-bar"
         },
         {
-          "name": "CanvasToolbarArrangeOff",
-          "title": "Toolbar: Arrange on an empty page",
-          "x": 7436,
-          "y": 20428,
-          "width": 220,
-          "height": 48,
-          "section": "bars-search-and-controls-toolbar-and-focus-bar"
-        },
-        {
-          "name": "CanvasToolbarNoArrange",
-          "title": "Toolbar: option B, no Arrange button",
-          "x": 7736,
-          "y": 20428,
-          "width": 220,
-          "height": 48,
-          "section": "bars-search-and-controls-toolbar-and-focus-bar"
-        },
-        {
           "name": "CanvasFocusBar",
           "title": "Canvas focus bar",
           "x": 6976,
@@ -1101,6 +1083,15 @@
           "x": 4844,
           "y": 21064,
           "width": 420,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastArrangedNeighbours",
+          "title": "Toast: one section arranged, neighbours moved",
+          "x": 5844,
+          "y": 21064,
+          "width": 460,
           "height": 44,
           "section": "bars-search-and-controls-toast"
         },
@@ -1519,15 +1510,6 @@
           "section": "inspector-selection"
         },
         {
-          "name": "CanvasArrangeConfirm",
-          "title": "Arrange page: option B, confirm first",
-          "x": 2336,
-          "y": 17364,
-          "width": 640,
-          "height": 300,
-          "section": "inspector-selection"
-        },
-        {
           "name": "CanvasCompareGenerating",
           "title": "Canvas compare: generating",
           "x": 128,
@@ -1721,6 +1703,24 @@
           "title": "Canvas app: mobile thread drawer",
           "x": 1474,
           "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileMore",
+          "title": "Canvas app: phone, More menu",
+          "x": 64,
+          "y": 29152,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileArranged",
+          "title": "Canvas app: phone, page arranged",
+          "x": 534,
+          "y": 29152,
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"

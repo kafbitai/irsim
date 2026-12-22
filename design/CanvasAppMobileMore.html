@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Toolbar: option B, no Arrange button</title>
+<title>Canvas app: phone, More menu</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -10,9 +10,9 @@
 <helmet>
 <style>body{margin:0}</style>
 </helmet>
-<import name="CanvasToolbar" arrange="none" theme="{{theme}}" hint-size="220px,48px"></import>
+<import name="CanvasAppMobile" drawer="more" pending="3" theme="{{theme}}" hint-size="390px,844px"></import>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":220,"height":48}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     return { theme: this.props.theme }

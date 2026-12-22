@@ -21,26 +21,18 @@ body{margin:0}
 <button type="button" aria-label="Comment (C)" aria-pressed="{{commentActive}}" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: {{commentBg}}; color: {{commentColor}}; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></button>
 <div aria-hidden="true" style="width: 1px; height: 20px; margin: 0 2px; background: var(--border);"></div>
 <button type="button" aria-label="Play an artboard" title="Play an artboard" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>
-<sc-if value="{{arrangeShown}}" hint-placeholder-val="{{true}}"><button type="button" aria-label="Arrange page (Shift+A)" title="{{arrangeTitle}}" aria-disabled="{{arrangeOff}}" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: {{arrangeBg}}; color: {{arrangeColor}}; opacity: {{arrangeOpacity}}; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></button></sc-if>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tool":{"editor":"enum","default":"move","options":["move","hand","comment"]},"arrange":{"editor":"enum","default":"on","options":["on","hover","off","none"]},"$preview":{"width":220,"height":48}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tool":{"editor":"enum","default":"move","options":["move","hand","comment"]},"$preview":{"width":220,"height":48}}'>
 class Component extends BoardLogic {
   renderVals() {
     const tool = this.props.tool
-    const arrange = this.props.arrange || 'on'
     const on = (name) => tool === name
     const bg = (name) => (on(name) ? 'var(--secondary)' : 'transparent')
     const color = (name) => (on(name) ? 'var(--foreground)' : 'var(--muted-foreground)')
     return {
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
-      arrangeShown: arrange !== 'none',
-      arrangeOff: arrange === 'off' ? 'true' : 'false',
-      arrangeTitle: arrange === 'off' ? 'This page has no artboards to arrange yet.' : 'Arrange page (Shift+A)',
-      arrangeBg: arrange === 'hover' ? 'var(--accent)' : 'transparent',
-      arrangeColor: arrange === 'hover' ? 'var(--foreground)' : 'var(--muted-foreground)',
-      arrangeOpacity: arrange === 'off' ? 0.5 : 1,
       moveActive: on('move'),
       handActive: on('hand'),
       commentActive: on('comment'),
