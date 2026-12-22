@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { Check } from 'lucide-react'
 import { Button, cn } from '../ui'
 import { STEPS, useMovePrefs } from './move-prefs'
@@ -334,7 +335,7 @@ function Health({ report }: { report: DoctorReport | null }) {
 }
 
 /** irsim version and update, the canvas theme, the project context, and the doctor report. */
-export function SettingsDialog({
+export const SettingsDialog = memo(function SettingsDialog({
   open,
   onOpenChange,
 }: {
@@ -343,7 +344,7 @@ export function SettingsDialog({
 }) {
   if (!open) return null
   return <SettingsPanel onOpenChange={onOpenChange} />
-}
+})
 
 function SettingsPanel({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const update = useUpdate()
