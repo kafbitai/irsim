@@ -249,7 +249,7 @@ describe('install.sh --local', () => {
     await until(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').endsWith('\n'))
     child.kill(signal)
     await closed
-    return Number(readFileSync(pidFile, 'utf8'))
+    return { build: Number(readFileSync(pidFile, 'utf8')), killed: child.pid }
   }
 
   const alive = (pid: number) => {
@@ -263,7 +263,7 @@ describe('install.sh --local', () => {
   it('stops the build and keeps the current install when it is terminated during the build', async () => {
     const first = installed('one').folder
     const server = await serve('project')
-    const build = await interrupted('SIGTERM', '30')
+    const { build } = await interrupted('SIGTERM', '30')
     expect(alive(build)).toBe(false)
     expect(existsSync(join(checkout, 'dist', '.install.lock'))).toBe(false)
     expect(readlinkSync(join(prefix, 'current'))).toBe(first)
@@ -273,10 +273,12 @@ describe('install.sh --local', () => {
   }, TIMEOUT)
 
   it('waits for a build that outlives its killed install', async () => {
-    const build = await interrupted('SIGKILL', '3')
+    const { build, killed } = await interrupted('SIGKILL', '3')
     expect(alive(build)).toBe(true)
     const { folder, stdout } = installed('two')
-    expect(stdout).toContain('waiting for another install')
+    const waitedFor = Number(/waiting for another install or update \(pid (\d+)\)/.exec(stdout)?.[1])
+    expect(waitedFor).toBeGreaterThan(0)
+    expect(waitedFor).not.toBe(killed)
     expect(alive(build)).toBe(false)
     expect(readdirSync(join(prefix, folder, 'server', 'chunks')).sort()).toEqual(['a-two.js', 'b-two.js'])
   }, TIMEOUT)

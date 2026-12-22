@@ -255,6 +255,7 @@ take_lock() {
     build="$(cat "$lock/build" 2>/dev/null || true)"
     if lock_held "$pid" "$build"; then
       unreadable=0
+      kill -0 "$pid" 2>/dev/null || pid="$build"
       if [ "$waited" = 0 ]; then echo "install: waiting for another install or update (pid $pid)"; fi
     elif [ -n "$pid" ] || [ "$unreadable" -ge 5 ]; then
       if mv "$lock" "$lock.$$" 2>/dev/null; then
