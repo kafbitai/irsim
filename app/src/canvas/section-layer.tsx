@@ -4,11 +4,20 @@
 /* oxlint-disable jsx-a11y/no-static-element-interactions */
 
 import Link from 'next/link'
-import { type KeyboardEvent, memo, type PointerEvent, useCallback, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  memo,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { Camera } from './camera'
 import { type Handle, moveRect, type Move, resizeRect } from './frame-edit'
 import { boundsOf, type PlacedBoard, type Rect } from './geometry'
 import { readMovePrefs } from './move-prefs'
+import { bindPointerGesture } from './pointer-gesture'
 import { SECTION_TONES } from './section-colors'
 import { type LiveSection, type LiveSections } from './section-paint'
 import { type PlacedSection, SECTION_LABEL } from './sections'
@@ -124,6 +133,8 @@ export const SectionLayer = memo(function SectionLayer({
   onGuides,
 }: Props) {
   const [liveRect, setLiveRectState] = useState<LiveSection>(null)
+  const cancelGesture = useRef<(() => void) | null>(null)
+  useEffect(() => () => cancelGesture.current?.(), [])
   const setLiveRect = (value: LiveSection) => {
     setLiveRectState(value)
     live.set(value)
@@ -150,81 +161,66 @@ export const SectionLayer = memo(function SectionLayer({
     let current: Move[] = items.map(({ name, start }) => ({ name, rect: start, before: start }))
     let frame = 0
     camera.focusViewport()
-    element.setPointerCapture(pointerId)
-
-    const end = (commit: boolean) => {
-      cancelAnimationFrame(frame)
-      element.removeEventListener('pointermove', move)
-      element.removeEventListener('pointerup', up)
-      element.removeEventListener('pointercancel', cancel)
-      element.removeEventListener('lostpointercapture', cancel)
-      window.removeEventListener('keydown', key, true)
-      if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId)
-      onGuides?.([])
-      if (!dragging) {
-        if (commit) {
-          onSelect(placed.members, additive)
+    cancelGesture.current?.()
+    cancelGesture.current = bindPointerGesture({
+      element,
+      pointerId,
+      onMove: (next) => {
+        const dx = next.clientX - clientX
+        const dy = next.clientY - clientY
+        if (!dragging) {
+          if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+          dragging = true
+          onSelect(placed.members, false)
           onSelectSection?.(placed.section.id)
         }
-        return
-      }
-      const moved = current.filter(({ rect, before }) => !same(rect, before))
-      if (commit && moved.length > 0)
-        onMoveSection(placed.section.id, moved, `move of ${placed.section.title}`)
-      else onPreview(null)
-    }
-    const move = (next: globalThis.PointerEvent) => {
-      if (next.pointerId !== pointerId) return
-      const dx = next.clientX - clientX
-      const dy = next.clientY - clientY
-      if (!dragging) {
-        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
-        dragging = true
-        onSelect(placed.members, false)
-        onSelectSection?.(placed.section.id)
-      }
-      const raw = items.map(({ name, start }) => ({
-        name,
-        rect: moveRect(start, dx / k, dy / k),
-        before: start,
-      }))
-      const free = next.ctrlKey || next.metaKey
-      let guides: Guide[] = []
-      let shift = { dx: 0, dy: 0 }
-      if (!(free || (!prefs.snap && prefs.step === 0))) {
-        const tuned = tuneSectionMove(
-          moveRect(placed.bounds, dx / k, dy / k),
-          raw.map(({ rect }) => rect),
-          others,
-          tuning,
-        )
-        shift = { dx: tuned.dx, dy: tuned.dy }
-        guides = tuned.guides
-      }
-      current = raw.map((item) => ({
-        ...item,
-        rect: { ...item.rect, x: item.rect.x + shift.dx, y: item.rect.y + shift.dy },
-      }))
-      if (!frame) {
-        frame = requestAnimationFrame(() => {
-          frame = 0
-          onPreview(Object.fromEntries(current.map(({ name, rect }) => [name, rect])))
-          onGuides?.(guides)
-        })
-      }
-    }
-    const up = () => end(true)
-    const cancel = () => end(false)
-    const key = (next: globalThis.KeyboardEvent) => {
-      if (next.key !== 'Escape') return
-      next.stopPropagation()
-      end(false)
-    }
-    element.addEventListener('pointermove', move)
-    element.addEventListener('pointerup', up)
-    element.addEventListener('pointercancel', cancel)
-    element.addEventListener('lostpointercapture', cancel)
-    window.addEventListener('keydown', key, true)
+        const raw = items.map(({ name, start }) => ({
+          name,
+          rect: moveRect(start, dx / k, dy / k),
+          before: start,
+        }))
+        const free = next.ctrlKey || next.metaKey
+        let guides: Guide[] = []
+        let shift = { dx: 0, dy: 0 }
+        if (!(free || (!prefs.snap && prefs.step === 0))) {
+          const tuned = tuneSectionMove(
+            moveRect(placed.bounds, dx / k, dy / k),
+            raw.map(({ rect }) => rect),
+            others,
+            tuning,
+          )
+          shift = { dx: tuned.dx, dy: tuned.dy }
+          guides = tuned.guides
+        }
+        current = raw.map((item) => ({
+          ...item,
+          rect: { ...item.rect, x: item.rect.x + shift.dx, y: item.rect.y + shift.dy },
+        }))
+        if (!frame) {
+          frame = requestAnimationFrame(() => {
+            frame = 0
+            onPreview(Object.fromEntries(current.map(({ name, rect }) => [name, rect])))
+            onGuides?.(guides)
+          })
+        }
+      },
+      onEnd: (commit) => {
+        cancelGesture.current = null
+        cancelAnimationFrame(frame)
+        onGuides?.([])
+        if (!dragging) {
+          if (commit) {
+            onSelect(placed.members, additive)
+            onSelectSection?.(placed.section.id)
+          }
+          return
+        }
+        const moved = current.filter(({ rect, before }) => !same(rect, before))
+        if (commit && moved.length > 0)
+          onMoveSection(placed.section.id, moved, `move of ${placed.section.title}`)
+        else onPreview(null)
+      },
+    })
   }
 
   const startResize = (event: PointerEvent<HTMLElement>, placed: PlacedSection, handle: Handle) => {
@@ -240,49 +236,39 @@ export const SectionLayer = memo(function SectionLayer({
     const others = snapTargets(placed.section.id, placed.members)
     let rect = start
     camera.focusViewport()
-    element.setPointerCapture(pointerId)
-    const end = (commit: boolean) => {
-      element.removeEventListener('pointermove', move)
-      element.removeEventListener('pointerup', up)
-      element.removeEventListener('pointercancel', cancel)
-      window.removeEventListener('keydown', key, true)
-      if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId)
-      setLiveRect(null)
-      onGuides?.([])
-      if (commit && !same(rect, start)) onResizeSection(placed.section.id, rect)
-    }
-    const move = (next: globalThis.PointerEvent) => {
-      if (next.pointerId !== pointerId) return
-      const dragged = resizeRect(
-        start,
-        handle,
-        (next.clientX - clientX) / k,
-        (next.clientY - clientY) / k,
-        { width: 1, height: 1 },
-      )
-      // The area always holds the boards and sub-sections, so a resize cannot cut one out. A wrap
-      // section is the exception: its boards reflow to the new width when the resize is saved.
-      const held = placed.section.layout ? dragged : rectOf(boundsOf([dragged, placed.fit]) ?? dragged)
-      const free = next.ctrlKey || next.metaKey
-      const tuned =
-        free || (!prefs.snap && prefs.step === 0)
-          ? { rect: held, guides: [] }
-          : tuneSectionResize(held, handle, others, tuning, placed.section.layout ? null : placed.fit)
-      rect = tuned.rect
-      setLiveRect({ id: placed.section.id, rect })
-      onGuides?.(tuned.guides)
-    }
-    const up = () => end(true)
-    const cancel = () => end(false)
-    const key = (next: globalThis.KeyboardEvent) => {
-      if (next.key !== 'Escape') return
-      next.stopPropagation()
-      end(false)
-    }
-    element.addEventListener('pointermove', move)
-    element.addEventListener('pointerup', up)
-    element.addEventListener('pointercancel', cancel)
-    window.addEventListener('keydown', key, true)
+    cancelGesture.current?.()
+    cancelGesture.current = bindPointerGesture({
+      element,
+      pointerId,
+      onMove: (next) => {
+        const dragged = resizeRect(
+          start,
+          handle,
+          (next.clientX - clientX) / k,
+          (next.clientY - clientY) / k,
+          { width: 1, height: 1 },
+        )
+        // The area always holds the boards and sub-sections, so a resize cannot cut one out. A wrap
+        // section is the exception: its boards reflow to the new width when the resize is saved.
+        const held = placed.section.layout
+          ? dragged
+          : rectOf(boundsOf([dragged, placed.fit]) ?? dragged)
+        const free = next.ctrlKey || next.metaKey
+        const tuned =
+          free || (!prefs.snap && prefs.step === 0)
+            ? { rect: held, guides: [] }
+            : tuneSectionResize(held, handle, others, tuning, placed.section.layout ? null : placed.fit)
+        rect = tuned.rect
+        setLiveRect({ id: placed.section.id, rect })
+        onGuides?.(tuned.guides)
+      },
+      onEnd: (commit) => {
+        cancelGesture.current = null
+        setLiveRect(null)
+        onGuides?.([])
+        if (commit && !same(rect, start)) onResizeSection(placed.section.id, rect)
+      },
+    })
   }
 
   return (
