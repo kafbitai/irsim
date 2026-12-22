@@ -113,7 +113,7 @@ Section entry:
 | `parent` | string | no | The `id` of another section of the page. At most 3 levels, no cycle. |
 | `color` | string | no | `gray` (default), `blue`, `green`, `amber`, `purple` or `red`. |
 | `x`, `y`, `width`, `height` | number | no | A stored area. All four or none. Written by the canvas. |
-| `layout` | object | no | `{ "mode": "grid" \| "row" \| "column" \| "wrap" \| "flow" \| "free", "gap": 0 to 400, "columns": 1 to 20 }`. `wrap` needs `gap`. Without `layout`, the engine picks `flow` when the boards link to each other, else `grid` for one size and `wrap` for mixed sizes, and a variants section is a row. `free` keeps the positions of its boards. |
+| `layout` | object | no | `{ "mode": "grid" \| "row" \| "column" \| "wrap" \| "flow" \| "free", "gap": 0 to 400, "columns": 1 to 20 }`. `wrap` needs `gap`. A `grid` without `columns` adds columns as it grows. Without `layout`, the engine picks `flow` when the boards link to each other, else `grid` for one size and `wrap` for mixed sizes, and a variants section is a row. `free` keeps the positions of its boards. |
 | `variantOf`, `baseSection` | string | no | `variantOf` names the base board when this section holds variants; `baseSection` preserves the base board's previous section. |
 
 A complete 2-page example (the fields marked filled are left out on purpose):
