@@ -61,7 +61,7 @@ export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red'
 export type SectionColor = (typeof SECTION_COLORS)[number]
 export const MAX_SECTION_DEPTH = 3
 export type SectionLayout = {
-  mode: 'wrap' | 'grid' | 'free'
+  mode: 'wrap' | 'grid' | 'row' | 'column' | 'free'
   gap?: number
   columns?: number
 }
@@ -140,7 +140,7 @@ export function validateSections(sections: SectionEntry[]): string | null {
     }
     if (entry.layout != null) {
       const { mode, gap, columns } = entry.layout
-      if (mode !== 'wrap' && mode !== 'grid' && mode !== 'free') {
+      if (mode !== 'wrap' && mode !== 'grid' && mode !== 'row' && mode !== 'column' && mode !== 'free') {
         return `section ${entry.id} has an unknown layout mode`
       }
       if (mode === 'wrap' || gap !== undefined) {

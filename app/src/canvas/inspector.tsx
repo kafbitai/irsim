@@ -219,26 +219,39 @@ export function InspectorMulti({
   names,
   boards,
   sections,
+  selectedSection,
   onSection,
   onCreateSection,
   onDeleteSection,
+  onDetachSection,
   onColor,
 }: {
   names: string[]
   boards: { name: string; title: string; section?: string | undefined }[]
   sections: CanvasSection[]
+  selectedSection?: string | null
   onSection: (names: string[], id: string | null) => void
   /** `nested`: make the section a sub-section of the one the boards share. */
   onCreateSection: (names: string[], nested?: boolean) => void
   onDeleteSection: (id: string) => void
+  onDetachSection?: (id: string) => void
   onColor: (id: string, color: SectionColor | null) => void
 }) {
+  const activeSection = selectedSection
+    ? sections.find((section) => section.id === selectedSection)
+    : undefined
   const shared = sharedSection(names, boards)
   const common =
-    typeof shared === 'string' ? sections.find((section) => section.id === shared) : undefined
+    activeSection ??
+    (typeof shared === 'string' ? sections.find((section) => section.id === shared) : undefined)
   const anySection = names.some(
     (name) => boards.find((board) => board.name === name)?.section !== undefined,
   )
+  const canRemove = activeSection ? Boolean(activeSection.parent) : anySection
+  const handleRemove = () => {
+    if (activeSection) onDetachSection?.(activeSection.id)
+    else onSection(names, null)
+  }
   return (
     <div className="flex flex-col gap-4">
       <section aria-label="Section actions" className="flex items-center gap-2">
@@ -261,7 +274,7 @@ export function InspectorMulti({
                 </kbd>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem disabled={!anySection} onSelect={() => onSection(names, null)}>
+            <DropdownMenuItem disabled={!canRemove} onSelect={handleRemove}>
               Remove from section
             </DropdownMenuItem>
             {common ? (

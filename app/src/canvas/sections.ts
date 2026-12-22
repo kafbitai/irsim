@@ -1,5 +1,6 @@
-import { type CanvasEdit, MAX_SECTION_DEPTH, SECTION_PAD } from '../lib/canvas-layout'
-import { boardRegion, boundsOf, type Rect } from './geometry'
+import { type BoardEdit, type CanvasEdit, MAX_SECTION_DEPTH, SECTION_PAD } from '../lib/canvas-layout'
+import { boardRegion, boundsOf, type Rect, TITLE_BAR } from './geometry'
+import { tidy as tidyFrames } from './tidy'
 import type { CanvasSection } from './types'
 
 export { SECTION_PAD }
@@ -304,23 +305,116 @@ export function assignEdits(
   }
 }
 
-/** The edits that delete `section` and bring it back with its members. */
+const DEFAULT_SECTION_GAP = 40
+
+/**
+ * The edits that detach `section` from its parent (promoting it to its grandparent or top-level)
+ * without ungrouping its own frames or child sections, and put it back on undo.
+ * `null` when `section` is already top-level.
+ */
+export function detachSectionEdits(
+  section: CanvasSection,
+  sections: CanvasSection[],
+): { before: CanvasEdit; after: CanvasEdit } | null {
+  if (!section.parent) return null
+  const parent = sections.find((candidate) => candidate.id === section.parent)
+  const nextParent = parent?.parent ?? null
+  return {
+    before: { sections: { set: [{ id: section.id, title: section.title, parent: section.parent }] } },
+    after: { sections: { set: [{ id: section.id, title: section.title, parent: nextParent }] } },
+  }
+}
+
+/**
+ * The edits that delete `section` and bring it back with its members.
+ * When `section` is a sub-section, its direct boards and nested sub-sections move into its parent
+ * section (instead of top-level), and the parent's direct boards are laid out if the parent has a
+ * non-free layout (`grid`, `row`, `column`, or `wrap`).
+ */
 export function deleteSectionEdits(
   section: CanvasSection,
   boards: Member[],
   sections: CanvasSection[] = [],
 ): { before: CanvasEdit; after: CanvasEdit } {
   const children = sections.filter((candidate) => candidate.parent === section.id)
+  const directBoards = boards.filter((board) => board.section === section.id)
+  const parent = section.parent
+    ? sections.find((candidate) => candidate.id === section.parent)
+    : undefined
+
+  const beforeSections = [
+    section,
+    ...children.map((child) => ({ id: child.id, title: child.title, parent: section.id })),
+  ]
+
+  if (!parent) {
+    return {
+      before: {
+        sections: { set: beforeSections },
+        boards: directBoards.map((board) => ({ name: board.name, section: section.id })),
+      },
+      after: { sections: { remove: [section.id] } },
+    }
+  }
+
+  const beforeByName = new Map<string, BoardEdit>(
+    directBoards.map((board) => [board.name, { name: board.name, section: section.id }]),
+  )
+  const afterByName = new Map<string, BoardEdit>(
+    directBoards.map((board) => [board.name, { name: board.name, section: parent.id }]),
+  )
+
+  if (parent.layout && parent.layout.mode !== 'free') {
+    const parentMembers = boards.filter(
+      (board) => board.section === parent.id || board.section === section.id,
+    )
+    const bounds = boundsOf(parentMembers)
+    if (bounds) {
+      const area = storedRect(parent)
+      const gap = parent.layout.gap ?? DEFAULT_SECTION_GAP
+      const widest = Math.max(0, ...parentMembers.map((member) => member.width))
+      const positions = tidyFrames(
+        parentMembers.map(({ name, x, y, width, height }) => ({
+          name,
+          x,
+          y,
+          width,
+          height: height + TITLE_BAR,
+        })),
+        { x: area ? area.x + SECTION_PAD : bounds.x, y: bounds.y },
+        {
+          mode: parent.layout.mode,
+          gap,
+          ...(parent.layout.mode === 'wrap'
+            ? { width: area ? Math.max(area.width - SECTION_PAD * 2, widest) : bounds.width }
+            : {}),
+          ...(parent.layout.mode === 'grid' && parent.layout.columns !== undefined
+            ? { columns: parent.layout.columns }
+            : {}),
+        },
+      )
+      for (const member of parentMembers) {
+        const next = positions.get(member.name)
+        if (!next || (next.x === member.x && next.y === member.y)) continue
+        const prevBefore = beforeByName.get(member.name) ?? { name: member.name }
+        beforeByName.set(member.name, { ...prevBefore, x: member.x, y: member.y })
+        const prevAfter = afterByName.get(member.name) ?? { name: member.name }
+        afterByName.set(member.name, { ...prevAfter, x: next.x, y: next.y })
+      }
+    }
+  }
+
+  const beforeBoards = [...beforeByName.values()]
+  const afterBoards = [...afterByName.values()]
   return {
     before: {
-      sections: {
-        set: [section, ...children.map(({ id }) => ({ id, title: children.find((child) => child.id === id)?.title ?? id, parent: section.id }))],
-      },
-      boards: boards
-        .filter((board) => board.section === section.id)
-        .map((board) => ({ name: board.name, section: section.id })),
+      sections: { set: beforeSections },
+      ...(beforeBoards.length > 0 ? { boards: beforeBoards } : {}),
     },
-    after: { sections: { remove: [section.id] } },
+    after: {
+      sections: { remove: [section.id] },
+      ...(afterBoards.length > 0 ? { boards: afterBoards } : {}),
+    },
   }
 }
 

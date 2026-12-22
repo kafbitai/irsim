@@ -50,6 +50,7 @@ import {
   colorEdits,
   createSectionEdits,
   deleteSectionEdits,
+  detachSectionEdits,
   moveSectionEdits,
   resizeSectionEdits,
   placedSections,
@@ -450,6 +451,17 @@ export function PageCanvas({
       if (!section) return
       const { before, after } = deleteSectionEdits(section, current.boards, current.sections)
       editSections(`delete of ${section.title}`, before, after)
+    },
+    [editSections],
+  )
+  const detachSection = useCallback(
+    (id: string) => {
+      const current = latestEdit.current
+      const section = current.sections.find((candidate) => candidate.id === id)
+      if (!section) return
+      const edits = detachSectionEdits(section, current.sections)
+      if (!edits) return
+      editSections(`remove ${section.title} from section`, edits.before, edits.after)
     },
     [editSections],
   )
@@ -1013,7 +1025,10 @@ export function PageCanvas({
     } else if (id === 'create-section') createSection(names, false)
     else if (id === 'create-sub-section') createSection(direct, true)
     else if (id === 'rename-section' && wholeSection) setRenaming(wholeSection)
-    else if (id === 'remove-from-section') assignSection(direct, null)
+    else if (id === 'remove-from-section') {
+      if (wholeSection) detachSection(wholeSection)
+      else assignSection(direct, null)
+    }
     else if (id === 'delete-section' && wholeSection) deleteSection(wholeSection)
   }
   useEffect(() => {
@@ -1320,9 +1335,11 @@ export function PageCanvas({
                 names={selection.names}
                 boards={boards}
                 sections={sections}
+                selectedSection={sectionSelected}
                 onSection={assignSection}
                 onCreateSection={createSection}
                 onDeleteSection={deleteSection}
+                onDetachSection={detachSection}
                 onColor={colorSection}
               />
             ) : inspectorBoard ? (

@@ -24,7 +24,7 @@ export type CanvasSection = {
   y?: number
   width?: number
   height?: number
-  layout?: { mode: 'wrap' | 'grid' | 'free'; gap?: number; columns?: number }
+  layout?: { mode: 'wrap' | 'grid' | 'row' | 'column' | 'free'; gap?: number; columns?: number }
 }
 
 /**
