@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { boardFileName } from './board-file.mjs'
 import { type CanvasFile, syncFromDisk } from './canvas-layout'
 import { designDir } from './design-dir'
+import { isPlaced, linksIn } from './layout-engine.mjs'
+import { readBoardMeta } from './lint-design.mjs'
 import { emit } from './events'
 
 export type EditFailure = { error: string; status: 400 | 404 | 500 }
@@ -76,6 +79,44 @@ export const invalid = (body: unknown): string | null => {
 
 const canvasFile = (): string => join(designDir(), 'canvas.json')
 
+const sourceOfEntry = (board: Record<string, unknown>): string =>
+  typeof board.board === 'string' && board.board !== '' ? board.board : String(board.name)
+
+/** Fills a missing title, width and height from the board files, so a board an agent listed by name only can be laid out. */
+export const completed = async (canvas: unknown): Promise<unknown> => {
+  if (!isRecord(canvas) || !Array.isArray(canvas.pages)) return canvas
+  const fill = async (board: unknown): Promise<unknown> => {
+    if (!isRecord(board) || typeof board.name !== 'string') return board
+    if (typeof board.title === 'string' && isNumber(board.width) && isNumber(board.height)) return board
+    const file = boardFileName(designDir(), sourceOfEntry(board))
+    if (file === null) return board
+    const meta = readBoardMeta(await readFile(join(designDir(), file), 'utf8'))
+    return { title: meta.title, width: meta.width, height: meta.height, ...board }
+  }
+  const pages = await Promise.all(
+    canvas.pages.map(async (page) =>
+      isRecord(page) && Array.isArray(page.boards) ? { ...page, boards: await Promise.all(page.boards.map(fill)) } : page,
+    ),
+  )
+  return { ...canvas, pages }
+}
+
+/** `invalid` for a canvas that may hold boards without x and y, which the layout then places. */
+export const unreadable = (canvas: unknown): string | null => {
+  if (!isRecord(canvas) || !Array.isArray(canvas.pages)) return invalid(canvas)
+  const pages = canvas.pages.map((page) =>
+    isRecord(page) && Array.isArray(page.boards)
+      ? {
+          ...page,
+          boards: page.boards.map((board) =>
+            isRecord(board) && board.x === undefined && board.y === undefined ? { ...board, x: 0, y: 0 } : board,
+          ),
+        }
+      : page,
+  )
+  return invalid({ ...canvas, pages })
+}
+
 /** The parsed `canvas.json`, or `null` when the file does not exist yet. */
 export const readCanvas = async (): Promise<unknown | null> => {
   const file = canvasFile()
@@ -119,16 +160,48 @@ export const locked = <T>(task: () => Promise<T>): Promise<T> => {
   return run
 }
 
+/** `canvas` without the boards that have no x and y: what stood there before, when no snapshot says so. */
+export const placedOnly = (canvas: CanvasFile): CanvasFile => ({
+  ...canvas,
+  pages: canvas.pages.map((page) => ({ ...page, boards: page.boards.filter(isPlaced) })),
+})
+
+/** The links between the boards of every page that gained a board without x and y, for the flow layout of a new section. */
+export const linksOfNew = async (previous: CanvasFile, next: CanvasFile): Promise<[string, string][]> => {
+  const links: [string, string][] = []
+  for (const page of next.pages) {
+    const known = new Set(previous.pages.find((entry) => entry.id === page.id)?.boards.map((board) => board.name))
+    if (!page.boards.some((board) => !known.has(board.name) && !isPlaced(board))) continue
+    const sourceOf = (board: CanvasFile['pages'][number]['boards'][number]) =>
+      typeof board.board === 'string' && board.board !== '' ? board.board : board.name
+    const names = new Map(page.boards.map((board) => [sourceOf(board), board.name]))
+    for (const board of page.boards) {
+      const file = boardFileName(designDir(), sourceOf(board))
+      if (file === null) continue
+      for (const target of linksIn(await readFile(join(designDir(), file), 'utf8'))) {
+        const name = names.get(target)
+        if (name) links.push([board.name, name])
+      }
+    }
+  }
+  return links
+}
+
 /** Reads, edits, validates and writes `canvas.json` under the lock, so two writers cannot lose each other's edit. */
 export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<EditFailure | null> =>
   locked(async () => {
-    const current = await readCanvas()
+    const current = await completed(await readCanvas())
     if (current === null) return { error: 'canvas.json not found', status: 404 }
-    const stored = invalid(current)
-    if (stored) return { error: `canvas.json is invalid: ${stored}`, status: 500 }
+    if (unreadable(current)) return { error: `canvas.json is invalid: ${unreadable(current)}`, status: 500 }
     const snapshot = canvasSnapshot()
-    const synced = snapshot ? syncFromDisk(snapshot, current as CanvasFile) : null
+    const previous = snapshot ?? placedOnly(current as CanvasFile)
+    const synced =
+      snapshot || invalid(current)
+        ? syncFromDisk(previous, current as CanvasFile, await linksOfNew(previous, current as CanvasFile))
+        : null
     const base = synced ?? (current as CanvasFile)
+    const stored = invalid(base)
+    if (stored) return { error: `canvas.json is invalid: ${stored}`, status: 500 }
     const result = apply(base)
     if ('error' in result) return result
     const problem = invalid(result.canvas)

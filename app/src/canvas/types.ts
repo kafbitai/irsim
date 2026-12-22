@@ -1,3 +1,4 @@
+import type { SectionLayout } from '../lib/canvas-layout'
 import type { Device } from '../lib/device-frame'
 
 export type CanvasBoard = {
@@ -24,7 +25,7 @@ export type CanvasSection = {
   y?: number
   width?: number
   height?: number
-  layout?: { mode: 'wrap' | 'grid' | 'free'; gap?: number; columns?: number }
+  layout?: SectionLayout
 }
 
 /**

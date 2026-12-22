@@ -1,11 +1,22 @@
-import { canvasSnapshot, invalid, locked, readCanvas, setCanvasSnapshot, writeCanvas } from './canvas-file'
+import {
+  canvasSnapshot,
+  completed,
+  invalid,
+  linksOfNew,
+  locked,
+  placedOnly,
+  readCanvas,
+  setCanvasSnapshot,
+  unreadable,
+  writeCanvas,
+} from './canvas-file'
 import { type CanvasFile, syncFromDisk } from './canvas-layout'
 import { subscribe } from './events'
 
 const readValid = async (): Promise<CanvasFile | null> => {
   try {
-    const file = await readCanvas()
-    return file === null || invalid(file) ? null : (file as CanvasFile)
+    const file = await completed(await readCanvas())
+    return file === null || unreadable(file) ? null : (file as CanvasFile)
   } catch {
     return null
   }
@@ -19,7 +30,7 @@ export const startCanvasSync = (): void => {
   void locked(async () => {
     if (canvasSnapshot()) return
     const file = await readValid()
-    if (file) setCanvasSnapshot(file)
+    if (file && !invalid(file)) setCanvasSnapshot(file)
   }).catch(() => undefined)
   subscribe((event) => {
     if (event.event !== 'canvas') return
@@ -27,9 +38,11 @@ export const startCanvasSync = (): void => {
       const file = await readValid()
       if (!file) return
       const prev = canvasSnapshot()
-      if (!prev) return setCanvasSnapshot(file)
-      const next = syncFromDisk(prev, file)
-      if (!next) return setCanvasSnapshot(file)
+      if (!prev && !invalid(file)) return setCanvasSnapshot(file)
+      const before = prev ?? placedOnly(file)
+      const next = syncFromDisk(before, file, await linksOfNew(before, file))
+      if (!next) return invalid(file) ? undefined : setCanvasSnapshot(file)
+      if (invalid(next)) return
       const reread = await readValid()
       if (!reread || JSON.stringify(reread) !== JSON.stringify(file)) return
       await writeCanvas(next)

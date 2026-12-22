@@ -190,7 +190,7 @@ const askLines = (
     const path = imagePaths[id]
     return path ? [`   image: ${path}`] : []
   }),
-  `   You may create or change boards and pages yourself, because the app has no manual page or board creation. Place every new board in ${designFolder}/canvas.json on the right page and section. If asked for variants of a board, generate them in a comparable way, not as separate frames: copy the base board file to <Base>Variant<Label>.html (the label in the file name is letters and digits only, starts with a letter and has no spaces), set variantOf and variantLabel on each variant in ${designFolder}/canvas.json, and move the base and its variants into a section { "id": "<base>-variants", "title": "<Base> variants", "variantOf": "<Base>", "baseSection": "<previous-section>" }, with <base> lowercased. Then run irsim build (or irsim lint --fix) and design_canvas {action: "check"} on the page you changed.`,
+  `   You may create or change boards and pages yourself, because the app has no manual page or board creation. List every new board in ${designFolder}/canvas.json on the right page and section, without x and y: irsim places it. If asked for variants of a board, generate them in a comparable way, not as separate frames: copy the base board file to <Base>Variant<Label>.html (the label in the file name is letters and digits only, starts with a letter and has no spaces), set variantOf and variantLabel on each variant in ${designFolder}/canvas.json, and move the base and its variants into a section { "id": "<base>-variants", "title": "<Base> variants", "variantOf": "<Base>", "baseSection": "<previous-section>" }, with <base> lowercased. Then run irsim build (or irsim lint --fix) and design_canvas {action: "check"} on the page you changed.`,
 ]
 
 /** The turn for page requests: an icon for the page, or a tidy layout of its boards, both edits of canvas.json. */
@@ -212,8 +212,8 @@ export const buildPageRequestText = (
       : [
           `Design canvas: the user asked you to tidy page ${title} (${request.page}).`,
           `   Group the boards of the page into sections by flow or feature. Create sections, and sub-sections where they help.`,
-          `   Lay the boards out left to right in flow order with even gaps, and avoid overlaps.`,
-          `   Edit only ${designFolder}/canvas.json (positions and sections), not the board files. Then run design_canvas {action: "check", page: "${request.page}"}.`,
+          `   State the structure only: the "section" of each board, the order of the boards and sections in their lists, and a section "layout" mode (grid, row, column, wrap, flow) where the automatic choice does not fit. Do not write x or y.`,
+          `   Edit only ${designFolder}/canvas.json, not the board files. Then run irsim arrange --page ${request.page}, which computes the positions, and design_canvas {action: "check", page: "${request.page}"}.`,
         ]
   })
   return [...lines, REPLY_RULE].join('\n')

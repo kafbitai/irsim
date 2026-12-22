@@ -46,6 +46,7 @@ describe('placeBoard', () => {
       y: -20,
       width: 1440,
       height: 900,
+      placed: 'hand',
     })
   })
 
@@ -105,9 +106,10 @@ describe('placeBoard', () => {
     expect(result.overrides).toEqual(before.overrides)
     expect(result.bindings).toEqual(before.bindings)
     expect(Object.keys(result)).toEqual(Object.keys(before))
-    expect(Object.keys(result.pages[0]?.boards[0] ?? {})).toEqual(
-      Object.keys(before.pages[0]?.boards[0] ?? {}),
-    )
+    expect(Object.keys(result.pages[0]?.boards[0] ?? {})).toEqual([
+      ...Object.keys(before.pages[0]?.boards[0] ?? {}),
+      'placed',
+    ])
   })
 
   it('does not mutate its input', () => {
@@ -296,7 +298,7 @@ describe('moving a board smaller than the minimum', () => {
   })
   it('allows a move and keeps the size', () => {
     const result = applyEdit(small(), 'p', { boards: [{ name: 'Bar', x: 10, y: 20 }] })
-    expect('canvas' in result && result.canvas.pages[0]?.boards[0]).toEqual({ name: 'Bar', x: 10, y: 20, width: 1440, height: 48 })
+    expect('canvas' in result && result.canvas.pages[0]?.boards[0]).toEqual({ name: 'Bar', x: 10, y: 20, width: 1440, height: 48, placed: 'hand' })
   })
   it('still refuses a resize under the minimum', () => {
     expect(applyEdit(small(), 'p', { boards: [{ name: 'Bar', height: 100 }] })).toMatchObject({ status: 400 })
@@ -349,6 +351,14 @@ describe('applyEdit moves only the boards the edit names', () => {
     )
     const section = (next.pages[0]?.sections as { id: string; x: number }[]).find((entry) => entry.id === 's')
     expect(section?.x).toBe(2060)
+  })
+
+  it('marks the boards a person moves, and clears the mark when the edit is computed', () => {
+    const dragged = placed(applyEdit(row(), 'p', { boards: [{ name: 'A', x: 200 }, { name: 'B', width: 500 }] }))
+    expect(boardOf(dragged, 'A')).toMatchObject({ x: 200, placed: 'hand' })
+    expect(boardOf(dragged, 'B')).not.toHaveProperty('placed')
+    const tidied = placed(applyEdit(dragged, 'p', { boards: [{ name: 'A', x: 0, placed: null }] }))
+    expect(boardOf(tidied, 'A')).not.toHaveProperty('placed')
   })
 
   it('does not push anything when an edit only changes a section membership', () => {
@@ -546,10 +556,10 @@ describe('syncFromDisk', () => {
     expect(apart).toBe(true)
   })
 
-  it('places a new board with no section and no position below everything', () => {
+  it('places a new board with no section and no position below every section area', () => {
     const { x: _x, y: _y, ...bare } = rect('c1', 0, 0)
     const out = syncFromDisk(filed(base, sections), filed([...base, bare], sections))
-    expect(out && at(out, 'c1')).toEqual({ x: 0, y: 280 })
+    expect(out && at(out, 'c1')).toEqual({ x: -64, y: 344 })
   })
   describe('defects', () => {
     const box = (name: string, x: number, y: number, width: number, height: number, section?: string) => ({

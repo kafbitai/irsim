@@ -349,7 +349,8 @@ describe('buildPageRequestText', () => {
   it('asks to tidy the page by editing only canvas.json', () => {
     const text = buildPageRequestText([request('reorganize')], { sales: 'Sales' })
     expect(text).toContain('tidy page Sales (sales)')
-    expect(text).toContain('left to right in flow order')
+    expect(text).toContain('Do not write x or y')
+    expect(text).toContain('irsim arrange --page sales')
     expect(text).toContain('Edit only design/canvas.json')
     expect(text).toContain('design_canvas {action: "check", page: "sales"}')
   })

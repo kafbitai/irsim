@@ -31,9 +31,9 @@ It does not apply to a change that alters nothing a person sees (a refactor, a s
 - Put one screen in one section, and each group of its states in a sub-section. Sections nest at most 3 levels.
 - `color` is one of `gray` (the default), `blue`, `green`, `amber`, `purple` and `red`. Use it to tell groups apart, for example `red` for error states.
 - A page in `design/canvas.json` has an optional `"icon"`, a Lucide icon name in kebab-case. Give every new page an icon that fits its subject, and change it when the user asks.
-- Place boards 80 units apart so frame titles and section labels have room.
-- Sections default to a clean grid/flex layout for newly added boards unless free-moving frames (`"layout": { "mode": "free" }`) or sub-sections are needed.
-- Always omit `x` and `y` on new board entries and run `irsim build` (or `irsim lint --fix`): sectioned boards are placed cleanly inside their section in a grid/flex layout or aligned beside existing sub-sections without collisions or outlier gaps, and loose boards are placed below existing content. Do not place boards by hand. A drag on the canvas moves only the frames in it.
+- State structure, not coordinates: the section of each board, the order of boards and sections in their lists, and, only where the automatic choice does not fit, a section `"layout"` mode (`grid`, `row`, `column`, `wrap`, `flow`, or `free` to keep positions set by hand).
+- To recompute the positions of boards that are already placed, run `irsim arrange --page <id>` (add `--section <id>` for one section). It replaces positions set by hand, so run it only when the user asks for an arrange or a tidy.
+- Always omit `x` and `y` on new board entries and run `irsim build` (or `irsim lint --fix`): a new section is laid out as a block (a flow when its boards link to each other, else a grid for one size and rows for mixed sizes), a board joining a section that has boards goes beside them, and loose boards go below the existing content. Boards that already have positions stay, unless a section grows into them; a board a person moved (`"placed": "hand"`) always stays. Do not place boards by hand; write `x` and `y` only when the user names a position. A drag on the canvas moves only the frames in it.
 - Keep new sections and frames well organized: put related screens in the right sub-section rather than leaving stray frames outside sub-sections, and run `irsim lint` to verify there are no `board-overlap` warnings.
 
 ## Variants

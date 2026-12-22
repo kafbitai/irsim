@@ -82,7 +82,7 @@ export function sectionTidyEdits(
   if (moves.length === 0 && !layoutChanged && !areaChanged) return null
   const edits = editsOf(moves)
   const before: CanvasEdit = { ...edits.before }
-  const after: CanvasEdit = { ...edits.after }
+  const after: CanvasEdit = { boards: (edits.after.boards ?? []).map((board) => ({ ...board, placed: null })) }
   if (layoutChanged || areaChanged) {
     const target = { id: section.id, title: section.title }
     before.sections = {
