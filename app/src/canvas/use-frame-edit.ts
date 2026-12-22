@@ -2,7 +2,7 @@
 
 import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef } from 'react'
 import type { Camera } from './camera'
-import { type Handle, type Move, moveRect, resizeRect } from './frame-edit'
+import { type Handle, type Move, moveRect, type Place, placeOf, resizeRect } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { readMovePrefs } from './move-prefs'
 import { bindPointerGesture } from './pointer-gesture'
@@ -33,7 +33,7 @@ type Gesture = {
   event: { pointerId: number; clientX: number; clientY: number }
   kind: 'move' | 'resize'
   handle?: Handle
-  items: { name: string; start: Rect }[]
+  items: { name: string; start: Place }[]
   selects: string | null
   /** The frame whose center decides the section it is dropped into; only a title drag has one. */
   drops: string | null
@@ -41,7 +41,6 @@ type Gesture = {
   apply: (start: Rect, dx: number, dy: number) => Rect
 }
 
-const rectOf = ({ x, y, width, height }: Rect): Rect => ({ x, y, width, height })
 const same = (a: Rect, b: Rect) =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 const previewOf = (moves: Move[]) =>
@@ -185,7 +184,7 @@ export function useFrameEdit({
         element,
         event,
         kind: 'move',
-        items: moving.map((candidate) => ({ name: candidate.name, start: rectOf(candidate) })),
+        items: moving.map((candidate) => ({ name: candidate.name, start: placeOf(candidate) })),
         selects: selected.includes(board.name) ? null : board.name,
         drops: board.name,
         threshold: DRAG_THRESHOLD,
@@ -207,7 +206,7 @@ export function useFrameEdit({
         event,
         kind: 'resize',
         handle,
-        items: [{ name, start: rectOf(board) }],
+        items: [{ name, start: placeOf(board) }],
         selects: null,
         drops: null,
         threshold: 0,

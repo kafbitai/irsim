@@ -14,7 +14,7 @@ import {
   useState,
 } from 'react'
 import type { Camera } from './camera'
-import { type Handle, moveRect, type Move, resizeRect } from './frame-edit'
+import { type Handle, moveRect, type Move, placeOf, resizeRect } from './frame-edit'
 import { boundsOf, type PlacedBoard, type Rect } from './geometry'
 import { readMovePrefs } from './move-prefs'
 import { bindPointerGesture } from './pointer-gesture'
@@ -152,7 +152,7 @@ export const SectionLayer = memo(function SectionLayer({
     const k = camera.view.k || 1
     const items = boards
       .filter((board) => placed.members.includes(board.name))
-      .map((board) => ({ name: board.name, start: rectOf(board) }))
+      .map((board) => ({ name: board.name, start: placeOf(board) }))
     const additive = event.shiftKey
     const prefs = readMovePrefs()
     const tuning = { step: prefs.step, snap: prefs.snap, threshold: SNAP_DISTANCE / k }

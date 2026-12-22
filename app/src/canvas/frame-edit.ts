@@ -1,4 +1,4 @@
-import type { CanvasEdit } from '../lib/canvas-layout'
+import type { BoardEdit, CanvasEdit } from '../lib/canvas-layout'
 import type { Rect, Size } from './geometry'
 
 export const MIN_W = 240
@@ -38,7 +38,23 @@ export function resizeRect(
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
-export type Move = { name: string; rect: Rect; before: Rect }
+/** A rect with its placement mark. The mark says how `x` and `y` were set, so the two are saved and restored together. */
+export type Place = Rect & { placed?: 'hand' | undefined }
+export type Move = { name: string; rect: Rect; before: Place }
+
+export const placeOf = ({ x, y, width, height, placed }: Place): Place => ({
+  x,
+  y,
+  width,
+  height,
+  ...(placed ? { placed } : {}),
+})
+
+const isMoved = ({ rect, before }: Move) => rect.x !== before.x || rect.y !== before.y
+
+/** Where a move by hand leaves the board. A resize that keeps `x` and `y` keeps the mark. */
+export const placeAfter = (move: Move): Place =>
+  placeOf({ ...move.rect, placed: isMoved(move) ? 'hand' : move.before.placed })
 
 const KEYS = ['x', 'y', 'width', 'height'] as const
 
@@ -51,11 +67,17 @@ function changed(from: Rect, to: Rect): Partial<Rect> {
 
 /**
  * The edit that applies `moves` and the edit that reverts them. Each holds only the fields that
- * changed, so undoing a move does not rewrite the size of the board.
+ * changed, so undoing a move does not rewrite the size of the board. A change of `x` or `y` holds both
+ * and the mark: when another writer changed one of them since, the mark still fits the position.
  */
 export function editsOf(moves: Move[]): { before: CanvasEdit; after: CanvasEdit } {
+  const edit = (move: Move, from: Rect, { x, y, placed, ...size }: Place): BoardEdit => ({
+    name: move.name,
+    ...changed(from, { x, y, ...size }),
+    ...(isMoved(move) ? { x, y, placed: placed ?? null } : {}),
+  })
   return {
-    before: { boards: moves.map(({ name, rect, before }) => ({ name, ...changed(rect, before) })) },
-    after: { boards: moves.map(({ name, rect, before }) => ({ name, ...changed(before, rect) })) },
+    before: { boards: moves.map((move) => edit(move, move.rect, move.before)) },
+    after: { boards: moves.map((move) => edit(move, move.before, placeAfter(move))) },
   }
 }

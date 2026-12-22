@@ -340,7 +340,7 @@ describe('layout through build and disk sync', () => {
 })
 
 describe('layout copies', () => {
-  it.each(['layout-engine.mjs', 'board-placement.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
+  it.each(['layout-engine.mjs', 'board-placement.mjs', 'section-rules.mjs', 'lint-design.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
     const root = resolve(__dirname, '../..')
     expect(readFileSync(join(root, 'bin/lib', name), 'utf8')).toBe(readFileSync(join(root, 'app/src/lib', name), 'utf8'))
   })
