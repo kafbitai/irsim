@@ -8,10 +8,11 @@ import {
   sectionTree,
   shiftAreas,
 } from './layout-engine.mjs'
+import { type LayoutMode, layoutProblems, MAX_SECTION_DEPTH, parentProblem } from './section-rules.mjs'
 
 export const MIN_BOARD_WIDTH = 240
 export const MIN_BOARD_HEIGHT = 160
-export { SECTION_PAD }
+export { MAX_SECTION_DEPTH, SECTION_PAD }
 
 type CanvasBoardEntry = { name: string } & Record<string, unknown>
 type CanvasPageEntry = { id: string; sections?: unknown[]; boards: CanvasBoardEntry[] } & Record<string, unknown>
@@ -63,15 +64,22 @@ export type BoardEdit = {
   height?: number
   section?: string | null
   device?: Device | null
-  /** `null` marks the x and y of this edit as computed. Without it, an edit that changes x or y stores `placed: "hand"`. */
-  placed?: null
+  /** The mark to store: `"hand"`, or `null` for a computed position. Without it, an edit that changes x or y stores `"hand"`. */
+  placed?: 'hand' | null
+  /** With `placed: null`: clear the mark only when the edit leaves the board at this position. Elsewhere another writer moved it. */
+  placedAt?: { x: number; y: number }
 }
+
+/** Whether `edit`, which leaves its board at `x` and `y`, keeps the mark the board has instead of clearing it. */
+export const keepsMark = ({ placed, placedAt }: BoardEdit, x: number, y: number): boolean =>
+  placed === null &&
+  placedAt != null &&
+  (Math.round(placedAt.x) !== Math.round(x) || Math.round(placedAt.y) !== Math.round(y))
+
 export const SECTION_COLORS = ['gray', 'blue', 'green', 'amber', 'purple', 'red'] as const
 export type SectionColor = (typeof SECTION_COLORS)[number]
-export const MAX_SECTION_DEPTH = 3
-export const LAYOUT_MODES = ['wrap', 'grid', 'free', 'row', 'column', 'flow'] as const
 export type SectionLayout = {
-  mode: 'wrap' | 'grid' | 'free' | 'row' | 'column' | 'flow'
+  mode: LayoutMode
   gap?: number
   columns?: number
 }
@@ -129,7 +137,7 @@ const clean = (entry: SectionEntry): SectionEntry => {
   }
 }
 
-/** The first problem in `sections`: a bad color, a missing parent, a cycle or more than 3 levels. */
+/** The first problem in `sections`: a bad color, area or layout, a missing parent, a cycle or more than 3 levels. */
 export function validateSections(sections: SectionEntry[]): string | null {
   const byId = new Map(sections.map((entry) => [entry.id, entry]))
   for (const entry of sections) {
@@ -148,37 +156,8 @@ export function validateSections(sections: SectionEntry[]): string | null {
     if (given.length === 4 && ((entry.width as number) <= 0 || (entry.height as number) <= 0)) {
       return `section ${entry.id} needs a positive width and height`
     }
-    if (entry.layout != null) {
-      const { mode, gap, columns } = entry.layout
-      if (!(LAYOUT_MODES as readonly string[]).includes(mode)) {
-        return `section ${entry.id} has an unknown layout mode`
-      }
-      if (mode === 'wrap' || gap !== undefined) {
-        if (typeof gap !== 'number' || !Number.isFinite(gap) || gap < 0 || gap > 400) {
-          return `the layout gap of section ${entry.id} must be a number from 0 to 400`
-        }
-      }
-      if (
-        columns !== undefined &&
-        (typeof columns !== 'number' || !Number.isInteger(columns) || columns < 1 || columns > 20)
-      ) {
-        return `the layout columns of section ${entry.id} must be an integer from 1 to 20`
-      }
-    }
-    let depth = 1
-    const seen = new Set([entry.id])
-    let parent = entry.parent ?? null
-    while (parent !== null) {
-      const next = byId.get(parent)
-      if (!next) return `section ${entry.id} has no parent named ${parent}`
-      if (seen.has(parent)) return `section ${entry.id} is its own ancestor`
-      seen.add(parent)
-      depth += 1
-      if (depth > MAX_SECTION_DEPTH) {
-        return `sections nest at most ${MAX_SECTION_DEPTH} levels, ${entry.id} is deeper`
-      }
-      parent = next.parent ?? null
-    }
+    const problem = layoutProblems(entry)[0] ?? parentProblem(entry, byId)
+    if (problem) return problem.message
   }
   return null
 }
@@ -302,11 +281,17 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
         }
         patch[key] = Math.round(value)
       }
+      if (item.placed !== undefined && item.placed !== null && item.placed !== 'hand') {
+        return { error: `placed of ${board.name} must be hand or null`, status: 400 }
+      }
       const { placed: _placed, ...unmarked } = board
       const byHand =
-        item.placed === undefined && (['x', 'y'] as const).some((key) => key in patch && patch[key] !== board[key])
+        item.placed === undefined
+          ? (['x', 'y'] as const).some((key) => key in patch && patch[key] !== board[key])
+          : item.placed === 'hand'
+      const kept = keepsMark(item, patch.x ?? (board.x as number), patch.y ?? (board.y as number))
       next = {
-        ...(item.placed === null ? (unmarked as CanvasBoardEntry) : board),
+        ...(item.placed === null && !kept ? (unmarked as CanvasBoardEntry) : board),
         ...patch,
         ...(byHand ? { placed: 'hand' } : {}),
       }

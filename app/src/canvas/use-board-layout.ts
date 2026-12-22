@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type CanvasEdit } from '../lib/canvas-layout'
 import { type Device, deviceOf } from '../lib/device-frame'
-import { editsOf, type Move, moveRect } from './frame-edit'
+import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Outcome } from './history'
-import { dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
+import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
 import {
   applySectionEdit,
   assignEdits,
@@ -20,12 +20,11 @@ import { useMountEffect } from './use-mount-effect'
 
 const NUDGE_QUIET_MS = 400
 const ERROR_MS = 6000
-const GEOMETRY = ['x', 'y', 'width', 'height'] as const
 
 type Pending = {
   key: string
   targets: string[]
-  items: Map<string, { rect: Rect; before: Rect }>
+  items: Map<string, { rect: Rect; before: Place }>
 }
 
 const rectOf = ({ x, y, width, height }: Rect): Rect => ({ x, y, width, height })
@@ -128,10 +127,12 @@ export function useBoardLayout(
           const width = rect?.width ?? board.width
           const height = rect?.height ?? board.height
           const flag = hasDevice ? (devices[board.name] ?? undefined) : board.deviceFlag
-          const { deviceFlag: _dropped, ...rest } = board
+          const { deviceFlag: _dropped, placed: served, ...rest } = board
+          const mark = (placed[board.name] ?? { placed: served }).placed
           return {
             ...rest,
             ...rect,
+            ...(mark ? { placed: mark } : {}),
             ...(flag === undefined ? {} : { deviceFlag: flag }),
             device: deviceOf(flag, width, height),
           }
@@ -146,17 +147,7 @@ export function useBoardLayout(
   })
 
   const applyLocal = useCallback((edit: CanvasEdit) => {
-    setPlaced((current) => {
-      const next = { ...current }
-      for (const item of edit.boards ?? []) {
-        const geometry: Partial<Rect> = {}
-        for (const key of GEOMETRY) if (item[key] !== undefined) geometry[key] = item[key]
-        if (Object.keys(geometry).length === 0) continue
-        const from = current[item.name] ?? baseRef.current.find((board) => board.name === item.name)
-        if (from) next[item.name] = { ...rectOf(from), ...geometry }
-      }
-      return next
-    })
+    setPlaced((current) => applyPlaces(current, edit.boards, baseRef.current))
     setDevices((current) => {
       let changed = false
       const next = { ...current }
@@ -299,7 +290,7 @@ export function useBoardLayout(
       flush()
       setPlaced((current) => ({
         ...current,
-        ...Object.fromEntries(moves.map(({ name, rect }) => [name, rect])),
+        ...Object.fromEntries(moves.map((move) => [move.name, placeAfter(move)])),
       }))
       setLive(null)
       persist(moves, text)
@@ -320,10 +311,10 @@ export function useBoardLayout(
         return {
           name: target.name,
           rect: moveRect(earlier?.rect ?? target, dx, dy),
-          before: earlier?.before ?? rectOf(target),
+          before: earlier?.before ?? placeOf(target),
         }
       })
-      const items = new Map<string, { rect: Rect; before: Rect }>()
+      const items = new Map<string, { rect: Rect; before: Place }>()
       for (const { name, rect, before } of moves) {
         items.set(name, { rect, before: waiting?.items.get(name)?.before ?? before })
       }
@@ -333,7 +324,7 @@ export function useBoardLayout(
       pending.current = { key, targets: targets.map((target) => target.name), items }
       setPlaced((current) => ({
         ...current,
-        ...Object.fromEntries([...items].map(([name, { rect }]) => [name, rect])),
+        ...Object.fromEntries([...items].map(([name, item]) => [name, placeAfter({ name, ...item })])),
       }))
       window.clearTimeout(nudgeTimer.current)
       nudgeTimer.current = window.setTimeout(flush, NUDGE_QUIET_MS)

@@ -1,9 +1,8 @@
 'use client'
 
-import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react'
+import { memo, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '../ui'
 import { CopyIcon, LoaderCircle, RotateIcon, TriangleAlert } from '../ui/icons'
-import type { PlacedBoard } from './geometry'
 import {
   checkingSeen,
   readThumbError,
@@ -30,12 +29,21 @@ function ScreenSized({ children }: { children: ReactNode }) {
   )
 }
 
-function Pending({ name }: { name: string }) {
+/**
+ * `active` is true once the server has said that the thumbnail is rendering. A lazy image far off
+ * screen is not requested, and hundreds of running animations keep the main thread busy.
+ */
+function Pending({ name, active }: { name: string; active: boolean }) {
   return (
     <div className="flex size-full flex-col items-center justify-center gap-1.5 p-2 text-center text-[13px] leading-[18px] text-muted-foreground">
       <span className="max-w-full truncate font-medium">{name}</span>
-      <span className="flex animate-pulse items-center gap-1.5 text-xs whitespace-nowrap motion-reduce:animate-none">
-        <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />
+      <span
+        className={`flex items-center gap-1.5 text-xs whitespace-nowrap motion-reduce:animate-none ${active ? 'animate-pulse' : ''}`}
+      >
+        <LoaderCircle
+          aria-hidden="true"
+          className={`size-3.5 motion-reduce:animate-none ${active ? 'animate-spin' : ''}`}
+        />
         <span className="[@container_(width<160px)]:sr-only [@container_(height<80px)]:sr-only">
           Rendering thumbnail
         </span>
@@ -104,8 +112,12 @@ function Failed({
   )
 }
 
-export function Thumbnail({
-  board,
+/** It takes the parts of the board it draws and not the board, so moving 300 frames renders no thumbnail. */
+export const Thumbnail = memo(function Thumbnail({
+  name,
+  hash,
+  width,
+  height,
   rev,
   opens,
   live,
@@ -113,7 +125,10 @@ export function Thumbnail({
   onQueued,
   onCopyError,
 }: {
-  board: PlacedBoard
+  name: string
+  hash: string
+  width: number
+  height: number
   rev: number
   opens: number
   live: boolean
@@ -128,10 +143,9 @@ export function Thumbnail({
   const next = retryOnOpen(retry, opens, seen)
   if (next !== retry) setRetry(next)
   const latest = useRef('')
-  const src = `/api/thumbs/${encodeURIComponent(board.name)}?h=${board.hash}-${board.width}x${board.height}`
+  const src = `/api/thumbs/${encodeURIComponent(name)}?h=${hash}-${width}x${height}`
   const url = thumbUrl(src, rev, next.generation, attempt)
   const { requested, picture, reason, waiting } = thumbView(seen, url)
-  const name = board.name
 
   useEffect(() => {
     latest.current = url
@@ -210,7 +224,7 @@ export function Thumbnail({
               onRetry={onRetry}
             />
           ) : (
-            <Pending name={name} />
+            <Pending name={name} active={waiting} />
           )}
         </ScreenSized>
       )}
@@ -229,4 +243,4 @@ export function Thumbnail({
       ) : null}
     </div>
   )
-}
+})

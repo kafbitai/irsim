@@ -101,8 +101,8 @@ describe('editsOf', () => {
   it('holds only the changed fields, forward and back', () => {
     const moved = { ...rect, x: 130, y: 150 }
     expect(editsOf([{ name: 'A', rect: moved, before: rect }])).toEqual({
-      before: { boards: [{ name: 'A', x: 100, y: 200 }] },
-      after: { boards: [{ name: 'A', x: 130, y: 150 }] },
+      before: { boards: [{ name: 'A', x: 100, y: 200, placed: null, placedAt: { x: 100, y: 200 } }] },
+      after: { boards: [{ name: 'A', x: 130, y: 150, placed: 'hand' }] },
     })
   })
 

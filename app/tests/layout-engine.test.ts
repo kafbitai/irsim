@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { applyEdit, syncFromDisk, type CanvasFile } from '../src/lib/canvas-layout'
+import { editsOf } from '../src/canvas/frame-edit'
+import { applyEdit, type CanvasEdit, syncFromDisk, type CanvasFile } from '../src/lib/canvas-layout'
 import { buildCanvas, needsRegistration } from '../../bin/lib/build-canvas.mjs'
 import { editCanvas, linksOfUnplaced, setCanvasSnapshot } from '../src/lib/canvas-file'
 import { committedBefore } from '../src/lib/section-record.mjs'
@@ -284,6 +285,24 @@ describe('boards that join a section', () => {
     const marked = start.map((board): Board => (board.name === 'F' ? { ...board, placed: 'hand' } : board))
     const after = write(sections, marked, regroup(marked, 'F', 's'))
     expect(spots(after).F).toEqual(spots(marked).F)
+  })
+
+  it('a dragged board stays when its section changes, and moves again after the drag is undone', () => {
+    const { sections, start } = joinTwo({ mode: 'row' })
+    const { x, y, width, height } = start[5]!
+    const drag = editsOf([{ name: 'F', before: { x, y, width, height }, rect: { x: x + 40, y: y + 900, width, height } }])
+    const edited = (boards: Board[], edit: CanvasEdit) => {
+      const result = applyEdit(page(sections, boards), 'p', edit)
+      if ('error' in result) throw new Error(result.error)
+      return result.canvas.pages[0]!.boards as unknown as Board[]
+    }
+    const dragged = edited(start, drag.after)
+    expect(spots(write(sections, dragged, regroup(dragged, 'F', 's'))).F).toEqual([x + 40, y + 900])
+    const undone = edited(dragged, drag.before)
+    expect(undone).toEqual(start)
+    const after = write(sections, undone, regroup(undone, 'F', 's'))
+    expect(after).toEqual(write(sections, start, regroup(start, 'F', 's')))
+    expect(spots(after).F).not.toEqual([x, y])
   })
 
   it('boards of a renamed section stay where they are', () => {
@@ -593,7 +612,7 @@ describe('layout through build and disk sync', () => {
 })
 
 describe('layout copies', () => {
-  it.each(['layout-engine.mjs', 'board-placement.mjs', 'section-record.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
+  it.each(['layout-engine.mjs', 'board-placement.mjs', 'section-record.mjs', 'section-rules.mjs', 'lint-design.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
     const root = resolve(__dirname, '../..')
     expect(readFileSync(join(root, 'bin/lib', name), 'utf8')).toBe(readFileSync(join(root, 'app/src/lib', name), 'utf8'))
   })

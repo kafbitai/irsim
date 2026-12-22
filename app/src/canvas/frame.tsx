@@ -120,7 +120,10 @@ export const Frame = memo(function Frame({
       style={bezel ? { borderRadius: bezel.screen } : undefined}
     >
       <Thumbnail
-        board={board}
+        name={board.name}
+        hash={board.hash}
+        width={board.width}
+        height={board.height}
         rev={thumbRev}
         opens={thumbOpens}
         live={mounted && ready && !hidden}

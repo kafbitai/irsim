@@ -10,7 +10,7 @@ import {
   IconButton,
 } from '../ui'
 import { ChevronDown, LoaderCircle, MapIcon } from '../ui/icons'
-import { type ReactNode, useState } from 'react'
+import { memo, type ReactNode, useState } from 'react'
 import type { Camera } from './camera'
 import type { Layout, Rect } from './geometry'
 import { Minimap } from './minimap'
@@ -41,7 +41,7 @@ function Item({
 }
 
 /** Bottom end corner: the minimap above, the count of thumbnails rendering, then the minimap toggle and the zoom menu. */
-export function ViewControls({
+export const ViewControls = memo(function ViewControls({
   camera,
   layout,
   sections,
@@ -139,4 +139,4 @@ export function ViewControls({
       </div>
     </div>
   )
-}
+})
