@@ -138,6 +138,7 @@ Checks the board files and `canvas.json`. Each line is `<severity> <file> <path>
 | `section-title` | error | A section is not an object or has no title | Set a title |
 | `section-color` | error | The color is not `gray`, `blue`, `green`, `amber`, `purple` or `red` | Use one of those |
 | `section-area` | error | Some but not all of `x`, `y`, `width` and `height` are numbers | Set all four or remove them |
+| `section-layout` | error | `layout.mode` is not `wrap`, `grid`, `free`, `row`, `column` or `flow`; `layout.gap` is missing for `wrap` or is not a number from 0 to 400; or `layout.columns` is not an integer from 1 to 20 | Correct the field, or remove `layout` |
 | `section-missing` | error | A board names a section its page does not have | Add the section or remove the board's `section` |
 | `section-parent-missing` | error | `parent` is not a section of the page | Use an existing id or remove `parent` |
 | `section-cycle` | error | A section is its own ancestor | Remove one parent link |
