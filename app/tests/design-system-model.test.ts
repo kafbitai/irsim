@@ -6,6 +6,7 @@ import {
   matchComponents,
   requestSize,
 } from '../src/canvas/design-system/model'
+import { covers, fitTo, unionOf } from '../src/canvas/design-system/preview-fit'
 import type { ComponentEntry } from '../src/lib/design-system'
 import { boardNameFromTitle, skillInstructions } from '../src/lib/design-system-text'
 import type { Duplicate } from '../src/lib/duplicates'
