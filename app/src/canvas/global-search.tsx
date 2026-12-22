@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import {
   SearchDialog,
   type SearchAction,
@@ -33,7 +33,7 @@ async function membersOf(section: SearchSection): Promise<string[]> {
     .map((board) => board.name)
 }
 
-export function GlobalSearch({ open, onOpenChange, pageId, onSelectBoards, onOpenSettings }: GlobalSearchProps) {
+export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pageId, onSelectBoards, onOpenSettings }: GlobalSearchProps) {
   const router = useRouter()
   const { toggle } = useTheme()
 
@@ -84,4 +84,4 @@ export function GlobalSearch({ open, onOpenChange, pageId, onSelectBoards, onOpe
       onOpenPage={onOpenPage}
     />
   )
-}
+})

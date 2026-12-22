@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -72,11 +73,25 @@ function PlayMenu({ boards, onPlay }: { boards: PlacedBoard[]; onPlay: (name: st
   )
 }
 
+/** What the Play menu shows of a board. A drag gives every render a new list with the same entries. */
+const sameEntries = (a: PlacedBoard[], b: PlacedBoard[]) =>
+  a === b ||
+  (a.length === b.length &&
+    a.every((board, index) => {
+      const other = b[index]
+      return (
+        board === other ||
+        (board.name === other?.name &&
+          board.title === other.title &&
+          board.interactive === other.interactive)
+      )
+    }))
+
 /**
  * Move (`V`), Hand (`H`) and Comment (`C`), then Play. Comment is the mode in which a click on a
  * board element starts a comment; Play opens a board full screen.
  */
-export function Toolbar({
+export const Toolbar = memo(function Toolbar({
   tool,
   onTool,
   boards,
@@ -123,4 +138,10 @@ export function Toolbar({
       <PlayMenu boards={boards} onPlay={onPlay} />
     </div>
   )
-}
+}, (before, after) =>
+  before.tool === after.tool &&
+  before.onTool === after.onTool &&
+  before.onPlay === after.onPlay &&
+  before.layoutMode === after.layoutMode &&
+  sameEntries(before.boards, after.boards),
+)

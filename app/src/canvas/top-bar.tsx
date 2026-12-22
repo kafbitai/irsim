@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Check, Ellipsis, PanelLeft, PanelRight, Search } from 'lucide-react'
 import {
   DropdownMenu,
@@ -25,7 +25,7 @@ const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg
  * the listening agent session, `Approve all and build` (shown while a board is New or Changed, it
  * sends every board of the page in one turn) and the More menu.
  */
-export function TopBar({
+export const TopBar = memo(function TopBar({
   pageTitle,
   boards,
   pending,
@@ -257,4 +257,4 @@ export function TopBar({
       ) : null}
     </header>
   )
-}
+})
