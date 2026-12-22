@@ -323,6 +323,14 @@ export function detachSectionEdits(
   }
 }
 
+/** The edit fields that put a board from `from` to the computed position `to`: only the axes that differ, and no mark. */
+const computedMove = (from: Rect, to: { x: number; y: number }): Omit<BoardEdit, 'name'> => ({
+  ...(from.x === to.x ? {} : { x: to.x }),
+  ...(from.y === to.y ? {} : { y: to.y }),
+  placed: null,
+  placedAt: { x: to.x, y: to.y },
+})
+
 /**
  * The edits that delete `section` and bring it back with its members.
  * When `section` is a sub-section, its direct boards and nested sub-sections move into its parent
@@ -388,8 +396,9 @@ export function deleteSectionEdits(
       )
       for (const { member, x, y } of moves) {
         const { name } = member
-        beforeByName.set(name, { ...(beforeByName.get(name) ?? { name }), x: member.x, y: member.y, placed: null })
-        afterByName.set(name, { ...(afterByName.get(name) ?? { name }), x, y, placed: null })
+        const to = { ...member, x, y }
+        beforeByName.set(name, { ...(beforeByName.get(name) ?? { name }), ...computedMove(to, member) })
+        afterByName.set(name, { ...(afterByName.get(name) ?? { name }), ...computedMove(member, to) })
       }
     }
   }
