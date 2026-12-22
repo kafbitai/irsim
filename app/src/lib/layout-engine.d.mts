@@ -56,6 +56,7 @@ export function resolveLayout(
   edited: Iterable<string>,
   before?: (EngineBoard & Rect)[],
   regrouped?: ReadonlySet<string>,
+  options?: { settled?: ReadonlySet<string | null>; pinned?: ReadonlySet<string> },
 ): Map<string, Point>
 export function linksIn(source: string): string[]
 export function arrange(items: { name: string; width: number; height: number }[], origin: Point, options?: ArrangeOptions): Map<string, Point>
@@ -72,6 +73,7 @@ export function shiftAreas<S extends EngineSection>(
   after: (EngineBoard & Rect)[],
   skip?: ReadonlySet<string>,
 ): S[]
+export function needsLinks(before: EnginePage | undefined, page: EnginePage): boolean
 type EnginePage = { sections?: unknown[]; boards: { name: string }[] }
 export function layoutPage<P extends EnginePage>(before: EnginePage | undefined, page: P, links?: [string, string][]): P
 export function arrangeContent<B extends EngineBoard, S extends EngineSection>(

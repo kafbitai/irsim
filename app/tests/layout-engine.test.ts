@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { syncFromDisk, type CanvasFile } from '../src/lib/canvas-layout'
-import { linksOfUnplaced } from '../src/lib/canvas-file'
+import { applyEdit, syncFromDisk, type CanvasFile } from '../src/lib/canvas-layout'
+import { buildCanvas } from '../../bin/lib/build-canvas.mjs'
+import { editCanvas, linksOfUnplaced, setCanvasSnapshot } from '../src/lib/canvas-file'
 import { arrange, arrangeContent, createSpace, drawnRect, linksIn, overlaps, sectionTree } from '../src/lib/layout-engine.mjs'
 
 type Board = { name: string; x: number; y: number; width: number; height: number; section?: string; placed?: 'hand' }
@@ -210,6 +211,144 @@ describe('adding one board to a laid out page', () => {
   })
 })
 
+describe('boards that join a section', () => {
+  type Layout = { mode: string; gap?: number; columns?: number }
+  type Listed = Partial<Board> & { name: string }
+  const size = { width: 400, height: 300 }
+  const page = (sections: object[], boards: object[]) => ({ pages: [{ id: 'p', sections, boards }] }) as unknown as CanvasFile
+  const write = (sections: object[], before: Listed[], after: Listed[], links: [string, string][] = []) =>
+    (syncFromDisk(page(sections, before), page(sections, after), links)?.pages[0]?.boards ?? after) as unknown as Board[]
+  const spots = (boards: Board[]) => Object.fromEntries(boards.map(({ name, x, y }) => [name, [x, y]]))
+  const filled = (sections: object[], count: number, links: [string, string][] = []) =>
+    write(sections, [], Array.from({ length: count }, (_, at) => ({ name: `B${at}`, ...size, section: 's' })), links)
+  const added = { name: 'New', ...size, section: 's' }
+
+  const modes: Layout[] = [{ mode: 'row' }, { mode: 'column' }, { mode: 'grid', columns: 3 }, { mode: 'wrap', gap: 60 }, { mode: 'flow' }]
+
+  it.each(modes)('$mode: a new board goes where an arrange of the section puts it', (layout) => {
+    const sections = [{ id: 's', title: 'S', layout }]
+    const links: [string, string][] = layout.mode === 'flow' ? [['B0', 'B1'], ['B1', 'New']] : []
+    const start = filled(sections, 5, links)
+    const middle = write(sections, start, [...start.slice(0, 2), added, ...start.slice(2)], links)
+    const arranged = arrangeContent(middle, sections, { edges: links, section: 's' })!.boards as Board[]
+    if (layout.mode !== 'wrap') expect(spots(middle)).toEqual(spots(arranged))
+    expect(spots(write(sections, start, [...start, added], links).slice(0, 5))).toEqual(layout.mode === 'flow' ? expect.anything() : spots(start))
+    expect(collisions(sections as Section[], middle)).toEqual([])
+  })
+
+  it.each(modes)('$mode: hand-placed boards stay and the new board takes a free spot', (layout) => {
+    const sections = [{ id: 's', title: 'S', layout }]
+    const start = filled(sections, 5).map((board, at): Board => (at === 3 ? { ...board, x: board.x + 37, y: board.y + 900, placed: 'hand' } : board))
+    const after = write(sections, start, [added, ...start])
+    expect(after.slice(1)).toEqual(start)
+    expect(collisions(sections as Section[], after)).toEqual([])
+  })
+
+  it('keeps the order a person arranged when it differs from the page order', () => {
+    const sections = [{ id: 's', title: 'S', layout: { mode: 'row', gap: 40 } }]
+    const start = [
+      { name: 'A', x: 440, y: 0, ...size, section: 's' },
+      { name: 'B', x: 0, y: 0, ...size, section: 's' },
+    ]
+    expect(spots(write(sections, start, [added, ...start]))).toEqual({ A: [440, 0], B: [0, 0], New: [880, 0] })
+  })
+
+  const two = (layout?: Layout) => [
+    { id: 's', title: 'S', ...(layout ? { layout } : {}) },
+    { id: 't', title: 'T' },
+  ]
+  const joinTwo = (layout?: Layout) => {
+    const sections = two(layout)
+    const start = write(sections, [], [
+      ...['A', 'B', 'C'].map((name) => ({ name, ...size, section: 's' })),
+      ...['D', 'E', 'F'].map((name) => ({ name, ...size, section: 't' })),
+    ])
+    return { sections, start }
+  }
+  const regroup = (boards: Board[], name: string, section: string) => boards.map((board) => (board.name === name ? { ...board, section } : board))
+
+  it.each([undefined, ...modes])('a board whose section changes moves into the new section: %j', (layout) => {
+    const { sections, start } = joinTwo(layout)
+    const next = regroup(start, 'F', 's')
+    const after = write(sections, start, next)
+    expect(collisions(sections as Section[], after)).toEqual([])
+    expect(spots(after).F).not.toEqual(spots(start).F)
+    const offset = (boards: Board[]) => [boards[4]!.x - boards[3]!.x, boards[4]!.y - boards[3]!.y]
+    expect(offset(after)).toEqual(offset(start))
+    expect(write(sections, start, after)).toBe(after)
+  })
+
+  it('a hand-placed board stays where it is when its section changes', () => {
+    const { sections, start } = joinTwo({ mode: 'row' })
+    const marked = start.map((board): Board => (board.name === 'F' ? { ...board, placed: 'hand' } : board))
+    const after = write(sections, marked, regroup(marked, 'F', 's'))
+    expect(spots(after).F).toEqual(spots(marked).F)
+  })
+
+  it('boards of a renamed section stay where they are', () => {
+    const { sections, start } = joinTwo({ mode: 'row' })
+    const next = start.map((board) => (board.section === 's' ? { ...board, section: 'renamed' } : board))
+    const renamed = [{ ...sections[0], id: 'renamed' }, sections[1]]
+    expect(syncFromDisk(page(sections, start), page(renamed, next))).toBeNull()
+  })
+
+  it('scattered boards that form a new section move together and leave the other boards alone', () => {
+    const { sections, start } = joinTwo()
+    const next = regroup(regroup(start, 'A', 'n'), 'F', 'n')
+    const tree = [...sections, { id: 'n', title: 'N' }]
+    const after = (syncFromDisk(page(sections, start), page(tree, next))!.pages[0]!.boards) as unknown as Board[]
+    expect(collisions(tree as Section[], after)).toEqual([])
+    const others = (boards: Board[]) => boards.filter((board) => board.section !== 'n')
+    expect(others(after)).toEqual(others(next))
+  })
+
+  const seeds = Array.from({ length: 60 }, (_, at) => at + 1)
+  const layouts = [undefined, ...modes, { mode: 'free' }, { mode: 'grid', gap: 40 }]
+
+  it.each(seeds)('seed %i: random adds and section changes keep the engine properties', (seed) => {
+    const { sections: plain, boards, edges } = fixture(seed)
+    const next = random(seed * 7919)
+    const pick = <T,>(list: T[]) => list[Math.floor(next() * list.length)] as T
+    next()
+    const sections = plain.map(({ id, title, parent }) => {
+      const layout = pick(layouts)
+      return { id, title, ...(parent ? { parent } : {}), ...(layout ? { layout } : {}) }
+    })
+    const clean = arrangeContent(boards, sections, { edges })!.boards as Board[]
+    for (const hand of [false, true]) {
+      const start = clean.map((board): Board => (hand && next() < 0.2 ? { ...board, placed: 'hand' } : board))
+      const target = pick(['a', 'a1', 'a2', 'b', 'c'])
+      const changed = pick(start).name
+      for (const after of [
+        [...start.slice(0, 3), { ...added, section: target }, ...start.slice(3)],
+        start.map((board) => (board.name === changed ? { ...board, section: target } : board)),
+      ]) {
+        const out = write(sections, start, after, edges)
+        expect(write(sections, start, structuredClone(after), edges)).toEqual(out)
+        const old = collisions([], start)
+        expect(collisions([], out).filter((pair) => !old.includes(pair))).toEqual([])
+        expect(out.filter((board) => board.placed).map(({ name, x, y }) => [name, x, y])).toEqual(
+          start.filter((board) => board.placed).map(({ name, x, y }) => [name, x, y]),
+        )
+        expect(syncFromDisk(page(sections, out), page(sections, out), edges)).toBeNull()
+      }
+    }
+  })
+
+  it('moves only the section that grows and at most one neighbour when a board joins a 100 board page', () => {
+    const sections = Array.from({ length: 10 }, (_, at) => ({ id: `s${at}`, title: `S${at}`, layout: { mode: pickMode(at) } }))
+    const boards = Array.from({ length: 100 }, (_, at) => ({ name: `B${at}`, ...size, section: `s${Math.floor(at / 10)}` }))
+    const start = write(sections, [], boards)
+    for (const { id } of sections) {
+      const after = write(sections, start, [...start, { ...added, section: id }])
+      const moved = start.filter((board, at) => board.x !== after[at]!.x || board.y !== after[at]!.y)
+      expect(moved.filter((board) => board.section === id)).toEqual([])
+      expect(moved.length).toBeLessThanOrEqual(20)
+    }
+  })
+  const pickMode = (at: number) => ['row', 'column', 'grid', 'flow'][at % 4] as string
+})
+
 describe('arrange', () => {
   const items = ['A', 'B', 'C', 'D'].map((name) => ({ name, width: 400, height: 300 }))
   const at = (spots: Map<string, { x: number; y: number }>, name: string) => spots.get(name)!
@@ -328,6 +467,56 @@ describe('layout through build and disk sync', () => {
     }
   })
 
+  it('irsim build moves a board whose section changed since the last write, and only then', () => {
+    const dir = folder(listed)
+    const data = mkdtempSync(join(tmpdir(), 'irsim-record-'))
+    dirs.push(data)
+    const build = () => execFileSync('node', [launcher, 'build', '--design-dir', dir], { env: { ...process.env, IRSIM_DATA_DIR: data } })
+    const edit = (change: (boards: Board[]) => void) => {
+      const canvas = JSON.parse(read(dir))
+      change(canvas.pages[0].boards)
+      writeFileSync(join(dir, 'canvas.json'), JSON.stringify(canvas))
+      build()
+    }
+    build()
+    const before = boardsOf(dir)
+    edit((boards) => {
+      boards[0]!.section = 'u'
+      boards[3]!.section = 'u'
+      boards[3]!.placed = 'hand'
+    })
+    const after = boardsOf(dir)
+    expect([after[0]!.x, after[0]!.y]).not.toEqual([before[0]!.x, before[0]!.y])
+    expect([after[3]!.x, after[3]!.y]).toEqual([before[3]!.x, before[3]!.y])
+    expect(collisions([], after)).toEqual([])
+    const written = read(dir)
+    build()
+    expect(read(dir)).toBe(written)
+  })
+
+  it('irsim build leaves a board where it is when a person changed its section on the canvas', async () => {
+    const dir = folder(listed)
+    const data = mkdtempSync(join(tmpdir(), 'irsim-record-'))
+    dirs.push(data)
+    const record = join(data, 'sections.json')
+    buildCanvas(dir, record)
+    const before = boardsOf(dir).map(({ name, x, y }) => [name, x, y])
+    const saved = { IRSIM_DESIGN_DIR: process.env.IRSIM_DESIGN_DIR, IRSIM_DATA_DIR: process.env.IRSIM_DATA_DIR }
+    Object.assign(process.env, { IRSIM_DESIGN_DIR: dir, IRSIM_DATA_DIR: data })
+    try {
+      setCanvasSnapshot(JSON.parse(read(dir)))
+      expect(await editCanvas((canvas) => applyEdit(canvas, 'p', { boards: [{ name: 'B0', section: 'u' }] }))).toBeNull()
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
+    buildCanvas(dir, record)
+    expect(boardsOf(dir)[0]!.section).toBe('u')
+    expect(boardsOf(dir).map(({ name, x, y }) => [name, x, y])).toEqual(before)
+  })
+
   it('irsim arrange recomputes placed boards and changes nothing the second time', () => {
     const dir = folder(listed.map((board, at) => ({ ...board, x: at * 5, y: at * 7, ...size, placed: 'hand' })))
     irsim(dir, 'arrange', '--page', 'p')
@@ -340,7 +529,7 @@ describe('layout through build and disk sync', () => {
 })
 
 describe('layout copies', () => {
-  it.each(['layout-engine.mjs', 'board-placement.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
+  it.each(['layout-engine.mjs', 'board-placement.mjs', 'section-record.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
     const root = resolve(__dirname, '../..')
     expect(readFileSync(join(root, 'bin/lib', name), 'utf8')).toBe(readFileSync(join(root, 'app/src/lib', name), 'utf8'))
   })

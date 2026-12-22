@@ -3,8 +3,9 @@ import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { boardFileName } from './board-file.mjs'
 import { type CanvasFile, syncFromDisk } from './canvas-layout'
-import { designDir } from './design-dir'
-import { isPlaced, linksIn } from './layout-engine.mjs'
+import { designDir, projectRoot } from './design-dir'
+import { isPlaced, linksIn, needsLinks } from './layout-engine.mjs'
+import { sectionRecordFile, writeSectionRecord } from './section-record.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 import { emit } from './events'
 
@@ -141,6 +142,8 @@ export const writeCanvas = async (canvas: unknown): Promise<void> => {
   const temp = `${file}.${process.pid}.tmp`
   await writeFile(temp, `${JSON.stringify(canvas, null, 2)}\n`)
   await rename(temp, file)
+  const override = process.env.IRSIM_DATA_DIR || process.env.CANVAS_DATA_DIR
+  writeSectionRecord(sectionRecordFile(projectRoot(), designDir(), override), designDir(), canvas as CanvasFile)
   emit({ event: 'canvas', data: {} })
 }
 
@@ -166,11 +169,11 @@ export const placedOnly = (canvas: CanvasFile): CanvasFile => ({
   pages: canvas.pages.map((page) => ({ ...page, boards: page.boards.filter(isPlaced) })),
 })
 
-/** The links between the boards of every page that holds a board without x and y, for the flow layout of a new section. */
-export const linksOfUnplaced = async (next: CanvasFile): Promise<[string, string][]> => {
+/** The links between the boards of every page of `next` that `needsLinks` names, compared to `previous`, for a flow layout. */
+export const linksOfUnplaced = async (next: CanvasFile, previous: CanvasFile = placedOnly(next)): Promise<[string, string][]> => {
   const links: [string, string][] = []
   for (const page of next.pages) {
-    if (page.boards.every(isPlaced)) continue
+    if (!needsLinks(previous.pages.find((entry) => entry.id === page.id), page)) continue
     const sourceOf = (board: CanvasFile['pages'][number]['boards'][number]) =>
       typeof board.board === 'string' && board.board !== '' ? board.board : board.name
     const names = new Map(page.boards.map((board) => [sourceOf(board), board.name]))
@@ -196,7 +199,7 @@ export const editCanvas = (apply: (canvas: CanvasFile) => EditResult): Promise<E
     const previous = snapshot ?? placedOnly(current as CanvasFile)
     const synced =
       snapshot || invalid(current)
-        ? syncFromDisk(previous, current as CanvasFile, await linksOfUnplaced(current as CanvasFile))
+        ? syncFromDisk(previous, current as CanvasFile, await linksOfUnplaced(current as CanvasFile, previous))
         : null
     const base = synced ?? (current as CanvasFile)
     const stored = invalid(base)

@@ -40,7 +40,7 @@ export const startCanvasSync = (): void => {
       const prev = canvasSnapshot()
       if (!prev && !invalid(file)) return setCanvasSnapshot(file)
       const before = prev ?? placedOnly(file)
-      const next = syncFromDisk(before, file, await linksOfUnplaced(file))
+      const next = syncFromDisk(before, file, await linksOfUnplaced(file, before))
       if (!next) return invalid(file) ? undefined : setCanvasSnapshot(file)
       if (invalid(next)) return
       const reread = await readValid()
