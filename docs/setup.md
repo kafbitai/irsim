@@ -203,7 +203,9 @@ The Move tool selects. A drag on empty canvas draws a selection rectangle, and e
 Pan with Space and drag, the middle mouse button, the wheel or trackpad, or the Hand tool (H).
 Dragging a selected title moves all selected boards. The arrow keys nudge them.
 
-Ctrl/Cmd+Z undoes a canvas edit (move, resize, rename, delete, section change). Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. The history is per page and lives in the tab. Edits that Claude makes are not in it.
+Arrange page (Shift+A, the right click menu of the canvas, the More menu or search) lays out the page with the same engine as `irsim arrange` and needs no agent session. Arrange section, in the section menu and on the section row of the sidebar, does the same for one section. Arrange as… in the section menu opens the dialog with the layout modes. An arrange also moves boards placed by hand. The message says how many, and its Undo button puts every board back in one step.
+
+Ctrl/Cmd+Z undoes a canvas edit (move, resize, rename, delete, section change, arrange). Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. The history is per page and lives in the tab. Edits that Claude makes are not in it.
 
 Ctrl/Cmd+K opens search on every page, also while a live board has focus. It finds boards, components (boards that other boards import), sections, pages and actions. Enter opens the result, Shift+Enter plays a board full screen, and Esc closes the dialog. With an empty query it lists the last items you opened.
 
