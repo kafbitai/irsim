@@ -236,7 +236,7 @@ export const olderServersText = (servers) => {
   const lines = [
     '',
     `running servers on an older build: ${servers.length}`,
-    'They keep working on that build. To move one to the new build, run its command:',
+    'They keep working on that build until they restart. To move one to the new build, run its command:',
   ]
   for (const server of servers) {
     lines.push(
