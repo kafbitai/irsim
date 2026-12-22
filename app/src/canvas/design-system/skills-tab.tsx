@@ -62,14 +62,12 @@ function Row({
 
 export function SkillsTab({
   data,
-  busy,
   onRead,
   onInstall,
   onRemove,
   onImport,
 }: {
   data: SkillsData
-  busy: string | null
   onRead: (skill: SkillRef) => void
   onInstall: (name: string) => void
   onRemove: (name: string) => void
@@ -103,7 +101,6 @@ export function SkillsTab({
               <Btn
                 tone="quiet"
                 aria-label={`Remove ${skill.title}`}
-                disabled={busy !== null}
                 onClick={() => onRemove(skill.name)}
                 className="w-19"
               >
@@ -127,7 +124,6 @@ export function SkillsTab({
               {null}
               <Btn
                 aria-label={`Install ${skill.title}`}
-                disabled={busy !== null}
                 onClick={() => onInstall(skill.id)}
                 className="w-19"
               >

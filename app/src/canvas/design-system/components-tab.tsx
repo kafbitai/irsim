@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { type KeyboardEvent, useState } from 'react'
+import { type KeyboardEvent, useRef, useState } from 'react'
 import type { ComponentEntry, ComponentsOverview } from '../../lib/design-system'
 import { cn, Input } from '../../ui'
 import { ChevronRight, CopyIcon, Plus, SearchIcon } from '../../ui/icons'
@@ -138,6 +138,7 @@ export function ComponentsTab({
   onChooseSections: () => void
   onReviewDuplicates: () => void
 }) {
+  const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [unusedOnly, setUnusedOnly] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -211,6 +212,7 @@ export function ComponentsTab({
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
+            ref={search}
             type="search"
             aria-label="Search components"
             placeholder="Search components"
@@ -317,7 +319,16 @@ export function ComponentsTab({
       ) : (
         <Blank
           title={`No component matches “${query.trim()}”`}
-          actions={<Btn onClick={() => setQuery('')}>Clear search</Btn>}
+          actions={
+            <Btn
+              onClick={() => {
+                setQuery('')
+                search.current?.focus()
+              }}
+            >
+              Clear search
+            </Btn>
+          }
         >
           <p className={BLANK_TEXT}>Check the spelling, or draw it as a new component.</p>
         </Blank>

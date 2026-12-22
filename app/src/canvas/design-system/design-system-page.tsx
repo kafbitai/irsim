@@ -21,6 +21,7 @@ import { SettingsDialog } from '../settings-dialog'
 import { ComponentsTab } from './components-tab'
 import { DuplicatesTab } from './duplicates-tab'
 import { ImportSkillDialog } from './import-skill-dialog'
+import { keepFocus } from './keep-focus'
 import { duplicatesRequest } from './model'
 import { NewComponentDialog } from './new-component-dialog'
 import { Btn, LoadError, Loading, type Message, MessageBar } from './parts'
@@ -198,6 +199,7 @@ export function DesignSystemPage() {
     })
 
   const installSkill = async (id: string) => {
+    if (busySkill !== null) return
     setBusySkill(id)
     await attempt(async () => {
       skills.set(await call<SkillsData>(`${API}/skills`, 'POST', { action: 'install-curated', id }))
@@ -206,6 +208,7 @@ export function DesignSystemPage() {
     setBusySkill(null)
   }
   const removeSkill = async (name: string) => {
+    if (busySkill !== null) return
     setBusySkill(name)
     await attempt(async () => {
       const data = await call<SkillsData & { removed: RemovedSkill | null }>(
@@ -239,7 +242,11 @@ export function DesignSystemPage() {
     rules: rules.data?.rules.length,
     skills: skills.data?.installed.length,
   }
-  const review = () => setTab('duplicates')
+  const show = (id: TabId) => {
+    setTab(id)
+    document.getElementById(`tab-${id}`)?.focus()
+  }
+  const review = () => show('duplicates')
 
   const moveTab = (event: KeyboardEvent) => {
     const at = TABS.findIndex((one) => one.id === tab)
@@ -252,13 +259,13 @@ export function DesignSystemPage() {
     const next = to === undefined ? undefined : TABS[to]
     if (!next) return
     event.preventDefault()
-    setTab(next.id)
-    document.getElementById(`tab-${next.id}`)?.focus()
+    show(next.id)
   }
 
   return (
     <Shell>
       <main
+        ref={keepFocus}
         className={cn(
           'mx-auto max-w-6xl p-8 text-sm leading-5 max-sm:p-4',
           message && 'pb-24 max-sm:pb-24',
@@ -389,7 +396,6 @@ export function DesignSystemPage() {
               {(data) => (
                 <SkillsTab
                   data={data}
-                  busy={busySkill}
                   onRead={(skill) => setOpen({ kind: 'read-skill', skill })}
                   onInstall={(name) => void installSkill(name)}
                   onRemove={(name) => void removeSkill(name)}

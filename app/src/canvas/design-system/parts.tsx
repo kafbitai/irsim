@@ -4,6 +4,7 @@ import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react'
 import { Button, cn } from '../../ui'
 import { Check, CircleAlert, X } from '../../ui/icons'
 import { useMountEffect } from '../use-mount-effect'
+import { focusableIn, keepFocus } from './keep-focus'
 
 const BUTTON =
   'gap-1.5 rounded-[8px] px-3 font-medium max-sm:h-10 [&_svg]:size-4 disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100'
@@ -152,9 +153,6 @@ export const HELP = 'mt-1.5 block text-xs leading-[18px] text-muted-foreground'
 export const CODE =
   'm-0 overflow-y-auto rounded-[8px] border border-border bg-surface px-3 py-2.5 font-mono text-xs leading-[18px] whitespace-pre-wrap wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring'
 
-const FOCUSABLE =
-  'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
 /**
  * A modal dialog: it focuses its first field, keeps the focus, closes on Escape and gives the focus
  * back. `sheet` fixes it to the bottom of a phone.
@@ -175,6 +173,7 @@ export function Dialog({
   const box = useRef<HTMLDivElement>(null)
   useMountEffect(() => {
     const previous = document.activeElement
+    const release = keepFocus(box.current)
     const { overflow } = document.documentElement.style
     document.documentElement.style.overflow = 'hidden'
     const body = box.current?.querySelector<HTMLElement>('[data-dialog-body]')
@@ -182,6 +181,7 @@ export function Dialog({
       body?.querySelector<HTMLElement>('input, textarea, select, [role="combobox"]') ?? box.current
     first?.focus()
     return () => {
+      release?.()
       document.documentElement.style.overflow = overflow
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
       else document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
@@ -212,9 +212,7 @@ export function Dialog({
             onClose()
           }
           if (event.key !== 'Tab') return
-          const items = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-            (item) => item.offsetParent !== null,
-          )
+          const items = focusableIn(event.currentTarget)
           const edge = event.shiftKey ? items[0] : items.at(-1)
           if (event.target !== edge && event.target !== event.currentTarget) return
           event.preventDefault()
