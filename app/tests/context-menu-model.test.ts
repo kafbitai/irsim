@@ -73,7 +73,7 @@ describe('menuGroups', () => {
     const children = groups[1]?.[2]?.children
     expect(children?.map((item) => item.id)).toEqual(['create-sub-section', 'rename-section', 'delete-section'])
     expect(children?.[2]?.danger).toBe(true)
-    expect(groups[1]?.[2]?.children?.map((item) => item.label)).toEqual(['Copy section name'])
+    expect(groups[1]?.[3]?.children?.map((item) => item.label)).toEqual(['Copy section name'])
   })
 
   it('keeps Arrange section and disables Arrange as for a section holding only sub-sections', () => {

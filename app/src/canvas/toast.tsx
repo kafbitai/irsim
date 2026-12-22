@@ -53,6 +53,7 @@ export function Toast({
       {onUndo ? (
         <button
           type="button"
+          onPointerDown={(event) => event.stopPropagation()}
           onClick={onUndo}
           className="pointer-events-auto inline-flex h-7 shrink-0 cursor-pointer items-center rounded-lg border border-border-strong bg-background px-2.5 text-[13px] font-medium text-foreground hover:bg-accent"
         >
