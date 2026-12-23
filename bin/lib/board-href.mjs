@@ -40,7 +40,7 @@ export const isExternalHref = (href) => EXTERNAL.test(href.trim())
 
 /**
  * True for a path that is no board, such as `/admin/settings`: Play leaves the click to the
- * browser, and the frame loads a page that does not exist. `#id` and `?query` stay on the board.
+ * browser, and the frame leaves the board, most often for a 404 page. `#id` and `?query` stay on the board.
  * @param {string} href
  * @returns {boolean}
  */
