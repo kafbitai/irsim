@@ -48,8 +48,9 @@ commands:
   arrange --page <id> [--section <id>] [--design-dir <path>]
                                              recompute the positions of a page or section from its sections,
                                              board order, layout modes and board links (replaces positions set by hand)
-  export [--design-dir <path>] [--out <dir>] [--title <text>]
+  export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
                                              build a standalone static preview of the boards
+                                             (--base also writes what changed since the branch left that ref)
   port                                       print the port serve would use here
   thumbs [--page <id>] [--board <name>] [--force]
                                              queue the board thumbnails on the running canvas
@@ -321,7 +322,7 @@ const runtimeDir = () => {
 }
 
 const exportSite = async (args) => {
-  const opts = parse(args, { '--design-dir': 'value', '--out': 'value', '--title': 'value' })
+  const opts = parse(args, { '--design-dir': 'value', '--out': 'value', '--title': 'value', '--base': 'value' })
   const design = resolveDesignDir(process.cwd(), opts['design-dir'])
   const out = resolve(process.cwd(), opts.out ?? join('dist', 'preview'))
   const { exportSite: run } = await loadExportSite()
@@ -331,8 +332,15 @@ const exportSite = async (args) => {
       outDir: out,
       runtimeDir: runtimeDir(),
       title: opts.title ?? 'irsim preview',
+      base: opts.base,
     })
     console.log(`wrote ${result.outDir}: ${result.pages} pages, ${result.boards} boards`)
+    if (result.changes?.status === 'no-baseline') {
+      console.log(`no boards at ${result.changes.commit.slice(0, 7)}, so nothing to compare with`)
+    } else if (result.changes) {
+      const { commit, changed, added, removed, renamed, unchanged } = result.changes
+      console.log(`since ${commit.slice(0, 7)}: ${changed} changed, ${added} added, ${removed} removed, ${renamed} renamed, ${unchanged} unchanged`)
+    }
     console.log(`open ${join(result.outDir, 'index.html')} through a static server, not file://`)
     for (const problem of result.missing) console.warn(`irsim: ${problem}`)
   } catch (error) {

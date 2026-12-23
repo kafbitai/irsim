@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareDesigns, type DesignComparison, type DesignFiles } from '../src/lib/compare-designs'
+import { compareDesigns, type DesignComparison, type DesignFiles } from '../src/lib/compare-designs.mjs'
 
 const board = (body: string, title = 'Board'): string => `<title>${title}</title><board>${body}</board>`
 const canvas = (...boards: Record<string, unknown>[]): string =>

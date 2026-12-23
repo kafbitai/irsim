@@ -40,6 +40,7 @@ irsim serve
 | [docs/setup.md](docs/setup.md) | prerequisites, browsers, agent connectors, a remote box, sections and variants, doctor and settings, update and uninstall, review setup, troubleshooting |
 | [docs/01-runtime.md](docs/01-runtime.md) | the board file format, Play, device frames |
 | [docs/03-preview-site.md](docs/03-preview-site.md) | `irsim export` and the static preview |
+| [docs/05-host-preview.md](docs/05-host-preview.md) | Host the preview, with a link on every pull request |
 | [docs/04-reference.md](docs/04-reference.md) | import props, CLI commands, lint rules, `design_canvas` |
 | [AGENTS.md](AGENTS.md) | this repository's canvas app and its board table |
 

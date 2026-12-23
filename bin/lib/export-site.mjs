@@ -8,9 +8,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { boardFileName } from './board-file.mjs'
 import { boardsOnDisk, buildCanvas, readBoard } from './build-canvas.mjs'
+import { compareDesigns } from './compare-designs.mjs'
+import { withDesignAt } from './design-at-ref.mjs'
 
 const BOARD_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
@@ -152,6 +154,21 @@ export const frameDocument = (
     : document
 }
 
+const NOINDEX = '<meta name="robots" content="noindex, nofollow">'
+
+/** A frame can be opened on its own, so it asks search engines to stay away like the index does. */
+const unlisted = (document) => document.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}${NOINDEX}`)
+
+/** Copies `shared/` without names that start with `.` and without links, which can point out of the project. */
+const copyShared = (designDir, outDir) => {
+  const root = join(designDir, 'shared')
+  if (!existsSync(root)) return
+  for (const path of listShared(root)) {
+    mkdirSync(dirname(join(outDir, path)), { recursive: true })
+    copyFileSync(join(root, path), join(outDir, path))
+  }
+}
+
 /** Reads `canvas.json`, building it first when the design folder has none yet. */
 const readCanvas = (designDir) => {
   const file = join(designDir, 'canvas.json')
@@ -191,12 +208,114 @@ const unorderedPage = (names, designDir, pages) => {
   return { id: UNSORTED.id, title: UNSORTED.title, boards }
 }
 
+/** The files `compareDesigns` reads: the boards, `canvas.json` and `shared/`. */
+const designFiles = (designDir) => {
+  const files = new Map()
+  for (const entry of readdirSync(designDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !(entry.name.endsWith('.html') || entry.name === 'canvas.json')) continue
+    files.set(entry.name, readFileSync(join(designDir, entry.name)))
+  }
+  const shared = join(designDir, 'shared')
+  if (existsSync(shared)) for (const path of listShared(shared)) files.set(`shared/${path}`, readFileSync(join(shared, path)))
+  return files
+}
+
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Every frame of a design folder by name: the entry of `canvas.json`, or the board file itself. */
+const framesIn = (designDir, sources) => {
+  const file = join(designDir, 'canvas.json')
+  const canvas = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  const frames = new Map()
+  const add = (name, entry) => {
+    const from = typeof entry.board === 'string' && BOARD_NAME.test(entry.board) ? entry.board : name
+    const source = sources.get(from)
+    if (!BOARD_NAME.test(name) || source === undefined || frames.has(name)) return
+    const meta = readBoard(source)
+    frames.set(name, {
+      from,
+      props: entry.props,
+      width: Number.isFinite(entry.width) ? entry.width : meta.width,
+      height: Number.isFinite(entry.height) ? entry.height : meta.height,
+    })
+  }
+  for (const page of Array.isArray(canvas?.pages) ? canvas.pages : []) {
+    for (const entry of Array.isArray(page?.boards) ? page.boards : []) {
+      if (isObject(entry) && typeof entry.name === 'string') add(entry.name, entry)
+    }
+  }
+  for (const name of sources.keys()) add(name, {})
+  return frames
+}
+
+/**
+ * Writes `changes.json`, and under `base/` the old frame of each board that changed, was renamed or
+ * was removed. `pageOf` gives the page of a board in the exported viewer.
+ */
+const writeChanges = ({ design, out, base, sources, pageOf }) =>
+  withDesignAt(design, base, ({ commit, dir }) => {
+    const about = { version: 1, base: { ref: base, commit } }
+    const write = (changes) => writeFileSync(join(out, 'changes.json'), `${JSON.stringify({ ...about, ...changes }, null, 2)}\n`)
+    const compared = compareDesigns(dir === null ? null : designFiles(dir), designFiles(design))
+    if (compared.status === 'no-baseline') {
+      write({ status: compared.status })
+      return { status: compared.status, commit }
+    }
+
+    const oldSources = sourcesOf(dir, boardsOnDisk(dir).filter((name) => BOARD_NAME.test(name)))
+    const oldFrames = framesIn(dir, oldSources)
+    const newFrames = framesIn(design, sources)
+    const oldShared = readSharedSync(dir)
+    mkdirSync(join(out, 'base', 'b'), { recursive: true })
+
+    const place = (info, frame, folder) => ({ ...info, width: frame.width, height: frame.height, frame: `${folder}/${info.name}.html` })
+    const after = (info) => {
+      const frame = newFrames.get(info.name)
+      return frame && { ...place(info, frame, 'b'), page: pageOf(info.name) }
+    }
+    const before = (info) => {
+      const frame = oldFrames.get(info.name)
+      if (!frame) return undefined
+      const closure = readClosure(oldSources, frame.from)
+      const document = frameDocument(oldSources.get(frame.from), info.name, closure, '../../runtime/support.js', oldShared, frame.props, frame.from)
+      writeFileSync(join(out, 'base', 'b', `${info.name}.html`), unlisted(document))
+      return place(info, frame, 'base/b')
+    }
+    const pairs = (list) =>
+      list
+        .map((pair) => ({ changes: pair.changes, before: before(pair.before), after: after(pair.after) }))
+        .filter((pair) => pair.before && pair.after)
+
+    const changes = {
+      status: compared.status,
+      changed: pairs(compared.changed),
+      added: compared.added.map(after).filter(Boolean),
+      removed: compared.removed.map(before).filter(Boolean),
+      renamed: pairs(compared.renamed),
+      unchanged: compared.unchanged.length,
+      sharedFiles: compared.sharedFiles,
+    }
+    if (changes.changed.length + changes.removed.length + changes.renamed.length > 0) copyShared(dir, join(out, 'base', 'b', 'shared'))
+    else rmSync(join(out, 'base'), { recursive: true, force: true })
+    write(changes)
+    return {
+      status: compared.status,
+      commit,
+      changed: changes.changed.length,
+      added: changes.added.length,
+      removed: changes.removed.length,
+      renamed: changes.renamed.length,
+      unchanged: changes.unchanged,
+    }
+  })
+
 /**
  * Turns a design folder into a standalone static site: `index.html`, the viewer assets, a frame
  * per board under `b/`, and the runtime under `runtime/`. Every URL is relative, so the folder
- * works from any static host and any subpath.
+ * works from any static host and any subpath. With `base`, a git ref, it also writes what changed
+ * since that ref.
  */
-export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim preview' }) => {
+export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim preview', base }) => {
   const design = resolve(designDir)
   const out = resolve(outDir)
   if (!existsSync(design)) throw new Error(`no design folder at ${design}`)
@@ -256,6 +375,8 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
 
   rmSync(join(out, 'b'), { recursive: true, force: true })
   rmSync(join(out, 'runtime'), { recursive: true, force: true })
+  rmSync(join(out, 'base'), { recursive: true, force: true })
+  rmSync(join(out, 'changes.json'), { force: true })
   mkdirSync(join(out, 'b'), { recursive: true })
 
   const shared = readSharedSync(design)
@@ -270,7 +391,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
       for (const importName of closure.missing) missing.push(`${board.name} imports missing ${importName}`)
       writeFileSync(
         join(out, 'b', `${board.name}.html`),
-        frameDocument(sources.get(sourceBoard), board.name, closure, undefined, shared, board.props, sourceBoard),
+        unlisted(frameDocument(sources.get(sourceBoard), board.name, closure, undefined, shared, board.props, sourceBoard)),
       )
     }
   }
@@ -279,19 +400,24 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     written.add(name)
     const closure = readClosure(sources, name)
     for (const importName of closure.missing) missing.push(`${name} imports missing ${importName}`)
-    writeFileSync(join(out, 'b', `${name}.html`), frameDocument(sources.get(name), name, closure, undefined, shared))
+    writeFileSync(join(out, 'b', `${name}.html`), unlisted(frameDocument(sources.get(name), name, closure, undefined, shared)))
   }
 
-  if (existsSync(join(design, 'shared'))) {
-    rmSync(join(out, 'b', 'shared'), { recursive: true, force: true })
-    cpSync(join(design, 'shared'), join(out, 'b', 'shared'), { recursive: true })
-  }
+  copyShared(design, join(out, 'b', 'shared'))
   cpSync(runtimeDir, join(out, 'runtime'), { recursive: true })
   copyFileSync(join(ASSETS, 'preview.css'), join(out, 'preview.css'))
   copyFileSync(join(ASSETS, 'preview.js'), join(out, 'preview.js'))
 
   writeFileSync(join(out, 'data.js'), `window.__IRSIM_PREVIEW__ = ${jsonForScript(data)};\n`)
   writeFileSync(join(out, 'index.html'), indexHtml(title))
+  // Read by Cloudflare Workers static assets and Pages; other hosts serve it as a plain file.
+  writeFileSync(join(out, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n')
+
+  const pageIds = new Map()
+  for (const page of data.pages) for (const { name } of page.boards) if (!pageIds.has(name)) pageIds.set(name, page.id)
+  const changes = base === undefined
+    ? undefined
+    : writeChanges({ design, out, base, sources, pageOf: (name) => pageIds.get(name) ?? null })
 
   return {
     outDir: out,
@@ -299,6 +425,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     boards: names.length,
     frames: names.length,
     missing: [...new Set(missing)],
+    ...(changes ? { changes } : {}),
   }
 }
 
@@ -308,7 +435,7 @@ const indexHtml = (title) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="irsim">
-<meta name="robots" content="noindex, nofollow">
+${NOINDEX}
 <link rel="icon" href="${FAVICON}">
 <title>${escapeHtml(title)}</title>
 <link rel="stylesheet" href="preview.css">
