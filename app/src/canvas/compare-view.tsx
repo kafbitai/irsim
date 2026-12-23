@@ -170,7 +170,7 @@ function Column({
           </span>
           {!base && board.unchanged ? (
             <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-secondary px-2 text-xs text-muted-foreground">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-blue-600" />
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-play-solid" />
               Not changed yet
             </span>
           ) : null}
