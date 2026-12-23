@@ -27,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
       if ('error' in result) return result
       arranged = result.arranged
       return { canvas: result.canvas }
-    })
+    }, true)
     if (failure) return Response.json({ error: failure.error }, { status: failure.status })
   } catch (failure) {
     return Response.json({ error: String((failure as Error)?.message ?? failure) }, { status: 500 })

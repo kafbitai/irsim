@@ -1,3 +1,17 @@
+let active = 0
+const idle = new Set<() => void>()
+
+/** Whether a frame or a section is being dragged or resized. */
+export const isGesturing = (): boolean => active > 0
+
+/** Calls `listener` each time the last gesture ends, after its `onEnd`. */
+export const onGesturesEnd = (listener: () => void): (() => void) => {
+  idle.add(listener)
+  return () => {
+    idle.delete(listener)
+  }
+}
+
 /**
  * Manages the listener lifecycle for a single pointer drag gesture.
  *
@@ -25,7 +39,9 @@ export function bindPointerGesture(options: {
     window.removeEventListener('blur', cancel)
     document.removeEventListener('visibilitychange', visibility)
     if (element.hasPointerCapture?.(pointerId)) element.releasePointerCapture(pointerId)
+    active -= 1
     onEnd(commit)
+    if (active === 0) for (const listener of idle) listener()
   }
 
   const move = (event: PointerEvent) => {
@@ -55,6 +71,7 @@ export function bindPointerGesture(options: {
     finish(false)
   }
 
+  active += 1
   element.setPointerCapture?.(pointerId)
   element.addEventListener('pointermove', move)
   element.addEventListener('pointerup', up)
