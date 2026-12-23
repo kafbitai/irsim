@@ -18,7 +18,7 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
-<import name="CanvasTopBar" theme="{{theme}}" page="Components" sessions="one" pending="3" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
+<import name="CanvasTopBar" theme="{{theme}}" page="Components" sessions="one" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
 </div>
 <sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" hint-size="1440px,48px"></import></sc-if>
 <div style="position: relative; display: flex; flex: 1; min-height: 0; align-self: stretch;">
@@ -82,14 +82,14 @@ body{margin:0}
 <span role="img" aria-label="{{mark.label}}" title="{{mark.label}}" style="position: absolute; left: {{mark.x}}px; top: {{mark.y}}px; width: 10px; height: 10px; box-sizing: border-box; border: 1px solid var(--card); border-radius: 50%; background: {{mark.color}};"></span>
 </sc-for>
 <sc-if value="{{fitPage}}" hint-placeholder-val="{{false}}">
-<div aria-hidden="true" style="position: absolute; left: 216px; top: 134px; width: 164px; height: 104px; box-sizing: border-box; border: 2px solid var(--ring); border-radius: 12px; pointer-events: none;"></div>
-<div style="position: absolute; left: 216px; top: 98px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 4px 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 12px; white-space: nowrap;"><span style="font-weight: 500;">Payment</span><span style="color: var(--muted-foreground);">Payment</span><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; color: var(--play); font-weight: 500;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Play</span></div>
+<div aria-hidden="true" style="position: absolute; left: 360px; top: 134px; width: 164px; height: 104px; box-sizing: border-box; border: 2px solid var(--ring); border-radius: 12px; pointer-events: none;"></div>
+<div style="position: absolute; left: 360px; top: 98px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 4px 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 12px; white-space: nowrap;"><span style="font-weight: 500;">Payment step</span><span style="color: var(--muted-foreground);">Payment</span><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; color: var(--play); font-weight: 500;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Play</span></div>
 </sc-if>
 <sc-if value="{{emptyStart}}" hint-placeholder-val="{{false}}">
 <section aria-label="Empty page" style="position: absolute; left: 50%; top: 260px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; width: 560px; margin-left: -280px;">
 <div style="display: flex; flex-direction: column; gap: 4px; text-align: center;">
-<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">What goes on Components?</h2>
-<p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Your agent draws the boards on this page. A board you add to the design folder shows here too.</p>
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">What do you want to design?</h2>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Your agent draws the boards on Components.</p>
 </div>
 <div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasComposer" theme="{{theme}}" scope="page" target="Components" hint-size="560px,140px"></import></div>
 </section>
@@ -128,7 +128,7 @@ body{margin:0}
 </div>
 </div>
 <sc-if value="{{showInspector}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; flex-shrink: 0; align-self: stretch; box-sizing: border-box; width: {{inspectorWidth}}px; overflow: hidden; border-left: 1px solid var(--border); --cv-h: 900px;">
+<div style="display: flex; flex-shrink: 0; align-self: stretch; box-sizing: border-box; width: {{inspectorWidth}}px; overflow: hidden; border-left: 1px solid var(--border); --cv-h: {{inspectorH}}px;">
 <import name="CanvasInspector" theme="{{theme}}" approval="none" imports="3" mode="{{inspectorMode}}" server="{{server}}" collapsed="{{inspectorCollapsed}}" hint-size="288px,820px"></import>
 </div>
 </sc-if>
@@ -241,9 +241,9 @@ class Component extends BoardLogic {
       ]
     } else if (state === 'fitPage') {
       const area = (x, y, w, h, title, count, tint) => ({ x, y, w, h, title, count, r: 12, bg: `var(--${tint})`, pillText: tint === 'secondary' ? 'var(--foreground)' : `var(--${tint}-foreground)`, border: 'var(--border-strong)' })
-      sections = [area(24, 120, 368, 244, 'Checkout flow', '4 boards', 'secondary'), area(432, 120, 368, 244, 'Account', '4 boards', 'info'), area(24, 408, 552, 128, 'Orders', '3 boards', 'success'), area(24, 580, 184, 128, 'Emails', '1 board', 'warning')]
+      sections = [area(168, 120, 368, 244, 'Checkout flow', '4 boards', 'secondary'), area(576, 120, 368, 244, 'Account', '4 boards', 'info'), area(168, 408, 552, 128, 'Orders', '3 boards', 'success'), area(168, 580, 184, 128, 'Emails', '1 board', 'warning')]
       const cells = [[40, 136], [218, 136], [40, 250], [218, 250], [448, 136], [626, 136], [448, 250], [626, 250], [40, 424], [218, 424], [396, 424], [40, 596]]
-      frames = cells.map(([x, y], index) => frame(x, y, 160, 100, `Board ${index}`, ['Dialog', 'Table', 'Card'][index % 3], 'thumbnail', false, false))
+      frames = cells.map(([x, y], index) => frame(x + 144, y, 160, 100, `Board ${index}`, ['Dialog', 'Table', 'Card'][index % 3], 'thumbnail', false, false))
     } else if (state !== 'emptyPage' && state !== 'emptyStart') {
       const dialogMode = { selected: 'selected', snapping: 'selected', playing: 'playing', commenting: 'commenting', marquee: 'selectedMany', multi: 'selectedMany' }[state] || 'live'
       const buttonMode = state === 'marquee' || state === 'multi' ? 'selectedMany' : 'live'
@@ -276,10 +276,12 @@ class Component extends BoardLogic {
       sections,
       stopped: this.props.server === 'stopped',
       server: this.props.server === 'stopped' ? 'stopped' : 'running',
+      pending: state === 'emptyStart' ? '0' : '3',
+      inspectorH: this.props.server === 'stopped' ? 852 : 900,
       fitPage: state === 'fitPage',
       emptyStart: state === 'emptyStart',
       sidebarBoards: state === 'emptyStart' ? 'none' : 'some',
-      marks: state === 'fitPage' ? [{ x: 195, y: 131, label: 'Changed', color: 'var(--highlight)' }, { x: 551, y: 419, label: 'New', color: 'var(--info-foreground)' }] : [],
+      marks: state === 'fitPage' ? [{ x: 339, y: 131, label: 'Changed', color: 'var(--highlight)' }, { x: 695, y: 419, label: 'New', color: 'var(--info-foreground)' }] : [],
       canvasMenu: state === 'canvasMenu' || state === 'arrangeBefore',
       canvasSubmenu: this.props.submenu || 'none',
       marquee: state === 'marquee',
