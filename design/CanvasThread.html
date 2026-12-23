@@ -10,8 +10,8 @@
 <helmet>
 <style>
 body{margin:0}
-.cv-root{--popover:#ffffff;--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a}
-.cv-root.dark{--popover:#1a1b1e;--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8}
+.cv-root{--popover:#ffffff;--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play-solid:#2563eb}
+.cv-root.dark{--popover:#1a1b1e;--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play-solid:#2563eb}
 .cv-root textarea::placeholder{color:var(--muted-foreground);opacity:1}
 </style>
 </helmet>
@@ -136,7 +136,7 @@ class Component extends BoardLogic {
       bodyJustify: resolvedOpen ? 'flex-end' : 'flex-start',
       count: isEmpty ? 0 : 4,
       sentChip: viewing ? 'Viewing at Phone 390 × 844' : 'Phone 390 × 844',
-      sentChipBg: viewing ? '#2563eb' : 'var(--info)',
+      sentChipBg: viewing ? 'var(--play-solid)' : 'var(--info)',
       sentChipFg: viewing ? '#ffffff' : 'var(--info-foreground)',
       sentBorder: viewing ? 'var(--ring)' : 'var(--border)',
       sendLabel: isEmpty ? 'Send 0 comments' : 'Send 2 comments',
