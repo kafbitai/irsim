@@ -284,20 +284,40 @@ export type Change<T> = { ok: true; value: T } | { ok: false; reason: 'not_found
 
 const mutateOne = (
   id: string,
-  change: (comment: Comment) => Comment | Refusal,
+  change: (comment: Comment) => Comment | Refusal | Promise<Comment | Refusal>,
 ): Promise<Change<Comment>> =>
   enqueue(async () => {
     const all = await readComments()
     const index = all.findIndex((comment) => comment.id === id)
     const current = all[index]
     if (!current) return { ok: false, reason: 'not_found' }
-    const next = change(current)
+    const next = await change(current)
     if (typeof next === 'string') return { ok: false, reason: next }
     all[index] = next
     await writeList('comments.json', all)
     touched([id])
     return { ok: true, value: next }
   })
+
+/**
+ * True for a comment that its session took and never acted on, because it reached its usage limit.
+ * Another session has not got its text, so a move has to send it again.
+ */
+const isHeldByLimit = async (comment: Comment): Promise<boolean> => {
+  if (comment.status !== 'delivered' || comment.replies.at(-1)?.author === 'claude') return false
+  const holder = (await readList<StoredSession>('sessions.json')).find((one) => one.id === comment.sessionId)
+  return holder?.limit?.comments.includes(comment.id) ?? false
+}
+
+/** Marks the replies since the last answer as not seen, for the next session that takes the comment. */
+const requeue = (comment: Comment): Comment => {
+  const answered = comment.replies.findLastIndex((reply) => reply.author === 'claude')
+  return {
+    ...comment,
+    status: 'queued',
+    replies: comment.replies.map((reply, index) => (index > answered ? { ...reply, seen: false } : reply)),
+  }
+}
 
 export const updateComment = async (
   id: string,
@@ -309,18 +329,20 @@ export const updateComment = async (
   },
 ): Promise<Change<Comment>> => {
   let dropped: string[] = []
-  const result = await mutateOne(id, (comment) => {
+  const result = await mutateOne(id, async (comment) => {
     const editing = patch.body !== undefined || patch.images !== undefined
     if (editing && comment.status !== 'draft') return 'not_draft'
     // A draft gets its session when it is sent; only a sent comment can move to another session.
     if (patch.sessionId !== undefined && comment.status === 'draft') return 'is_draft'
     const images = patch.images ?? comment.images
     dropped = comment.images.filter((image) => !images.includes(image))
+    const moves = patch.sessionId !== undefined && patch.sessionId !== comment.sessionId
+    const moved = moves && (await isHeldByLimit(comment)) ? requeue(comment) : comment
     return {
-      ...comment,
+      ...moved,
       body: patch.body ?? comment.body,
       images,
-      status: patch.status ?? comment.status,
+      status: patch.status ?? moved.status,
       sessionId: patch.sessionId ?? comment.sessionId,
     }
   })

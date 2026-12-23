@@ -143,6 +143,29 @@ describe('prompt threads', () => {
     expect((await claim('s1')).comments.map((comment) => comment.id)).toEqual([id])
   })
 
+  it('sends a prompt that a limited agent holds to the session it moves to', async () => {
+    const id = await ask()
+    await claim('s1')
+    await replyRoute(json({ author: 'claude', body: 'Which page?' }), at(id))
+    await replyRoute(json({ author: 'user', body: 'The cart' }), at(id))
+    await claim('s1')
+    await reportTurn('s1', { limited: {} })
+    await upsertSession({ id: 's2', label: 's', cwd: '/s' })
+    expect((await PATCH(json({ sessionId: 's2' }), at(id))).status).toBe(200)
+    const claimed = await claim('s2')
+    expect(claimed.comments.map((one) => one.id)).toEqual([id])
+    expect(claimed.text).toContain('   Claude: Which page?')
+    expect(claimed.text).toContain('   NEW You: The cart')
+  })
+
+  it('does not send a prompt again when it moves from an agent that works on it', async () => {
+    const id = await ask()
+    await claim('s1')
+    await upsertSession({ id: 's2', label: 's', cwd: '/s' })
+    await PATCH(json({ sessionId: 's2' }), at(id))
+    expect((await claim('s2')).count).toBe(0)
+  })
+
   it('loads a comments file and a queued request of an older version', async () => {
     const old = {
       id: 'c_old',
@@ -249,5 +272,15 @@ describe('prompt thread card', () => {
       expect(html).not.toContain('Waiting for the agent')
       expect(html).not.toContain('The agent has it')
     }
+  })
+
+  it('offers another session for a prompt that waits for a limited agent', () => {
+    const limited: Session = { ...session, id: 's1', limit: { at: '', comments: ['p_1'] } }
+    for (const status of ['queued', 'delivered'] as const) {
+      expect(render(thread({ status }), { sessions: [limited, session] })).toContain('Thread session')
+      expect(render(thread({ status }), { sessions: [limited] })).not.toContain('Thread session')
+    }
+    const open = render(thread(), { active: true, sessions: [limited, session] })
+    expect(open.split('aria-label="Thread session"')).toHaveLength(2)
   })
 })
