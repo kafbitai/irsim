@@ -18,6 +18,8 @@ export type MenuItemId =
   | 'delete-section'
   | 'show-on-canvas'
   | 'arrange'
+  | 'arrange-as'
+  | 'arrange-page'
   | 'page'
   | 'view'
   | 'copy-page-name'
@@ -41,8 +43,12 @@ export type MenuItem = {
   children?: MenuItem[]
 }
 
-export function canvasMenuGroups(input: { connected: boolean; sidebarShown: boolean }): MenuItem[][] {
-  const { connected, sidebarShown } = input
+export function canvasMenuGroups(input: {
+  connected: boolean
+  sidebarShown: boolean
+  hasBoards: boolean
+}): MenuItem[][] {
+  const { connected, sidebarShown, hasBoards } = input
   return [
     [
       { id: 'ask-agent', label: 'Ask the agent…', disabled: !connected },
@@ -50,6 +56,7 @@ export function canvasMenuGroups(input: { connected: boolean; sidebarShown: bool
       { id: 'choose-icon', label: 'Choose icon with agent', disabled: !connected },
     ],
     [
+      { id: 'arrange-page', label: 'Arrange page', shortcut: 'Shift+A', disabled: !hasBoards },
       {
         id: 'page',
         label: 'Page',
@@ -154,7 +161,12 @@ export function menuGroups(input: {
   const copyLabel =
     target === 'section' ? 'Copy section name' : single ? 'Copy frame name' : `Copy ${names.length} frame names`
   const arrange: MenuItem[] =
-    target === 'section' ? [{ id: 'arrange', label: 'Arrange…', disabled: !direct }] : []
+    target === 'section'
+      ? [
+          { id: 'arrange', label: 'Arrange section' },
+          { id: 'arrange-as', label: 'Arrange as…', disabled: !direct },
+        ]
+      : []
   // A picture and a source file are one frame's, so a section or a selection of frames gets the name only.
   const copyChildren: MenuItem[] = [{ id: 'copy-name', label: copyLabel }]
   if (single) {

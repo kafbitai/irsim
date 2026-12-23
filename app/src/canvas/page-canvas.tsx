@@ -25,11 +25,12 @@ import { GlobalSearch } from './global-search'
 import { editsOf, type Move } from './frame-edit'
 import { boardsInRect, buildPageLayout, type Rect } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
+import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
 import { composerScopeFor } from './composer-model'
 import { Inspector, InspectorColumn, InspectorMulti } from './inspector'
 import { Marquee } from './marquee'
-import { noticeFor } from './history'
+import { noticeFor, type Outcome } from './history'
 import { isVisible } from './mount-policy'
 import { adjacentBoard, readingOrder } from './navigation'
 import { Overlay } from './overlay'
@@ -528,6 +529,35 @@ export function PageCanvas({
     [editSections],
   )
   const { commit: commitMoves, preview: previewMoves } = edit
+  const report = useCallback(
+    (outcome: Outcome) => {
+      const next = noticeFor(outcome)
+      if (next) setNotice(next.message, next.tone)
+    },
+    [setNotice],
+  )
+  const lastArrange = useRef<LastArrange | null>(null)
+  // Runs when the answer arrives, so it reads the message on screen then and not the one at the click.
+  const showArranged = useStableCallback(
+    (section: string | null, done: NonNullable<Awaited<ReturnType<typeof edit.arrange>>>) => {
+      const { arranged, entry } = done
+      if (entry) lastArrange.current = { entry, section }
+      // A second arrange that moves nothing keeps the Undo button of the first one on screen.
+      else if (notice && answersRepeat(notice, lastArrange.current, edit.history.latest(), section)) {
+        return setNotice(notice.message, notice.tone, notice.entry)
+      }
+      const title = edit.sections.find((candidate) => candidate.id === section)?.title ?? null
+      setNotice(arrangeMessage(arranged, title), 'info', entry ?? undefined)
+    },
+  )
+  const { arrange: arrangeBoards } = edit
+  const arrange = useCallback(
+    (section: string | null) => {
+      void arrangeBoards(section).then((done) => done && showArranged(section, done))
+    },
+    [arrangeBoards, showArranged],
+  )
+  const arrangePage = useCallback(() => arrange(null), [arrange])
   const moveSection = useCallback(
     (id: string, moves: Move[], label: string) => {
       const [first] = moves
@@ -713,10 +743,7 @@ export function PageCanvas({
     }
     const walk = (run: () => ReturnType<typeof edit.undo>) => {
       if (selection.interacting) return false
-      void run().then((outcome) => {
-        const next = noticeFor(outcome)
-        if (next) setNotice(next.message, next.tone)
-      })
+      void run().then(report)
     }
     return {
       'fit-page': actions.fit,
@@ -748,7 +775,7 @@ export function PageCanvas({
       },
       'global-search': () => setSearchOpen(true),
       'toggle-sidebar': () => toggleSidebar(),
-      undo: () => walk(edit.undo),
+      undo: () => walk(() => edit.undo()),
       redo: () => walk(edit.redo),
       'select-all': () => {
         if (selection.interacting) return false
@@ -758,6 +785,10 @@ export function PageCanvas({
         if (selection.names.length === 0 || selection.interacting) return false
         createSection(selection.names)
       },
+      'arrange-page': () => {
+        if (boards.length === 0 || selection.interacting || fullPlay) return false
+        arrangePage()
+      },
       'tool-move': () => changeTool('move'),
       'tool-hand': () => changeTool('hand'),
       'tool-comment': () => changeTool(commenting ? 'move' : 'comment'),
@@ -765,6 +796,7 @@ export function PageCanvas({
     }
   }, [
     actions,
+    arrangePage,
     boards,
     changeTool,
     commenting,
@@ -772,6 +804,7 @@ export function PageCanvas({
     edit.redo,
     edit.undo,
     focusBoard,
+    fullPlay,
     narrow,
     nudges,
     only,
@@ -780,7 +813,7 @@ export function PageCanvas({
     rightTab,
     selection.interacting,
     selection.names,
-    setNotice,
+    report,
     sidebarShown,
     toggleSidebar,
   ])
@@ -922,7 +955,7 @@ export function PageCanvas({
   const menuItems = useCallback(
     (connected: boolean) =>
       menu?.canvas
-        ? canvasMenuGroups({ connected, sidebarShown })
+        ? canvasMenuGroups({ connected, sidebarShown, hasBoards: boards.length > 0 })
         : menu
         ? menuGroups({
             names: menu.names,
@@ -985,7 +1018,9 @@ export function PageCanvas({
     else if (id === 'rename-page') setPagePopover({ kind: 'rename', x, y })
     else if (id === 'change-icon') setPagePopover({ kind: 'icon', x, y })
     else if (id === 'ask-agent') showComposer(() => setAskFocus((count) => count + 1))
-    else if (id === 'arrange' && wholeSection) setArrangeFor(wholeSection)
+    else if (id === 'arrange-page') arrangePage()
+    else if (id === 'arrange' && wholeSection) arrange(wholeSection)
+    else if (id === 'arrange-as' && wholeSection) setArrangeFor(wholeSection)
     else if (id === 'reorganize' && wholeSection && sessionId) {
       sendAsk({
         sessionId,
@@ -1109,6 +1144,7 @@ export function PageCanvas({
         canRedo={edit.history.canRedo()}
         onUndo={undo}
         onRedo={redo}
+        onArrange={arrangePage}
       />
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
@@ -1125,7 +1161,7 @@ export function PageCanvas({
               onFocusBoard={sidebarFocusBoard}
               onSelectBoards={selectBoards}
               onFocusSection={sidebarFocusSection}
-              onArrangeSection={setArrangeFor}
+              onArrangeSection={arrange}
               onFrameMenu={sidebarFrameMenu}
               onSectionMenu={sidebarSectionMenu}
             />
@@ -1142,7 +1178,7 @@ export function PageCanvas({
           onFocusBoard={sidebarFocusBoard}
           onSelectBoards={selectBoards}
           onFocusSection={sidebarFocusSection}
-          onArrangeSection={setArrangeFor}
+          onArrangeSection={arrange}
           onFrameMenu={sidebarFrameMenu}
           onSectionMenu={sidebarSectionMenu}
         />
@@ -1286,7 +1322,15 @@ export function PageCanvas({
             editError: edit.error,
             notice,
           })
-          return <Toast message={toast?.message ?? null} tone={toast?.tone ?? 'error'} />
+          const entry = toast?.entry && toast.entry === edit.history.latest() ? toast.entry : null
+          return (
+            <Toast
+              message={toast?.message ?? null}
+              tone={toast?.tone ?? 'error'}
+              onUndo={entry ? () => void edit.undo(entry).then(report) : undefined}
+              raised={layoutMode === 'phone'}
+            />
+          )
         })()}
         <ViewControls
           camera={camera}
@@ -1400,6 +1444,7 @@ export function PageCanvas({
         pageId={manifest.id}
         onSelectBoards={selectFound}
         onOpenSettings={openSettings}
+        onArrangePage={boards.length > 0 ? arrangePage : undefined}
       />
       <ContextMenu
         menu={menu}

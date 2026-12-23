@@ -79,6 +79,8 @@ When a program writes back a copy of `canvas.json` that it read before a person 
 
 Recomputes the positions of a page, or of one section, and writes `canvas.json`. It replaces positions set by hand in that scope, clears their `"placed": "hand"` mark and drops stored section areas. It reads the section nesting, the order of `boards` and `sections`, each section `layout` and the `<a href="Name.html">` links between boards. A section in `free` mode moves as one block. With `--section`, neighbours that the section now crowds are pushed away. The same input gives the same output.
 
+Arrange page and Arrange section on the canvas give the same positions, with two differences. A board that is already in the right place keeps its `"placed": "hand"` mark. When no board moves, nothing is written, so a section keeps its stored area. `irsim arrange` clears both.
+
 | Section `layout.mode` | Arrangement |
 | --- | --- |
 | none | `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes; a variants section is a `row` |
