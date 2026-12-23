@@ -11,6 +11,9 @@ The page `cloud` (`/p/cloud`) holds the `Cloud*` boards, the design of the hoste
 That product has no app code in this repository yet, so those boards have no row in the table below and no app file to match.
 The page `council` (`/p/council`) holds proposals that are not built: the change views (`CanvasChanges*`) and the council of judges (`CanvasCouncil*`), with their parts `CanvasAgentMark` and `CanvasChangeSample*`.
 They have no row in the table below until their app code exists. A slice that builds one adds its row. The plan is `.agents/plans/2026-12-23-council-change-views/`.
+The page `hosted-review` (`/p/hosted-review`) holds the `HostedReview*` boards, the review of a pull request in the site that `irsim export --base` writes.
+It is a proposal that is not built. **Compare** on it opens the change views of the page `council`.
+The slice that builds it in `bin/lib/preview/` adds its table row.
 
 | App source | Board |
 |---|---|

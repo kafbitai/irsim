@@ -3699,6 +3699,110 @@
           "section": "cloud-workspace-add-key"
         }
       ]
+    },
+    {
+      "id": "hosted-review",
+      "title": "Hosted review",
+      "icon": "git-pull-request",
+      "sections": [
+        {
+          "id": "hosted-review",
+          "title": "Review of a pull request"
+        },
+        {
+          "id": "hosted-review-states",
+          "title": "Nothing to review",
+          "parent": "hosted-review"
+        },
+        {
+          "id": "hosted-review-phone",
+          "title": "Phone",
+          "parent": "hosted-review"
+        }
+      ],
+      "boards": [
+        {
+          "name": "HostedReview",
+          "title": "Hosted review",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewNew",
+          "title": "Hosted review: new and removed",
+          "x": 1520,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewReached",
+          "title": "Hosted review: changed through another file",
+          "x": 0,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewDark",
+          "title": "Hosted review: dark",
+          "x": 1520,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewNone",
+          "title": "Hosted review: no board changed",
+          "x": 64,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewNoBaseline",
+          "title": "Hosted review: nothing to compare with",
+          "x": 1584,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewPhone",
+          "title": "Hosted review: phone",
+          "x": 3232,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneReached",
+          "title": "Hosted review: phone, through another file",
+          "x": 3702,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneDark",
+          "title": "Hosted review: phone, dark",
+          "x": 3232,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        }
+      ]
     }
   ],
   "overrides": {

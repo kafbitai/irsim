@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Hosted review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--popover:#ffffff;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa;--play-solid:#2563eb}
+.hr{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;background:var(--shell);font-family:system-ui,sans-serif;color:var(--foreground);font-size:14px}
+.hr *{box-sizing:border-box}
+.hr button,.hr a{font:inherit;color:inherit;cursor:pointer}
+.hr button:focus-visible,.hr a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.hr-head{display:flex;align-items:center;gap:12px;flex-shrink:0;min-height:56px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.hr-title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600}
+.hr-note{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
+.hr .hr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;margin:0;padding:0 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none}
+.hr-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.hr-seg button{display:inline-flex;align-items:center;justify-content:center;height:30px;margin:0;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:var(--muted-foreground);white-space:nowrap}
+.hr-seg button[aria-pressed="true"]{background:var(--secondary);font-weight:600;color:var(--foreground)}
+.hr-body{display:flex;flex:1;min-height:0}
+.hr-list{width:248px;flex-shrink:0;overflow:auto;padding:12px 8px;border-right:1px solid var(--border);background:var(--card)}
+.hr-h{margin:0;padding:8px 8px 4px;font-size:12px;font-weight:500;color:var(--muted-foreground)}
+.hr-item{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:transparent;font-size:13px;text-align:left}
+.hr-item[aria-current="true"]{background:var(--accent);font-weight:600}
+.hr-cut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr-feed{display:flex;flex-direction:column;gap:16px;flex:1;min-width:0;overflow:auto;padding:16px}
+.hr-card{display:flex;flex-direction:column;flex-shrink:0;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.hr-top{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--border)}
+.hr-name{margin:0;font-size:14px;font-weight:600;white-space:nowrap}
+.hr-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:9999px;font-size:11px;font-weight:600;white-space:nowrap}
+.hr-pair{display:flex;gap:20px;padding:12px 16px 16px}
+.hr-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hr-frame{position:relative;overflow:hidden;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--border-strong)}
+.hr-layer{position:absolute;left:0;top:0;width:720px;height:520px;transform-origin:0 0}
+.hr-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px 6px 16px;border-top:1px solid var(--border)}
+.hr-intro{display:flex;flex-direction:column;gap:2px;padding:12px 16px}
+.hr-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:24px;text-align:center}
+.hr-phone .hr-head{flex-wrap:wrap;gap:8px;padding:10px 12px}
+.hr-phone .hr-seg{width:100%}
+.hr-phone .hr-seg button{flex:1;height:44px}
+.hr-phone .hr-btn{height:44px}
+.hr-phone .hr-feed{padding:12px;gap:12px}
+.hr-phone .hr-top{flex-wrap:wrap;padding:8px 8px 8px 12px}
+.hr-phone .hr-pair{flex-direction:column;gap:12px;padding:10px 12px 12px}
+.hr-phone .hr-intro{padding:12px}
+.hr-phone .hr-row{min-height:52px;padding:4px 8px 4px 12px}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div class="{{rootClass}}">
+<header class="hr-head">
+<h1 class="hr-title">Design of pull request 42</h1>
+<sc-if value="{{phone}}"><span class="hr-note" style="width:100%">{{against}}</span></sc-if>
+<sc-if value="{{wide}}"><span style="flex:1"></span></sc-if>
+<div class="hr-seg" role="group" aria-label="Show"><button type="button" aria-pressed="{{changesOn}}">Changes</button><button type="button" aria-pressed="{{allOn}}">All boards</button></div>
+<sc-if value="{{wide}}"><span style="flex:1"></span><span class="hr-note">{{against}}</span></sc-if>
+</header>
+<div class="hr-body">
+<sc-if value="{{showList}}">
+<nav class="hr-list" aria-label="Changed boards">
+<sc-for list="{{groups}}" as="g"><h2 class="hr-h">{{g.label}}</h2><sc-for list="{{g.items}}" as="i"><button type="button" class="hr-item" aria-current="{{i.on}}"><span class="hr-cut">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
+<p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">120 boards did not change.</p>
+</nav>
+</sc-if>
+<sc-if value="{{hasMsg}}"><main class="hr-msg"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="max-width:420px;line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><button type="button" class="hr-btn" style="margin-top:8px">Show all boards</button></main></sc-if>
+<sc-if value="{{ready}}">
+<main class="hr-feed" aria-label="Changes">
+<sc-for list="{{cards}}" as="c">
+<article class="hr-card">
+<div class="hr-top"><h2 class="hr-name">{{c.name}}</h2><span class="hr-tag" style="background:{{c.tagBg}};color:{{c.tagFg}}">{{c.tag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">{{c.why}}</span></sc-if><sc-if value="{{phone}}"><span style="flex:1"></span></sc-if><sc-if value="{{c.pair}}"><a class="hr-btn" href="CanvasChangesToggle.html" aria-label="Compare {{c.name}}">Compare</a></sc-if><sc-if value="{{c.single}}"><button type="button" class="hr-btn" aria-label="Open {{c.name}}">Open</button></sc-if></div>
+<div class="hr-pair"><sc-for list="{{c.sides}}" as="s"><div class="hr-side"><span class="hr-note" style="font-size:12px">{{s.label}}</span><div class="hr-frame" style="width:{{fw}}px;height:{{fh}}px"><div class="hr-layer" style="transform:scale({{scale}})"><import name="CanvasChangeSample" version="{{s.version}}" theme="{{theme}}"></import></div></div></div></sc-for></div>
+</article>
+</sc-for>
+<sc-if value="{{showReached}}">
+<section class="hr-card" aria-label="Changed through another file">
+<div class="hr-intro"><h2 class="hr-name">Changed through another file</h2><span style="font-size:13px;line-height:18px;color:var(--muted-foreground)">Nobody edited these boards. They show a part or a style that changed.</span></div>
+<sc-for list="{{reached}}" as="r">
+<div class="hr-row"><span class="hr-cut" style="font-weight:500">{{r.file}}</span><span class="hr-note">{{r.count}}</span><button type="button" class="hr-btn" aria-expanded="{{r.open}}" aria-label="{{r.action}} the boards of {{r.file}}">{{r.action}}</button></div>
+<sc-for list="{{r.boards}}" as="b"><div class="hr-row" style="padding-left:32px"><span class="hr-cut">{{b}}</span><a class="hr-btn" href="CanvasChangesToggle.html" aria-label="Compare {{b}}">Compare</a></div></sc-for>
+</sc-for>
+</section>
+</sc-if>
+</main>
+</sc-if>
+</div>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, state, at, size } = this.props
+    const phone = size === 'phone'
+    const ready = state === 'ready'
+    const scale = phone ? 0.47 : 0.765
+    const amber = { tagBg: 'var(--warning)', tagFg: 'var(--warning-foreground)' }
+    const both = [{ label: 'Before', version: 'before' }, { label: 'After', version: 'after' }]
+    const cards = [
+      { at: 'changed', name: 'Team', tag: 'Changed', why: 'Its own file, and the imported board TeamSidebar', pair: true, sides: both, ...amber },
+      { at: 'changed', name: 'TeamAdmin', tag: 'Changed', why: 'Its own file', pair: true, sides: both, ...amber },
+      { at: 'new', name: 'TeamInvite', tag: 'New', why: 'Not on main', single: true, sides: [{ label: 'After', version: 'after' }], tagBg: 'var(--success)', tagFg: 'var(--success-foreground)' },
+      { at: 'new', name: 'TeamOld', tag: 'Removed', why: 'Only on main', single: true, sides: [{ label: 'Before', version: 'before' }], tagBg: 'var(--destructive-tint)', tagFg: 'var(--destructive)' },
+    ]
+    // `at` is how far the feed is scrolled, so each part of it can be a board.
+    const from = { changed: 0, new: 2, reached: 4 }[at]
+    const open = at === 'reached'
+    const messages = {
+      none: { title: 'No board changed', text: 'The boards in this pull request are the same as on main.' },
+      noBaseline: { title: 'Nothing to compare with yet', text: 'The branch main has no boards. The next pull request can compare with the boards of this one.' },
+    }
+    const current = { changed: 'Team', new: 'TeamInvite', reached: 'TeamSidebar' }[at]
+    const items = (rows) => rows.map(([label, note]) => ({ label, note: note || '', on: label === current && Boolean(note) === (at === 'reached') ? 'true' : 'false' }))
+    return {
+      theme,
+      themeClass: theme === 'dark' ? 'dark' : '',
+      rootClass: phone ? 'hr hr-phone' : 'hr',
+      phone,
+      wide: !phone,
+      ready,
+      showList: ready && !phone,
+      hasMsg: !ready,
+      msg: messages[state] || {},
+      against: state === 'noBaseline' ? 'Nothing to compare with' : 'Compared with main, 3159acc',
+      changesOn: 'true',
+      allOn: 'false',
+      groups: [
+        { label: 'Changed', items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },
+        { label: 'New', items: items([['TeamInvite']]) },
+        { label: 'Removed', items: items([['TeamOld']]) },
+        { label: 'Changed through another file', items: items([['TeamSidebar', '3 boards'], ['shared/tokens.css', '286 boards']]) },
+      ],
+      scale,
+      fw: Math.round(720 * scale),
+      fh: Math.round(520 * scale),
+      cards: cards.slice(from),
+      showReached: !phone || at === 'reached',
+      reached: [
+        { file: 'TeamSidebar', count: '3 boards', open: open ? 'true' : 'false', action: open ? 'Hide' : 'Show', boards: open ? ['Settings', 'Billing', 'Members'] : [] },
+        { file: 'shared/tokens.css', count: '286 boards', open: 'false', action: 'Show', boards: [] },
+      ],
+    }
+  }
+}
+</script>
+</body>
+</html>
