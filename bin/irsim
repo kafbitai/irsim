@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   existsSync,
   lstatSync,
@@ -253,7 +254,27 @@ const thumbs = async (args) => {
   console.log(`irsim: queued ${result.queued}, present ${result.present}, failed ${result.failed}`)
 }
 
-const loadBuildCanvas = () => import(pathToFileURL(join(ROOT, 'bin', 'lib', 'build-canvas.mjs')).href)
+/**
+ * `build-canvas.mjs`, with a note of each write for a running canvas: the text the command read and the hash of
+ * what it wrote. The canvas then sees whether the command had read the last drag.
+ */
+const loadBuildCanvas = async () => {
+  const lib = await import(pathToFileURL(join(ROOT, 'bin', 'lib', 'build-canvas.mjs')).href)
+  const noted = (run) => (design, ...args) => {
+    const file = join(design, 'canvas.json')
+    const base = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    const result = run(design, ...args)
+    const dir = process.env.IRSIM_DATA_DIR || process.env.CANVAS_DATA_DIR || join(projectRoot(process.cwd()), '.irsim')
+    if (existsSync(dir)) {
+      const hash = createHash('sha256').update(readFileSync(file, 'utf8')).digest('hex')
+      try {
+        writeFileSync(join(dir, 'canvas-write.json'), JSON.stringify({ hash, base }))
+      } catch {}
+    }
+    return result
+  }
+  return { ...lib, buildCanvas: noted(lib.buildCanvas), arrangeCanvas: noted(lib.arrangeCanvas) }
+}
 
 const recordFileOf = async (design) => {
   const { sectionRecordFile } = await import(pathToFileURL(join(ROOT, 'bin', 'lib', 'section-record.mjs')).href)

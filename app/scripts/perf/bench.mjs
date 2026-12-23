@@ -1,6 +1,5 @@
 // Canvas benchmark against a production build of this app.
 // Usage: (cd app && bun run build) && node app/scripts/perf/bench.mjs --work <dir> [--sizes 20,100,300] [--runs 3] [--out file.json] [--names] [--profiles <dir>] [--only panFit,zoom] [--app <built app dir>]
-// Run it with Node 26: on Node 24 the server stops seeing edits of canvas.json after its first save, so diskCanvas times out.
 // --profiles writes a CPU profile of each scenario at the near view.
 // --names counts rendered components per scenario; build with `next build --profile --no-mangling` for names and React durations.
 import { spawn } from 'node:child_process'
