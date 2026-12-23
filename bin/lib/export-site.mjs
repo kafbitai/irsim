@@ -157,7 +157,7 @@ export const frameDocument = (
 const NOINDEX = '<meta name="robots" content="noindex, nofollow">'
 
 /** A frame can be opened on its own, so it asks search engines to stay away like the index does. */
-const unlisted = (document) => document.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}${NOINDEX}`)
+const unlisted = (document) => document.replace('</head>', `${NOINDEX}</head>`)
 
 /** Copies `shared/` without names that start with `.` and without links, which can point out of the project. */
 const copyShared = (designDir, outDir) => {
