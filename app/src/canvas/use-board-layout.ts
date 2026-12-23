@@ -56,8 +56,8 @@ async function request<T>(url: string, method: 'PATCH' | 'POST', body: unknown):
 }
 
 async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
-  const answer = await request<{ cleared?: ClearedBoard[] }>('/api/canvas', 'PATCH', { page, ...edit })
-  return answer.ok ? { ok: true, cleared: answer.data.cleared } : answer
+  const answer = await request<{ cleared?: ClearedBoard[]; skipped?: string[] }>('/api/canvas', 'PATCH', { page, ...edit })
+  return answer.ok ? { ok: true, cleared: answer.data.cleared, skipped: answer.data.skipped } : answer
 }
 
 /**
@@ -285,7 +285,8 @@ export function useBoardLayout(
         const { before, after } = arrangeEdits(arranged, boardsRef.current)
         applyLocal(after)
         confirm(after.boards)
-        history.record(describe('arrange', arranged.moves.map((move) => move.name)), before, after)
+        const names = arranged.moves.map((move) => move.name)
+        history.record((gone) => describe('arrange', names.filter((name) => !gone.includes(name))), before, after)
         return { arranged, entry: history.latest() }
       })
     },

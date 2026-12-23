@@ -148,6 +148,14 @@ describe('createHistory', () => {
     expect(history.latest()?.label).toBe('move of A')
   })
 
+  it('counts only the boards it restored when some are gone', async () => {
+    const { history } = setup(() => ({ ok: true, skipped: ['B'] }))
+    const names = ['A', 'B', 'C']
+    history.record((gone) => `arrange of ${names.filter((name) => !gone.includes(name)).length} boards`, at('A', 0), at('A', 1))
+    expect(noticeFor(await history.undo())?.message).toBe('Undid arrange of 2 boards')
+    expect(noticeFor(await history.redo())?.message).toBe('Redid arrange of 2 boards')
+  })
+
   it('clear empties both stacks', async () => {
     const { history } = setup()
     history.record('a', at('A', 0), at('A', 1))

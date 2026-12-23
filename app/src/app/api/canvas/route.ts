@@ -47,8 +47,9 @@ const editOf = (body: Record<string, unknown>): CanvasEdit | string => {
   if (body.sections !== undefined && !isRecord(body.sections)) return 'sections must be an object'
   const { covers, existingOnly } = body
   if (existingOnly !== undefined && typeof existingOnly !== 'boolean') return 'existingOnly must be true or false'
-  const isPair = (pair: unknown) => Array.isArray(pair) && pair.length === 2 && pair.every((name) => typeof name === 'string')
-  if (covers !== undefined && !(Array.isArray(covers) && covers.every(isPair))) return 'covers must be a list of board name pairs'
+  const isPair = (pair: unknown) =>
+    Array.isArray(pair) && pair.length === 4 && pair.every((value, at) => (at < 2 ? typeof value === 'string' : Number.isFinite(value)))
+  if (covers !== undefined && !(Array.isArray(covers) && covers.every(isPair))) return 'covers must be a list of two board names, a width and a height'
   return { boards: body.boards, sections: body.sections, covers, existingOnly } as CanvasEdit
 }
 
@@ -57,7 +58,8 @@ const editOf = (body: Record<string, unknown>): CanvasEdit | string => {
  * `{ page, boards?, sections? }` (several boards and section edits). Without `board`, `boards` and
  * `sections`, `{ page, title?, icon? }` edits the page: `icon` is a Lucide icon name, `null` removes it. Runs under one lock so two
  * requests cannot lose each other's edit. The answer to an undo or a redo, an edit with `covers`, lists in
- * `cleared` the boards that went elsewhere because their place was taken.
+ * `cleared` the boards that went elsewhere because their place was taken, and in `skipped`
+ * the boards of an undone or redone arrange that are gone.
  */
 export async function PATCH(request: Request): Promise<Response> {
   let body: unknown
@@ -72,6 +74,7 @@ export async function PATCH(request: Request): Promise<Response> {
   const { page } = body
   let apply: Parameters<typeof editCanvas>[0]
   let cleared: ClearedBoard[] | undefined
+  let skipped: string[] | undefined
   if (typeof body.board === 'string') {
     const { board } = body
     const rect = { x: body.x, y: body.y, width: body.width, height: body.height }
@@ -84,11 +87,11 @@ export async function PATCH(request: Request): Promise<Response> {
     if (typeof edit === 'string') return Response.json({ error: edit }, { status: 400 })
     apply = (canvas) => {
       const result = applyEdit(canvas, page, edit)
-      if ('canvas' in result) cleared = result.cleared
+      if ('canvas' in result) ({ cleared, skipped } = result)
       return result
     }
   }
   const failure = await editCanvas(apply)
   if (failure) return Response.json({ error: failure.error }, { status: failure.status })
-  return Response.json({ ok: true, ...(cleared ? { cleared } : {}) })
+  return Response.json({ ok: true, ...(cleared ? { cleared } : {}), ...(skipped ? { skipped } : {}) })
 }

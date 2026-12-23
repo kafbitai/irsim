@@ -1120,7 +1120,7 @@
           "title": "Toast: one section arranged, neighbours moved",
           "x": 5844,
           "y": 21064,
-          "width": 460,
+          "width": 500,
           "height": 44,
           "section": "bars-search-and-controls-toast"
         },
@@ -1739,8 +1739,8 @@
         {
           "name": "CanvasAppMobileMore",
           "title": "Canvas app: phone, More menu",
-          "x": 64,
-          "y": 29152,
+          "x": 2792,
+          "y": 28228,
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
@@ -1748,8 +1748,8 @@
         {
           "name": "CanvasAppMobileArranged",
           "title": "Canvas app: phone, page arranged",
-          "x": 534,
-          "y": 29152,
+          "x": 3262,
+          "y": 28228,
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
