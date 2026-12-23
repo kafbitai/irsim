@@ -114,7 +114,7 @@ export const Frame = memo(function Frame({
         bezel
           ? ''
           : playing
-            ? 'rounded-xl outline outline-2 outline-blue-600'
+            ? 'rounded-xl outline outline-2 outline-play-solid'
             : 'rounded-xl outline outline-1 outline-border'
       }`}
       style={bezel ? { borderRadius: bezel.screen } : undefined}
@@ -189,7 +189,7 @@ export const Frame = memo(function Frame({
             <span
               role="img"
               aria-label="Prototype"
-              className={`size-2 shrink-0 self-center rounded-full bg-blue-600 ${topStatus ? '@max-[200px]:hidden' : ''}`}
+              className={`size-2 shrink-0 self-center rounded-full bg-play-solid ${topStatus ? '@max-[200px]:hidden' : ''}`}
             />
           ) : null}
           {/* Before the title, so a narrow board truncates the title and keeps the approval state. */}
@@ -252,7 +252,7 @@ export const Frame = memo(function Frame({
       {bezel ? (
         <div
           className={`absolute box-content border border-device-edge bg-device ${
-            playing ? 'outline-2 outline-blue-600 outline-solid' : ''
+            playing ? 'outline-2 outline-play-solid outline-solid' : ''
           }`}
           style={{
             left: -(bezel.side + 1),

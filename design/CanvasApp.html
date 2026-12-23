@@ -114,8 +114,8 @@ body{margin:0}
 </div>
 </sc-if>
 <sc-if value="{{showThread}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; flex-shrink: 0; align-self: stretch; width: 320px; overflow: hidden;">
-<import name="CanvasThread" theme="{{theme}}" state="open" hint-size="320px,820px"></import>
+<div style="display: flex; flex-shrink: 0; align-self: stretch; width: 320px; overflow: hidden; --cv-h: 900px;">
+<import name="CanvasThread" theme="{{theme}}" state="open" tabs="yes" hint-size="320px,820px"></import>
 </div>
 </sc-if>
 <sc-if value="{{showSearch}}" hint-placeholder-val="{{false}}">

@@ -20,7 +20,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 44px; padding: 6px 6px 6px 12px; border: 1px solid var(--border-strong); border-radius: {{pillRadius}}; background: var(--card);">
 <span style="display: inline-flex; align-self: {{iconAlign}}; margin-top: {{iconTop}}; color: var(--foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg></span>
 <div role="textbox" aria-multiline="true" aria-label="Message to the agent" style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px; color: {{textColor}}; {{textClamp}}">{{text}}</div>
-<sc-if value="{{compact}}" hint-placeholder-val="{{false}}"><button type="button" aria-label="Attach images" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9999px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg></button><button type="button" aria-haspopup="menu" aria-label="Options" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9999px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if>
+<sc-if value="{{compact}}" hint-placeholder-val="{{false}}"><button type="button" aria-label="Attach images" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9999px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg></button><sc-if value="{{hasOptions}}" hint-placeholder-val="{{false}}"><button type="button" aria-haspopup="menu" aria-label="Options" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9999px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if></sc-if>
 <button type="button" aria-label="{{sendLabel}}" style="display: inline-flex; align-items: center; justify-content: center; align-self: flex-end; gap: 6px; flex-shrink: 0; height: 32px; min-width: 32px; padding: {{sendPad}}; border: 0; border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; opacity: {{sendOpacity}}; cursor: {{sendCursor}};"><sc-if value="{{sendWide}}" hint-placeholder-val="{{false}}"><span>{{sendLabel}}</span></sc-if><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg></button>
 </div>
 <sc-if value="{{hasImages}}" hint-placeholder-val="{{false}}">
@@ -32,7 +32,7 @@ body{margin:0}
 <sc-if value="{{hasHint}}" hint-placeholder-val="{{true}}"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{hint}}</span></sc-if>
 <span style="flex: 1;"></span>
 <span style="text-decoration: underline; cursor: pointer;">Attach</span>
-<span aria-haspopup="menu" aria-expanded="{{options}}" style="text-decoration: underline; cursor: pointer; color: {{optionsColor}};">Options</span>
+<sc-if value="{{hasOptions}}" hint-placeholder-val="{{false}}"><span aria-haspopup="menu" aria-expanded="{{options}}" style="text-decoration: underline; cursor: pointer; color: {{optionsColor}};">Options</span></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{options}}" hint-placeholder-val="{{false}}">
@@ -53,9 +53,10 @@ class Component extends BoardLogic {
     const compact = size === 'compact'
     const typed = state === 'typed' || state === 'options' || state === 'images'
     const noSession = state === 'nosession'
+    const hasOptions = scope === 'board'
     const canSend = typed
     const scopes = { page: 'Checkout page', board: target || 'Dialog', boards: '3 boards selected' }
-    const wide = state === 'options'
+    const wide = hasOptions && state === 'options'
     const long = typed || noSession
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -72,7 +73,8 @@ class Component extends BoardLogic {
       hasHint: !tight && !scope,
       hasImages: state === 'images',
       images: [{}, {}],
-      options: state === 'options',
+      hasOptions,
+      options: hasOptions && state === 'options',
       optionsColor: state === 'options' ? 'var(--foreground)' : 'var(--muted-foreground)',
       hint: noSession ? 'No agent session listening. Run /irsim in your coding agent.' : 'Enter sends, Shift+Enter adds a line',
       sendLabel: wide ? 'Generate 3 variants' : 'Send',
