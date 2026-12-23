@@ -2911,6 +2911,462 @@
       ]
     },
     {
+      "id": "council",
+      "title": "Council and change views",
+      "icon": "users",
+      "sections": [
+        {
+          "id": "changes",
+          "title": "Change views"
+        },
+        {
+          "id": "changes-states",
+          "title": "States",
+          "parent": "changes"
+        },
+        {
+          "id": "changes-phone",
+          "title": "Phone",
+          "parent": "changes"
+        },
+        {
+          "id": "council",
+          "title": "Council round table"
+        },
+        {
+          "id": "council-seat",
+          "title": "A seat",
+          "parent": "council"
+        },
+        {
+          "id": "council-climb",
+          "title": "Climb history",
+          "parent": "council"
+        },
+        {
+          "id": "council-phone",
+          "title": "Phone",
+          "parent": "council"
+        },
+        {
+          "id": "council-setup",
+          "title": "Setup",
+          "parent": "council"
+        },
+        {
+          "id": "parts",
+          "title": "Parts"
+        }
+      ],
+      "boards": [
+        {
+          "name": "CanvasChanges",
+          "title": "Changes: heat map",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "changes"
+        },
+        {
+          "name": "CanvasChangesFade",
+          "title": "Changes: fade",
+          "x": 1520,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "changes"
+        },
+        {
+          "name": "CanvasChangesToggle",
+          "title": "Changes: before / after",
+          "x": 3040,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "changes"
+        },
+        {
+          "name": "CanvasChangesArea",
+          "title": "Changes: one area selected",
+          "x": 0,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "changes"
+        },
+        {
+          "name": "CanvasChangesDark",
+          "title": "Changes: heat map, dark",
+          "x": 1520,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "changes"
+        },
+        {
+          "name": "CanvasChangesFadeDark",
+          "title": "Changes: fade, dark",
+          "x": 3040,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "changes"
+        },
+        {
+          "name": "CanvasChangesRendering",
+          "title": "Changes: rendering",
+          "x": 64,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "changes-states"
+        },
+        {
+          "name": "CanvasChangesNoBaseline",
+          "title": "Changes: nothing to compare with",
+          "x": 1584,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "changes-states"
+        },
+        {
+          "name": "CanvasChangesSame",
+          "title": "Changes: the picture is the same",
+          "x": 3104,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "changes-states"
+        },
+        {
+          "name": "CanvasChangesFailed",
+          "title": "Changes: the old version did not render",
+          "x": 64,
+          "y": 3052,
+          "width": 1440,
+          "height": 900,
+          "section": "changes-states"
+        },
+        {
+          "name": "CanvasChangesResized",
+          "title": "Changes: the size changed",
+          "x": 1584,
+          "y": 3052,
+          "width": 1440,
+          "height": 900,
+          "section": "changes-states"
+        },
+        {
+          "name": "CanvasChangesPhone",
+          "title": "Changes: heat map, phone",
+          "x": 4752,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "changes-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneFade",
+          "title": "Changes: fade, phone",
+          "x": 5222,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "changes-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneDark",
+          "title": "Changes: heat map, phone, dark",
+          "x": 4752,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "changes-phone"
+        },
+        {
+          "name": "CanvasCouncil",
+          "title": "Council: running",
+          "x": 0,
+          "y": 4272,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilIdle",
+          "title": "Council: ready to start",
+          "x": 0,
+          "y": 6408,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilPicking",
+          "title": "Council: blind pick",
+          "x": 1520,
+          "y": 6408,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilLimited",
+          "title": "Council: one seat at its usage limit",
+          "x": 3040,
+          "y": 6408,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilFailed",
+          "title": "Council: one seat failed",
+          "x": 4560,
+          "y": 6408,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilPaused",
+          "title": "Council: paused after two lost rounds",
+          "x": 0,
+          "y": 7388,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilFinished",
+          "title": "Council: finished",
+          "x": 1520,
+          "y": 7388,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReview",
+          "title": "Council: council review, no climb",
+          "x": 3040,
+          "y": 7388,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilDark",
+          "title": "Council: running, dark",
+          "x": 4560,
+          "y": 7388,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilSeat",
+          "title": "Council: a seat, done",
+          "x": 64,
+          "y": 8480,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatReading",
+          "title": "Council: a seat, working",
+          "x": 1584,
+          "y": 8480,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatLimited",
+          "title": "Council: a seat at its usage limit",
+          "x": 3104,
+          "y": 8480,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatFailed",
+          "title": "Council: a seat with no verdict",
+          "x": 64,
+          "y": 9460,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatDark",
+          "title": "Council: a seat, done, dark",
+          "x": 1584,
+          "y": 9460,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilClimb",
+          "title": "Council: climb, round 2 running",
+          "x": 64,
+          "y": 10616,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbPaused",
+          "title": "Council: climb, paused",
+          "x": 1584,
+          "y": 10616,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbFinished",
+          "title": "Council: climb, finished",
+          "x": 64,
+          "y": 11596,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbDark",
+          "title": "Council: climb, finished, dark",
+          "x": 1584,
+          "y": 11596,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilPhone",
+          "title": "Council: running, phone",
+          "x": 3232,
+          "y": 10616,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneSeat",
+          "title": "Council: a seat, phone",
+          "x": 3702,
+          "y": 10616,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneClimb",
+          "title": "Council: climb, phone",
+          "x": 4172,
+          "y": 10616,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneDark",
+          "title": "Council: running, phone, dark",
+          "x": 3232,
+          "y": 11540,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilSetup",
+          "title": "Council setup: full climb",
+          "x": 1584,
+          "y": 4384,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupAgents",
+          "title": "Council setup: pick an agent",
+          "x": 3104,
+          "y": 4384,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupReview",
+          "title": "Council setup: council review",
+          "x": 4624,
+          "y": 4384,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupBlocked",
+          "title": "Council setup: no agent for a seat",
+          "x": 1584,
+          "y": 5364,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupDark",
+          "title": "Council setup: pick an agent, dark",
+          "x": 3104,
+          "y": 5364,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupPhone",
+          "title": "Council setup: phone",
+          "x": 3702,
+          "y": 11540,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasAgentMark",
+          "title": "Agent marks",
+          "x": 6336,
+          "y": 4272,
+          "width": 900,
+          "height": 180,
+          "section": "parts"
+        },
+        {
+          "name": "CanvasChangeSample",
+          "title": "Change sample: a team screen",
+          "x": 6336,
+          "y": 4532,
+          "width": 720,
+          "height": 520,
+          "section": "parts"
+        },
+        {
+          "name": "CanvasChangeSampleBefore",
+          "title": "Change sample: before",
+          "x": 6336,
+          "y": 5132,
+          "width": 720,
+          "height": 520,
+          "section": "parts"
+        }
+      ]
+    },
+    {
       "id": "cloud",
       "title": "Cloud workspace",
       "icon": "cloud",
