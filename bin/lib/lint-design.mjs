@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
+import { lintDesignRules } from './design-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
 
 const NAME = /^[A-Za-z][A-Za-z0-9]*$/
@@ -286,8 +287,10 @@ const boardLanguage = (designDir) => {
 const lintBoardFiles = (designDir, boards, add) => {
   const language = boardLanguage(designDir)
   const names = new Set(boards.map((board) => board.name))
+  const readable = []
   for (const board of boards) {
     const { file, name } = board
+    let declared = {}
     if (board.legacy) {
       add('warning', file, '', 'board-legacy-name', `${file} uses the legacy .dc.html name`, 'irsim lint --fix renames it to .html')
     } else if (existsSync(join(designDir, `${name}.dc.html`))) {
@@ -314,6 +317,7 @@ const lintBoardFiles = (designDir, boards, add) => {
     if (raw !== undefined) {
       try {
         const props = JSON.parse(decode(raw))
+        if (isObject(props)) declared = props
         for (const key of isObject(props) ? Object.keys(props) : []) {
           if (key.startsWith('$') || !IMPORT_ATTRIBUTES.test(attributeOf(key))) continue
           add('error', file, '', 'board-prop-reserved', `prop "${key}" of ${file} is an attribute <import> reads itself, so the imported board never receives it`, `rename the prop, for example to custom${key[0].toUpperCase()}${key.slice(1)}`)
@@ -338,7 +342,9 @@ const lintBoardFiles = (designDir, boards, add) => {
         add('warning', file, '', 'board-root-lang', `the <html> tag of ${file} lacks lang="en" dir="ltr"`, 'write <html lang="en" dir="ltr">')
       }
     }
+    readable.push({ name, file, source, props: declared })
   }
+  lintDesignRules(designDir, readable, add)
 }
 
 /** Checks the design folder and returns every problem found; `ok` is false when one is an error. */

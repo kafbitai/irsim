@@ -2057,7 +2057,7 @@
           "x": 7042,
           "y": 35528,
           "width": 390,
-          "height": 1195,
+          "height": 1260,
           "section": "design-system-narrow"
         },
         {
@@ -2167,6 +2167,33 @@
           "width": 260,
           "height": 140,
           "section": "design-system"
+        },
+        {
+          "name": "CanvasDesignSystemRulesBoards",
+          "title": "Design system: boards that break a rule",
+          "x": 5504,
+          "y": 30973,
+          "width": 1280,
+          "height": 1080,
+          "section": "design-system-states"
+        },
+        {
+          "name": "CanvasDesignSystemRulesBoardsDark",
+          "title": "Design system: boards that break a rule, dark",
+          "x": 3254,
+          "y": 40758,
+          "width": 1280,
+          "height": 1080,
+          "section": "design-system-dark"
+        },
+        {
+          "name": "CanvasDesignSystemMobileRulesBoards",
+          "title": "Design system: boards that break a rule, on a phone",
+          "x": 7042,
+          "y": 36868,
+          "width": 390,
+          "height": 1480,
+          "section": "design-system-narrow"
         }
       ]
     },
