@@ -2749,6 +2749,60 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasSearchLoading",
+          "title": "search, loading",
+          "x": 10544,
+          "y": 21664,
+          "width": 640,
+          "height": 340,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchFirstUse",
+          "title": "search, no recent items",
+          "x": 11264,
+          "y": 21664,
+          "width": 640,
+          "height": 430,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchError",
+          "title": "search, could not load",
+          "x": 11984,
+          "y": 21664,
+          "width": 640,
+          "height": 340,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchErrorDark",
+          "title": "search, could not load, dark",
+          "x": 10544,
+          "y": 22084,
+          "width": 640,
+          "height": 340,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchFirstUsePhone",
+          "title": "search on a phone, no recent items",
+          "x": 11984,
+          "y": 22084,
+          "width": 390,
+          "height": 400,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchErrorPhone",
+          "title": "search on a phone, could not load",
+          "x": 11264,
+          "y": 22174,
+          "width": 390,
+          "height": 360,
+          "section": "bars-search-and-controls-search"
         }
       ]
     },
