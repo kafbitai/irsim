@@ -46,6 +46,33 @@ describe('canvas page edits', () => {
     expect(page().title).toBe('Deals')
   })
 
+  it('saves a move on a page whose section has a text gap, with a new board in that section', async () => {
+    const canvas = base()
+    const size = { title: 'T', width: 800, height: 600, section: 'main' }
+    const page0 = canvas.pages[0] as Record<string, unknown>
+    page0.sections = [{ id: 'main', title: 'Main', layout: { mode: 'grid', gap: '40' } }]
+    page0.boards = [{ name: 'A', x: 0, y: 0, ...size }, { name: 'New', ...size }]
+    ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
+    writeFileSync(file(), JSON.stringify(canvas))
+    expect((await patch({ page: 'sales', boards: [{ name: 'A', x: 5 }] })).status).toBe(200)
+    expect(page().boards).toMatchObject([{ name: 'A', x: 5 }, { name: 'New', x: 880, y: 0 }])
+    expect(page().sections).toEqual(page0.sections)
+  })
+
+  it('answers an undo with the board that went elsewhere', async () => {
+    ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
+    const canvas = base()
+    const size = { title: 'T', width: 800, height: 600 }
+    ;(canvas.pages[0] as Record<string, unknown>).boards = [{ name: 'A', x: 0, y: 0, ...size }, { name: 'B', x: 2000, y: 0, ...size }]
+    writeFileSync(file(), JSON.stringify(canvas))
+    const response = await patch({ page: 'sales', boards: [{ name: 'B', x: 100, placed: null }], covers: [] })
+    const wanted = { x: 100, y: 0 }
+    const cleared = [{ name: 'B', x: 100, y: 680, wanted, from: { x: 2000, y: 0 } }]
+    expect(await response.json()).toEqual({ ok: true, cleared })
+    expect(page().boards).toMatchObject([{ x: 0 }, { x: 100, y: 680 }])
+    expect((await patch({ page: 'sales', boards: [], covers: ['A'] })).status).toBe(400)
+  })
+
   it('places a board without x and y on the first edit and leaves the boards that already overlap', async () => {
     ;(globalThis as { __irsimCanvasSnapshot?: unknown }).__irsimCanvasSnapshot = null
     const canvas = base()

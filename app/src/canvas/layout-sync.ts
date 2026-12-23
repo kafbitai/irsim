@@ -1,4 +1,4 @@
-import { type CanvasEdit, keepsMark } from '../lib/canvas-layout'
+import { type CanvasEdit, coveredPairs, handPlace, keepsMark } from '../lib/canvas-layout'
 import { type Place, placeOf } from './frame-edit'
 import type { Rect } from './geometry'
 import type { CanvasSection } from './types'
@@ -21,10 +21,11 @@ export function applyPlaces(
   boards: (Place & { name: string })[],
 ): Record<string, LocalRect> {
   const next = { ...placed }
-  for (const item of edits) {
-    if (GEOMETRY.every((key) => item[key] === undefined)) continue
-    const from = placed[item.name] ?? boards.find((board) => board.name === item.name)
+  for (const edit of edits) {
+    if (GEOMETRY.every((key) => edit[key] === undefined)) continue
+    const from = placed[edit.name] ?? boards.find((board) => board.name === edit.name)
     if (!from) continue
+    const item = handPlace(edit, from)
     const x = item.x ?? from.x
     const y = item.y ?? from.y
     next[item.name] = placeOf({
@@ -36,6 +37,26 @@ export function applyPlaces(
     })
   }
   return next
+}
+
+/**
+ * `edits` with what an undo or a redo needs to restore the state each of them leads to: the pairs of `boards` that
+ * cover each other there, and the whole position of each board that a person placed.
+ */
+export function withCovers(
+  edits: { before: CanvasEdit; after: CanvasEdit },
+  boards: (Place & { name: string })[],
+): { before: CanvasEdit; after: CanvasEdit } {
+  const side = (edit: CanvasEdit): CanvasEdit => {
+    if (!edit.boards) return edit
+    const places = applyPlaces({}, edit.boards, boards)
+    const placedBoards = edit.boards.map((item) => {
+      const place = item.placed === 'hand' ? places[item.name] : undefined
+      return place ? { ...item, placedAt: { x: place.x, y: place.y } } : item
+    })
+    return { ...edit, boards: placedBoards, covers: coveredPairs(boards.map((board) => ({ ...board, ...places[board.name] })), new Set(Object.keys(places))) }
+  }
+  return { before: side(edits.before), after: side(edits.after) }
 }
 
 /** `placed` with `savedAt` on each rect that still holds what `saved` stored. A rect changed since then stays unsaved. */
