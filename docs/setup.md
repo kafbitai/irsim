@@ -219,6 +219,35 @@ Below 25% zoom the canvas shows a thumbnail of each board instead of a live fram
 
 The plugin ships the `irsim-workflow` and `irsim-design` skills. `irsim-design` holds the file formats of a board and `design/canvas.json`. `irsim-workflow` makes a change to what a screen shows start in the board: change the board, report its route, stop, then build the app after the user's confirmation.
 
+## Canvas links on Orca work items
+
+An Orca work item can carry a link to the canvas of its work, next to its pull request and issue links:
+
+```bash
+orca bot item link 12 "$(irsim link --page checkout)"
+```
+
+`irsim link` prints an address such as `http://localhost:3199/c/<id>/p/checkout`. The first link on a computer starts the link gateway, one small process per user that answers these addresses:
+
+- When the canvas runs, the gateway redirects to it. When it is down, the gateway starts it first.
+- When the workspace folder or its design folder is gone, the page says that the workspace was removed.
+- Every 5 minutes the gateway reads the open items with `orca bot item list`. It finds its links on them by the `<id>` in the address. While an item is Planned, In progress, Needs you, Waiting or snoozed, it starts a canvas that is down. To stop such a canvas yourself, run `irsim link --forget` first.
+- When every item with the link is Done or Canceled, it stops the canvas, but only one that irsim or an agent plugin started, that no open tab shows and that no agent session uses. A canvas you started with `irsim serve` is left alone.
+
+The link needs the gateway. It starts again with the next `irsim serve`, `irsim link` or canvas that an agent opens. After a restart of the computer the links do not answer until then. The gateway stops when no project has a link. Without Orca, `irsim link` still gives a stable address, and nothing starts or stops because of an item. A computer where nobody runs `irsim link` has no gateway.
+
+The gateway listens on `127.0.0.1`. It answers only its own host names. A link that another website opens does not start a canvas: the page shows a button, and only a click on that page starts it.
+
+**A workspace on another computer.** The link must name that computer. Run this once there, on a private network you trust:
+
+```bash
+irsim link --host 0.0.0.0 --public-host my-box
+```
+
+New links then start with `http://my-box:3199`, and a canvas on that computer with no host of its own listens on `0.0.0.0` too. Links made before keep the old host name, so attach them again. On a plain `http` address the browser does not tell the gateway where a click came from, so a canvas that is down shows the button first. The gateway reads the items of the bots on its own computer only. When the bot is on another computer, the link still starts the canvas on demand, but the canvas is not kept up and not stopped by the status of the item.
+
+The settings are in `~/.local/state/irsim` (`IRSIM_STATE_DIR` moves it), with the log in `link-gateway.log`. The log of a canvas it starts is `.irsim/canvas.log` in the project.
+
 ## Sections and variants
 
 A section is a named group of boards on a page. The canvas draws it as a tinted area with a label behind its boards.

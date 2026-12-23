@@ -173,7 +173,7 @@ export async function ensureServer($: Engine): Promise<void> {
     [
       'sh',
       '-c',
-      'mkdir -p "$1/.irsim" && nohup irsim serve > "$1/.irsim/canvas.log" 2>&1 < /dev/null &',
+      'mkdir -p "$1/.irsim" && IRSIM_AUTO_STARTED=1 nohup irsim serve --detach > "$1/.irsim/canvas.log" 2>&1 < /dev/null &',
       'sh',
       root,
     ],
