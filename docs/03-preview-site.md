@@ -112,8 +112,8 @@ anyone with the link can read it until the host asks for a login.
 The viewer loads a board frame per card at the rectangle from `canvas.json`. A page view fits the
 whole page to the window width and has zoom controls; the board view fits one board and links to
 the raw frame. `#/page/<id>`, `#/board/<page>/<name>` and `#/board/<Name>` (the first page that
-lists it) are the routes. Six frames mount at a time, so a large page starts in order instead of
-opening every frame at once.
+lists it) are the routes. Only frames in view mount, six at a time, so a large
+page does not open every frame at once.
 
 The frame posts the same messages as on the canvas: `ready` clears the loading veil, `error` shows
 the message on the card, `navigate` moves the viewer to the linked board, and `open-url` opens
