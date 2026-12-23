@@ -382,9 +382,9 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
 /** `/p/<page>/compare/<base>`: the base board and its variants side by side, live, with a Choose for each. */
 export function CompareRoute({ pageId, base }: { pageId: string; base: string }) {
   const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
-  const { refetch } = manifest
+  const { refetch, catchUp } = manifest
   const refresh = useCallback(() => refetch(), [refetch])
-  useEvents({ onBoard: refresh, onComments: noop, onShared: refresh, onCanvas: refresh })
+  useEvents({ onBoard: refresh, onComments: noop, onShared: refresh, onCanvas: refresh, onRevision: catchUp })
   const board = manifest.status === 'ready' ? manifest.data.boards.find((b) => b.name === base) : null
   return (
     <Shell>

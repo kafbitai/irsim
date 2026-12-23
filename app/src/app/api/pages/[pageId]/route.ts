@@ -1,6 +1,7 @@
 import { readCanvasPages } from '../../../../lib/canvas-pages'
 import { boardFileName } from '../../../../lib/board-file.mjs'
 import { closureOf } from '../../../../lib/closure'
+import { designRevision, REVISION_HEADER } from '../../../../lib/design-revision'
 import { designDir } from '../../../../lib/design-dir'
 import { computeUsedByMap } from '../../../../lib/design-system'
 import { deviceOf, isDevice } from '../../../../lib/device-frame'
@@ -15,6 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ pageId: string }> },
 ): Promise<Response> {
   const { pageId } = await params
+  const revision = await designRevision()
   const page = (await readCanvasPages()).find((candidate) => candidate.id === pageId)
   if (!page) return Response.json({ error: `no page named ${pageId}` }, { status: 404 })
   const sections = page.sections ?? []
@@ -62,5 +64,8 @@ export async function GET(
       }
     }),
   )
-  return Response.json({ id: page.id, title: page.title, sections, boards })
+  return Response.json(
+    { id: page.id, title: page.title, sections, boards },
+    { headers: { [REVISION_HEADER]: revision } },
+  )
 }

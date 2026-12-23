@@ -24,3 +24,15 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx tsc --noEmit
       - run: bun test --isolate
+
+  watch:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24.21.0, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node app/tests/watch-design.check.mjs

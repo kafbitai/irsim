@@ -46,7 +46,6 @@ const rows = (name) =>
   ).join('\n')
 
 export function writeFixture(dir, sizes = [20, 100, 300]) {
-  // Files are overwritten in place: removing the folder would end the running server's file watch.
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'PerfPart.html'), board('Perf part', '<div class="row">Shared part</div>'))
   const pages = sizes.map((size) => {
