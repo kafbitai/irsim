@@ -802,3 +802,34 @@ test('only an answered main turn ends the limit', async ($, on) => {
   await $.turn.complete({ turnId: 't3', reason: 'answer', answer: '', durationMs: 1 })
   expect(turnReports(w)).toEqual([{ replied: true, finished: true }])
 })
+
+const signedIn = (on: On, account: () => string) => {
+  on('session.identity', () => ({ value: { kind: 'claude.ai', accountId: account() } }))
+}
+
+test('a submitted prompt ends the limit once', async ($, on) => {
+  const w = world(on)
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  on('turn.start', () => ({}))
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your monthly spend limit"))
+  await $.turn.start({ turnId: 't1', agentId: 'agent-1' })
+  expect(turnReports(w)).toEqual([{ limited: {} }])
+  await $.turn.start({ turnId: 't2' })
+  await $.turn.start({ turnId: 't3' })
+  expect(turnReports(w)).toEqual([{ limited: {} }, { replied: true }])
+})
+
+test('another account ends the limit of an idle session before the claim', async ($, on) => {
+  const w = world(on)
+  let account = 'account-a'
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  signedIn(on, () => account)
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your monthly spend limit"))
+  await w.clock.advance(4000)
+  expect(turnReports(w)).toEqual([{ limited: {} }])
+  account = 'account-b'
+  await w.clock.advance(4000)
+  expect(turnReports(w)).toEqual([{ limited: {} }, { replied: true }])
+})

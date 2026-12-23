@@ -5,10 +5,10 @@ import type { Engine } from './api'
  * The plan limit texts of Claude Code, from https://code.claude.com/docs/en/errors.md. `window` is
  * the rate limit window that has the reset time. Spend limits and used-up credits have none.
  */
-const LIMIT_TEXTS: { text: RegExp; window?: string }[] = [
+const LIMIT_TEXTS: { text: RegExp; window?: string; isForModel?: true }[] = [
   { text: /You['’]ve hit your session limit/i, window: 'five_hour' },
   { text: /You['’]ve hit your weekly limit/i, window: 'seven_day' },
-  { text: /You['’]ve hit your (Opus|Sonnet) limit/i },
+  { text: /You['’]ve hit your (Opus|Sonnet) limit/i, isForModel: true },
   { text: /You['’]ve hit your [^·\n]*(spend limit|shared budget|usage limit)/i },
   { text: /spend limit reached/i },
   { text: /This request exceeds your group['’]s budget/i },
@@ -18,12 +18,14 @@ const LIMIT_TEXTS: { text: RegExp; window?: string }[] = [
 type Failure = { error?: unknown; last_assistant_message?: unknown; agent_id?: unknown }
 
 /** The plan limit a StopFailure names, or null for a throttle, an overload or any other error. */
-export const planLimitOf = (failure: Failure): { window?: string } | null => {
+export const planLimitOf = (failure: Failure): { window?: string; isForModel?: true } | null => {
   if (failure.error !== 'rate_limit' && failure.error !== 'billing_error') return null
   const message = failure.last_assistant_message
   if (typeof message !== 'string') return null
   const found = LIMIT_TEXTS.find(({ text }) => text.test(message))
-  return found ? (found.window ? { window: found.window } : {}) : null
+  if (!found) return null
+  const { text: _text, ...limit } = found
+  return limit
 }
 
 async function resetOf($: Engine, window: string | undefined): Promise<string | undefined> {
@@ -33,10 +35,29 @@ async function resetOf($: Engine, window: string | undefined): Promise<string | 
   return resetsAt && Date.parse(resetsAt) > Date.now() ? resetsAt : undefined
 }
 
-async function report($: Engine, body: Record<string, unknown>): Promise<void> {
+/** What the session looked like when it reached its limit. */
+type Blocked = {
+  window?: string | undefined
+  accountId?: string | undefined
+  model?: string | undefined
+  /** The window was read at 100 % since the limit, so a lower value means that it was reset. */
+  wasFull?: boolean
+}
+
+/** After a load the state of the session is not known, so its first prompt reports too. */
+let mayBeLimited = true
+let blocked: Blocked | null = null
+
+/** False when the session does not listen, so nothing was sent. */
+async function report($: Engine, body: Record<string, unknown>): Promise<boolean> {
   const sessionId = await $.session.id()
-  if (!(await $.store.get(listenKey(sessionId)))) return
+  if (!(await $.store.get(listenKey(sessionId)))) return false
   await api($, `/api/sessions/${encodeURIComponent(sessionId)}/turn`, { method: 'POST', body })
+  return true
+}
+
+async function accountOf($: Engine): Promise<string | undefined> {
+  return (await $.session.identity().catch(() => null))?.accountId
 }
 
 export async function reportFailure($: Engine, failure: Failure): Promise<void> {
@@ -44,9 +65,48 @@ export async function reportFailure($: Engine, failure: Failure): Promise<void> 
   const limit = planLimitOf(failure)
   if (!limit) return
   const resetsAt = await resetOf($, limit.window)
+  mayBeLimited = true
+  blocked = {
+    window: limit.window,
+    accountId: await accountOf($),
+    model: limit.isForModel ? await $.session.model().catch(() => undefined) : undefined,
+  }
   await report($, { limited: resetsAt ? { resetsAt } : {} }).catch(() => undefined)
 }
 
 export async function reportAnswer($: Engine): Promise<void> {
-  await report($, { replied: true, finished: true }).catch(() => undefined)
+  await reportWorking($, { finished: true })
+}
+
+/** The agent does something, so it is not at its limit. If it still is, its next failure says so. */
+export async function reportWorking($: Engine, body: { finished?: true } = {}): Promise<void> {
+  if (!mayBeLimited && !body.finished) return
+  const isSent = await report($, { replied: true, ...body }).catch(() => false)
+  if (!isSent) return
+  mayBeLimited = false
+  blocked = null
+}
+
+/**
+ * Ends the limit of an idle session that can work again before the reset time: another account
+ * signed in, another model after a limit of one model, or a window that was full and is not now.
+ * Every read is local and free.
+ */
+export async function checkRecovery($: Engine): Promise<void> {
+  if (blocked === null) return
+  const { window, accountId, model } = blocked
+  const account = accountId && (await accountOf($))
+  const current = model && (await $.session.model().catch(() => undefined))
+  if ((account && account !== accountId) || (current && current !== model) || (await isWindowOpen($, window))) {
+    await reportWorking($)
+  }
+}
+
+async function isWindowOpen($: Engine, window: string | undefined): Promise<boolean> {
+  if (!window || blocked === null) return false
+  const usage = await $.session.usage().catch(() => null)
+  const percent = usage?.rateLimits.find((one) => one.kind === window)?.percentUsed
+  if (percent === undefined) return false
+  if (percent >= 100) blocked.wasFull = true
+  return blocked.wasFull === true && percent < 100
 }

@@ -52,7 +52,14 @@ export default {
     const directory = ctx.location?.directory ?? process.cwd()
     const timers = new Map()
     const polling = new Set()
+    // Sessions whose last turn worked. Any other session may be at its usage limit.
+    const working = new Set()
+    // Sessions in a turn that has not shown yet whether the limit is over, so nothing is claimed.
+    const trying = new Set()
     let disposed = false
+
+    const turn = (sessionID, ...args) =>
+      bridge(['turn', '--session', sessionID, '--cwd', directory, ...args], directory)
 
     const start = async (sessionID) => {
       if (!sessionID) return 'No OpenCode session to register.'
@@ -87,7 +94,7 @@ export default {
             )
         }
         const timer = setInterval(async () => {
-          if (disposed || polling.has(sessionID)) return
+          if (disposed || polling.has(sessionID) || trying.has(sessionID)) return
           polling.add(sessionID)
           try {
             await poll()
@@ -201,6 +208,61 @@ export default {
       /* a host without tool transforms keeps the commands */
     }
 
+    const onEvent = async ({ type, data }) => {
+      if (type === 'credential.switched') {
+        if (!data?.credentialID) return
+        for (const sessionID of timers.keys()) {
+          if (!working.has(sessionID)) await turn(sessionID, '--replied')
+        }
+        return
+      }
+      const sessionID = data?.sessionID
+      if (!timers.has(sessionID)) return
+      switch (type) {
+        case 'session.execution.started':
+          if (working.has(sessionID)) return
+          trying.add(sessionID)
+          await turn(sessionID, '--replied')
+          return
+        case 'session.model.selected':
+          if (!working.has(sessionID)) await turn(sessionID, '--replied')
+          return
+        case 'session.step.ended':
+          if (data.finish === 'error') return
+          working.add(sessionID)
+          trying.delete(sessionID)
+          return
+        case 'session.execution.succeeded':
+          working.add(sessionID)
+          trying.delete(sessionID)
+          await turn(sessionID, '--replied', '--finished')
+          return
+        case 'session.execution.failed': {
+          const { type: kind, retryAfterMs } = data.error ?? {}
+          const failed = await turn(sessionID, '--failed', JSON.stringify({ type: kind, retryAfterMs }))
+          if (failed.text === 'limited') working.delete(sessionID)
+          trying.delete(sessionID)
+          return
+        }
+        case 'session.execution.interrupted':
+          trying.delete(sessionID)
+      }
+    }
+
+    const events = ctx.event?.subscribe?.()[Symbol.asyncIterator]()
+    void (async () => {
+      if (!events) return
+      try {
+        for (let next = await events.next(); !next.done && !disposed; next = await events.next()) {
+          await onEvent(next.value)
+        }
+      } catch {
+        /* without events the comments still arrive, only the usage limit is not shown */
+      } finally {
+        trying.clear()
+      }
+    })()
+
     // Keep the registered session fresh while the plugin is idle, so it stays in the canvas picker.
     const heartbeat = setInterval(async () => {
       if (disposed) return
@@ -215,6 +277,7 @@ export default {
 
     return () => {
       disposed = true
+      void events?.return?.()?.catch?.(() => undefined)
       clearInterval(heartbeat)
       for (const timer of timers.values()) clearInterval(timer)
       timers.clear()

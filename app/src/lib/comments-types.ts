@@ -53,9 +53,10 @@ export type Session = {
 
 /**
  * The agent reached its usage limit at `at`. `comments` are the ones it took in the turn that
- * failed: it has their text and has not acted on them.
+ * failed: it has their text and has not acted on them. `queued` counts the comments that wait for
+ * it, and only the session list has it.
  */
-export type SessionLimit = { at: string; resetsAt?: string; comments: string[] }
+export type SessionLimit = { at: string; resetsAt?: string; comments: string[]; queued?: number }
 
 /**
  * The user's one-click confirmation that a board is ready to build. `hash` is the board's closure

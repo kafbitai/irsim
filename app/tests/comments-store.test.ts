@@ -105,11 +105,25 @@ describe('comments store', () => {
       await reportTurn('s1', { finished: true }, now)
       await send()
       await upsertSession(session, after)
-      expect(await limitOf(after)).toEqual({ at: new Date(now).toISOString(), comments: [] })
+      expect(await limitOf(after)).toEqual({ at: new Date(now).toISOString(), comments: [], queued: 1 })
       expect((await claim('s1', after)).count).toBe(0)
       await reportTurn('s1', { replied: true }, after)
       expect(await limitOf(after)).toBeUndefined()
       expect((await claim('s1', after)).count).toBe(1)
+    })
+
+    it('ends when the agent replies, and not on a heartbeat, a claim or a reply of the user', async () => {
+      await upsertSession(session, now)
+      const id = await send()
+      await claim('s1', now)
+      await reportTurn('s1', { limited: { resetsAt } }, now)
+      await upsertSession(session, now + 1000)
+      await claim('s1', now + 1000)
+      await addReply(id, { author: 'user', body: 'Any news?' }, now + 1000)
+      await addReply(id, { author: 'claude', body: 'Not this session.', session: 's2' }, now + 1000)
+      expect(await limitOf(now + 1000)).toMatchObject({ resetsAt, queued: 1 })
+      await addReply(id, { author: 'claude', body: 'Done.', session: 's1' }, now + 2000)
+      expect(await limitOf(now + 2000)).toBeUndefined()
     })
 
     it('ends with the session', async () => {
