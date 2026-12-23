@@ -4,8 +4,6 @@ https://github.com/kafbitai/irsim/pull/104
 
 ## Images
 
+- Message on the canvas, board and app: https://github.com/user-attachments/assets/bc902a3b-5a3f-451c-a1d4-03817c1af2a3
+- Message on a phone, board and app: https://github.com/user-attachments/assets/45be0439-8520-4f95-9e5d-cb0e5004f683
 - Messages, light and dark: https://github.com/user-attachments/assets/0d92036c-1b84-4a91-90ef-24ef68640c69
-- Canvas with one board kept, light: https://github.com/user-attachments/assets/511ff583-1bae-4875-96ca-bc322da65e07
-- Canvas with one board kept, dark: https://github.com/user-attachments/assets/fe0aa6ea-bdb3-4d71-aacb-8619a04de301
-- Canvas with three boards kept: https://github.com/user-attachments/assets/4cc5afe8-1bdc-439f-8796-fd3924e2786d
-- Phone with one board kept, light and dark: https://github.com/user-attachments/assets/1417c5a4-9beb-494b-826f-635b2e62248b
