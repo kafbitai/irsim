@@ -151,7 +151,7 @@ type Comment = {
   replies: { author: 'claude' | 'user'; body: string; at: string }[]
   createdAt: string
 }
-type Session = { id: string; label: string; cwd: string; lastSeen: string }  // live while lastSeen < 30 s ago
+type Session = { id: string; label: string; cwd: string; lastSeen: string }  // live while lastSeen < 30 s ago, 24 h for Codex
 ```
 
 | Route | Does |

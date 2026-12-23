@@ -129,18 +129,27 @@ const newId = (prefix: 'c' | 'b' | 'a' | 'v' | 'p'): string =>
 
 const touched = (ids: string[]): void => emit({ event: 'comments', data: { ids } })
 
-/** A session as stored: `pending` are the comments it took since its last finished turn. */
+/**
+ * A session as stored: `pending` are the comments it took since its last finished turn, and `wokenAt`
+ * is when Codex got a wake that no claim has followed yet.
+ */
 type StoredSession = Omit<Session, 'limit' | 'tried'> & {
   limit?: StoredLimit | undefined
   pending?: string[] | undefined
+  wokenAt?: string | undefined
 }
 
+/** How long an idle Codex stays listed. Its SessionEnd hook takes it off when it closes. */
+const IDLE_CODEX_TTL_MS = 24 * 60 * 60 * 1000
+/** After this a wake that no claim followed counts as lost. */
+const WAKE_TTL_MS = 10 * 60 * 1000
+
 /**
- * Codex sends no heartbeat between turns, so an agent at its limit stays listed without one.
- * Otherwise its state would leave the canvas 30 s after the limit.
+ * Codex sends no heartbeat between turns, so it stays listed without one, and a comment can wake it.
+ * Any agent at its limit stays listed too, so its state does not leave the canvas after 30 s.
  */
-const isLive = (session: Pick<StoredSession, 'lastSeen' | 'limit'>, now: number): boolean =>
-  now - Date.parse(session.lastSeen) < SESSION_TTL_MS ||
+const isLive = (session: Pick<StoredSession, 'agent' | 'lastSeen' | 'limit'>, now: number): boolean =>
+  now - Date.parse(session.lastSeen) < (session.agent === 'codex' ? IDLE_CODEX_TTL_MS : SESSION_TTL_MS) ||
   (isLimitKnown(session.limit, now) && now - Date.parse(session.limit.at) <= LIMITED_TTL_MS)
 
 export const listSessions = async (now = Date.now()): Promise<Session[]> => {
@@ -150,7 +159,7 @@ export const listSessions = async (now = Date.now()): Promise<Session[]> => {
     comments.filter((comment) => comment.status === 'queued' && comment.sessionId === id).length
   return sessions
     .filter((session) => isLive(session, now))
-    .map(({ pending: _pending, limit, ...session }): Session => {
+    .map(({ pending: _pending, wokenAt: _wokenAt, limit, ...session }): Session => {
       if (!isLimitKnown(limit, now)) return session
       const { tried, ...rest } = limit
       return tried
@@ -166,7 +175,7 @@ const upsert = (
   now: number,
 ): StoredSession[] => {
   const known = sessions.find((session) => session.id === next.id)
-  const entry = { limit: known?.limit, pending: known?.pending, ...next, lastSeen: new Date(now).toISOString() }
+  const entry = { limit: known?.limit, pending: known?.pending, wokenAt: known?.wokenAt, ...next, lastSeen: new Date(now).toISOString() }
   return [...sessions.filter((session) => session.id !== next.id), entry]
 }
 
@@ -210,6 +219,35 @@ export const reportTurn = (id: string, report: TurnReport, now = Date.now()): Pr
       sessions.map((session) => (session.id === id ? { ...session, limit, pending } : session)),
     )
     return true
+  })
+
+/**
+ * True when a Codex session needs a wake for what was just queued for it. One wake is enough until
+ * the next claim, which takes everything. A session at its limit is not woken.
+ */
+export const startWake = (id: string, now = Date.now()): Promise<boolean> =>
+  enqueue(async () => {
+    const sessions = await readList<StoredSession>('sessions.json')
+    const known = sessions.find((session) => session.id === id)
+    if (known?.agent !== 'codex' || !isLive(known, now) || isLimitActive(known.limit, now)) return false
+    if (known.wokenAt !== undefined && now - Date.parse(known.wokenAt) < WAKE_TTL_MS) return false
+    await writeList(
+      'sessions.json',
+      sessions.map((session) =>
+        session.id === id ? { ...session, wokenAt: new Date(now).toISOString() } : session,
+      ),
+    )
+    return true
+  })
+
+/** The wake did not reach Codex, so the next comment tries again. */
+export const forgetWake = (id: string): Promise<void> =>
+  enqueue(async () => {
+    const sessions = await readList<StoredSession>('sessions.json')
+    await writeList(
+      'sessions.json',
+      sessions.map((session) => (session.id === id ? { ...session, wokenAt: undefined } : session)),
+    )
   })
 
 export const removeSession = (id: string): Promise<boolean> =>
@@ -612,7 +650,7 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
   enqueue(async () => {
     const stored = await readList<StoredSession>('sessions.json')
     const known = stored.find((session) => session.id === sessionId)
-    const identity = known ?? { id: sessionId, label: sessionId, cwd: '' }
+    const identity = { ...(known ?? { id: sessionId, label: sessionId, cwd: '' }), wokenAt: undefined }
     const sessions = upsert(stored, identity, now)
     await writeList('sessions.json', sessions)
     if (isLimitActive(known?.limit, now)) {
