@@ -2,6 +2,7 @@
 
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react'
 import { Button, cn } from '../../ui'
+import { DialogLayer } from '../../ui/menu-layer'
 import { Check, CircleAlert, X } from '../../ui/icons'
 import { useMountEffect } from '../use-mount-effect'
 import { focusableIn, keepFocus } from './keep-focus'
@@ -190,7 +191,7 @@ export function Dialog({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,22,26,0.36)] p-6',
+        'fixed inset-0 z-dialog flex items-center justify-center bg-[rgba(20,22,26,0.36)] p-6',
         sheet && 'max-sm:items-end max-sm:p-0',
       )}
       onMouseDown={(event) => {
@@ -235,7 +236,7 @@ export function Dialog({
           </button>
         </header>
         <div data-dialog-body className={cn('min-h-0 overflow-y-auto', !sheet && 'flex flex-col gap-4.5 p-4')}>
-          {children}
+          <DialogLayer value>{children}</DialogLayer>
         </div>
         {footer ? (
           <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
@@ -273,7 +274,7 @@ export function MessageBar({ message, onClose }: { message: Message; onClose: ()
       onMouseLeave={start}
       onFocus={stop}
       onBlur={start}
-      className="fixed bottom-6 left-1/2 z-60 flex w-max max-w-[min(calc(100%-32px),40rem)] -translate-x-1/2 items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[13px] leading-5 shadow-[0_14px_36px_rgba(20,22,26,0.14)] max-sm:w-[calc(100%-32px)]"
+      className="fixed bottom-6 left-1/2 z-toast flex w-max max-w-[min(calc(100%-32px),40rem)] -translate-x-1/2 items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[13px] leading-5 shadow-[0_14px_36px_rgba(20,22,26,0.14)] max-sm:w-[calc(100%-32px)]"
     >
       <span className={cn('min-w-0 wrap-anywhere', message.tone === 'error' && 'text-destructive')}>
         {message.text}

@@ -102,7 +102,7 @@ export const TopBar = memo(function TopBar({
   return (
     <header
       aria-label="Top bar"
-      className="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card px-3"
+      className="relative flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card px-3"
     >
       <button
         type="button"
@@ -256,7 +256,7 @@ export const TopBar = memo(function TopBar({
       {error ? (
         <p
           role="alert"
-          className="absolute end-3 top-13 m-0 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-destructive shadow-lg"
+          className="absolute end-3 top-13 z-toast m-0 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-destructive shadow-lg"
         >
           {error}
         </p>

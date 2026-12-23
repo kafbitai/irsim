@@ -43,7 +43,7 @@ export function Toast({
   return (
     <div
       role="alert"
-      className={`pointer-events-none absolute z-40 mx-auto flex w-fit max-w-md items-center gap-3 rounded-xl border border-border bg-card text-sm shadow-[0_14px_36px_rgba(20,22,26,0.14)] ${
+      className={`pointer-events-none absolute z-toast mx-auto flex w-fit max-w-md items-center gap-3 rounded-xl border border-border bg-card text-sm shadow-[0_14px_36px_rgba(20,22,26,0.14)] ${
         raised ? 'inset-x-3 bottom-20' : 'inset-x-0 bottom-4'
       } ${onUndo ? 'py-1 ps-3 pe-1' : 'px-3 py-2'} ${
         tone === 'info' ? 'text-foreground' : 'text-destructive'

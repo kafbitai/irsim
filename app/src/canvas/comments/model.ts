@@ -78,17 +78,59 @@ export function toScreen(frame: Rect, rect: Rect, view: View): Rect {
 const GAP = 8
 const EDGE = 8
 
-/** Puts a panel below `anchor`, flipped above when it does not fit, then clamped inside the viewport. */
-export function placePanel(anchor: Rect, viewport: Size, panel: Size): { x: number; y: number } {
+const overlap = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+
+/** The free space between two rects, in whole pixels. 0 when they touch. */
+const gapBetween = (a: Rect, b: Rect) =>
+  Math.round(
+    Math.hypot(
+      Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width),
+      Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height),
+    ),
+  )
+
+/**
+ * Puts a panel below `anchor`, flipped above when it does not fit, then clamped inside the viewport.
+ * A panel that would cover `avoid` goes to a place that is clear of it, above the anchor or beside
+ * or above `avoid`: the one that covers least of the anchor, then the closest to it. It keeps its
+ * first place when the viewport has no clear one.
+ */
+export function placePanel(
+  anchor: Rect,
+  viewport: Size,
+  panel: Size,
+  avoid: Rect | null = null,
+): { x: number; y: number } {
   const below = anchor.y + anchor.height + GAP
   const above = anchor.y - GAP - panel.height
   const y = below + panel.height <= viewport.height - EDGE || above < EDGE ? below : above
   const clamp = (value: number, size: number, space: number) =>
     Math.max(EDGE, Math.min(value, space - size - EDGE))
-  return {
+  const at = {
     x: clamp(anchor.x, panel.width, viewport.width),
     y: clamp(y, panel.height, viewport.height),
   }
+  if (!avoid || overlap({ ...at, ...panel }, avoid) === 0) return at
+  const cost = (place: { x: number; y: number }) => ({
+    place,
+    hidden: overlap({ ...place, ...panel }, anchor),
+    gap: gapBetween({ ...place, ...panel }, anchor),
+    distance: Math.hypot(place.x - at.x, place.y - at.y),
+  })
+  const clear = [at.x, avoid.x - GAP - panel.width]
+    .flatMap((x) => [at.y, above, avoid.y - GAP - panel.height].map((y) => ({ x, y })))
+    .filter(
+      (place) =>
+        place.x >= EDGE &&
+        place.y >= EDGE &&
+        place.y + panel.height <= viewport.height - EDGE &&
+        overlap({ ...place, ...panel }, avoid) === 0,
+    )
+    .map(cost)
+    .sort((a, b) => a.hidden - b.hidden || a.gap - b.gap || a.distance - b.distance)
+  return clear[0]?.place ?? at
 }
 
 type Choice = {

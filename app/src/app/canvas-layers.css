@@ -1,0 +1,25 @@
+/*
+ * The stacking order of the floating layers of the canvas app, from bottom to top. Each token is a
+ * `z-<name>` class, such as `z-controls`. A new floating layer takes one of these, not a number.
+ *
+ * Frames, sections, the selection and the snapping guides have no z-index and stay under all of
+ * these. The top bar and the desktop sidebars have none either: they sit beside the canvas, and a
+ * z-index there would hold their own menus under the layers of the canvas.
+ */
+@theme static {
+  /* Minimap, zoom bar, thumbnail count, toolbar, focus bar. */
+  --z-index-controls: 10;
+  /* Comment composer. */
+  --z-index-panel: 20;
+  /* The sidebar, and the inspector with the comments, as drawers on a phone and a tablet. */
+  --z-index-drawer: 30;
+  /* Full screen Play. */
+  --z-index-screen: 40;
+  /* Context menus, dropdowns, selects and popovers. */
+  --z-index-menu: 50;
+  --z-index-toast: 60;
+  --z-index-dialog: 70;
+  /* A menu opened from inside a dialog, see `ui/menu-layer.ts`. */
+  --z-index-dialog-menu: 80;
+  --z-index-tooltip: 90;
+}

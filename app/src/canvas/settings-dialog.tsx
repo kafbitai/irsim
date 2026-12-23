@@ -363,7 +363,7 @@ function SettingsPanel({ onOpenChange }: { onOpenChange: (open: boolean) => void
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-20 pb-10"
+      className="fixed inset-0 z-dialog flex items-start justify-center px-4 pt-20 pb-10"
       style={{ background: 'color-mix(in srgb, var(--foreground) 32%, transparent)' }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onOpenChange(false)

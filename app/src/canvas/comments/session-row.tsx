@@ -130,7 +130,7 @@ export function SessionRow({
           id={listId}
           role="listbox"
           aria-label="Agent sessions"
-          className={`absolute inset-x-0 z-10 ${compact ? 'top-[calc(100%+6px)]' : 'bottom-[calc(100%+6px)]'} m-0 flex list-none flex-col gap-0.5 rounded-xl border border-border bg-card p-1 shadow-[0_14px_36px_rgba(20,22,26,0.14)]`}
+          className={`absolute inset-x-0 z-menu ${compact ? 'top-[calc(100%+6px)]' : 'bottom-[calc(100%+6px)]'} m-0 flex list-none flex-col gap-0.5 rounded-xl border border-border bg-card p-1 shadow-[0_14px_36px_rgba(20,22,26,0.14)]`}
         >
           {sessions.map((session, index) => (
             <li

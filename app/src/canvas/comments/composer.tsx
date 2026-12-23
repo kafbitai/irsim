@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useEffect, useMemo, useRef } from 'react'
 import type { Camera, CameraListener } from '../camera'
 import type { PlacedBoard } from '../geometry'
 import { isWholeBoard } from '../../lib/place-text'
@@ -11,17 +11,18 @@ import type { PickedElement } from './types'
 
 export const PANEL = { width: 344, height: 200 }
 export const FLOATING = 'shadow-[0_14px_36px_rgba(20,22,26,0.14)]'
-export const PANEL_CLASS = `absolute start-0 top-0 flex w-[344px] max-w-[calc(100%-24px)] flex-col gap-2 rounded-xl border border-border bg-card p-3 @container ${FLOATING}`
+export const PANEL_CLASS = `absolute start-0 top-0 z-panel flex w-[344px] max-w-[calc(100%-24px)] flex-col gap-2 rounded-xl border border-border bg-card p-3 @container ${FLOATING}`
 
 /**
- * Highlights the picked rect and opens a comment box below it (above when there is no room). Both
- * follow the camera through `subscribe`, not through React. Save is Ctrl/Cmd+Enter, Cancel is Esc.
+ * Highlights the picked rect and opens a comment box below it, above it when there is no room, and
+ * clear of the minimap and the zoom bar. Both follow the camera through `subscribe`, not through React. Save is Ctrl/Cmd+Enter, Cancel is Esc.
  */
 export function Composer({
   camera,
   boards,
   pick,
   page,
+  controls,
   canVary = true,
   onSave,
   onSent,
@@ -31,6 +32,8 @@ export function Composer({
   boards: PlacedBoard[]
   pick: PickedElement
   page: string
+  /** The minimap and the zoom bar: the box stays clear of them. */
+  controls: RefObject<HTMLDivElement | null>
   /** False for a board that is itself a variant: the Variants toggle is not offered. */
   canVary?: boolean
   onSave: (body: string, images: string[], sendTo: string | null) => Promise<void>
@@ -51,10 +54,21 @@ export function Composer({
       box.current.style.width = `${rect.width}px`
       box.current.style.height = `${rect.height}px`
       box.current.style.transform = `translate(${rect.x}px, ${rect.y}px)`
-      const at = placePanel(rect, latest.size, {
-        width: panel.current.offsetWidth || PANEL.width,
-        height: panel.current.offsetHeight || PANEL.height,
-      })
+      const corner = controls.current
+      const at = placePanel(
+        rect,
+        latest.size,
+        {
+          width: panel.current.offsetWidth || PANEL.width,
+          height: panel.current.offsetHeight || PANEL.height,
+        },
+        corner && {
+          x: corner.offsetLeft,
+          y: corner.offsetTop,
+          width: corner.offsetWidth,
+          height: corner.offsetHeight,
+        },
+      )
       panel.current.style.transform = `translate(${at.x}px, ${at.y}px)`
     }
     const unsubscribe = camera.subscribe((view, size) => {
@@ -63,11 +77,12 @@ export function Composer({
     })
     const observer = new ResizeObserver(place)
     if (panel.current) observer.observe(panel.current)
+    if (controls.current) observer.observe(controls.current)
     return () => {
       unsubscribe()
       observer.disconnect()
     }
-  }, [camera, frame, pick])
+  }, [camera, controls, frame, pick])
 
   return (
     <>

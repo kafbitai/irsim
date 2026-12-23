@@ -428,7 +428,7 @@ export function PlayView({
       role="dialog"
       aria-modal="true"
       aria-label={`Playing ${board.title || board.name}`}
-      className="fixed inset-0 z-40 flex flex-col bg-surface"
+      className="fixed inset-0 z-screen flex flex-col bg-surface"
     >
       <header className="relative z-10 grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-card px-3">
         <div className="flex min-w-0 items-center gap-2">
