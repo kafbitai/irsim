@@ -2208,8 +2208,8 @@
         {
           "name": "CanvasToastKeptResized",
           "title": "Toast: a size kept",
-          "x": 3368,
-          "y": 21460,
+          "x": 4988,
+          "y": 21300,
           "width": 460,
           "height": 80,
           "section": "bars-search-and-controls-toast-kept"
@@ -2217,7 +2217,7 @@
         {
           "name": "CanvasToastKeptLong",
           "title": "Toast: board with a long title kept",
-          "x": 3908,
+          "x": 3368,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2226,17 +2226,8 @@
         {
           "name": "CanvasToastKeptAccepted",
           "title": "Toast: after Move back",
-          "x": 4448,
+          "x": 3908,
           "y": 21460,
-          "width": 460,
-          "height": 80,
-          "section": "bars-search-and-controls-toast-kept"
-        },
-        {
-          "name": "CanvasToastKeptShowOnly",
-          "title": "Toast: one board kept, option with Show only",
-          "x": 3368,
-          "y": 21620,
           "width": 460,
           "height": 80,
           "section": "bars-search-and-controls-toast-kept"
@@ -2244,8 +2235,8 @@
         {
           "name": "CanvasToastKeptDark",
           "title": "Toast: one board kept, dark",
-          "x": 3908,
-          "y": 21620,
+          "x": 4448,
+          "y": 21460,
           "width": 460,
           "height": 80,
           "section": "bars-search-and-controls-toast-kept"
@@ -2280,7 +2271,7 @@
         {
           "name": "CanvasAppMobileKept",
           "title": "Canvas app: phone, one board kept",
-          "x": 2792,
+          "x": 3732,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2289,11 +2280,38 @@
         {
           "name": "CanvasAppMobileKeptDark",
           "title": "Canvas app: phone, one board kept, dark",
-          "x": 3262,
+          "x": 4202,
           "y": 28228,
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasToastKeptArranged",
+          "title": "Toast: an arrange kept",
+          "x": 4988,
+          "y": 21460,
+          "width": 460,
+          "height": 80,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptChanges",
+          "title": "Toast: place and size kept",
+          "x": 3368,
+          "y": 21620,
+          "width": 460,
+          "height": 80,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptStays",
+          "title": "Toast: Move back on a board that changed since",
+          "x": 3908,
+          "y": 21620,
+          "width": 460,
+          "height": 80,
+          "section": "bars-search-and-controls-toast-kept"
         }
       ]
     },
