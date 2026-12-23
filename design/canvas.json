@@ -2184,7 +2184,7 @@
           "x": 3368,
           "y": 21300,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
@@ -2193,32 +2193,32 @@
           "x": 3908,
           "y": 21300,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
           "name": "CanvasToastKeptRepeat",
           "title": "Toast: the same move tried again",
-          "x": 3368,
-          "y": 21444,
+          "x": 4448,
+          "y": 21300,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
           "name": "CanvasToastKeptResized",
           "title": "Toast: a size kept",
-          "x": 3908,
-          "y": 21444,
+          "x": 3368,
+          "y": 21460,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
           "name": "CanvasToastKeptLong",
           "title": "Toast: board with a long title kept",
-          "x": 3368,
-          "y": 21588,
+          "x": 3908,
+          "y": 21460,
           "width": 460,
           "height": 80,
           "section": "bars-search-and-controls-toast-kept"
@@ -2226,28 +2226,28 @@
         {
           "name": "CanvasToastKeptAccepted",
           "title": "Toast: after Move back",
-          "x": 3908,
-          "y": 21588,
+          "x": 4448,
+          "y": 21460,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
           "name": "CanvasToastKeptShowOnly",
           "title": "Toast: one board kept, option with Show only",
           "x": 3368,
-          "y": 21748,
+          "y": 21620,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
           "name": "CanvasToastKeptDark",
           "title": "Toast: one board kept, dark",
           "x": 3908,
-          "y": 21748,
+          "y": 21620,
           "width": 460,
-          "height": 64,
+          "height": 80,
           "section": "bars-search-and-controls-toast-kept"
         },
         {
