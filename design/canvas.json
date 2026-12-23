@@ -26,6 +26,11 @@
           "parent": "app-screens"
         },
         {
+          "id": "app-screens-kept",
+          "title": "Kept placement",
+          "parent": "app-screens"
+        },
+        {
           "id": "app-screens-responsive",
           "title": "Responsive and mobile",
           "parent": "app-screens"
@@ -155,6 +160,11 @@
           "id": "bars-search-and-controls-toast",
           "title": "Toast",
           "parent": "bars-search-and-controls"
+        },
+        {
+          "id": "bars-search-and-controls-toast-kept",
+          "title": "Kept placement",
+          "parent": "bars-search-and-controls-toast"
         },
         {
           "id": "full-screen-views",
@@ -1136,7 +1146,7 @@
         {
           "name": "CanvasPlayView",
           "title": "Play view",
-          "x": 128,
+          "x": -6272,
           "y": 22108,
           "width": 1440,
           "height": 900,
@@ -1145,7 +1155,7 @@
         {
           "name": "CanvasPlayViewFit",
           "title": "Play view: fit window",
-          "x": 1648,
+          "x": -4752,
           "y": 22108,
           "width": 1440,
           "height": 900,
@@ -1154,7 +1164,7 @@
         {
           "name": "CanvasPlayViewMenu",
           "title": "Play view: preset menu",
-          "x": 3168,
+          "x": -3232,
           "y": 22108,
           "width": 1440,
           "height": 900,
@@ -1163,7 +1173,7 @@
         {
           "name": "CanvasPlayViewResponsive",
           "title": "Play view: responsive",
-          "x": 4688,
+          "x": -1712,
           "y": 22108,
           "width": 1440,
           "height": 900,
@@ -1172,7 +1182,7 @@
         {
           "name": "CanvasPlayViewCommenting",
           "title": "Play view: commenting at a phone viewport",
-          "x": 128,
+          "x": -6272,
           "y": 23136,
           "width": 1440,
           "height": 900,
@@ -1181,7 +1191,7 @@
         {
           "name": "CanvasPlayViewZoomMenu",
           "title": "Play view: zoom menu",
-          "x": 1648,
+          "x": -4752,
           "y": 23136,
           "width": 1440,
           "height": 900,
@@ -1190,7 +1200,7 @@
         {
           "name": "CanvasPlayViewTall",
           "title": "Play view: tall board at normal zoom",
-          "x": 3168,
+          "x": -3232,
           "y": 23136,
           "width": 1440,
           "height": 900,
@@ -1199,7 +1209,7 @@
         {
           "name": "CanvasPlayViewContain",
           "title": "Play view: tall board contained",
-          "x": 4688,
+          "x": -1712,
           "y": 23136,
           "width": 1440,
           "height": 900,
@@ -1208,7 +1218,7 @@
         {
           "name": "CanvasPlayViewTouch",
           "title": "Play view: touch mode on a phone",
-          "x": 128,
+          "x": -6272,
           "y": 24164,
           "width": 1440,
           "height": 900,
@@ -1217,7 +1227,7 @@
         {
           "name": "CanvasPlayViewTouchOff",
           "title": "Play view: touch mode turned off on a phone",
-          "x": 1648,
+          "x": -4752,
           "y": 24164,
           "width": 1440,
           "height": 900,
@@ -1226,7 +1236,7 @@
         {
           "name": "CanvasPlayViewTouchResponsive",
           "title": "Play view: touch mode turned on in Responsive",
-          "x": 3168,
+          "x": -3232,
           "y": 24164,
           "width": 1440,
           "height": 900,
@@ -1235,7 +1245,7 @@
         {
           "name": "CanvasCompare",
           "title": "Canvas compare",
-          "x": 128,
+          "x": -6272,
           "y": 25360,
           "width": 1440,
           "height": 900,
@@ -1244,7 +1254,7 @@
         {
           "name": "CanvasCompareNarrow",
           "title": "Canvas compare: 390 width",
-          "x": 1648,
+          "x": -4752,
           "y": 25360,
           "width": 1440,
           "height": 900,
@@ -1253,7 +1263,7 @@
         {
           "name": "CanvasCompareError",
           "title": "Canvas compare: error",
-          "x": 3168,
+          "x": -3232,
           "y": 25360,
           "width": 1440,
           "height": 900,
@@ -1262,7 +1272,7 @@
         {
           "name": "CanvasCompareConfirm",
           "title": "Canvas compare: confirm Choose",
-          "x": 4688,
+          "x": -1712,
           "y": 25360,
           "width": 1440,
           "height": 900,
@@ -1541,7 +1551,7 @@
         {
           "name": "CanvasCompareGenerating",
           "title": "Canvas compare: generating",
-          "x": 128,
+          "x": -6272,
           "y": 26388,
           "width": 1440,
           "height": 900,
@@ -2167,6 +2177,123 @@
           "width": 260,
           "height": 140,
           "section": "design-system"
+        },
+        {
+          "name": "CanvasToastKept",
+          "title": "Toast: one board kept",
+          "x": 3368,
+          "y": 21300,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptSeveral",
+          "title": "Toast: several boards kept",
+          "x": 3908,
+          "y": 21300,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptRepeat",
+          "title": "Toast: the same move tried again",
+          "x": 3368,
+          "y": 21444,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptResized",
+          "title": "Toast: a size kept",
+          "x": 3908,
+          "y": 21444,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptLong",
+          "title": "Toast: board with a long title kept",
+          "x": 3368,
+          "y": 21588,
+          "width": 460,
+          "height": 80,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptAccepted",
+          "title": "Toast: after Move back",
+          "x": 3908,
+          "y": 21588,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptShowOnly",
+          "title": "Toast: one board kept, option with Show only",
+          "x": 3368,
+          "y": 21748,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasToastKeptDark",
+          "title": "Toast: one board kept, dark",
+          "x": 3908,
+          "y": 21748,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast-kept"
+        },
+        {
+          "name": "CanvasAppKept",
+          "title": "Canvas app: one board kept",
+          "x": 6400,
+          "y": 4736,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-kept"
+        },
+        {
+          "name": "CanvasAppKeptDark",
+          "title": "Canvas app: one board kept, dark",
+          "x": 7920,
+          "y": 4736,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-kept"
+        },
+        {
+          "name": "CanvasAppKeptSeveral",
+          "title": "Canvas app: several boards kept",
+          "x": 6400,
+          "y": 5764,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-kept"
+        },
+        {
+          "name": "CanvasAppMobileKept",
+          "title": "Canvas app: phone, one board kept",
+          "x": 2792,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileKeptDark",
+          "title": "Canvas app: phone, one board kept, dark",
+          "x": 3262,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
         }
       ]
     },

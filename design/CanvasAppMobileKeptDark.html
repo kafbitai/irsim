@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Canvas app: phone, one board kept, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<import name="CanvasAppMobile" drawer="none" toast="kept" pending="3" theme="{{theme}}" hint-size="390px,844px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"$preview":{"width":390,"height":844}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>
