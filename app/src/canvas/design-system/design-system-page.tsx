@@ -16,6 +16,7 @@ import { Shell } from '../canvas'
 import { copyPlainText } from '../clipboard'
 import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
+import { openEventStream } from '../event-stream'
 import { sendAsk } from '../page-requests'
 import { SettingsDialog } from '../settings-dialog'
 import { ComponentsTab } from './components-tab'
@@ -92,8 +93,8 @@ export function DesignSystemPage() {
   const { refresh: refreshComponents } = components
   const { refresh: refreshDuplicates } = duplicates
   useEffect(() => {
-    const source = new EventSource('/api/events')
     let timer = 0
+    let revision: string | null = null
     const changed = () => {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
@@ -101,12 +102,18 @@ export function DesignSystemPage() {
         refreshDuplicates()
       }, REFRESH_MS)
     }
-    source.addEventListener('board', changed)
-    source.addEventListener('canvas', changed)
-    source.addEventListener('shared', changed)
+    const stop = openEventStream((source) => {
+      for (const event of ['board', 'canvas', 'shared']) source.addEventListener(event, changed)
+      // A connection after the first one refreshes when the design folder changed in between.
+      source.addEventListener('revision', (event) => {
+        const next = (JSON.parse((event as MessageEvent<string>).data) as { revision: string }).revision
+        if (revision !== null && revision !== next) changed()
+        revision = next
+      })
+    })
     return () => {
       window.clearTimeout(timer)
-      source.close()
+      stop()
     }
   }, [refreshComponents, refreshDuplicates])
 
