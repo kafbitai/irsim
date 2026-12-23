@@ -10,8 +10,8 @@
 <helmet>
 <style>
 body{margin:0}
-.cf-root{--pick:#14161a;--device:#14161a;--device-edge:#d6d7d2;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--play-hover:#1d4ed8;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-on-ink:#ecece8;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--mock-accent:#2563eb}
-.cf-root.dark{--pick:#14161a;--device:#14161a;--device-edge:#3b3c42;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-hover:#93c5fd}
+.cf-root{--pick:#14161a;--device:#14161a;--device-edge:#d6d7d2;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--play-hover:#1d4ed8;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-on-ink:#ecece8;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--mock-accent:#2563eb;--play-solid:#2563eb}
+.cf-root.dark{--pick:#14161a;--device:#14161a;--device-edge:#3b3c42;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-hover:#93c5fd;--play-solid:#2563eb}
 .cf-spin{animation:cf-spin 1s linear infinite}
 @keyframes cf-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cf-pulse,.cf-spin{animation:none}}
@@ -30,7 +30,7 @@ body{margin:0}
 <div data-board="Dialog" style="position: relative; width: {{boxWidth}}; height: {{boxHeight}};">
 <button type="button" style="position: absolute; left: 0; bottom: {{titleBottom}}; display: flex; align-items: baseline; gap: 8px; max-width: {{titleMax}}; box-sizing: border-box; margin: 0; padding: 0 0 6px 0; border: 0; background: transparent; overflow: hidden; font: inherit; font-size: 12px; line-height: 16px; white-space: nowrap; text-align: start; color: var(--foreground); cursor: {{titleCursor}};">
 <sc-if value="{{protoDot}}" hint-placeholder-val="{{false}}">
-<span role="img" aria-label="Prototype" style="flex-shrink: 0; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: #2563eb;"></span>
+<span role="img" aria-label="Prototype" style="flex-shrink: 0; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--play-solid);"></span>
 </sc-if>
 <sc-for list="{{dots}}" as="dot">
 <span role="img" aria-label="{{dot.label}}" title="{{dot.label}}" style="flex-shrink: 0; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: {{dot.color}};"></span>
@@ -51,7 +51,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{showStop}}" hint-placeholder-val="{{false}}">
 <div style="position: absolute; right: 0; bottom: {{titleBottom}}; display: flex; align-items: center; padding-bottom: 4px;">
-<button type="button" aria-label="Stop playing Confirmation dialog" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 1px solid #2563eb; border-radius: 8px; background: #2563eb; color: #ffffff; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer;">Stop</button>
+<button type="button" aria-label="Stop playing Confirmation dialog" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 1px solid var(--play-solid); border-radius: 8px; background: var(--play-solid); color: #ffffff; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer;">Stop</button>
 </div>
 </sc-if>
 <div style="{{bodyStyle}}">
@@ -178,7 +178,7 @@ class Component extends BoardLogic {
     const titleBottom = hasDevice ? `calc(100% + ${bezelTop + 1}px)` : '100%'
     const playing = state === 'playing'
     const bodyStyle = hasDevice
-      ? `position: absolute; left: -${bezelSide + 1}px; top: -${bezelTop + 1}px; width: ${width}px; height: ${height}px; padding: ${bezelTop}px ${bezelSide}px ${bezelBottom}px ${bezelSide}px; border: 1px solid var(--device-edge); border-radius: ${outerRadius}; background: var(--device); outline: ${playing ? '2px solid #2563eb' : 'none'}; box-sizing: content-box;`
+      ? `position: absolute; left: -${bezelSide + 1}px; top: -${bezelTop + 1}px; width: ${width}px; height: ${height}px; padding: ${bezelTop}px ${bezelSide}px ${bezelBottom}px ${bezelSide}px; border: 1px solid var(--device-edge); border-radius: ${outerRadius}; background: var(--device); outline: ${playing ? '2px solid var(--play-solid)' : 'none'}; box-sizing: content-box;`
       : 'position: relative; width: 100%; height: 100%;'
     const placeholder = state === 'pending' || state === 'failed'
     const fullFailure = width >= 200 && height >= 140
@@ -220,7 +220,7 @@ class Component extends BoardLogic {
       isNew: approval === 'new',
       showPlay: playShown,
       showStop: playing,
-      outline: hasDevice ? 'none' : playing ? '2px solid #2563eb' : '1px solid var(--border)',
+      outline: hasDevice ? 'none' : playing ? '2px solid var(--play-solid)' : '1px solid var(--border)',
       device: dev,
       rootPadding,
       titleBottom,

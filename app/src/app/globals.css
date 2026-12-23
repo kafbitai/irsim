@@ -67,6 +67,7 @@ body {
   --rented-foreground: #bda7ec;
   --note: #3a3312;
   --note-foreground: #e9d88c;
+  --play-solid: #2563eb;
   --shell: #0b0c0d;
   --surface: #121315;
   --border: #2d2e33;
@@ -110,7 +111,7 @@ body {
   background: conic-gradient(
     from var(--aura-angle),
     transparent 0deg,
-    var(--play, #2563eb) 100deg,
+    var(--play-solid) 100deg,
     var(--highlight) 200deg,
     transparent 300deg
   );
