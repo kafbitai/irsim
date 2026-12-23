@@ -72,6 +72,12 @@ export function closedState(state: KeptState, page: string): KeptState {
   return { open: null, quiet: new Map([...state.quiet, ...closed]) }
 }
 
+/** The titles of `names` as they are now, for a text that comes after a board may be gone. */
+export function titlesNow(names: string[], titleOf: (name: string) => string): (name: string) => string {
+  const titles = new Map(names.map((name) => [name, titleOf(name)]))
+  return (name) => titles.get(name) ?? name
+}
+
 /** What Move back did, or why it did nothing. */
 export function takenMessage({ after, gone, moved }: TakenBack, accept: string, titleOf: (name: string) => string): string {
   const done = after.boards.map((board) => board.name)

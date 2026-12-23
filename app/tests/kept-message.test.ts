@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyEdit, type CanvasFile } from '../src/lib/canvas-layout'
 import type { KeptBoard } from '../src/lib/events'
 import { takenEdits } from '../src/canvas/kept-edits'
-import { closedState, type KeptState, keptState, keptText, releasedState, takenMessage } from '../src/canvas/kept-message'
+import { closedState, type KeptState, keptState, keptText, releasedState, takenMessage, titlesNow } from '../src/canvas/kept-message'
 import { bindPointerGesture, isGesturing, onGesturesEnd } from '../src/canvas/pointer-gesture'
 
 const empty: KeptState = { open: null, quiet: new Map() }
@@ -54,6 +54,16 @@ describe('the message for kept boards', () => {
     expect(takenMessage({ ...taken, moved: ['A'] }, 'Move back', titleOf)).toBe('Title A changed since, so it stays')
     const one = { boards: [{ name: 'B', x: 0, y: 0, width: 400, height: 300 }], sections: [] }
     expect(takenMessage({ ...taken, after: one, gone: ['A'] }, 'Move back', titleOf)).toBe('Moved Title B back. Title A no longer exists')
+  })
+})
+
+describe('titlesNow', () => {
+  it('keeps the title of a board that is deleted before Move back answers', () => {
+    const titles = new Map([['Card', 'Payment card']])
+    const atClick = titlesNow(['Card'], (name) => titles.get(name) ?? name)
+    titles.delete('Card')
+    const side = { boards: [], sections: [] }
+    expect(takenMessage({ before: side, after: side, gone: ['Card'], moved: [] }, 'Move back', atClick)).toBe('Payment card no longer exists')
   })
 })
 

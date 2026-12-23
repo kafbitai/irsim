@@ -67,7 +67,7 @@ import { Sidebar } from './sidebar'
 import { pendingOf } from './approvals/pending'
 import { TopBar } from './top-bar'
 import { FocusBar } from './focus-bar'
-import { keptText, takenMessage } from './kept-message'
+import { keptText, takenMessage, titlesNow } from './kept-message'
 import { KeptAnnouncer, KeptToast, Toast, useNotice } from './toast'
 import { useKept } from './use-kept'
 import { resolveToast, visibleQueuedThumbs } from './server-status'
@@ -636,10 +636,12 @@ export function PageCanvas({
     kept.restart()
   }
   const takeKeptBack = (names: string[], accept: string) => {
+    // The canvas can reload without a deleted board before the answer comes.
+    const titleAtClick = titlesNow(names, titleOf)
     void edit.takeBack(names, accept.toLowerCase()).then((done) => {
       if (!done) return
       kept.release(names)
-      setNotice(takenMessage(done.taken, accept, titleOf), 'info', done.entry ?? undefined)
+      setNotice(takenMessage(done.taken, accept, titleAtClick), 'info', done.entry ?? undefined)
     })
   }
   // The frame takes the keyboard itself once it plays and is ready (see `Frame`).
