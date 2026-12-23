@@ -37,7 +37,7 @@ const colorKey = (color) => {
   const text = color.toLowerCase().replace(/\s+/g, '')
   if (text === 'white') return '#ffffff'
   if (text === 'black') return '#000000'
-  return /^#[0-9a-f]{3,4}$/.test(text) ? `#${[...text.slice(1)].map((digit) => digit + digit).join('')}` : text
+  return /^#[0-9a-f]{3,4}$/.test(text) ? text.replace(/[0-9a-f]/g, '$&$&') : text
 }
 
 const pixels = (number, unit) => `${Number(number) * (unit === 'rem' ? 16 : 1)}px`
