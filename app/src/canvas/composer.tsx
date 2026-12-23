@@ -7,6 +7,7 @@ import { Button, Textarea, cn } from '../ui'
 import { ChevronDown, Sparkles } from '../ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/components/ui/popover'
 import { ImageStrip } from './comments/image-strip'
+import { composerLimitText } from './comments/limit'
 import { usePastedImages } from './comments/use-pasted-images'
 import { useSession } from './comments/use-session'
 import {
@@ -169,7 +170,8 @@ export const AgentComposer = memo(function AgentComposer({
   optionsSignal?: number
   onSent?: () => void
 }) {
-  const { loaded, sessionId } = useSession()
+  const { loaded, sessionId, sessions } = useSession()
+  const limit = sessions.find((session) => session.id === sessionId)?.limit
   const pasted = usePastedImages()
   const picker = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
@@ -347,6 +349,11 @@ export const AgentComposer = memo(function AgentComposer({
         message={pasted.message}
         onRemove={pasted.remove}
       />
+      {limit && !slim ? (
+        <p role="status" className="m-0 px-2 text-xs text-warning-foreground">
+          {composerLimitText(limit)}
+        </p>
+      ) : null}
       {slim ? null : (
         <div className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
           {fileInput}

@@ -12,6 +12,7 @@ import { useRef, useState } from 'react'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
+import { commentLimit, commentLimitText } from './limit'
 import { isReadyToResolve } from './model'
 import type { Comment, CommentView, Session } from './types'
 import { usePastedImages } from './use-pasted-images'
@@ -96,6 +97,8 @@ export function CommentCard({
   const open = comment.status === 'queued' || comment.status === 'delivered'
   /** The comment's session is live, so its replies and a build go somewhere now. */
   const target = sessions.some((live) => live.id === comment.sessionId)
+  const limit = commentLimit(comment, sessions)
+  const status = limit ? 'queued' : comment.status
   const replier = (id: string | undefined) =>
     sessions.length > 1 ? sessions.find((live) => live.id === id)?.title : undefined
 
@@ -157,8 +160,8 @@ export function CommentCard({
             {placeText(comment)}
           </code>
         </button>
-        <Badge size="sm" tone={comment.status === 'delivered' ? 'success' : 'neutral'}>
-          {STATUS[comment.status]}
+        <Badge size="sm" tone={status === 'delivered' ? 'success' : 'neutral'}>
+          {STATUS[status]}
         </Badge>
       </div>
       <p dir="ltr" className="m-0 truncate text-xs text-muted-foreground">
@@ -219,6 +222,11 @@ export function CommentCard({
             </li>
           ))}
         </ul>
+      ) : null}
+      {limit ? (
+        <p role="status" className="m-0 rounded-lg bg-warning px-2.5 py-2 text-xs text-warning-foreground">
+          {commentLimitText(limit)}
+        </p>
       ) : null}
       {comment.replies.length > 0 ? (
         <ul data-reply className="m-0 flex list-none flex-col gap-1.5 border-s-2 border-border p-0 ps-2">

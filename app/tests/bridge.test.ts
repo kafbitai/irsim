@@ -83,6 +83,7 @@ describe('bridge', () => {
           }
           return replyClaim()
         }
+        if (request.url?.endsWith('/turn')) return json({ ok: true })
         if (request.url === '/api/lint') return json(lintReport)
         if (request.url === '/api/boards/Leads/check' && request.method === 'POST') {
           return json([{ board: 'Leads', ok: true, ms: 5, errors: [], warnings: [] }])
@@ -245,6 +246,34 @@ describe('bridge', () => {
       JSON.stringify({ session_id: 'abc123def', cwd: ROOT, stop_hook_active: false }),
     )
     expect(JSON.parse(out)).toEqual({ decision: 'block', reason: claimText })
+  })
+
+  describe('Codex usage limit', () => {
+    const hook = (extra: Record<string, unknown>) =>
+      bridge(
+        ['hook', 'codex', 'PostModelRequest'],
+        JSON.stringify({ session_id: 'abc123def', cwd: ROOT, ...extra }),
+      )
+    const turns = () => received.filter((one) => one.path === '/api/sessions/abc123def/turn').map((one) => one.body)
+
+    it('reports a plan limit and claims nothing', async () => {
+      const out = await hook({ status: 'failed', error: 'You’ve hit your usage limit. Try again later.' })
+      expect(JSON.parse(out)).toEqual({})
+      expect(turns()).toEqual([{ limited: {} }])
+      expect(received.some((one) => one.path === '/api/comments/claim')).toBe(false)
+    })
+
+    it('reports a request that worked, which ends the limit', async () => {
+      await hook({ status: 'completed', error: null })
+      expect(turns()).toEqual([{ replied: true }])
+    })
+
+    it('reports nothing for another error, a cancelled request or a subagent', async () => {
+      await hook({ status: 'failed', error: 'Selected model is at capacity. Please try a different model.' })
+      await hook({ status: 'cancelled', error: null })
+      await hook({ status: 'failed', error: 'You’ve hit your usage limit. Try again later.', agent_id: 'a1' })
+      expect(turns()).toEqual([])
+    })
   })
 
   it('respects an active Codex stop hook', async () => {

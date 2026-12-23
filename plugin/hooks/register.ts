@@ -2,6 +2,7 @@ import type { Register } from 'claude-code'
 import { api, doctorLines, lintLines, listenKey, messageOf, registerSession, runDoctor } from './api'
 import type { Engine, LintReport } from './api'
 import { commentCounts, openCanvas, stopCanvas } from './canvas'
+import { reportAnswer, reportFailure } from './limit'
 import { setTurnRunning, stopPolling, syncPoll } from './poll'
 import { TOOL_DESCRIPTION, TOOL_MATCH, TOOL_NAME, TOOL_SCHEMA, runTool } from './tool'
 
@@ -149,7 +150,14 @@ export const register: Register = (on) => {
     return next(e)
   })
 
+  on('classic.StopFailure', async ($, e, next) => {
+    await reportFailure($, e)
+    return next(e)
+  })
+
   on('turn.complete', async ($, e, next) => {
+    // Before the poll starts again, so the next claim is not counted to this turn.
+    if (e.agentId === undefined && e.reason === 'answer') await reportAnswer($)
     if (e.agentId === undefined) setTurnRunning(false)
     void syncPoll($).catch(() => undefined)
     if (e.agentId === undefined && e.reason === 'answer') await reportLint($)
