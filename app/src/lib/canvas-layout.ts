@@ -83,7 +83,10 @@ export type BoardEdit = {
   device?: Device | null
   /** The mark to store: `"hand"`, or `null` for a computed position. Without it, an edit that changes x or y stores `"hand"`. */
   placed?: 'hand' | null
-  /** With `placed: null`: clear the mark only when the edit leaves the board at this position. Elsewhere another writer moved it. */
+  /**
+   * With `placed: null`: clear the mark only when the edit leaves the board at this position. Elsewhere another writer moved it.
+   * With `placed: "hand"`: the whole position a person gave the board, as `handPlace` reads it.
+   */
   placedAt?: { x: number; y: number }
 }
 
@@ -92,6 +95,16 @@ export const keepsMark = ({ placed, placedAt }: BoardEdit, x: number, y: number)
   placed === null &&
   placedAt != null &&
   (Math.round(placedAt.x) !== Math.round(x) || Math.round(placedAt.y) !== Math.round(y))
+
+/**
+ * `edit` with both axes of the position a person gave the board, when the board now has a computed one:
+ * the layout may have moved the axis the edit does not hold. On a hand-placed board that axis is a person's, and stays.
+ */
+export const handPlace = (edit: BoardEdit, now: object): BoardEdit =>
+  edit.placed === 'hand' && edit.placedAt && !isHandPlaced(now) ? { ...edit, x: edit.placedAt.x, y: edit.placedAt.y } : edit
+
+/** Two boards that cover each other, with the width and height they share, frame titles included. */
+export type CoveredPair = [name: string, other: string, width: number, height: number]
 
 export type SectionLayout = {
   mode: LayoutMode
@@ -117,8 +130,8 @@ export type PageEdit = { title?: string; icon?: string | null }
 export type CanvasEdit = {
   boards?: BoardEdit[]
   sections?: { set?: SectionEntry[]; remove?: string[] }
-  /** Set on an undo or a redo: it covers no board except in these pairs, which already covered each other in the state it restores. */
-  covers?: [string, string][]
+  /** Set on an undo or a redo: it covers no board except in these pairs, by no more than they already shared in the state it restores. */
+  covers?: CoveredPair[]
 }
 
 const withParent = (entry: SectionEntry, parent: string | null): SectionEntry => ({
@@ -218,15 +231,20 @@ export function syncFromDisk(
   return pages.some((page, at) => page !== next.pages[at]) ? { ...next, pages } : null
 }
 
+const sharedSize = (a: Rect, b: Rect): [number, number] => [
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y),
+]
+
 /** The pairs of `boards` that cover each other, frame titles included, with a board of `names` first in each. */
-export function coveredPairs(boards: (Rect & { name: string })[], names: ReadonlySet<string>): [string, string][] {
+export function coveredPairs(boards: (Rect & { name: string })[], names: ReadonlySet<string>): CoveredPair[] {
   const drawn = boards.map((board) => ({ name: board.name, rect: drawnRect(board) }))
   return drawn.flatMap((board, at) =>
     names.has(board.name)
-      ? drawn.flatMap((other, index): [string, string][] =>
+      ? drawn.flatMap((other, index): CoveredPair[] =>
           index === at || (index < at && names.has(other.name)) || !overlaps(board.rect, other.rect)
             ? []
-            : [[board.name, other.name]],
+            : [[board.name, other.name, ...sharedSize(board.rect, other.rect)]],
         )
       : [],
   )
@@ -236,24 +254,38 @@ export function coveredPairs(boards: (Rect & { name: string })[], names: Readonl
  * `page` after an undo or a redo placed the boards `names`, without a board that newly covers another
  * one. A computed board joins its section again, as `layoutPage` places a new board, so in a grid that
  * was laid out again it gets its place there. A hand-placed board stays, and the computed boards under
- * it move away. When both are hand-placed, the one of the edit goes to the nearest free spot.
+ * it move away. When both are hand-placed, the one of the edit goes to the nearest free spot. A pair of
+ * `covers` may stay as it was, but a board that moves away covers nothing. Boards the edit does not place
+ * keep the overlaps they have.
  */
-function clearCovered(page: CanvasPageEntry, names: ReadonlySet<string>, covers: [string, string][]): CanvasPageEntry {
-  const known = new Set(covers.flatMap(([a, b]) => [`${a}\0${b}`, `${b}\0${a}`]))
-  const covering = ({ boards }: CanvasPageEntry) => {
+function clearCovered(page: CanvasPageEntry, names: ReadonlySet<string>, covers: CoveredPair[]): CanvasPageEntry {
+  type Placed = CanvasBoardEntry & Rect
+  const restored = new Map((page.boards as Placed[]).map((board) => [board.name, board]))
+  const hasMoved = ({ name, x, y }: Placed) => x !== restored.get(name)?.x || y !== restored.get(name)?.y
+  const sizes = (pairs: CoveredPair[]) =>
+    new Map(pairs.flatMap(([a, b, ...size]) => [[`${a}\0${b}`, size], [`${b}\0${a}`, size]] as const))
+  const known = sizes(covers)
+  const others = sizes(coveredPairs([...restored.values()].filter((board) => !names.has(board.name)), new Set(restored.keys())))
+  const covering = (boards: Placed[]) => {
+    const moved = new Set(boards.filter(hasMoved).map((board) => board.name))
     const byName = new Map(boards.map((board) => [board.name, board]))
     const isHand = (name: string) => isHandPlaced(byName.get(name) ?? {})
-    return coveredPairs(boards as (CanvasBoardEntry & Rect)[], names)
-      .filter(([a, b]) => !known.has(`${a}\0${b}`))
+    const isKnown = ([a, b, width, height]: CoveredPair) => {
+      const isRestored = !moved.has(a) && !moved.has(b)
+      const size = others.get(`${a}\0${b}`) ?? (isRestored ? known.get(`${a}\0${b}`) : undefined)
+      return size !== undefined && width <= size[0] && height <= size[1]
+    }
+    return coveredPairs(boards, new Set([...names, ...moved]))
+      .filter((pair) => !isKnown(pair))
       .map(([a, b]) => ({ first: a, loose: isHand(a) && !isHand(b) ? b : a }))
   }
-  const pairs = covering(page)
+  const pairs = covering(page.boards as Placed[])
   if (pairs.length === 0) return page
   const joining = new Set(pairs.map((pair) => pair.first))
   const laid = layoutPage({ ...page, boards: page.boards.filter((board) => !joining.has(board.name)) }, page)
-  const left = new Set(covering(laid).map((pair) => pair.loose))
+  const boards = laid.boards as Placed[]
+  const left = new Set(covering(boards).map((pair) => pair.loose))
   if (left.size === 0) return laid
-  const boards = laid.boards as (CanvasBoardEntry & Rect)[]
   const spots = resolveCollisions(boards, boards.filter((board) => !left.has(board.name)).map((board) => board.name))
   return { ...laid, boards: boards.map((board) => ({ ...board, ...spots.get(board.name) })) }
 }
@@ -304,10 +336,11 @@ export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): P
 
   const edits = new Map<string, BoardEdit>()
   for (const item of edit.boards ?? []) {
-    if (!target.boards.some((candidate) => candidate.name === item.name)) {
+    const board = target.boards.find((candidate) => candidate.name === item.name)
+    if (!board) {
       return { error: `no board named ${item.name} on page ${page}`, status: 404 }
     }
-    edits.set(item.name, { ...edits.get(item.name), ...item })
+    edits.set(item.name, { ...edits.get(item.name), ...handPlace(item, board) })
   }
 
   const boards: CanvasBoardEntry[] = []

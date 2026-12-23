@@ -3,8 +3,10 @@ import { editsOf, type Move, moveRect, type Place, placeOf } from '../src/canvas
 import { createHistory } from '../src/canvas/history'
 import { withCovers } from '../src/canvas/layout-sync'
 import { deleteSectionEdits } from '../src/canvas/sections'
+import { sectionTidyEdits } from '../src/canvas/tidy-section'
 import type { CanvasSection } from '../src/canvas/types'
 import { applyEdit, type CanvasEdit, type CanvasFile, coveredPairs, syncFromDisk } from '../src/lib/canvas-layout'
+import { overlaps } from '../src/lib/layout-engine.mjs'
 
 type Board = Place & { name: string; section?: string }
 const SIZE = { width: 400, height: 300 }
@@ -43,6 +45,8 @@ function setup(boards: Board[], sections: CanvasSection[] = [grid]) {
       const next = { pages: [{ ...file.pages[0]!, boards: change(server()) }] } as CanvasFile
       file = syncFromDisk(file, next) ?? next
     },
+    framesCovered: () =>
+      server().flatMap((a, index) => server().slice(index + 1).filter((b) => overlaps(a, b)).map((b) => [a.name, b.name])),
     covered: () => coveredPairs(server(), new Set(server().map((entry) => entry.name))),
   }
 }
@@ -92,6 +96,57 @@ describe('undo when the old place is taken', () => {
     expect(page.at('s0').section).toBe('s')
     const rows = page.server().filter((entry) => entry.section === 'g').map((entry) => entry.y)
     expect([...new Set(rows)].sort((a, b) => a - b)).toEqual([0, 380, 760])
+    expect(page.covered()).toEqual([])
+  })
+
+  it.each([
+    ['a hand-placed board and a computed one', board('X0', 1136, 944, { placed: 'hand' }), board('X1', 1126, 1263)],
+    ['two hand-placed boards', board('X0', 1531, 1268, { placed: 'hand' }), board('X1', 1162, 945, { placed: 'hand' })],
+  ])('keeps %s apart that stood closer than a title bar, after an arrange', async (_name, x0, x1) => {
+    const side: CanvasSection = { id: 'side', title: 'Side' }
+    const page = setup([...gridOf(8), { ...x0, section: 'side' }, { ...x1, section: 'side' }], [grid, side])
+    page.edit(sectionTidyEdits(side, page.server(), { mode: 'row', gap: 80 })!)
+    page.agentWrites((boards) => [...boards, added('g8')])
+    await page.history.undo()
+    expect(page.framesCovered()).toEqual([])
+    for (const { name, x, y, placed } of [x0, x1]) if (placed) expect(page.at(name)).toMatchObject({ x, y, placed })
+  })
+
+  it('clears a board that a program moved further under one it only touched before', async () => {
+    const page = setup([board('A', 0, 0, { placed: 'hand' }), board('B', 0, 320)], [])
+    page.drag('A', 2000, 0)
+    page.agentWrites((boards) => boards.map((entry) => (entry.name === 'B' ? { ...entry, y: 100 } : entry)))
+    await page.history.undo()
+    expect(page.at('A')).toMatchObject({ x: 0, y: 0, placed: 'hand' })
+    expect(page.covered()).toEqual([])
+  })
+
+  it('clears a board that the layout itself pushed onto another one', () => {
+    const side: CanvasSection = { id: 'side', title: 'Side', layout: { mode: 'column', gap: 40 } }
+    const inSide = { section: 'side' }
+    const boards = [
+      board('X1', 1685, 1453, { ...inSide, placed: 'hand' }),
+      board('X2', 1613, 1696, inSide),
+      board('X3', 1671, 2001),
+      board('N', 2165, 1453, { ...inSide, width: 377, height: 577 }),
+    ]
+    const file: CanvasFile = { pages: [{ id: 'p', sections: [side], boards }] }
+    const result = applyEdit(file, 'p', { boards: [{ name: 'X1', x: 1890, y: 1365, placed: 'hand' }], covers: [['X1', 'X2', 123, 17]] })
+    if ('error' in result) throw new Error(result.error)
+    const after = result.canvas.pages[0]!.boards as Board[]
+    expect(after[0]).toMatchObject({ x: 1890, y: 1365 })
+    expect(coveredPairs(after, new Set(after.map((entry) => entry.name)))).toEqual([])
+  })
+
+  it('returns a hand-placed board exactly when a program moved the axis the arrange kept', async () => {
+    const side: CanvasSection = { id: 'side', title: 'Side' }
+    const boards = [board('X0', 1190, 0, { section: 'side' }), board('X1', 1190, 678, { placed: 'hand', section: 'side' })]
+    const page = setup([...gridOf(8), ...boards], [grid, side])
+    page.edit(sectionTidyEdits(side, page.server(), { mode: 'column', gap: 80 })!)
+    page.agentWrites((all) => [...all, added('g8')])
+    expect(page.at('X1')).not.toMatchObject({ x: 1190 })
+    await page.history.undo()
+    expect(page.at('X1')).toMatchObject({ x: 1190, y: 678, placed: 'hand' })
     expect(page.covered()).toEqual([])
   })
 

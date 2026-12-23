@@ -42,8 +42,9 @@ const editOf = (body: Record<string, unknown>): CanvasEdit | string => {
   }
   if (body.sections !== undefined && !isRecord(body.sections)) return 'sections must be an object'
   const { covers } = body
-  const isPair = (pair: unknown) => Array.isArray(pair) && pair.length === 2 && pair.every((name) => typeof name === 'string')
-  if (covers !== undefined && !(Array.isArray(covers) && covers.every(isPair))) return 'covers must be a list of board name pairs'
+  const isPair = (pair: unknown) =>
+    Array.isArray(pair) && pair.length === 4 && pair.every((value, at) => (at < 2 ? typeof value === 'string' : Number.isFinite(value)))
+  if (covers !== undefined && !(Array.isArray(covers) && covers.every(isPair))) return 'covers must be a list of two board names, a width and a height'
   return { boards: body.boards, sections: body.sections, covers } as CanvasEdit
 }
 
