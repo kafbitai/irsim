@@ -338,8 +338,8 @@ const exportSite = async (args) => {
     if (result.changes?.status === 'no-baseline') {
       console.log(`no boards at ${result.changes.commit.slice(0, 7)}, so nothing to compare with`)
     } else if (result.changes) {
-      const { commit, changed, added, removed, renamed, unchanged } = result.changes
-      console.log(`since ${commit.slice(0, 7)}: ${changed} changed, ${added} added, ${removed} removed, ${renamed} renamed, ${unchanged} unchanged`)
+      const { commit, changed, added, removed, renamed, reached, unchanged } = result.changes
+      console.log(`since ${commit.slice(0, 7)}: ${changed} changed, ${added} added, ${removed} removed, ${renamed} renamed, ${reached} reached through another file, ${unchanged} unchanged`)
     }
     console.log(`open ${join(result.outDir, 'index.html')} through a static server, not file://`)
     for (const problem of result.missing) console.warn(`irsim: ${problem}`)

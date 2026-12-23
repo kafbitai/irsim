@@ -33,6 +33,9 @@ const commit = () => {
 const run = (base: string, from = repo) =>
   spawnSync('node', [LAUNCHER, 'export', '--design-dir', join(from, 'web/design'), '--out', out, '--base', base], { encoding: 'utf8' })
 const read = (path: string) => readFileSync(join(out, path), 'utf8')
+const oldPage = (): { boards: Record<string, { src: string; uses?: string[] }>; frames: Record<string, unknown> } =>
+  JSON.parse(/id="irsim-old">(.*?)<\/script>/s.exec(read('base/b/index.html'))?.[1] ?? '')
+const oldSource = (name: string) => read(oldPage().boards[name]?.src ?? '')
 const names = (list: { name: string }[]) => list.map(({ name }) => name)
 
 beforeEach(() => {
@@ -73,18 +76,49 @@ describe('irsim export --base', () => {
     expect(changes.changed).toEqual([
       {
         changes: [{ kind: 'source' }, { kind: 'frame' }],
-        before: { name: 'Home', title: 'Board', page: 'main', width: 800, height: 600, frame: 'base/b/Home.html' },
+        before: { name: 'Home', title: 'Board', page: 'main', width: 800, height: 600, frame: 'base/b/?board=Home' },
         after: { name: 'Home', title: 'Board', page: 'main', width: 800, height: 700, frame: 'b/Home.html' },
       },
     ])
     expect(names(changes.added)).toEqual(['New'])
     expect(names(changes.removed)).toEqual(['Gone'])
-    expect(readdirSync(join(out, 'base/b')).sort()).toEqual(['Gone.html', 'Home.html', 'shared'])
-    expect(read('base/b/Home.html')).toContain('home old')
-    expect(read('base/b/Home.html')).toContain('src="../../runtime/support.js"')
+    expect(Object.keys(oldPage().frames).sort()).toEqual(['Gone', 'Home'])
+    expect(oldSource('Home')).toContain('home old')
+    expect(oldSource('Gone')).toContain('gone')
     expect(read('base/b/shared/pic.svg')).toContain('old')
     expect(read('b/shared/pic.svg')).toContain('new')
     expect(git('status', '--porcelain')).toBe('')
+  })
+
+  it('lists the boards nobody edited under the file that changed them, and stores no copy of their source', () => {
+    write({
+      'Home.html': board('home <import name="Card"></import>'),
+      'Card.html': board('card'),
+      'Plain.html': board('plain'),
+      'shared/a.css': 'a{color:red}',
+      'canvas.json': canvas({ name: 'Home' }, { name: 'Card' }, { name: 'Plain' }),
+    })
+    commit()
+    write({ 'Card.html': board('card 2'), 'shared/a.css': 'a{color:blue}' })
+
+    const result = run('HEAD')
+    expect(result.status, result.stderr).toBe(0)
+    const changes = JSON.parse(read('changes.json'))
+    expect(changes.changed.map(({ after }: { after: { name: string } }) => after.name)).toEqual(['Card'])
+    expect(changes.reached).toEqual({
+      count: 2,
+      files: [
+        { causes: [{ kind: 'shared', path: 'shared/a.css' }], boards: ['Home', 'Plain'] },
+        { causes: [{ kind: 'import', name: 'Card' }], boards: ['Home'] },
+      ],
+    })
+    const old = oldPage()
+    expect(Object.keys(old.frames).sort()).toEqual(['Card', 'Home', 'Plain'])
+    expect(old.boards.Plain?.src).toBe('b/Plain.html')
+    expect(old.boards.Home).toEqual({ src: 'b/Home.html', uses: ['Card'] })
+    expect(oldSource('Card')).toBe(board('card'))
+    expect(read('base/b/shared.css')).toContain('red')
+    expect(read('b/shared.css')).toContain('blue')
   })
 
   it('says there is no baseline when the base has no design folder', () => {

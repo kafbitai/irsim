@@ -21,12 +21,14 @@ data.js           pages and board rectangles, read from canvas.json
 preview.css       viewer styles
 preview.js        viewer: routing, zoom, board links, error state
 b/<Board>.html    one frame per board on disk
+b/shared.css      the CSS of <design>/shared, in one file
 b/shared/*        the files of <design>/shared, without hidden files and links
+src/<hash>.txt    the source of each imported board, stored once for all frames
 runtime/*.js      the board runtime from app/public/runtime
-_headers          X-Robots-Tag: noindex, read by Cloudflare Workers static assets and Pages
+_headers          noindex, and a long cache for src/, read by Cloudflare Workers static assets and Pages
 changes.json      only with --base: the added, changed, renamed and removed boards
-base/b/<Board>.html  only with --base: the old frame of each changed, renamed or removed board
-base/b/shared/*   only with --base: the shared files those old frames use
+base/b/index.html only with --base: ?board=<Board> shows the old version of a board
+base/b/shared*    only with --base: the shared files of the old version
 ```
 
 Every URL is relative, so the folder works at any mount path and behind any prefix.
@@ -38,10 +40,11 @@ Every URL is relative, so the folder works at any mount path and behind any pref
   them, without writing `canvas.json`.
 - Writes one frame per board, shaped like `GET /b/<board>`: the board's head with `./support.js`
   pointed at `../runtime/support.js`, an empty `<board>`, the canvas env, the root source in
-  `<template id="irsim-root">` (escaped) and every imported board in `#irsim-bundle`. The frame makes no
-  request per import, like the canvas.
+  `<template id="irsim-root">` (escaped) and the paths of the imported boards in `#irsim-bundle`. The
+  canvas embeds the imported sources instead. An export has hundreds of frames that import the same
+  few boards, and a copy in each made a site of 994 boards 190 MB, against 9 MB now.
 - Reports a missing import as `irsim: <Board> imports missing <Name>` and still writes the frame.
-- Removes the previous `b/` and `runtime/` before writing, so deleted boards leave no stale frame.
+- Removes the previous `b/`, `src/`, `base/` and `runtime/` before writing, so deleted boards leave no stale frame.
 
 ## What changed
 
@@ -58,19 +61,26 @@ no boards gives `"status": "no-baseline"`, and the site is still written.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "base": { "ref": "origin/main", "commit": "<full id>" },
   "status": "compared",
   "changed": [
     {
       "changes": [{ "kind": "source" }, { "kind": "import", "name": "Card" }],
-      "before": { "name": "Home", "title": "Home", "page": "main", "width": 1440, "height": 900, "frame": "base/b/Home.html" },
+      "before": { "name": "Home", "title": "Home", "page": "main", "width": 1440, "height": 900, "frame": "base/b/?board=Home" },
       "after": { "name": "Home", "title": "Home", "page": "main", "width": 1440, "height": 960, "frame": "b/Home.html" }
     }
   ],
   "added": [{ "name": "New", "title": "New", "page": "main", "width": 1440, "height": 900, "frame": "b/New.html" }],
-  "removed": [{ "name": "Old", "title": "Old", "page": "main", "width": 1440, "height": 900, "frame": "base/b/Old.html" }],
+  "removed": [{ "name": "Old", "title": "Old", "page": "main", "width": 1440, "height": 900, "frame": "base/b/?board=Old" }],
   "renamed": [],
+  "reached": {
+    "count": 41,
+    "files": [
+      { "causes": [{ "kind": "shared", "path": "shared/tokens.css" }], "boards": ["About", "..."] },
+      { "causes": [{ "kind": "import", "name": "Card" }], "boards": ["Shop"] }
+    ]
+  },
   "unchanged": 120,
   "sharedFiles": ["shared/tokens.css"]
 }
@@ -88,8 +98,13 @@ A change that reaches a board through another file counts:
   board it imports, in its props or in shared code. A name that a script builds is missed, but the
   file is still in `sharedFiles`.
 
-So one edit of a component or a stylesheet can list hundreds of boards. A board that was edited
-itself has a change whose kind is not `import` or `shared`. Files outside the design folder, such as
+So one edit of a component or a stylesheet can reach hundreds of boards. `changed` has only the
+boards with a change of their own. A board whose only changes are `import` and `shared` is in
+`reached`, under each file that changed it, and `count` counts it once. Files that reach the same
+boards share an entry. Every such board is listed, also when it looks the same, because the command
+compares files and not pictures. Its old version is at `base/b/?board=<Board>`.
+
+Files outside the design folder, such as
 the token files of the app, are not compared, because the boards do not read them.
 
 The old frames run in the board runtime of the installed irsim, so a change of irsim itself is not

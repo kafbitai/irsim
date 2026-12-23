@@ -42,7 +42,7 @@ const envFor = (
 
 // Bump when the frame document's shape changes: the closure hash covers the boards, not this
 // route, and a stale 304 hands the new runtime a document it cannot read.
-const FORMAT = 'f7'
+const FORMAT = 'f8'
 
 const ZOOM_GUARD =
   "addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();" +
