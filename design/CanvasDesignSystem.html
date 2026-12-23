@@ -260,7 +260,7 @@ body{margin:0}
 <sc-for list="{{ruleGroups}}" as="g">
 <section class="ds-group"><div class="ds-gh"><h2>{{g.title}}</h2></div><ul class="ds-list">
 <sc-for list="{{g.items}}" as="r">
-<li class="ds-row" style="align-items: {{r.align}};"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button><div class="ds-grow"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{r.text}}</span><sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="margin-top: 4px;">{{r.found}}</button></sc-if>
+<li class="ds-row" style="align-items: flex-start;"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button><div class="ds-grow"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{r.text}}</span><sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="margin-top: 4px;">{{r.found}}</button></sc-if>
 <sc-if value="{{r.broken}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link ds-more" aria-expanded="{{r.expanded}}">{{r.broken}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: {{r.turn}};"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
 <sc-if value="{{r.clean}}" hint-placeholder-val="{{false}}"><span class="ds-clean"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg>No board breaks this rule</span></sc-if>
 <sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><ul class="ds-dl ds-broken" aria-label="Boards that break this rule"><sc-for list="{{r.boards}}" as="b">
@@ -496,9 +496,9 @@ class Component extends BoardLogic {
     const gone = p.toast === 'skill-removed'
     const basics = ['Clean interface basics', 'Clear hierarchy, spacing and type without decoration.', 'Suggested']
     const removed = p.toast === 'rule-deleted'
-    const rule = (title, text, level, on, found, check) => ({ title, text, level: on ? level : 'Off', on: on ? 'true' : 'false', color: on ? 'var(--foreground)' : 'var(--muted-foreground)', found: found || '', align: 'center', ...check })
+    const rule = (title, text, level, on, found, check) => ({ title, text, level: on ? level : 'Off', on: on ? 'true' : 'false', color: on ? 'var(--foreground)' : 'var(--muted-foreground)', found: found || '', ...check })
     const rulesOpen = p.rules === 'open'
-    const broken = { broken: '7 boards break this rule', expanded: rulesOpen ? 'true' : 'false', turn: rulesOpen ? 'rotate(180deg)' : 'none', open: rulesOpen, align: rulesOpen ? 'flex-start' : 'center', boards: ['Overview', 'Orders', 'Customers', 'Billing', 'Team'].map((name) => ({ name, page: 'Shop' })) }
+    const broken = { broken: '7 boards break this rule', expanded: rulesOpen ? 'true' : 'false', turn: rulesOpen ? 'rotate(180deg)' : 'none', open: rulesOpen, boards: ['Overview', 'Orders', 'Customers', 'Billing', 'Team'].map((name) => ({ name, page: 'Shop' })) }
     const ruleGroups = [
       { title: 'Components', items: [rule('Reuse repeated elements', 'Draw an element once as a component when two or more boards need it, then import it.', 'Recommended', true, '6 duplicates found')] },
       { title: 'Color and theme', items: [
