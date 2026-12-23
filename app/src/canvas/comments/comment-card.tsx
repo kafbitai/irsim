@@ -159,7 +159,7 @@ export function CommentCard({
           onLocate(comment)
         }
       }}
-      className={`flex flex-col gap-2 rounded-lg border bg-card p-3 ${
+      className={`flex scroll-my-4 flex-col gap-2 rounded-lg border bg-card p-3 ${
         active ? 'border-ring' : 'border-border'
       } ${comment.status === 'resolved' ? 'opacity-70' : ''}`}
     >
@@ -424,7 +424,7 @@ export function CommentCard({
               title="Attach images (or paste them into the reply)"
               icon={<ImagePlus className="size-4" />}
               onClick={() => fileInput.current?.click()}
-              className="size-[34px]"
+              className="size-[34px] rounded-[10px] border border-border"
             />
             {open ? (
               <ReplySplit

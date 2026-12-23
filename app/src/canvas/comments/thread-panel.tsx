@@ -106,11 +106,12 @@ export function ThreadPanel({
   const list = useRef<HTMLDivElement>(null)
   const placed = useRef(false)
   useEffect(() => {
-    if (placed.current || comments.length === 0) return
+    // The session row takes its height once the sessions are known.
+    if (placed.current || comments.length === 0 || !session.loaded) return
     placed.current = true
     if (activeId === null && !comments.some((comment) => comment.status === 'draft'))
       list.current?.scrollTo({ top: list.current.scrollHeight })
-  }, [comments, activeId])
+  }, [comments, activeId, session.loaded])
 
   const body = (
     <>
