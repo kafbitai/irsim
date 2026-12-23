@@ -106,10 +106,11 @@ export async function checkRecovery($: Engine): Promise<void> {
 }
 
 async function isWindowOpen($: Engine, window: string | undefined): Promise<boolean> {
-  if (!window || blocked === null) return false
+  const limit = blocked
+  if (!window || limit === null) return false
   const usage = await $.session.usage().catch(() => null)
   const percent = usage?.rateLimits.find((one) => one.kind === window)?.percentUsed
   if (percent === undefined) return false
-  if (percent >= 100) blocked.wasFull = true
-  return blocked.wasFull === true && percent < 100
+  if (percent >= 100) limit.wasFull = true
+  return limit.wasFull === true && percent < 100
 }
