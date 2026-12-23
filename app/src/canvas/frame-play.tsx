@@ -42,7 +42,7 @@ export function FramePlay({
           size="xs"
           aria-label={`Stop playing ${title || name}`}
           onClick={() => onStop(name)}
-          className="border-blue-600 bg-blue-600 text-white hover:bg-blue-700"
+          className="border-play-solid bg-play-solid text-white hover:bg-blue-700"
         >
           Stop
         </Button>
