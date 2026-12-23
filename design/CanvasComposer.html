@@ -103,7 +103,7 @@ class Component extends BoardLogic {
       optionsColor: options ? 'var(--foreground)' : 'var(--muted-foreground)',
       optionsBg: options ? 'var(--accent)' : 'transparent',
       presets: ['Better', 'Clearer', 'Simpler', 'Responsive', 'UI/UX pass', 'Research'].map((label, index) => preset(label, index < 3)),
-      hint: tight || noSession || options ? '' : 'Enter sends, Shift+Enter adds a line',
+      hint: tight || noSession || scope !== 'none' ? '' : 'Enter sends, Shift+Enter adds a line',
       showNote: noSession && this.props.note !== 'hidden',
       sendLabel: options ? 'Generate 3 variants' : 'Send',
       sendOpacity: typed ? 1 : 0.5,
