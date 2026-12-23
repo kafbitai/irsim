@@ -2,9 +2,10 @@
  * The stacking order of the floating layers of the canvas app, from bottom to top. Each token is a
  * `z-<name>` class, such as `z-controls`. A new floating layer takes one of these, not a number.
  *
- * Frames, sections, the selection and the snapping guides have no z-index and stay under all of
- * these. The top bar and the desktop sidebars have none either: they sit beside the canvas, and a
- * z-index there would hold their own menus under the layers of the canvas.
+ * Frames, sections, the selection and the snapping guides stay under all of these: the transform of
+ * the canvas world keeps the z-index of a section label inside it, and the others have none. The top
+ * bar and the desktop sidebars have none either: they sit beside the canvas, and a z-index there
+ * would hold their own menus under the layers of the canvas.
  */
 @theme static {
   /* Minimap, zoom bar, thumbnail count, toolbar, focus bar. */

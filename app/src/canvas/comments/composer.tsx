@@ -15,7 +15,8 @@ export const PANEL_CLASS = `absolute start-0 top-0 z-panel flex w-[344px] max-w-
 
 /**
  * Highlights the picked rect and opens a comment box below it, above it when there is no room, and
- * clear of the minimap and the zoom bar. Both follow the camera through `subscribe`, not through React. Save is Ctrl/Cmd+Enter, Cancel is Esc.
+ * clear of the minimap and the zoom bar. Both follow the camera through `subscribe`, not through
+ * React. Save is Ctrl/Cmd+Enter, Cancel is Esc.
  */
 export function Composer({
   camera,
