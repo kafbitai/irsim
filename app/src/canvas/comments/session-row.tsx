@@ -4,7 +4,7 @@ import { type KeyboardEvent, useId, useState } from 'react'
 import type { SessionLimit } from '../../lib/comments-types'
 import { Badge } from '../../ui'
 import { AgentLogo } from '../../ui/agent-logo'
-import { Check, ChevronsUpDown, GitBranch } from '../../ui/icons'
+import { Check, ChevronsUpDown, CircleAlert, GitBranch } from '../../ui/icons'
 import { sessionLimitText } from './limit'
 import type { Session } from './types'
 
@@ -109,7 +109,7 @@ export function SessionRow({
 
   return (
     <div
-      className="relative"
+      className="relative @container"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
@@ -134,9 +134,14 @@ export function SessionRow({
         </span>
         {compact && current?.limit ? (
           <span title={sessionLimitText(current.limit)} className="flex shrink-0">
-            <Badge size="sm" tone="warning">
+            <Badge size="sm" tone="warning" className="@max-[219.99px]:hidden">
               Usage limit
             </Badge>
+            <CircleAlert
+              role="img"
+              aria-label="Usage limit"
+              className="hidden size-4 text-warning-foreground @max-[219.99px]:block"
+            />
           </span>
         ) : null}
         {several ? (

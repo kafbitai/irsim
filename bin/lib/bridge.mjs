@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { boardNameOf, listBoards } from './board-file.mjs'
 import { resolvePublicHost } from './public-host.mjs'
-import { codexLimit } from './usage-limit.mjs'
+import { antigravityLimit, codexLimit, failureLimit } from './usage-limit.mjs'
 
 const CONFIG_FILE = '.irsim.json'
 const PORT_MIN = 3200
@@ -314,6 +314,9 @@ const claim = async (port, session) =>
 const reportTurn = async (port, session, report) =>
   request(port, `/api/sessions/${encodeURIComponent(session)}/turn`, { method: 'POST', body: report })
 
+/** The agent does something, so it is not at its usage limit. If it still is, its next failure says so. */
+const reportWorking = (port, session) => reportTurn(port, session, { replied: true }).catch(() => undefined)
+
 const release = async (port, session, claimed) =>
   request(port, '/api/comments/release', {
     method: 'POST',
@@ -489,7 +492,8 @@ const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'resolve', 'a
 /** The actions that read or change the calling session. */
 const SESSION_ACTIONS = ['open', 'stop', 'reply', 'resolve']
 
-const runTool = async ({ action, ...args }) => {
+/** `byAgent` is false for a command that a person typed, which does not show that the agent works. */
+const runTool = async ({ action, byAgent = false, ...args }) => {
   if (!TOOL_ACTIONS.includes(action)) {
     throw new Error(`action must be one of ${TOOL_ACTIONS.join(', ')}`)
   }
@@ -520,6 +524,7 @@ const runTool = async ({ action, ...args }) => {
     if (session) {
       if (args.agent === 'antigravity') resumeSession(root, session)
       await register(port, { agent: args.agent, session, cwd }).catch(() => undefined)
+      if (byAgent) await reportWorking(port, session)
     }
     const query = [
       ...(page && board ? [`board=${encodeURIComponent(board)}`] : []),
@@ -539,6 +544,7 @@ const runTool = async ({ action, ...args }) => {
       await register(port, { agent: args.agent, session: args.session, cwd }).catch(() => undefined)
     }
   }
+  if (byAgent && args.session) await reportWorking(port, args.session)
   switch (action) {
     case 'page':
       if (!args.page) throw new Error('page needs --page')
@@ -742,6 +748,7 @@ const codexHook = async (event) => {
   await register(port, { agent: 'codex', session, cwd }).catch(() => undefined)
   if (event === 'Stop') await reportTurn(port, session, { finished: true }).catch(() => undefined)
   if (event === 'Stop' && payload.stop_hook_active === true) return {}
+  if (event === 'UserPromptSubmit') await reportWorking(port, session)
   const result = await claim(port, session).catch(() => null)
   if (!result || !result.count || !result.text) {
     if (event !== 'Stop' || lintReportCount(root, session) >= LINT_REPORTS_PER_SESSION) return {}
@@ -1039,6 +1046,7 @@ const antigravityHook = async (event) => {
   if (isPaused(root, session)) return {}
   await register(port, { agent: 'antigravity', session, cwd }).catch(() => undefined)
   if (event === 'PreInvocation') {
+    await reportWorking(port, session)
     const result = await claim(port, session).catch(() => null)
     if (!result || !result.count || !result.text) return {}
     return {
@@ -1046,6 +1054,11 @@ const antigravityHook = async (event) => {
     }
   }
   if (event === 'Stop') {
+    const limited = antigravityLimit(payload)
+    if (limited) await reportTurn(port, session, { limited }).catch(() => undefined)
+    if (payload.terminationReason === 'NO_TOOL_CALL') {
+      await reportTurn(port, session, { replied: true, finished: true }).catch(() => undefined)
+    }
     if (payload.continuationActive === true) return {}
     if (
       typeof payload.terminationReason === 'string' &&
@@ -1306,6 +1319,7 @@ const mcpServer = async (agent = 'codex') => {
             (!session || !isPaused(effectiveRoot, session))
           const text = await runTool({
             ...args,
+            byAgent: true,
             ...(root && !args.cwd ? { cwd: root } : {}),
             agent,
             ...(session ? { session } : {}),
@@ -1376,8 +1390,11 @@ export const runBridge = async (args) => {
     return
   }
   if (command === 'tool') {
+    const action = typeof flags.action === 'string' ? flags.action : String(flags._[0] ?? '')
     const text = await runTool({
-      action: typeof flags.action === 'string' ? flags.action : String(flags._[0] ?? ''),
+      action,
+      // The OpenCode and Pi connectors run `open` for the /irsim command.
+      byAgent: action !== 'open',
       agent: flags.agent,
       session: flags.session,
       cwd,
@@ -1415,6 +1432,16 @@ export const runBridge = async (args) => {
       await release(port, session, JSON.parse(flags.claim))
       return
     }
+    case 'turn': {
+      if (!session) throw new Error('turn needs --session')
+      const limited = typeof flags.failed === 'string' ? failureLimit(JSON.parse(flags.failed)) : null
+      const replied = flags.replied === true
+      const finished = flags.finished === true
+      if (!limited && !replied && !finished) return
+      await reportTurn(port, session, limited ? { limited } : { replied, finished })
+      if (limited) console.log('limited')
+      return
+    }
     case 'leave':
       if (!session) throw new Error('leave needs --session')
       await leave(port, session)
@@ -1436,6 +1463,8 @@ export const runBridge = async (args) => {
           '  register --session <id> [--agent <id>] [--cwd <dir>]   register a session',
           '  claim --session <id> [--json]                          claim queued comments',
           '  release --session <id> --claim <json>                  put a claim that was not delivered back',
+          '  turn --session <id> [--replied] [--finished]           report that the agent answered, or finished its turn',
+          '  turn --session <id> --failed <error json>              report a failed turn, prints "limited" for a usage limit',
           '  leave --session <id>                                   unregister a session',
           '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, doctor)',
           '  hook codex <Event>                                     serve one Codex hook (stdin JSON)',

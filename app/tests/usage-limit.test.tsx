@@ -1,8 +1,9 @@
 import { mock } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { codexLimit } from '../../bin/lib/usage-limit.mjs'
+import { antigravityLimit, codexLimit, failureLimit } from '../../bin/lib/usage-limit.mjs'
 import { CommentCard } from '../src/canvas/comments/comment-card'
+import { endedLimits, recoveryText } from '../src/canvas/comments/recovery'
 import { SessionRow } from '../src/canvas/comments/session-row'
 import type { Comment, Session } from '../src/canvas/comments/types'
 
@@ -42,6 +43,58 @@ describe('codexLimit', () => {
       expect(failed(error)).toBeNull()
     expect(codexLimit({ status: 'failed', error: null }, now)).toBeNull()
     expect(codexLimit({ status: 'completed', error: 'You’ve hit your usage limit.' }, now)).toBeNull()
+  })
+})
+
+describe('failureLimit', () => {
+  const inMinutes = (minutes: number) => ({ resetsAt: new Date(now + minutes * 60_000).toISOString() })
+
+  it('reads the OpenCode error types of a used-up plan', () => {
+    for (const type of ['chatgpt-limit', 'chatgpt-workspace-limit', 'free-limit', 'go-limit', 'budget-limit', 'quota'])
+      expect(failureLimit({ type: `provider.${type}` }, now)).toEqual({})
+    expect(failureLimit({ type: 'provider.go-limit', retryAfterMs: 90 * 60_000 }, now)).toEqual(inMinutes(90))
+    expect(failureLimit({ type: 'provider.go-limit', retryAfterMs: 30_000 }, now)).toEqual({})
+  })
+
+  it('reads the Pi texts of a used-up plan', () => {
+    for (const [message, limit] of [
+      ['You have hit your ChatGPT usage limit (plus). Try again in ~90 min.', inMinutes(90)],
+      ["429 You've reached your monthly Google AI Ultra allowance in third-party apps. Resets in 3d 4h.", inMinutes(4560)],
+      ['429 Monthly Google AI Ultra allowance reached (resets in 2h 5m). Use a Gemini API key until then.', inMinutes(125)],
+      ['429 {"type":"error","error":{"type":"GoUsageLimitError"}}', {}],
+      ['429 {"error":{"code":"1308","message":"Usage limit reached"}}', {}],
+      ['429 {"error":{"code":"insufficient_quota"}}', {}],
+    ] as const)
+      expect(failureLimit({ message }, now)).toEqual(limit)
+  })
+
+  it('reports nothing for a throttle, an overload or an unknown error', () => {
+    for (const failure of [
+      { type: 'provider.rate-limit', retryAfterMs: 60 * 60_000 },
+      { type: 'provider.go-active' },
+      { type: 'provider.go-access' },
+      { type: 'unknown' },
+      {},
+      { message: 'You have hit your ChatGPT usage limit (plus).' },
+      { message: '429 Quota exceeded for metric generate_requests_per_minute' },
+      { message: '429 {"error":{"code":"13080"}}' },
+      { message: '529 overloaded_error' },
+      { message: '' },
+    ])
+      expect(failureLimit(failure, now)).toBeNull()
+  })
+})
+
+describe('antigravityLimit', () => {
+  const stopped = (error: unknown, terminationReason = 'ERROR') => antigravityLimit({ terminationReason, error })
+
+  it('reads the hard quota texts only', () => {
+    expect(stopped('Individual quota reached.')).toEqual({})
+    expect(stopped('You have exhausted your quota on this model.')).toEqual({})
+    for (const error of ['MODEL_CAPACITY_EXHAUSTED', '429 RESOURCE_EXHAUSTED', '', undefined]) {
+      expect(stopped(error)).toBeNull()
+    }
+    expect(stopped('Individual quota reached.', 'USER_CANCELED')).toBeNull()
   })
 })
 
@@ -129,5 +182,60 @@ describe('the usage limit on the canvas', () => {
     expect(html()).toContain('Usage limit reached.')
     live = session()
     expect(html()).not.toContain('Usage limit reached.')
+  })
+})
+
+describe('the message when a limit ends', () => {
+  const limited = (extra: Partial<Session> = {}, queued = 1) =>
+    session({ agent: 'claude-code', limit: { ...limit, queued }, ...extra })
+  /** The messages of a tab that reads these polls in order, `every` ms apart. */
+  const messages = (polls: Session[][], every = 5000) => {
+    let shown: Parameters<typeof endedLimits>[0] = new Map()
+    return polls.map((sessions, index) => {
+      const next = endedLimits(shown, sessions, now + index * every)
+      shown = next.shown
+      return recoveryText(next.ended)
+    })
+  }
+  const free = session({ agent: 'claude-code' })
+
+  it('shows once per recovery and names the agent', () => {
+    const sending = 'Claude Code works again. Sending its queued comments.'
+    expect(messages([[limited()], [free], [free], [free]])).toEqual([null, null, sending, null])
+    expect(messages([[limited({}, 0)], [free], [free]]).at(-1)).toBe('Claude Code works again.')
+  })
+
+  it('shows again after a second limit', () => {
+    const polls = [[limited()], [free], [free], [limited()], [free], [free]]
+    expect(messages(polls).filter(Boolean)).toHaveLength(2)
+  })
+
+  it('stays silent on load, for a session that never had a limit, and when the try fails again', () => {
+    expect(messages([[], [free], [free]])).toEqual([null, null, null])
+    expect(messages([[limited()], [free], [limited()], [limited()]])).toEqual([null, null, null, null])
+  })
+
+  it('waits when a slow server answers several polls at once', () => {
+    expect(messages([[limited()], [free], [free], [free]], 100)).toEqual([null, null, null, null])
+  })
+
+  it('stays silent when a limited session ends', () => {
+    expect(messages([[limited()], [], [], [free], [free]])).toEqual([null, null, null, null, null])
+  })
+
+  it('puts agents that recover together in one message', () => {
+    const other = { id: 's2', agent: 'opencode' as const }
+    expect(messages([[limited(), limited(other)], [free, session(other)], [free, session(other)]]).at(-1)).toBe(
+      'Claude Code and OpenCode work again. Sending their queued comments.',
+    )
+  })
+
+  it('says that an idle Codex, which left the list at its reset time, needs a prompt', () => {
+    const codex = (resetsAt: number) =>
+      limited({ agent: 'codex', limit: { ...limit, queued: 1, resetsAt: new Date(resetsAt).toISOString() } })
+    expect(messages([[codex(now - 60_000)], [], []]).at(-1)).toBe(
+      'The usage limit of Codex has reset. Your next prompt there delivers its queued comments.',
+    )
+    expect(messages([[codex(now + 60_000)], [], []])).toEqual([null, null, null])
   })
 })

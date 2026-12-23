@@ -21,7 +21,7 @@ const DEFAULT_WORKTREES: Worktrees = { '/work/design-app': { root: '/work', port
 function world(
   on: On,
   claim: { count: number; text?: string } = { count: 0 },
-  options: { worktrees?: Worktrees; env?: string; publicHost?: string; servedHost?: string; submit?: 'drop' | 'reject'; hold?: Promise<void>; lint?: unknown; files?: string[]; texts?: Record<string, string> } = {},
+  options: { worktrees?: Worktrees; env?: string; open?: string; publicHost?: string; servedHost?: string; submit?: 'drop' | 'reject'; hold?: Promise<void>; lint?: unknown; files?: string[]; texts?: Record<string, string> } = {},
 ) {
   const worktrees = options.worktrees ?? DEFAULT_WORKTREES
   const session = { cwd: '/work/design-app' }
@@ -39,7 +39,9 @@ function world(
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('env.get', (_, e) => ({ value: e.name === 'IRSIM_PUBLIC_HOST' ? options.publicHost : options.env }))
+  on('env.get', (_, e) => ({
+    value: e.name === 'IRSIM_PUBLIC_HOST' ? options.publicHost : e.name === 'IRSIM_OPEN' ? options.open : options.env,
+  }))
   on('session.id', () => ({ value: SESSION }))
   on('fs.exists', (_, e) => ({ value: (options.files ?? ['/work/.irsim.json']).includes(e.path) }))
   on('fs.read', (_, e) => ({ value: options.texts?.[e.path] ?? '{}' }))
@@ -197,7 +199,7 @@ function world(
 }
 
 test('/irsim Leads resolves the board to its page and registers the session', async ($, on) => {
-  const w = world(on)
+  const w = world(on, { count: 0 }, { open: '1' })
   await $.session.start({ cwd: '/work/design-app', surface: 'terminal', isInteractive: true })
 
   const { text } = await run($, 'irsim', 'Leads')
@@ -216,7 +218,7 @@ test('/irsim Leads resolves the board to its page and registers the session', as
 })
 
 test('/irsim prints the host the canvas reports when IRSIM_PUBLIC_HOST is auto', async ($, on) => {
-  const w = world(on, { count: 0 }, { publicHost: 'auto', servedHost: 'my-box' })
+  const w = world(on, { count: 0 }, { publicHost: 'auto', servedHost: 'my-box', open: '1' })
   await $.session.start({ cwd: '/work/design-app', surface: 'terminal', isInteractive: true })
 
   const { text } = await run($, 'irsim', 'Leads')
@@ -842,4 +844,72 @@ test('only an answered main turn ends the limit', async ($, on) => {
   expect(turnReports(w)).toEqual([])
   await $.turn.complete({ turnId: 't3', reason: 'answer', answer: '', durationMs: 1 })
   expect(turnReports(w)).toEqual([{ replied: true, finished: true }])
+})
+
+const signedIn = (on: On, account: () => string) => {
+  on('session.identity', () => ({ value: { kind: 'claude.ai', accountId: account() } }))
+}
+
+test('a submitted prompt ends the limit once', async ($, on) => {
+  const w = world(on)
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your monthly spend limit"))
+  await $.turn.start({ turnId: 't1', agentId: 'agent-1' })
+  expect(turnReports(w)).toEqual([{ limited: {} }])
+  await $.turn.start({ turnId: 't2' })
+  await $.turn.start({ turnId: 't3' })
+  expect(turnReports(w)).toEqual([{ limited: {} }, { replied: true }])
+})
+
+test('another account ends the limit of an idle session before the claim', async ($, on) => {
+  const w = world(on)
+  let account = 'account-a'
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  signedIn(on, () => account)
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your monthly spend limit"))
+  await w.clock.advance(4000)
+  expect(turnReports(w)).toEqual([{ limited: {} }])
+  account = 'account-b'
+  await w.clock.advance(4000)
+  expect(turnReports(w)).toEqual([{ limited: {} }, { replied: true }])
+})
+
+test('/irsim opens no browser unless IRSIM_OPEN is 1', async ($, on) => {
+  const w = world(on)
+  const { text } = await run($, 'irsim', 'Leads')
+  expect(text).toContain('Canvas open at')
+  expect(w.processes.some((argv) => argv.some((arg) => arg.startsWith('http')))).toBe(false)
+})
+
+test('a window that was full and reads lower ends the limit of an idle session', async ($, on) => {
+  const w = world(on)
+  let percentUsed = 100
+  const resetsAt = '2999-01-01T15:45:00.000Z'
+  on('classic.StopFailure', () => ({}))
+  on('session.usage', () => ({ value: { startedAt: 0, rateLimits: [{ kind: 'five_hour', percentUsed, resetsAt }] } }))
+  signedIn(on, () => 'account-a')
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your 5-hour limit"))
+  await w.clock.advance(4000)
+  expect(turnReports(w)).toHaveLength(1)
+  percentUsed = 0
+  await w.clock.advance(4000)
+  expect(turnReports(w).slice(1)).toEqual([{ replied: true }])
+})
+
+test('another model ends a limit of one model', async ($, on) => {
+  const w = world(on)
+  let model = 'opus'
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  signedIn(on, () => 'account-a')
+  on('session.model', () => ({ value: model }))
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your Opus limit"))
+  await w.clock.advance(4000)
+  expect(turnReports(w)).toHaveLength(1)
+  model = 'sonnet'
+  await w.clock.advance(4000)
+  expect(turnReports(w).slice(1)).toEqual([{ replied: true }])
 })

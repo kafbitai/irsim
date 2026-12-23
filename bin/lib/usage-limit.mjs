@@ -34,3 +34,84 @@ export const codexLimit = (payload, now = Date.now()) => {
   const resetsAt = resetOf(error, now)
   return resetsAt ? { resetsAt } : {}
 }
+
+/**
+ * The session error types of OpenCode for a plan, quota or budget that is used up, from
+ * packages/core/src/session/to-session-error.ts. `provider.rate-limit` is a throttle, and
+ * `provider.go-active` and `provider.go-access` ask for another model or a subscription.
+ */
+const OPENCODE_LIMIT_TYPES = new Set([
+  'provider.chatgpt-limit',
+  'provider.chatgpt-workspace-limit',
+  'provider.free-limit',
+  'provider.go-limit',
+  'provider.budget-limit',
+  'provider.model-budget-limit',
+  'provider.quota',
+])
+
+/** A shorter wait is a default retry delay of the provider, not the reset of a plan. */
+const MIN_RESET_MS = 5 * 60_000
+
+/** The limit in the `error` of an OpenCode `session.execution.failed` event, or null. */
+const openCodeLimit = (error, now) => {
+  if (!OPENCODE_LIMIT_TYPES.has(error?.type)) return null
+  const wait = error.retryAfterMs
+  return Number.isFinite(wait) && wait >= MIN_RESET_MS ? { resetsAt: new Date(now + wait).toISOString() } : {}
+}
+
+/**
+ * The plan limit texts of Pi, from the errors its retry.js never retries. Left out on purpose:
+ * `quota exceeded` (Google also sends it for a limit per minute), `billing` and `available
+ * balance` (too broad), and a model that the plan does not include.
+ */
+const PI_LIMIT_TEXTS = [
+  /GoUsageLimitError/,
+  /FreeUsageLimitError/,
+  /Monthly usage limit reached/i,
+  /insufficient_quota/,
+  /out of budget/i,
+  /subscription_sharing_(workplace_individual_)?usage_limit_exceeded/,
+  /"code"\s*:\s*"?1308(?![0-9])/,
+  /reached (your monthly|today's) .*?(allowance|limit)/i,
+  /Monthly Google AI Ultra allowance reached/i,
+  // Pi writes this text for every 429 of ChatGPT. Only a used-up plan has the reset time.
+  /^You have hit your ChatGPT usage limit\b.* Try again in ~\d+ min\./,
+]
+
+const minutesOf = (error) => {
+  const chatgpt = error.match(/Try again in ~(\d+) min\./)
+  if (chatgpt) return Number(chatgpt[1])
+  const [, days = 0, hours = 0, minutes = 0] =
+    error.match(/\bresets in (?=\d)(?:(\d+)d ?)?(?:(\d+)h ?)?(?:(\d+)m)?/i) ?? []
+  return Number(days) * 1440 + Number(hours) * 60 + Number(minutes)
+}
+
+/** The limit in the `errorMessage` of a Pi assistant message, or null. */
+const piLimit = (error, now) => {
+  if (typeof error !== 'string' || !PI_LIMIT_TEXTS.some((text) => text.test(error))) return null
+  const minutes = minutesOf(error)
+  return minutes > 0 ? { resetsAt: new Date(now + minutes * 60_000).toISOString() } : {}
+}
+
+/** The limit in a failure that an OpenCode or Pi connector passes on, or null. */
+export const failureLimit = (failure, now = Date.now()) =>
+  openCodeLimit(failure, now) ?? piLimit(failure?.message, now)
+
+/**
+ * The hard quota texts in the Antigravity CLI. The docs say that a Stop hook gets the error text,
+ * but no real payload has confirmed that it holds these.
+ */
+const ANTIGRAVITY_LIMIT_TEXTS = [
+  /\b(individual|third-party) quota reached\b/i,
+  /You have exhausted your quota on this model/i,
+  /Your organization['’]s prepaid balance is insufficient/i,
+]
+
+/** The limit an Antigravity Stop payload reports, or null. The payload has no reset time. */
+export const antigravityLimit = (payload) =>
+  payload?.terminationReason === 'ERROR' &&
+  typeof payload.error === 'string' &&
+  ANTIGRAVITY_LIMIT_TEXTS.some((text) => text.test(payload.error))
+    ? {}
+    : null

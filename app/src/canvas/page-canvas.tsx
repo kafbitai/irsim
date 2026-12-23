@@ -14,6 +14,7 @@ import { Composer } from './comments/composer'
 import { ContextMenu } from './context-menu'
 import { canvasMenuGroups, menuGroups, type MenuItemId } from './context-menu-model'
 import { boardPick, buildNote, numberComments, placedRect } from './comments/model'
+import { RecoveryNotice } from './comments/recovery-notice'
 import { ThreadPanel } from './comments/thread-panel'
 import type { Comment, CommentView, PickedElement } from './comments/types'
 import { useBoardReloads } from './comments/use-board-reloads'
@@ -158,6 +159,7 @@ export function PageCanvas({
   )
   const [playStart, setPlayStart] = useState<{ view: CommentView; commentId: string } | null>(null)
   const [notice, setNotice] = useNotice()
+  const showRecovery = useCallback((message: string) => setNotice(message, 'info'), [setNotice])
   const router = useRouter()
   const layoutMode = useLayoutMode()
   const narrow = isNarrowLayout(layoutMode)
@@ -1383,6 +1385,10 @@ export function PageCanvas({
           )
         })()}
         <KeptAnnouncer text={kept.spoken} />
+        <RecoveryNotice
+          isBusy={server.serverDown || edit.error !== null || notice !== null}
+          onRecovered={showRecovery}
+        />
         <ViewControls
           ref={controlsRef}
           camera={camera}

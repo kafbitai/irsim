@@ -145,10 +145,15 @@ const isLive = (session: Pick<StoredSession, 'lastSeen' | 'limit'>, now: number)
 
 export const listSessions = async (now = Date.now()): Promise<Session[]> => {
   const sessions = await readList<StoredSession>('sessions.json')
+  const comments = sessions.some((session) => isLimitActive(session.limit, now)) ? await readComments() : []
+  const queuedFor = (id: string) =>
+    comments.filter((comment) => comment.status === 'queued' && comment.sessionId === id).length
   return sessions
     .filter((session) => isLive(session, now))
     .map(({ pending: _pending, limit, ...session }) =>
-      isLimitActive(limit, now) ? { ...session, limit } : session,
+      isLimitActive(limit, now)
+        ? { ...session, limit: { ...limit, queued: queuedFor(session.id) } }
+        : session,
     )
     .sort((a, b) => Date.parse(b.lastSeen) - Date.parse(a.lastSeen))
 }
@@ -338,6 +343,8 @@ export const addReply = async (
       ? (await readList<Session>('sessions.json')).find((entry) => entry.id === reply.session)
           ?.agent
       : undefined
+  // An agent that replies is not at its usage limit.
+  if (reply.author === 'claude' && reply.session) await reportTurn(reply.session, { replied: true }, now)
   return mutateOne(id, (comment) => {
     const at = new Date(now).toISOString()
     if (reply.author === 'claude') {
