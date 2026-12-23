@@ -581,6 +581,22 @@ describe('lintDesign design rules', () => {
     expect(files('board-theme')).toEqual(['Fixed.html', 'Lost.html'])
   })
 
+  it('accepts a dark value written as another token or with !important', () => {
+    themed('Good', TOKENS + DARK)
+    themed('Linked', `${TOKENS}.root.dark{--ink:var(--night);--card:#1a1b1e !important;--play:color-mix(in srgb, red, blue)}`)
+    expect(files('board-theme')).toEqual([])
+  })
+
+  it('reads a theme option in camelCase from its kebab-case attribute', () => {
+    const props = JSON.stringify({ colorScheme: { options: ['light', 'dark'] } })
+    const parts = (markup: string) =>
+      `<title>x</title><board><style>${TOKENS}${DARK}</style>${markup}</board><script type="text/x-board" data-props='${props}'></script>`
+    board('Pill', parts(''))
+    board('Passed', parts('<import name="Pill" color-scheme="{{colorScheme}}"></import>'))
+    board('Lost', parts('<import name="Pill"></import>'))
+    expect(files('board-theme')).toEqual(['Lost.html'])
+  })
+
   it('asks for a theme option only in a folder that has both themes', () => {
     board('Plain')
     expect(files('board-theme')).toEqual([])

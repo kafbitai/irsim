@@ -66,20 +66,22 @@ const isThemed = (selector) => THEMED_SELECTOR.test(selector.replace(/:not\([^)]
 
 const declarationsOf = (body) => [...body.matchAll(DECLARATION)].map((one) => [one[1].toLowerCase(), one[2].trim(), one[1]])
 
-/** The color and radius tokens of the rules: `base` values, and `themed` values set for one theme. */
+/** The tokens of the rules: `base` holds colors and radii, `themed` every value set for one theme. */
 const tokensOf = (rules) => {
   const base = new Map()
   const themed = new Map()
   for (const { selector, body } of rules) {
-    const target = isThemed(selector) ? themed : base
-    for (const [, value, name] of declarationsOf(body)) {
+    const forTheme = isThemed(selector)
+    const target = forTheme ? themed : base
+    for (const [, written, name] of declarationsOf(body)) {
       if (!name.startsWith('--')) continue
+      const value = written.replace(/\s*!important$/i, '')
       if (/light-dark\(/i.test(value)) themed.set(name, value)
       else if (ONE_COLOR.test(value)) target.set(name, colorKey(value))
       else if (name.includes('radius')) {
         const length = /^(\d*\.?\d+)(px|rem)$/.exec(value)
         if (length) target.set(name, pixels(length[1], length[2]))
-      }
+      } else if (forTheme) themed.set(name, value)
     }
   }
   return { base, themed }
@@ -89,6 +91,8 @@ const attribute = (attributes, name) => {
   const found = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(attributes)
   return found?.[1] ?? found?.[2]
 }
+
+const kebab = (name) => name.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`)
 
 /** The option of a board that switches light and dark, `theme` first, or `null`. */
 const themeOption = (props) => {
@@ -205,7 +209,7 @@ const listed = (items) =>
 const themeProblems = (board, { byName, shared, sharedThemed, themedTokens }) => {
   const targets = board.imports.flatMap((attributes) => {
     const target = byName.get(attribute(attributes, 'name') ?? '')
-    return target?.option ? [{ name: target.name, value: attribute(attributes, target.option) }] : []
+    return target?.option ? [{ name: target.name, value: attribute(attributes, kebab(target.option)) }] : []
   })
   const themedCss = sharedThemed || board.rules.some((rule) => isThemed(rule.selector)) || board.tokens.themed.size > 0
   if (!board.option) {
