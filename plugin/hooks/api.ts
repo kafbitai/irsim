@@ -26,6 +26,8 @@ export type Comment = {
   body: string
   view?: { width: number; height: number }
   status: 'draft' | 'queued' | 'delivered' | 'resolved'
+  /** Set on a prompt from the composer, which has no place on a board. */
+  prompt?: unknown
   replies: { author: string; body: string }[]
 }
 export type CheckResult = {

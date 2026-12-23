@@ -28,7 +28,7 @@ import { boardsInRect, buildPageLayout, type Rect } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
 import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
-import { composerScopeFor } from './composer-model'
+import { composerScopeFor, promptNames } from './composer-model'
 import { Inspector, InspectorColumn, InspectorMulti } from './inspector'
 import { Marquee } from './marquee'
 import { noticeFor, type Outcome } from './history'
@@ -886,17 +886,30 @@ export function PageCanvas({
   const activeSection = sectionSelected
     ? sections.find((candidate) => candidate.id === sectionSelected)
     : undefined
+  // From the manifest, so a drag does not change the scope.
+  const titles = useMemo(
+    () => new Map(manifest.boards.map((board) => [board.name, board.title])),
+    [manifest.boards],
+  )
   /** What the composer at the bottom of the right sidebar sends about. */
   const composerScope = useMemo(
     () =>
       composerScopeFor({
         pageTitle: manifest.title,
         selectedNames: selection.names,
+        titleOf: (name) => titles.get(name) || name,
         board: selectedBoard,
         section: activeSection,
       }),
-    [manifest.title, selection.names, selectedBoard, activeSection],
+    [manifest.title, selection.names, titles, selectedBoard, activeSection],
   )
+  const scopeOf = (comment: Comment) =>
+    comment.prompt &&
+    promptNames(comment.prompt, {
+      page: manifest.title,
+      board: (name) => titles.get(name),
+      section: (id) => sections.find((section) => section.id === id)?.title,
+    })
   // From the manifest, so the list stays the same while a drag moves the boards.
   const boardNames = useMemo(() => manifest.boards.map((board) => board.name), [manifest.boards])
   const pending = useMemo(
@@ -914,18 +927,18 @@ export function PageCanvas({
   const approveAndBuild = useCallback(
     async (comment: Comment) => {
       if (!comment.sessionId) return
+      const boards = comment.prompt ? (comment.prompt.boards ?? []) : [comment.board]
+      const { sessionId } = comment
+      const note = buildNote(comment)
       try {
-        await approvals.approve({
-          board: comment.board,
-          sessionId: comment.sessionId,
-          note: buildNote(comment),
-        })
+        if (boards.length === 1 && boards[0]) await approvals.approve({ board: boards[0], sessionId, note })
+        else await approvals.approveMany({ boards, sessionId, note })
       } catch (failure) {
         setNotice(String((failure as Error)?.message ?? failure), 'error')
         throw failure
       }
       await comments.resolve(comment.id)
-      setNotice(`Sent ${comment.board} to the agent to build`, 'info')
+      setNotice(`Sent ${boards.join(', ')} to the agent to build`, 'info')
     },
     [approvals, comments, setNotice],
   )
@@ -1426,8 +1439,19 @@ export function PageCanvas({
             commentsPanel={
               <ThreadPanel
                 embedded
-                page={manifest.id}
-                pageTitle={manifest.title}
+                composer={
+                  <AgentComposer
+                    page={manifest.id}
+                    scope={composerScope}
+                    narrow
+                    sessionNote={false}
+                    onSent={(id) => {
+                      if (id) setActiveComment(id)
+                    }}
+                  />
+                }
+                scopeOf={scopeOf}
+                onOpen={setActiveComment}
                 comments={comments.comments}
                 numbers={numbers}
                 activeId={activeComment}

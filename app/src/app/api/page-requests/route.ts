@@ -1,6 +1,6 @@
 import { readCanvasPages } from '../../../lib/canvas-pages'
 import { bad, hasUnknownImage, isText, parseImages, readBody } from '../../../lib/comments-input'
-import { createPageRequest } from '../../../lib/comments-store'
+import { createPageRequest, createPrompt } from '../../../lib/comments-store'
 import type { AskScopeKind } from '../../../lib/comments-types'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,7 @@ const SCOPES = ['page', 'board', 'boards', 'section']
 
 const NO_SESSION = 'That Claude session is not running. Run /irsim in Claude Code, then try again.'
 
-/** `{ sessionId, page, kind }` asks the session to tidy a page or to choose its icon; kind ask carries a prompt and a scope. */
+/** `{ sessionId, page, kind }` asks the session to tidy a page or to choose its icon; kind ask carries a prompt and a scope, and is saved as a thread. */
 export async function POST(request: Request): Promise<Response> {
   const body = await readBody(request)
   if (body instanceof Response) return body
@@ -42,16 +42,17 @@ export async function POST(request: Request): Promise<Response> {
     const images = parseImages(body.images)
     if (typeof images === 'string') return bad(images)
     if (await hasUnknownImage(images)) return bad('unknown image')
-    const queued = await createPageRequest({
+    const queued = await createPrompt({
       page: noPage ? '' : (page as string),
-      kind,
+      body: prompt,
+      images,
       sessionId,
-      prompt,
-      scope: scope as AskScopeKind,
-      ...(scope === 'board' ? { board: board as string } : {}),
-      ...(scope === 'boards' ? { boards: boards as string[] } : {}),
-      ...(scope === 'section' ? { section: section as string } : {}),
-      ...(images.length > 0 ? { images } : {}),
+      prompt: {
+        scope: scope as AskScopeKind,
+        ...(scope === 'board' ? { boards: [board as string] } : {}),
+        ...(scope === 'boards' ? { boards: boards as string[] } : {}),
+        ...(scope === 'section' ? { section: section as string } : {}),
+      },
     })
     if (queued === 'no_session') return Response.json({ error: NO_SESSION }, { status: 409 })
     return Response.json({ id: queued.id })

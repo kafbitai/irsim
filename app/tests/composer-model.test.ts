@@ -4,17 +4,33 @@ import {
   canGenerate,
   canSend,
   composerScopeFor,
-  hintFor,
-  scopeLabel,
+  promptNames,
+  scopeNames,
 } from '../src/canvas/composer-model'
 
 describe('composer scope', () => {
-  test('chip text per scope', () => {
-    expect(scopeLabel({ kind: 'none' })).toBeNull()
-    expect(scopeLabel({ kind: 'page', title: 'Checkout' })).toBe('Checkout')
-    expect(scopeLabel({ kind: 'board', name: 'dialog', title: 'Dialog' })).toBe('Dialog')
-    expect(scopeLabel({ kind: 'boards', names: ['a', 'b', 'c'] })).toBe('3 boards')
-    expect(scopeLabel({ kind: 'section', id: 's1', title: 'Forms' })).toBe('Forms')
+  test('the chip names what the prompt is about', () => {
+    expect(scopeNames({ kind: 'page', title: 'Checkout' })).toEqual({ kind: 'page', names: ['Checkout'] })
+    expect(
+      scopeNames({ kind: 'boards', names: ['a', 'b'], titles: ['المخزون', 'الشركة'] }),
+    ).toEqual({ kind: 'board', names: ['المخزون', 'الشركة'] })
+  })
+
+  test('a sent prompt shows current titles and keeps the name of a board or section that is gone', () => {
+    const titles = {
+      page: 'Checkout',
+      board: (name: string) => ({ Cart: 'Shopping cart' })[name],
+      section: () => undefined,
+    }
+    expect(promptNames({ scope: 'page' }, titles)).toEqual({ kind: 'page', names: ['Checkout'] })
+    expect(promptNames({ scope: 'boards', boards: ['Cart', 'Gone'] }, titles)).toEqual({
+      kind: 'board',
+      names: ['Shopping cart', 'Gone'],
+    })
+    expect(promptNames({ scope: 'section', section: 'pay' }, titles)).toEqual({
+      kind: 'section',
+      names: ['pay'],
+    })
   })
 
   test('maps to the ask scope', () => {
@@ -24,7 +40,7 @@ describe('composer scope', () => {
       scope: 'board',
       board: 'dialog',
     })
-    expect(askScope({ kind: 'boards', names: ['a', 'b'] })).toEqual({
+    expect(askScope({ kind: 'boards', names: ['a', 'b'], titles: ['A', 'B'] })).toEqual({
       scope: 'boards',
       boards: ['a', 'b'],
     })
@@ -38,6 +54,7 @@ describe('composer scope', () => {
     expect(
       composerScopeFor({
         pageTitle: 'Components',
+        titleOf: (name) => `T ${name}`,
         selectedNames: ['Badge', 'Tabs'],
         section: { id: 'reports', title: 'Reports' },
       }),
@@ -45,6 +62,7 @@ describe('composer scope', () => {
     expect(
       composerScopeFor({
         pageTitle: 'Components',
+        titleOf: (name) => `T ${name}`,
         selectedNames: ['Card'],
         board: { name: 'Card', title: 'Profile card' },
         section: { id: 'details', title: 'Details' },
@@ -53,12 +71,14 @@ describe('composer scope', () => {
     expect(
       composerScopeFor({
         pageTitle: 'Components',
+        titleOf: (name) => `T ${name}`,
         selectedNames: ['Badge', 'Tabs'],
       }),
-    ).toEqual({ kind: 'boards', names: ['Badge', 'Tabs'] })
+    ).toEqual({ kind: 'boards', names: ['Badge', 'Tabs'], titles: ['T Badge', 'T Tabs'] })
     expect(
       composerScopeFor({
         pageTitle: 'Components',
+        titleOf: (name) => `T ${name}`,
         selectedNames: ['Card'],
         board: { name: 'Card', title: 'Profile card' },
       }),
@@ -66,6 +86,7 @@ describe('composer scope', () => {
     expect(
       composerScopeFor({
         pageTitle: 'Components',
+        titleOf: (name) => `T ${name}`,
         selectedNames: [],
       }),
     ).toEqual({ kind: 'page', title: 'Components' })
@@ -90,11 +111,5 @@ describe('composer send state', () => {
     expect(canGenerate({ sessionId: 's', presets: 2, pending: false })).toBe(true)
     expect(canGenerate({ sessionId: null, presets: 2, pending: false })).toBe(false)
     expect(canGenerate({ sessionId: 's', presets: 0, pending: false })).toBe(false)
-  })
-
-  test('hint shows the no session text only once sessions loaded', () => {
-    expect(hintFor(null, false)).toBe('Enter sends, Shift+Enter adds a line')
-    expect(hintFor(null, true)).toContain('/irsim')
-    expect(hintFor('s', true)).toBe('Enter sends, Shift+Enter adds a line')
   })
 })

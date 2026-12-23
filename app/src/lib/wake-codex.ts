@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 
 const TIMEOUT_MS = 15_000
 const SESSION_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const PROMPT = 'Continue with the irsim design canvas comments that you have not answered yet.'
+const PROMPT = 'Continue with the irsim design canvas comments and prompts that you have not answered yet.'
 
 /**
  * Starts a turn in an open, idle Codex session. The other harnesses poll for comments, and Codex

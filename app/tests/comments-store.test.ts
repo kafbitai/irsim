@@ -8,6 +8,7 @@ import {
   claim,
   createComment,
   createPageRequest,
+  createPrompt,
   createVariantRequest,
   deleteComment,
   listComments,
@@ -663,21 +664,13 @@ describe('release', () => {
     expect((await claim('s1')).pages.map((one) => one.id)).toEqual([request.id])
   })
 
-  it('queues an ask with its fields and refuses it without a live session', async () => {
-    const ask = {
-      page: 'sales',
-      kind: 'ask' as const,
-      prompt: 'Add a page',
-      scope: 'boards' as const,
-      boards: ['A', 'B'],
-    }
-    expect(await createPageRequest({ ...ask, sessionId: 's9' })).toBe('no_session')
-    const request = await createPageRequest({ ...ask, sessionId: 's1' })
-    if (typeof request === 'string') throw new Error(request)
-    expect(request).toMatchObject({ kind: 'ask', prompt: 'Add a page', scope: 'boards', boards: ['A', 'B'] })
+  it('releases a prompt like a comment', async () => {
+    const thread = await createPrompt({ page: 'sales', body: 'Add a page', sessionId: 's1', prompt: { scope: 'page' } })
+    if (typeof thread === 'string') throw new Error(thread)
     const claimed = await claim('s1')
-    expect(claimed.text).toContain('Add a page')
-    expect(claimed.text).toContain('the boards A, B')
+    expect(claimed.comments.map((one) => one.id)).toEqual([thread.id])
+    await release('s1', { ...none, comments: [thread.id] })
+    expect((await claim('s1')).text).toContain('Add a page')
   })
 
   it('ignores resolved comments and the items of other sessions', async () => {

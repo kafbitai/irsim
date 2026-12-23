@@ -280,4 +280,12 @@ describe('the note after Try now', () => {
     expect(commentTryText({ ...held, id: 'c_9' }, tried('agent', 'claude-code'))).toBeNull()
     expect(commentTryText(queued, [session()])).toBeNull()
   })
+
+  it('calls a prompt from the composer a prompt', () => {
+    const prompt = { scope: 'page' as const }
+    expect(commentTryText({ ...queued, prompt }, tried('prompt', 'codex'))).toBe(
+      'This prompt goes with your next message in Codex.',
+    )
+    expect(commentTryText({ ...held, prompt }, tried('agent', 'claude-code'))).toContain('already has this prompt')
+  })
 })

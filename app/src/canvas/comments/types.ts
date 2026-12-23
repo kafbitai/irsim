@@ -1,8 +1,8 @@
 import type { Rect } from '../geometry'
 import type { AgentId } from '../../lib/agents'
-import type { CommentView, SessionLimit, SessionTry } from '../../lib/comments-types'
+import type { CommentView, PromptScope, SessionLimit, SessionTry } from '../../lib/comments-types'
 
-export type { CommentView }
+export type { CommentView, PromptScope }
 
 export type CommentStatus = 'draft' | 'queued' | 'delivered' | 'resolved'
 
@@ -33,6 +33,7 @@ export type Comment = {
   batch: string | null
   replies: Reply[]
   view?: CommentView
+  prompt?: PromptScope
   createdAt: string
 }
 

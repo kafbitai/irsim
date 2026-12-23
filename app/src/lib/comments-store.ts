@@ -11,7 +11,7 @@ import type {
   Session,
   PageRequest,
   PageRequestKind,
-  AskScopeKind,
+  PromptScope,
   VariantRequest,
   VariantPick,
   VariantRequestEntry,
@@ -25,6 +25,7 @@ import { readCanvasPages } from './canvas-pages'
 import {
   buildApprovalText,
   buildPageRequestText,
+  buildPromptText,
   buildTurnText,
   buildVariantText,
   unseenUserReplies,
@@ -253,6 +254,35 @@ export const createComment = (input: NewComment, now = Date.now()): Promise<Comm
     return comment
   })
 
+/** Saves a prompt from the composer as a thread, queued for a live session. `page` is empty on the pages index. */
+export const createPrompt = (
+  input: { page: string; body: string; images?: string[]; sessionId: string; prompt: PromptScope },
+  now = Date.now(),
+): Promise<Comment | 'no_session'> =>
+  enqueue(async () => {
+    if (!(await isSessionLive(input.sessionId, now))) return 'no_session'
+    const thread: Comment = {
+      id: newId('p'),
+      page: input.page,
+      board: '',
+      file: '',
+      line: 0,
+      element: { tag: 'prompt', path: '', text: '' },
+      rect: { x: 0, y: 0, width: 0, height: 0 },
+      body: input.body,
+      images: input.images ?? [],
+      status: 'queued',
+      sessionId: input.sessionId,
+      batch: null,
+      replies: [],
+      prompt: input.prompt,
+      createdAt: new Date(now).toISOString(),
+    }
+    await writeList('comments.json', [...(await readComments()), thread])
+    touched([thread.id])
+    return thread
+  })
+
 export type Refusal = 'not_draft' | 'is_draft' | 'no_session'
 
 export type Change<T> = { ok: true; value: T } | { ok: false; reason: 'not_found' | Refusal }
@@ -353,12 +383,18 @@ export const addReply = async (
   })
 }
 
-export const deleteComment = (id: string): Promise<Change<string>> =>
+/** Deletes a draft, or a prompt that no agent received and whose session has ended. */
+export const deleteComment = (id: string, now = Date.now()): Promise<Change<string>> =>
   enqueue(async () => {
     const all = await readComments()
     const current = all.find((comment) => comment.id === id)
     if (!current) return { ok: false, reason: 'not_found' }
-    if (current.status !== 'draft') return { ok: false, reason: 'not_draft' }
+    const unsent =
+      current.prompt !== undefined &&
+      current.status === 'queued' &&
+      current.replies.length === 0 &&
+      !(await isSessionLive(current.sessionId ?? '', now))
+    if (current.status !== 'draft' && !unsent) return { ok: false, reason: 'not_draft' }
     await writeList(
       'comments.json',
       all.filter((comment) => comment.id !== id),
@@ -550,14 +586,8 @@ export const createVariantRequest = (
 export const createPageRequest = (
   input: {
     page: string
-    kind: PageRequestKind
+    kind: Exclude<PageRequestKind, 'ask'>
     sessionId: string
-    prompt?: string
-    scope?: AskScopeKind
-    board?: string
-    boards?: string[]
-    section?: string
-    images?: string[]
   },
   now = Date.now(),
 ): Promise<PageRequest | 'no_session'> =>
@@ -636,10 +666,16 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
     const pages = allPages.filter(
       (request) => request.status === 'queued' && request.sessionId === sessionId,
     )
+    const all = await readComments()
+    const taken = all.filter(
+      (comment) => comment.status === 'queued' && comment.sessionId === sessionId,
+    )
+    const titles: Record<string, string> = {}
+    if (pages.length > 0 || taken.some((comment) => comment.prompt)) {
+      for (const page of await readCanvasPages().catch(() => [])) titles[page.id] = page.title
+    }
     let pageText = ''
     if (pages.length > 0) {
-      const titles: Record<string, string> = {}
-      for (const page of await readCanvasPages().catch(() => [])) titles[page.id] = page.title
       const pagePaths: Record<string, string> = {}
       for (const image of pages.flatMap((request) => request.images ?? [])) {
         const path = await imagePath(image)
@@ -657,10 +693,6 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
         ),
       )
     }
-    const all = await readComments()
-    const taken = all.filter(
-      (comment) => comment.status === 'queued' && comment.sessionId === sessionId,
-    )
     if (taken.length === 0) {
       await deliverApprovals()
       await deliverVariants()
@@ -715,14 +747,18 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
           newReplies,
         }
       })
-    const commentText = buildTurnText(taken, paths, designFolderName(), fileOf)
+    const pins = taken.filter((comment) => !comment.prompt)
+    const prompts = taken.filter((comment) => comment.prompt)
+    const commentText = pins.length > 0 ? buildTurnText(pins, paths, designFolderName(), fileOf) : ''
+    const promptText =
+      prompts.length > 0 ? buildPromptText(prompts, titles, designFolderName(), paths) : ''
     await deliverApprovals()
     await deliverVariants()
     await deliverPages()
     return {
       batch: delivered[delivered.length - 1]?.batch ?? null,
       count: delivered.length + approvals.length + variants.length + pages.length,
-      text: joinText(approvalText, variantText, pageText, commentText),
+      text: joinText(approvalText, variantText, pageText, promptText, commentText),
       comments: delivered,
       approvals,
       variants,
