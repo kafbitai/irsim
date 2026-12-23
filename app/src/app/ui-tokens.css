@@ -27,6 +27,7 @@
   --info-foreground: #1e4e8c;
   --rented: #f1ecfa;
   --rented-foreground: #4f2d8a;
+  --play-solid: #2563eb;
   --highlight: #f2a33a;
   --highlight-foreground: #14161a;
   --shell: #efefed;
@@ -79,6 +80,7 @@
   --color-info-foreground: var(--info-foreground);
   --color-rented: var(--rented);
   --color-rented-foreground: var(--rented-foreground);
+  --color-play-solid: var(--play-solid);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-shell: var(--shell);
