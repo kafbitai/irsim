@@ -125,6 +125,17 @@ describe('GET /api/version', () => {
     expect(body.installed).toBe('0.3.0')
   })
 
+  it('answers the version of a local build folder without its build suffix', async () => {
+    const folder = '0.3.0+local.20261222180000-42'
+    mkdirSync(join(dir, folder))
+    symlinkSync(folder, join(dir, 'current'))
+    process.env.IRSIM_PREFIX = dir
+    process.env.IRSIM_VERSION = '0.3.0'
+    process.env.IRSIM_LAUNCHER = join(dir, folder, 'bin', 'irsim')
+    const body = await (await GET(new Request('http://localhost/api/version'))).json()
+    expect(body.installed).toBe('0.3.0')
+  })
+
   it('asks for a fresh release check for ?fresh=1', async () => {
     mkdirSync(join(dir, '0.2.0'))
     symlinkSync('0.2.0', join(dir, 'current'))
