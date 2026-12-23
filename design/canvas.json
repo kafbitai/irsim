@@ -229,13 +229,13 @@
           "parent": "proposals"
         },
         {
-          "id": "proposals-server-stopped",
-          "title": "2. irsim stopped",
+          "id": "proposals-search",
+          "title": "2. Search states",
           "parent": "proposals"
         },
         {
-          "id": "proposals-search",
-          "title": "3. Search states",
+          "id": "proposals-server-stopped",
+          "title": "3. irsim is not answering",
           "parent": "proposals"
         },
         {
@@ -244,13 +244,13 @@
           "parent": "proposals"
         },
         {
-          "id": "proposals-empty-page",
-          "title": "5. Empty page",
+          "id": "proposals-load-error",
+          "title": "5. Page cannot load",
           "parent": "proposals"
         },
         {
-          "id": "proposals-load-error",
-          "title": "6. Page cannot load",
+          "id": "proposals-empty-page",
+          "title": "6. Empty page",
           "parent": "proposals"
         }
       ],
@@ -2814,8 +2814,8 @@
         {
           "name": "CanvasPlayViewPhoneThread",
           "title": "Proposal, not built: Play on a phone, comments",
-          "x": -6272,
-          "y": 43366,
+          "x": -4862,
+          "y": 42442,
           "width": 390,
           "height": 844,
           "section": "proposals-play-phone"
@@ -2823,16 +2823,43 @@
         {
           "name": "CanvasPlayViewPhoneDark",
           "title": "Proposal, not built: Play on a phone, new comment, dark",
-          "x": -5802,
+          "x": -4392,
+          "y": 42442,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneKeyboard",
+          "title": "Proposal, not built: Play on a phone, new comment with the keyboard open",
+          "x": -6272,
           "y": 43366,
           "width": 390,
           "height": 844,
           "section": "proposals-play-phone"
         },
         {
+          "name": "CanvasPlayViewPhoneLandscape",
+          "title": "Proposal, not built: Play on a phone in landscape, keyboard open",
+          "x": -5802,
+          "y": 43366,
+          "width": 844,
+          "height": 390,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewTablet",
+          "title": "Proposal, not built: Play on a tablet, new comment",
+          "x": -4878,
+          "y": 43366,
+          "width": 768,
+          "height": 1024,
+          "section": "proposals-play-phone"
+        },
+        {
           "name": "CanvasAppStopped",
-          "title": "Proposal, not built: irsim stopped, canvas",
-          "x": -4734,
+          "title": "Proposal, not built: irsim is not answering, canvas",
+          "x": -2226,
           "y": 42442,
           "width": 1440,
           "height": 948,
@@ -2840,17 +2867,17 @@
         },
         {
           "name": "CanvasAppStoppedDark",
-          "title": "Proposal, not built: irsim stopped, canvas, dark",
-          "x": -4734,
-          "y": 43470,
+          "title": "Proposal, not built: irsim is not answering, canvas, dark",
+          "x": -706,
+          "y": 42442,
           "width": 1440,
           "height": 948,
           "section": "proposals-server-stopped"
         },
         {
           "name": "CanvasPagesStopped",
-          "title": "Proposal, not built: irsim stopped, pages list",
-          "x": -3214,
+          "title": "Proposal, not built: irsim is not answering, pages list",
+          "x": -2226,
           "y": 43470,
           "width": 960,
           "height": 520,
@@ -2858,26 +2885,35 @@
         },
         {
           "name": "CanvasAppMobileStopped",
-          "title": "Proposal, not built: irsim stopped, phone",
-          "x": -4734,
-          "y": 44498,
+          "title": "Proposal, not built: irsim is not answering, phone",
+          "x": -1186,
+          "y": 43470,
           "width": 390,
           "height": 844,
           "section": "proposals-server-stopped"
         },
         {
           "name": "CanvasServerStopped",
-          "title": "Proposal, not built: irsim stopped strip",
-          "x": -4264,
-          "y": 44498,
+          "title": "Proposal, not built: irsim is not answering strip",
+          "x": -716,
+          "y": 43470,
           "width": 960,
           "height": 48,
           "section": "proposals-server-stopped"
         },
         {
+          "name": "CanvasPlayViewStopped",
+          "title": "Proposal, not built: irsim is not answering, Play",
+          "x": -2226,
+          "y": 44394,
+          "width": 1440,
+          "height": 900,
+          "section": "proposals-server-stopped"
+        },
+        {
           "name": "CanvasSearchLoading",
           "title": "Proposal, not built: search, loading",
-          "x": -2046,
+          "x": -3794,
           "y": 42442,
           "width": 640,
           "height": 340,
@@ -2886,7 +2922,7 @@
         {
           "name": "CanvasSearchFirstUse",
           "title": "Proposal, not built: search, no recent items",
-          "x": -1326,
+          "x": -3074,
           "y": 42442,
           "width": 640,
           "height": 430,
@@ -2895,7 +2931,7 @@
         {
           "name": "CanvasSearchError",
           "title": "Proposal, not built: search, could not load",
-          "x": -2046,
+          "x": -3794,
           "y": 42952,
           "width": 640,
           "height": 340,
@@ -2904,7 +2940,7 @@
         {
           "name": "CanvasSearchErrorDark",
           "title": "Proposal, not built: search, could not load, dark",
-          "x": -1326,
+          "x": -3074,
           "y": 42952,
           "width": 640,
           "height": 340,
@@ -2913,7 +2949,7 @@
         {
           "name": "CanvasSearchFirstUsePhone",
           "title": "Proposal, not built: search on a phone, no recent items",
-          "x": -2046,
+          "x": -3794,
           "y": 43372,
           "width": 390,
           "height": 400,
@@ -2922,7 +2958,7 @@
         {
           "name": "CanvasSearchErrorPhone",
           "title": "Proposal, not built: search on a phone, could not load",
-          "x": -1576,
+          "x": -3324,
           "y": 43372,
           "width": 390,
           "height": 360,
@@ -2932,7 +2968,7 @@
           "name": "CanvasAppFitPage",
           "title": "Proposal, not built: the whole page in view",
           "x": -6272,
-          "y": 45598,
+          "y": 45550,
           "width": 1440,
           "height": 948,
           "section": "proposals-overview"
@@ -2941,7 +2977,7 @@
           "name": "CanvasAppFitPageDark",
           "title": "Proposal, not built: the whole page in view, dark",
           "x": -6272,
-          "y": 46626,
+          "y": 46578,
           "width": 1440,
           "height": 948,
           "section": "proposals-overview"
@@ -2950,16 +2986,25 @@
           "name": "CanvasAppMobileFitPage",
           "title": "Proposal, not built: the whole page in view, phone",
           "x": -4752,
-          "y": 46626,
+          "y": 46578,
           "width": 390,
           "height": 844,
           "section": "proposals-overview"
         },
         {
+          "name": "CanvasAppFitPageDense",
+          "title": "Proposal, not built: the whole page in view, 277 boards",
+          "x": -6272,
+          "y": 47606,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-overview"
+        },
+        {
           "name": "CanvasAppEmptyStart",
           "title": "Proposal, not built: an empty page",
-          "x": -4154,
-          "y": 45598,
+          "x": -2036,
+          "y": 45550,
           "width": 1440,
           "height": 948,
           "section": "proposals-empty-page"
@@ -2967,8 +3012,8 @@
         {
           "name": "CanvasAppEmptyStartDark",
           "title": "Proposal, not built: an empty page, dark",
-          "x": -4154,
-          "y": 46626,
+          "x": -516,
+          "y": 45550,
           "width": 1440,
           "height": 948,
           "section": "proposals-empty-page"
@@ -2976,8 +3021,26 @@
         {
           "name": "CanvasAppMobileEmptyStart",
           "title": "Proposal, not built: an empty page, phone",
-          "x": -2634,
-          "y": 46626,
+          "x": -2036,
+          "y": 46578,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-empty-page"
+        },
+        {
+          "name": "CanvasAppEmptyStartNoSession",
+          "title": "Proposal, not built: an empty page with no agent",
+          "x": -1566,
+          "y": 46578,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-empty-page"
+        },
+        {
+          "name": "CanvasAppMobileEmptyStartNoSession",
+          "title": "Proposal, not built: an empty page with no agent, phone",
+          "x": -46,
+          "y": 46578,
           "width": 390,
           "height": 844,
           "section": "proposals-empty-page"
@@ -2985,8 +3048,8 @@
         {
           "name": "CanvasLoadError",
           "title": "Proposal, not built: a page that cannot load",
-          "x": -2036,
-          "y": 45598,
+          "x": -4154,
+          "y": 45550,
           "width": 1440,
           "height": 900,
           "section": "proposals-load-error"
@@ -2994,8 +3057,8 @@
         {
           "name": "CanvasLoadErrorDark",
           "title": "Proposal, not built: a page that cannot load, dark",
-          "x": -2036,
-          "y": 46578,
+          "x": -4154,
+          "y": 46530,
           "width": 1440,
           "height": 900,
           "section": "proposals-load-error"
@@ -3003,10 +3066,19 @@
         {
           "name": "CanvasLoadErrorPhone",
           "title": "Proposal, not built: a page that cannot load, phone",
-          "x": -516,
-          "y": 46578,
+          "x": -2634,
+          "y": 46530,
           "width": 390,
           "height": 844,
+          "section": "proposals-load-error"
+        },
+        {
+          "name": "CanvasLoadErrorOther",
+          "title": "Proposal, not built: a page that cannot load, no reason known",
+          "x": -4154,
+          "y": 47510,
+          "width": 1440,
+          "height": 900,
           "section": "proposals-load-error"
         }
       ]

@@ -105,7 +105,10 @@ body{margin:0}
 <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">What do you want to design?</h2>
 <p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Your agent draws the boards on Components.</p>
 </div>
-<div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent; --cp-btn: 44px; --cp-font: 16px;"><import name="CanvasComposer" theme="{{theme}}" narrow="yes" scope="page" target="Components" hint-size="358px,150px"></import></div>
+<sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--card);"><div style="flex: 1; min-width: 220px;"><div style="font-weight: 600;">Connect an agent first</div><div style="font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Open your coding agent in this project, on its computer, and run <code style="font-size: 12px;">/irsim</code>.</div></div></div>
+</sc-if>
+<div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent; --cp-btn: 44px; --cp-font: 16px;"><import name="CanvasComposer" theme="{{theme}}" state="{{emptyComposer}}" note="hidden" narrow="yes" scope="page" target="Components" hint-size="358px,150px"></import></div>
 </section>
 </sc-if>
 
@@ -177,10 +180,11 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"page":{"editor":"enum","default":"boards","options":["boards","fit","empty"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"page":{"editor":"enum","default":"boards","options":["boards","fit","empty","emptyNoSession"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
+    const isEmpty = String(this.props.page).startsWith('empty')
     const showSidebar = drawer === 'sidebar'
     const showInspector = drawer === 'inspector'
     const showThread = drawer === 'thread'
@@ -188,12 +192,14 @@ class Component extends BoardLogic {
     return {
       theme: this.props.theme,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
-      hasPending: this.props.pending !== '0' && this.props.page !== 'empty',
+      hasPending: this.props.pending !== '0' && !isEmpty,
       stopped: this.props.server === 'stopped',
-      showBoards: this.props.page !== 'fit' && this.props.page !== 'empty',
+      showBoards: this.props.page !== 'fit' && !isEmpty,
       fitPage: this.props.page === 'fit',
-      emptyStart: this.props.page === 'empty',
-      zoom: { fit: '10%', empty: '100%' }[this.props.page] || '65%',
+      emptyStart: isEmpty,
+      noSession: this.props.page === 'emptyNoSession',
+      emptyComposer: this.props.page === 'emptyNoSession' ? 'nosession' : 'empty',
+      zoom: { fit: '10%', empty: '100%', emptyNoSession: '100%' }[this.props.page] || '65%',
       areas: [
         { x: 74, y: 104, w: 242, h: 164, title: 'Checkout flow', count: '4 boards', bg: 'var(--secondary)', color: 'var(--foreground)' },
         { x: 74, y: 316, w: 242, h: 164, title: 'Account', count: '4 boards', bg: 'var(--info)', color: 'var(--info-foreground)' },

@@ -25,7 +25,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 8px; overflow: hidden;">
 <sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
 <div role="alert" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--destructive-tint);">
-<div style="flex: 1; min-width: 200px;"><div style="font-size: 14px; font-weight: 500; color: var(--destructive);">Could not load the boards</div><div style="font-size: 12px; line-height: 18px; color: var(--foreground);">Boards, sections and pages are missing from the results.</div></div>
+<div style="flex: 1; min-width: 200px;"><div style="font-size: 14px; font-weight: 500; color: var(--destructive);">Could not load the boards</div><div style="font-size: 12px; line-height: 18px; color: var(--foreground);">“orders” was not searched. Your text stays here.</div></div>
 <button type="button" style="flex-shrink: 0; height: {{retryH}}px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500;">Try again</button>
 </div>
 </sc-if>
@@ -55,7 +55,7 @@ body{margin:0}
 </div>
 <sc-if value="{{desktop}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; align-items: center; gap: 16px; flex-shrink: 0; height: 40px; box-sizing: border-box; padding: 0 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground);">
-<span>↑↓ move</span><span>Enter open</span><span>Shift+Enter play</span><span>Esc close</span>
+<sc-for list="{{hints}}" as="hint"><span>{{hint.text}}</span></sc-for>
 </div>
 </sc-if>
 </div>
@@ -112,11 +112,11 @@ class Component extends BoardLogic {
         ]),
         ...actions,
       ]
-    } else if (state === 'error') items = actions
-    if (state === 'firstUse' || state === 'error') items[1].bg = 'var(--secondary)'
+    }
+    if (state === 'firstUse') items[1].bg = 'var(--secondary)'
     const phone = this.props.phone === 'yes'
     if (phone) items = items.map((item) => ({ ...item, meta: item.icon === icons.action ? '' : item.meta }))
-    const query = { results: 'sec', recent: '', empty: 'zzq', error: phone ? '' : 's' }[state] || ''
+    const query = { results: 'sec', recent: '', empty: 'zzq', error: 'orders' }[state] || ''
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       items,
@@ -125,6 +125,7 @@ class Component extends BoardLogic {
       desktop: !phone,
       rootPad: phone ? '12px' : '20px',
       retryH: phone ? 44 : 32,
+      hints: (state === 'error' ? ['Tab try again', 'Esc close'] : state === 'loading' ? ['Esc close'] : ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close']).map((text) => ({ text })),
       failed: state === 'error',
       loading: state === 'loading',
       skeleton: [{ w: 46 }, { w: 32 }, { w: 54 }, { w: 38 }],
