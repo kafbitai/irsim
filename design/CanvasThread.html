@@ -15,8 +15,8 @@ body{margin:0}
 .cv-root textarea::placeholder{color:var(--muted-foreground);opacity:1}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; width: 100%; min-height: 100vh; background: var(--shell); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<aside aria-label="Comments" style="display: flex; flex-direction: column; flex-shrink: 0; width: 320px; height: 100vh; box-sizing: border-box; border-left: 1px solid var(--border); background: var(--card);">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; width: 100%; min-height: var(--cv-h, 100vh); background: var(--shell); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<aside aria-label="Comments" style="display: flex; flex-direction: column; flex-shrink: 0; width: 320px; height: var(--cv-h, 100vh); box-sizing: border-box; border-left: 1px solid var(--border); background: var(--card);">
 <sc-if value="{{showTabs}}" hint-placeholder-val="{{false}}">
 <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border);">
 <div role="tablist" aria-label="Right panel" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 10px;">
