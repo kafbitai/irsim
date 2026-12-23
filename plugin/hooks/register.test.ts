@@ -850,19 +850,21 @@ const signedIn = (on: On, account: () => string) => {
   on('session.identity', () => ({ value: { kind: 'claude.ai', accountId: account() } }))
 }
 
-test('a submitted prompt ends the limit once', async ($, on) => {
+test('a tool call of the main agent ends the limit once, a prompt or a subagent does not', async ($, on) => {
   const w = world(on)
   withUsage(on, '2999-01-01T15:45:00.000Z')
+  on('tool.call', () => ({ result: 'ok' }))
   await run($, 'irsim', '')
   await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your monthly spend limit"))
-  await $.turn.start({ turnId: 't1', agentId: 'agent-1' })
+  await $.turn.start({ turnId: 't1' })
+  await $.tool.call({ tool: 'Read', file_path: '/work/a.ts', agentId: 'agent-1' } as never)
   expect(turnReports(w)).toEqual([{ limited: {} }])
-  await $.turn.start({ turnId: 't2' })
-  await $.turn.start({ turnId: 't3' })
+  await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+  await $.tool.call({ tool: 'Read', file_path: '/work/b.ts' })
   expect(turnReports(w)).toEqual([{ limited: {} }, { replied: true }])
 })
 
-test('another account ends the limit of an idle session before the claim', async ($, on) => {
+test('another account lifts the limit of an idle session once', async ($, on) => {
   const w = world(on)
   let account = 'account-a'
   withUsage(on, '2999-01-01T15:45:00.000Z')
@@ -873,7 +875,7 @@ test('another account ends the limit of an idle session before the claim', async
   expect(turnReports(w)).toEqual([{ limited: {} }])
   account = 'account-b'
   await w.clock.advance(4000)
-  expect(turnReports(w)).toEqual([{ limited: {} }, { replied: true }])
+  expect(turnReports(w)).toEqual([{ limited: {} }, { tried: true }])
 })
 
 test('/irsim opens no browser unless IRSIM_OPEN is 1', async ($, on) => {
@@ -883,7 +885,7 @@ test('/irsim opens no browser unless IRSIM_OPEN is 1', async ($, on) => {
   expect(w.processes.some((argv) => argv.some((arg) => arg.startsWith('http')))).toBe(false)
 })
 
-test('a window that was full and reads lower ends the limit of an idle session', async ($, on) => {
+test('a window that was full and reads lower lifts the limit of an idle session', async ($, on) => {
   const w = world(on)
   let percentUsed = 100
   const resetsAt = '2999-01-01T15:45:00.000Z'
@@ -896,10 +898,10 @@ test('a window that was full and reads lower ends the limit of an idle session',
   expect(turnReports(w)).toHaveLength(1)
   percentUsed = 0
   await w.clock.advance(4000)
-  expect(turnReports(w).slice(1)).toEqual([{ replied: true }])
+  expect(turnReports(w).slice(1)).toEqual([{ tried: true }])
 })
 
-test('another model ends a limit of one model', async ($, on) => {
+test('another model lifts a limit of one model', async ($, on) => {
   const w = world(on)
   let model = 'opus'
   withUsage(on, '2999-01-01T15:45:00.000Z')
@@ -911,5 +913,5 @@ test('another model ends a limit of one model', async ($, on) => {
   expect(turnReports(w)).toHaveLength(1)
   model = 'sonnet'
   await w.clock.advance(4000)
-  expect(turnReports(w).slice(1)).toEqual([{ replied: true }])
+  expect(turnReports(w).slice(1)).toEqual([{ tried: true }])
 })

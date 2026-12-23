@@ -158,6 +158,17 @@ describe('prompt threads', () => {
     expect(claimed.text).toContain('   NEW You: The cart')
   })
 
+  it('sends a prompt that the agent holds to the session it moves to after Try now', async () => {
+    const id = await ask()
+    await claim('s1')
+    await reportTurn('s1', { limited: {} })
+    await reportTurn('s1', { tried: 'prompt' })
+    await upsertSession({ id: 's2', label: 's', cwd: '/s' })
+    await PATCH(json({ sessionId: 's2' }), at(id))
+    expect((await claim('s1')).count).toBe(0)
+    expect((await claim('s2')).comments.map((one) => one.id)).toEqual([id])
+  })
+
   it('does not send a prompt again when it moves from an agent that works on it', async () => {
     const id = await ask()
     await claim('s1')
@@ -263,6 +274,13 @@ describe('prompt thread card', () => {
     expect(html).not.toContain('Discard')
   })
 
+  it('says only what Try now does after the limit is lifted', () => {
+    const tried: Session = { ...session, id: 's1', tried: { by: 'agent', comments: [] } }
+    const html = render(thread({ status: 'queued' }), { sessions: [tried] })
+    expect(html).toContain('Trying the agent again.')
+    expect(html).not.toContain('Waiting for the agent to receive it.')
+  })
+
   it('stays Queued and says why when the agent is at its usage limit', () => {
     const limited: Session = { ...session, id: 's1', limit: { at: '', comments: ['p_1'] } }
     for (const status of ['queued', 'delivered'] as const) {
@@ -282,5 +300,14 @@ describe('prompt thread card', () => {
     }
     const open = render(thread(), { active: true, sessions: [limited, session] })
     expect(open.split('aria-label="Thread session"')).toHaveLength(2)
+  })
+
+  it('still offers another session after Try now', () => {
+    for (const by of ['agent', 'prompt'] as const) {
+      const tried: Session = { ...session, id: 's1', tried: { by, comments: ['p_1'] } }
+      for (const status of ['queued', 'delivered'] as const) {
+        expect(render(thread({ status }), { sessions: [tried, session] })).toContain('Thread session')
+      }
+    }
   })
 })

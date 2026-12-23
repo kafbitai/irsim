@@ -18,7 +18,6 @@ describe('connectors at a usage limit', () => {
   const savedBin = process.env.IRSIM_BIN
   let dir = ''
   let log = ''
-  let poll: () => Promise<void> | void = () => undefined
   let cleanup: () => unknown = () => undefined
 
   beforeEach(() => {
@@ -31,10 +30,8 @@ describe('connectors at a usage limit', () => {
     )
     chmodSync(bin, 0o755)
     process.env.IRSIM_BIN = bin
-    globalThis.setInterval = ((run: () => void, ms?: number) => {
-      if (ms === 2000) poll = run
-      return real(() => undefined, 1 << 30)
-    }) as unknown as typeof setInterval
+    // No poll or heartbeat runs, so the log holds only what the events did.
+    globalThis.setInterval = (() => real(() => undefined, 1 << 30)) as unknown as typeof setInterval
   })
   afterEach(async () => {
     await cleanup()
@@ -49,11 +46,6 @@ describe('connectors at a usage limit', () => {
       .filter((line) => line.startsWith(`bridge ${command} `))
       .map((line) => line.replace(`bridge ${command} --session ${SESSION} --cwd ${dir}`, '').trim())
   const turns = () => lines('turn')
-  const claims = async () => {
-    const before = lines('claim').length
-    await poll()
-    return lines('claim').length - before
-  }
 
   describe('OpenCode', () => {
     type Event = { type: string; data: Record<string, unknown> }
@@ -84,22 +76,23 @@ describe('connectors at a usage limit', () => {
         while (waiting.length === 0) await Bun.sleep(1)
       }
     }
-    const failure = { error: { type: 'provider.go-limit', message: 'private text', retryAfterMs: 9 } }
+    const failure = { error: { type: 'provider.go-limit', message: 'Go limit', retryAfterMs: 9 } }
 
-    it('reports the failed turn without its text, and a prompt ends the limit', async () => {
+    it('reports the failed turn, and the first step that works ends the limit', async () => {
       const emit = await start()
       await emit('session.execution.failed', failure)
-      expect(turns()).toEqual(['--failed {"type":"provider.go-limit","retryAfterMs":9}'])
+      expect(turns()).toEqual(['--failed {"type":"provider.go-limit","retryAfterMs":9,"message":"Go limit"}'])
       await emit('session.execution.started')
-      expect(turns()[1]).toBe('--replied')
-      expect(await claims()).toBe(0)
+      await emit('session.step.ended', { finish: 'error' })
+      expect(turns()).toHaveLength(1)
       await emit('session.step.ended', { finish: 'stop' })
-      expect(await claims()).toBe(1)
+      await emit('session.step.ended', { finish: 'stop' })
+      expect(turns().slice(1)).toEqual(['--replied'])
       await emit('session.execution.succeeded')
       expect(turns()[2]).toBe('--replied --finished')
     })
 
-    it('ends the limit of an idle session on another credential or model', async () => {
+    it('lifts the limit of an idle session on another credential or model', async () => {
       const emit = await start()
       await emit('session.execution.succeeded')
       await emit('credential.switched', { credentialID: 'cred_2' })
@@ -110,7 +103,7 @@ describe('connectors at a usage limit', () => {
       expect(turns()).toHaveLength(2)
       await emit('credential.switched', { credentialID: 'cred_2' })
       await emit('session.model.selected')
-      expect(turns().slice(2)).toEqual(['--replied', '--replied'])
+      expect(turns().slice(2)).toEqual(['--tried', '--tried'])
     })
 
     it('ignores the events of a session that does not listen', async () => {
@@ -140,26 +133,26 @@ describe('connectors at a usage limit', () => {
     const failed = { role: 'assistant', stopReason: 'error', errorMessage: 'GoUsageLimitError' }
     const answered = { role: 'assistant', stopReason: 'stop' }
 
-    it('reports the failed turn, and a prompt ends the limit', async () => {
+    it('reports the failed turn, and the first answer ends the limit', async () => {
       const emit = await start()
       await emit('message_end', { message: failed })
       await emit('agent_end', { messages: [failed] })
       expect(turns()).toEqual(['--failed {"message":"GoUsageLimitError"}'])
       await emit('before_agent_start', { systemPrompt: '' })
-      expect(await claims()).toBe(0)
+      expect(turns()).toHaveLength(1)
       await emit('message_end', { message: answered })
-      expect(await claims()).toBe(1)
+      await emit('message_end', { message: answered })
       await emit('agent_end', { messages: [answered] })
       expect(turns().slice(1)).toEqual(['--replied', '--replied --finished'])
     })
 
-    it('ends the limit of an idle session on another provider only', async () => {
+    it('lifts the limit of an idle session on another provider only', async () => {
       const emit = await start()
       await emit('message_end', { message: failed })
       await emit('model_select', { model: { provider: 'openai-codex' }, previousModel: { provider: 'openai-codex' } })
       expect(turns()).toHaveLength(1)
       await emit('model_select', { model: { provider: 'anthropic' }, previousModel: { provider: 'openai-codex' } })
-      expect(turns()[1]).toBe('--replied')
+      expect(turns()[1]).toBe('--tried')
     })
   })
 })
