@@ -12,9 +12,10 @@ import { useRef, useState } from 'react'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
-import { commentLimit, commentLimitText } from './limit'
+import { commentLimit, commentLimitText, commentTryText } from './limit'
 import { isReadyToResolve } from './model'
 import type { Comment, CommentView, Session } from './types'
+import { retrySession } from './use-session'
 import { usePastedImages } from './use-pasted-images'
 
 const STATUS = {
@@ -98,6 +99,7 @@ export function CommentCard({
   /** The comment's session is live, so its replies and a build go somewhere now. */
   const target = sessions.some((live) => live.id === comment.sessionId)
   const limit = commentLimit(comment, sessions)
+  const tryText = commentTryText(comment, sessions)
   const status = limit ? 'queued' : comment.status
   const replier = (id: string | undefined) =>
     sessions.length > 1 ? sessions.find((live) => live.id === id)?.title : undefined
@@ -224,8 +226,21 @@ export function CommentCard({
         </ul>
       ) : null}
       {limit ? (
-        <p role="status" className="m-0 rounded-lg bg-warning px-2.5 py-2 text-xs text-warning-foreground">
+        <div role="status" className="rounded-lg bg-warning px-2.5 py-2 text-xs text-warning-foreground">
           {commentLimitText(limit)}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(() => retrySession(comment.sessionId ?? ''))}
+            className="mt-2 flex h-6 cursor-pointer items-center rounded-md border border-current px-2 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
+          >
+            Try now
+          </button>
+        </div>
+      ) : null}
+      {tryText ? (
+        <p role="status" className="m-0 rounded-lg bg-muted px-2.5 py-2 text-xs">
+          {tryText}
         </p>
       ) : null}
       {comment.replies.length > 0 ? (

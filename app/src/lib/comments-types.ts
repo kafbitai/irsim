@@ -49,6 +49,7 @@ export type Session = {
   agent?: AgentId
   /** Set while the agent is at its plan's usage limit. No limit means none is known. */
   limit?: SessionLimit
+  tried?: SessionTry
 }
 
 /**
@@ -57,6 +58,12 @@ export type Session = {
  * it, and only the session list has it.
  */
 export type SessionLimit = { at: string; resetsAt?: string; comments: string[]; queued?: number }
+
+/**
+ * The limit was lifted to try again, and the agent has not shown yet that it works. With `prompt`
+ * the agent takes nothing until the user sends it a prompt. `comments` are the ones it already has.
+ */
+export type SessionTry = { by: 'agent' | 'prompt'; comments: string[] }
 
 /**
  * The user's one-click confirmation that a board is ready to build. `hash` is the board's closure

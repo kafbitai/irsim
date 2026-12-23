@@ -126,6 +126,32 @@ describe('comments store', () => {
       expect(await limitOf(now + 2000)).toBeUndefined()
     })
 
+    it('a try lets the queued comments go, and a turn that fails sets the limit again without a second send', async () => {
+      await upsertSession(session, now)
+      const held = await send()
+      await claim('s1', now)
+      await reportTurn('s1', { limited: {} }, now)
+      const queued = await send()
+      await reportTurn('s1', { tried: 'agent' }, now)
+      // An idle Codex sends no heartbeat, so the session stays listed until it answers.
+      const [tried] = await listSessions(now + 60_000)
+      expect(tried?.limit).toBeUndefined()
+      expect(tried?.tried).toEqual({ by: 'agent', comments: [held] })
+      expect((await claim('s1', now + 60_000)).comments.map((one) => one.id)).toEqual([queued])
+      await reportTurn('s1', { limited: {} }, now + 61_000)
+      expect((await limitOf(now + 61_000))?.comments).toEqual([held, queued])
+      await reportTurn('s1', { tried: 'agent' }, now + 62_000)
+      expect((await claim('s1', now + 62_000)).count).toBe(0)
+      await reportTurn('s1', { replied: true }, now + 63_000)
+      expect((await listSessions(now + 63_000))[0]?.tried).toBeUndefined()
+    })
+
+    it('a try without a limit changes nothing', async () => {
+      await upsertSession(session, now)
+      await reportTurn('s1', { tried: 'agent' }, now)
+      expect((await listSessions(now))[0]?.tried).toBeUndefined()
+    })
+
     it('ends with the session', async () => {
       await upsertSession(session, now)
       await reportTurn('s1', { limited: {} }, now)

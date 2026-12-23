@@ -53,9 +53,12 @@ const OPENCODE_LIMIT_TYPES = new Set([
 /** A shorter wait is a default retry delay of the provider, not the reset of a plan. */
 const MIN_RESET_MS = 5 * 60_000
 
+/** Anthropic sends used-up credits as an invalid request, so no error type tells them. */
+const ANTHROPIC_CREDIT_TEXT = /credit balance is too low to access the Anthropic API/i
+
 /** The limit in the `error` of an OpenCode `session.execution.failed` event, or null. */
 const openCodeLimit = (error, now) => {
-  if (!OPENCODE_LIMIT_TYPES.has(error?.type)) return null
+  if (!OPENCODE_LIMIT_TYPES.has(error.type)) return ANTHROPIC_CREDIT_TEXT.test(error.message ?? '') ? {} : null
   const wait = error.retryAfterMs
   return Number.isFinite(wait) && wait >= MIN_RESET_MS ? { resetsAt: new Date(now + wait).toISOString() } : {}
 }
@@ -66,6 +69,9 @@ const openCodeLimit = (error, now) => {
  * balance` (too broad), and a model that the plan does not include.
  */
 const PI_LIMIT_TEXTS = [
+  ANTHROPIC_CREDIT_TEXT,
+  /Insufficient credits/i,
+  /BudgetLimitError/,
   /GoUsageLimitError/,
   /FreeUsageLimitError/,
   /Monthly usage limit reached/i,
@@ -94,18 +100,20 @@ const piLimit = (error, now) => {
   return minutes > 0 ? { resetsAt: new Date(now + minutes * 60_000).toISOString() } : {}
 }
 
-/** The limit in a failure that an OpenCode or Pi connector passes on, or null. */
+/** The limit in a failure that an OpenCode (with a `type`) or Pi connector passes on, or null. */
 export const failureLimit = (failure, now = Date.now()) =>
-  openCodeLimit(failure, now) ?? piLimit(failure?.message, now)
+  typeof failure?.type === 'string' ? openCodeLimit(failure, now) : piLimit(failure?.message, now)
 
 /**
- * The hard quota texts in the Antigravity CLI. The docs say that a Stop hook gets the error text,
- * but no real payload has confirmed that it holds these.
+ * The hard quota texts in the Antigravity CLI. A run of agy 1.6.2 against a fake API confirmed that
+ * its Stop hook passes them.
  */
 const ANTIGRAVITY_LIMIT_TEXTS = [
   /\b(individual|third-party) quota reached\b/i,
   /You have exhausted your quota on this model/i,
   /Your organization['’]s prepaid balance is insufficient/i,
+  // The Gemini API sends the first sentence for a limit per minute too. Only the quota id tells them apart.
+  /You exceeded your current quota[^]*PerDay/,
 ]
 
 /** The limit an Antigravity Stop payload reports, or null. The payload has no reset time. */

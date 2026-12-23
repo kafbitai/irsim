@@ -39,3 +39,26 @@ export const commentLimit = (
   const answered = comment.replies.at(-1)?.author === 'claude'
   return comment.status === 'delivered' && !answered && limit.comments.includes(comment.id) ? limit : null
 }
+
+/** What a comment waits for after Try now: the agent, a prompt of the user, or nothing. */
+export const commentTryText = (
+  comment: Pick<Comment, 'id' | 'status' | 'sessionId' | 'replies'>,
+  sessions: readonly Session[],
+): string | null => {
+  const session = sessions.find((one) => one.id === comment.sessionId)
+  if (!session?.tried) return null
+  const isHeld =
+    comment.status === 'delivered' &&
+    comment.replies.at(-1)?.author !== 'claude' &&
+    session.tried.comments.includes(comment.id)
+  if (comment.status !== 'queued' && !isHeld) return null
+  if (session.tried.by === 'prompt') {
+    return isHeld
+      ? 'The agent already has this comment. Ask it to continue in its session.'
+      : 'This comment goes with your next prompt in Codex.'
+  }
+  // Only Codex gets a prompt from Try now. The others take queued comments and nothing else.
+  return isHeld && session.agent !== 'codex'
+    ? 'The agent already has this comment. Ask it to continue in its session.'
+    : 'Trying the agent again.'
+}

@@ -190,6 +190,7 @@ The agent connectors call these. `--cwd <dir>` selects the project.
 | `claim --session <id> [--json]` | Takes the queued comments |
 | `release --session <id> --claim <json>` | Returns comments that were not delivered |
 | `turn --session <id> [--replied] [--finished]` | Reports that the agent works, or that its turn ended normally |
+| `turn --session <id> --tried` | Lifts a limit that may be over, so the agent tries again |
 | `turn --session <id> --failed <json>` | Reports a failed turn with `type` and `retryAfterMs`, or `message`. Prints `limited` when it is a usage limit |
 | `leave --session <id>` | Unregisters a session |
 | `tool --action <name> [--page] [--board] [--id] [--body] [--status]` | Runs a `design_canvas` action, plus `stop`, which stops listening for comments |
