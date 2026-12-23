@@ -95,7 +95,8 @@ describe('arrangeCanvasPage', () => {
     const undone = applyEdit(left, 'p', before)
     if ('error' in undone) throw new Error(undone.error)
     expect(pageOf(undone.canvas).boards).toEqual(without(canvas))
-    expect(applyEdit(undone.canvas, 'p', after)).toEqual({ canvas: left })
+    expect(undone.skipped).toEqual(['D'])
+    expect(applyEdit(undone.canvas, 'p', after)).toEqual({ canvas: left, skipped: ['D'] })
     pageOf(left).boards = []
     expect(applyEdit(left, 'p', before)).toMatchObject({ status: 404 })
   })
