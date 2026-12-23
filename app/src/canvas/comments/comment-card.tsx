@@ -10,13 +10,15 @@ import { viewLabel } from '../../lib/view-label'
 import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Send, Smartphone, Tablet } from '../../ui/icons'
 import { useRef, useState } from 'react'
 import type { ScopeNames } from '../composer-model'
+import { useKept } from '../kept-drafts'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
-import { commentLimit, commentLimitText } from './limit'
+import { commentLimit, commentLimitText, commentTryText } from './limit'
 import { isReadyToResolve } from './model'
 import { NotSent, PromptPlace } from './prompt-parts'
 import type { Comment, CommentView, Session } from './types'
+import { retrySession } from './use-session'
 import { usePastedImages } from './use-pasted-images'
 
 const STATUS = {
@@ -99,9 +101,9 @@ export function CommentCard({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(comment.body)
   const [busy, setBusy] = useState(false)
-  const [replyDraft, setReplyDraft] = useState('')
+  const [replyDraft, setReplyDraft] = useKept(`reply:${comment.id}`, '')
   const pasted = usePastedImages(comment.images)
-  const replyPasted = usePastedImages()
+  const replyPasted = usePastedImages([], `reply:${comment.id}`)
   const fileInput = useRef<HTMLInputElement>(null)
   const open = comment.status === 'queued' || comment.status === 'delivered'
   /** The comment's session is live, so its replies and a build go somewhere now. */
@@ -113,6 +115,7 @@ export function CommentCard({
     !notSent &&
     !(prompt && comment.status === 'queued' && comment.replies.length === 0)
   const limit = commentLimit(comment, sessions)
+  const tryText = commentTryText(comment, sessions)
   const status = limit ? 'queued' : comment.status
   const replier = (id: string | undefined) =>
     sessions.length > 1 ? sessions.find((live) => live.id === id)?.title : undefined
@@ -256,7 +259,7 @@ export function CommentCard({
           ))}
         </ul>
       ) : null}
-      {prompt && !limit && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
+      {prompt && !limit && !tryText && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">
           {comment.status === 'queued'
             ? 'Waiting for the agent to receive it.'
@@ -264,9 +267,30 @@ export function CommentCard({
         </p>
       ) : null}
       {limit ? (
-        <p role="status" className="m-0 rounded-lg bg-warning px-2.5 py-2 text-xs text-warning-foreground">
+        <div role="status" className="rounded-lg bg-warning px-2.5 py-2 text-xs text-warning-foreground">
           {commentLimitText(limit)}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(() => retrySession(comment.sessionId ?? ''))}
+            className="mt-2 flex h-6 cursor-pointer items-center rounded-md border border-current px-2 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
+          >
+            Try now
+          </button>
+        </div>
+      ) : null}
+      {tryText ? (
+        <p role="status" className="m-0 rounded-lg bg-muted px-2.5 py-2 text-xs">
+          {tryText}
         </p>
+      ) : null}
+      {prompt && (limit || tryText) && !(wantsReply && replying) && onRetarget && sessions.length > 1 ? (
+        <CommentSession
+          sessions={sessions}
+          sessionId={comment.sessionId}
+          disabled={busy}
+          onPick={(id) => void run(() => onRetarget(comment.id, id))}
+        />
       ) : null}
       {comment.replies.length > 0 ? (
         <ul data-reply className="m-0 flex list-none flex-col gap-1.5 border-s-2 border-border p-0 ps-2">

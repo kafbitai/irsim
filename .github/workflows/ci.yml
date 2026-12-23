@@ -25,6 +25,17 @@ jobs:
       - run: bunx tsc --noEmit
       - run: bun test --isolate
 
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      # Runs the hooks of the Claude Code plugin in its own test tool. It needs no login.
+      - run: npm install -g @anthropic-ai/claude-code@2.1.357
+      - run: claude plugin test plugin
+
   watch:
     runs-on: ubuntu-latest
     strategy:

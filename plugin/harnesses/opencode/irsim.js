@@ -54,8 +54,6 @@ export default {
     const polling = new Set()
     // Sessions whose last turn worked. Any other session may be at its usage limit.
     const working = new Set()
-    // Sessions in a turn that has not shown yet whether the limit is over, so nothing is claimed.
-    const trying = new Set()
     let disposed = false
 
     const turn = (sessionID, ...args) =>
@@ -94,7 +92,7 @@ export default {
             )
         }
         const timer = setInterval(async () => {
-          if (disposed || polling.has(sessionID) || trying.has(sessionID)) return
+          if (disposed || polling.has(sessionID)) return
           polling.add(sessionID)
           try {
             await poll()
@@ -212,40 +210,31 @@ export default {
       if (type === 'credential.switched') {
         if (!data?.credentialID) return
         for (const sessionID of timers.keys()) {
-          if (!working.has(sessionID)) await turn(sessionID, '--replied')
+          if (!working.has(sessionID)) await turn(sessionID, '--tried')
         }
         return
       }
       const sessionID = data?.sessionID
       if (!timers.has(sessionID)) return
       switch (type) {
-        case 'session.execution.started':
-          if (working.has(sessionID)) return
-          trying.add(sessionID)
-          await turn(sessionID, '--replied')
-          return
         case 'session.model.selected':
-          if (!working.has(sessionID)) await turn(sessionID, '--replied')
+          if (!working.has(sessionID)) await turn(sessionID, '--tried')
           return
         case 'session.step.ended':
-          if (data.finish === 'error') return
+          if (data.finish === 'error' || working.has(sessionID)) return
           working.add(sessionID)
-          trying.delete(sessionID)
+          await turn(sessionID, '--replied')
           return
         case 'session.execution.succeeded':
           working.add(sessionID)
-          trying.delete(sessionID)
           await turn(sessionID, '--replied', '--finished')
           return
         case 'session.execution.failed': {
-          const { type: kind, retryAfterMs } = data.error ?? {}
-          const failed = await turn(sessionID, '--failed', JSON.stringify({ type: kind, retryAfterMs }))
+          const { type: kind = 'unknown', retryAfterMs, message } = data.error ?? {}
+          const failure = { type: kind, retryAfterMs, message: String(message ?? '').slice(0, 4000) }
+          const failed = await turn(sessionID, '--failed', JSON.stringify(failure))
           if (failed.text === 'limited') working.delete(sessionID)
-          trying.delete(sessionID)
-          return
         }
-        case 'session.execution.interrupted':
-          trying.delete(sessionID)
       }
     }
 
@@ -258,8 +247,6 @@ export default {
         }
       } catch {
         /* without events the comments still arrive, only the usage limit is not shown */
-      } finally {
-        trying.clear()
       }
     })()
 

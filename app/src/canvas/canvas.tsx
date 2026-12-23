@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { type ReactNode, Suspense, useCallback } from 'react'
 import { useEvents } from './comments/use-events'
+import { KeepDrafts } from './kept-drafts'
 import { PageCanvas } from './page-canvas'
 import { usePagesChanged } from './page-menu'
 import { useMountEffect } from './use-mount-effect'
@@ -67,15 +68,17 @@ function PageData({ pageId }: { pageId: string }) {
 
   if (manifest.status === 'ready') {
     return (
-      <PageCanvas
-        manifest={manifest.data}
-        sentAt={manifest.sentAt}
-        onCanvasChange={onCanvasChange}
-        onRevision={onRevision}
-        pages={pages.status === 'ready' ? pages.data : []}
-        focus={board}
-        play={play === 'full' || play === 'canvas' ? play : null}
-      />
+      <KeepDrafts>
+        <PageCanvas
+          manifest={manifest.data}
+          sentAt={manifest.sentAt}
+          onCanvasChange={onCanvasChange}
+          onRevision={onRevision}
+          pages={pages.status === 'ready' ? pages.data : []}
+          focus={board}
+          play={play === 'full' || play === 'canvas' ? play : null}
+        />
+      </KeepDrafts>
     )
   }
   return (

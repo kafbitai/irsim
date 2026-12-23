@@ -10,6 +10,14 @@ const KEY = 'canvas:session'
 const POLL_MS = 5000
 /** Every picker of the tab follows a pick made in any of them. */
 const PICK_EVENT = 'canvas:session-pick'
+const RELOAD_EVENT = 'canvas:session-reload'
+
+/** Lifts the usage limit of a session, so its agent tries again. Every picker reads the result at once. */
+export const retrySession = async (id: string): Promise<void> => {
+  const response = await fetch(`/api/sessions/${encodeURIComponent(id)}/retry`, { method: 'POST' })
+  window.dispatchEvent(new Event(RELOAD_EVENT))
+  if (!response.ok) throw new Error('The agent could not be tried again.')
+}
 
 const readStored = () => {
   try {
@@ -53,10 +61,12 @@ export function useSession() {
     const timer = window.setInterval(load, POLL_MS)
     const onPick = (event: Event) => setPicked((event as CustomEvent<string>).detail)
     window.addEventListener(PICK_EVENT, onPick)
+    window.addEventListener(RELOAD_EVENT, load)
     return () => {
       controller.abort()
       window.clearInterval(timer)
       window.removeEventListener(PICK_EVENT, onPick)
+      window.removeEventListener(RELOAD_EVENT, load)
     }
   })
 
