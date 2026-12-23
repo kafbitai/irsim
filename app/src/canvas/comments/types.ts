@@ -1,6 +1,6 @@
 import type { Rect } from '../geometry'
 import type { AgentId } from '../../lib/agents'
-import type { CommentView } from '../../lib/comments-types'
+import type { CommentView, SessionLimit } from '../../lib/comments-types'
 
 export type { CommentView }
 
@@ -44,6 +44,7 @@ export type Session = {
   title: string
   branch?: string
   agent?: AgentId
+  limit?: SessionLimit
 }
 
 export type PickedElement = {

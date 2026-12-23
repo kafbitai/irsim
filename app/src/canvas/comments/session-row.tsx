@@ -1,11 +1,25 @@
 'use client'
 
 import { type KeyboardEvent, useId, useState } from 'react'
+import type { SessionLimit } from '../../lib/comments-types'
+import { Badge } from '../../ui'
 import { AgentLogo } from '../../ui/agent-logo'
 import { Check, ChevronsUpDown, GitBranch } from '../../ui/icons'
+import { sessionLimitText } from './limit'
 import type { Session } from './types'
 
-function Branch({ branch, listening = false }: { branch: string | undefined; listening?: boolean }) {
+function Branch({
+  branch,
+  limit,
+  listening = false,
+}: {
+  branch: string | undefined
+  limit: SessionLimit | undefined
+  listening?: boolean
+}) {
+  if (limit) {
+    return <span className="truncate text-xs text-warning-foreground">{sessionLimitText(limit)}</span>
+  }
   return (
     <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
       {branch ? (
@@ -116,8 +130,15 @@ export function SessionRow({
           <span className="truncate text-[13px] leading-5 font-medium">
             {current ? current.title : 'Pick a session'}
           </span>
-          {current && !compact ? <Branch branch={current.branch} listening /> : null}
+          {current && !compact ? <Branch branch={current.branch} limit={current.limit} listening /> : null}
         </span>
+        {compact && current?.limit ? (
+          <span title={sessionLimitText(current.limit)} className="flex shrink-0">
+            <Badge size="sm" tone="warning">
+              Usage limit
+            </Badge>
+          </span>
+        ) : null}
         {several ? (
           <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
             {sessions.length}
@@ -147,7 +168,7 @@ export function SessionRow({
               <AgentLogo agent={session.agent} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[13px] font-medium">{session.title}</span>
-                <Branch branch={session.branch} />
+                <Branch branch={session.branch} limit={session.limit} />
               </span>
               <span aria-hidden="true" className="flex w-3.5 shrink-0 justify-center">
                 {session.id === sessionId ? <Check className="size-3.5" /> : null}

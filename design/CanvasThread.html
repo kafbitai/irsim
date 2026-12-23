@@ -132,7 +132,7 @@ class Component extends BoardLogic {
       limitNote: limit === 'reset' ? 'The agent has not acted on this yet. It reached its usage limit, which resets at 15:45.' : 'The agent has not acted on this yet. It reached its usage limit. The reset time is unknown.',
       sentBadge: limited ? 'Queued' : 'Delivered',
       sentBadgeBg: limited ? 'var(--muted)' : 'var(--success)',
-      sentBadgeFg: limited ? 'var(--muted-foreground)' : 'var(--success-foreground)',
+      sentBadgeFg: limited ? 'var(--foreground)' : 'var(--success-foreground)',
       showStandaloneHeader: !showTabs,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
       theme: this.props.theme === 'dark' ? 'dark' : 'light',

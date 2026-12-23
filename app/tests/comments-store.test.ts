@@ -14,6 +14,7 @@ import {
   listSessions,
   release,
   removeSession,
+  reportTurn,
   sendDrafts,
   updateComment,
   upsertSession,
@@ -64,6 +65,80 @@ describe('comments store', () => {
     expect(saved[0].view).toEqual(view)
     expect('view' in saved[1]).toBe(false)
     expect((await listComments({ status: 'draft' })).map((c) => c.view)).toEqual([undefined, view])
+  })
+
+  describe('usage limit', () => {
+    const now = Date.parse('2026-01-05T12:00:00.000Z')
+    const resetsAt = '2026-01-05T15:45:00.000Z'
+    const after = Date.parse('2026-01-05T15:47:00.000Z')
+    const session = { id: 's1', label: 'app', cwd: '/work' }
+    const limitOf = async (at: number) => (await listSessions(at))[0]?.limit
+
+    const send = async () => {
+      const comment = await createComment(input())
+      await sendDrafts({ sessionId: 's1' })
+      return comment.id
+    }
+
+    it('claim returns nothing while the limit is set and leaves the comment queued', async () => {
+      await upsertSession(session, now)
+      await reportTurn('s1', { limited: { resetsAt } }, now)
+      const id = await send()
+      await createPageRequest({ page: 'sales', kind: 'reorganize', sessionId: 's1' }, now)
+      expect((await claim('s1', now + 1000)).count).toBe(0)
+      expect((await listComments({ status: 'queued' })).map((one) => one.id)).toEqual([id])
+      expect((await claim('s1', after)).count).toBe(2)
+    })
+
+    it('clears on the reset time', async () => {
+      await upsertSession(session, now)
+      await reportTurn('s1', { limited: { resetsAt } }, now)
+      await upsertSession(session, now + 1000)
+      expect((await limitOf(now + 1000))?.resetsAt).toBe(resetsAt)
+      await upsertSession(session, after)
+      expect(await limitOf(after)).toBeUndefined()
+    })
+
+    it('without a reset time lasts until a turn succeeds', async () => {
+      await upsertSession(session, now)
+      await reportTurn('s1', { limited: {} }, now)
+      await reportTurn('s1', { finished: true }, now)
+      await send()
+      await upsertSession(session, after)
+      expect(await limitOf(after)).toEqual({ at: new Date(now).toISOString(), comments: [] })
+      expect((await claim('s1', after)).count).toBe(0)
+      await reportTurn('s1', { replied: true }, after)
+      expect(await limitOf(after)).toBeUndefined()
+      expect((await claim('s1', after)).count).toBe(1)
+    })
+
+    it('ends with the session', async () => {
+      await upsertSession(session, now)
+      await reportTurn('s1', { limited: {} }, now)
+      await removeSession('s1')
+      await upsertSession(session, now)
+      expect(await limitOf(now)).toBeUndefined()
+    })
+
+    it('names the comments of the failed turn and does not send them again', async () => {
+      await upsertSession(session, now)
+      await send()
+      await claim('s1', now)
+      await reportTurn('s1', { finished: true }, now)
+      const held = await send()
+      await claim('s1', now)
+      await reportTurn('s1', { limited: { resetsAt } }, now)
+      expect((await limitOf(now))?.comments).toEqual([held])
+      expect((await claim('s1', after)).count).toBe(0)
+    })
+
+    it('stays listed without a heartbeat for a day at most', async () => {
+      await upsertSession(session, now)
+      expect(await listSessions(now + 60_000)).toEqual([])
+      await reportTurn('s1', { limited: {} }, now)
+      expect(await listSessions(now + 60_000)).toHaveLength(1)
+      expect(await listSessions(now + 25 * 60 * 60 * 1000)).toEqual([])
+    })
   })
 
   it('draft, send, claim moves a comment to delivered once', async () => {
