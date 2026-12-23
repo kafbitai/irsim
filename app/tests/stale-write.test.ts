@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { POST as arrange } from '../src/app/api/canvas/arrange/route'
+import { POST as takeBack } from '../src/app/api/canvas/kept/route'
 import { PATCH, POST } from '../src/app/api/canvas/route'
 import { startCanvasSync, syncCanvas } from '../src/lib/canvas-sync'
+import { type CanvasEvent, subscribe } from '../src/lib/events'
 
 type Board = { name: string; x: number; y: number; width: number; height: number; section?: string; placed?: string }
 type Canvas = { version: number; pages: { id: string; title: string; sections: Record<string, unknown>[]; boards: Board[] }[] }
@@ -178,6 +180,112 @@ describe('an outside write of canvas.json after a drag', () => {
     irsim('build')
     await syncCanvas()
     expect(board('A')).toMatchObject({ x: 40, y: 2000 })
+  })
+
+  describe('the message about it', () => {
+    let events: CanvasEvent[]
+    let stop: () => void
+    const kept = () => events.flatMap((event) => (event.event === 'kept' ? [event.data] : []))
+    const released = () => events.flatMap((event) => (event.event === 'released' ? event.data.boards : []))
+    const write = async (canvas: Canvas) => {
+      save(canvas)
+      await syncCanvas()
+    }
+    const back = async (...boards: string[]) => {
+      const response = await takeBack(new Request('http://x/', { method: 'POST', body: JSON.stringify({ page: 'p', boards }) }))
+      expect(response.status).toBe(200)
+      return response.json()
+    }
+
+    beforeEach(() => {
+      events = []
+      stop = subscribe((event) => events.push(event))
+    })
+    afterEach(() => stop())
+
+    it('names the boards kept in place and in size, once for each write', async () => {
+      const copy = read()
+      await drag('A', 40, 2000)
+      await patch({ boards: [{ name: 'B', width: 640 }] })
+      await write(copy)
+      await write(copy)
+      expect(kept()).toHaveLength(2)
+      expect(kept()[0]).toMatchObject({ page: 'p', boards: [{ name: 'A', place: true, size: false, arranged: false }, { name: 'B', place: false, size: true }] })
+      expect(kept()[1]).toEqual(kept()[0]!)
+    })
+
+    it('gives a board another edit after a person moves it again', async () => {
+      const copy = read()
+      await drag('A', 40, 2000)
+      await write(copy)
+      await drag('A', 80, 4000)
+      expect(released()).toEqual(['A'])
+      await write(copy)
+      expect(kept()[1]!.boards[0]!.edit).not.toBe(kept()[0]!.boards[0]!.edit)
+    })
+
+    it('leaves out a board that the edit which met the stale copy moved', async () => {
+      const copy = read()
+      await drag('A', 40, 2000)
+      await drag('B', 500, 5000)
+      save(copy)
+      await drag('A', 80, 4000)
+      expect(kept().map(({ boards }) => boards.map(({ name }) => name))).toEqual([['B']])
+    })
+
+    it('says that an arrange was kept, and puts its boards and the section area back', async () => {
+      await patch({ sections: { set: [{ id: 's', title: 'S', x: -50, y: -50, width: 3000, height: 900 }] } })
+      await drag('B', 500, 5000)
+      const copy = read()
+      await arrange(new Request('http://x/', { method: 'POST', body: JSON.stringify({ page: 'p', section: null }) }))
+      const arranged = read()
+      await write(copy)
+      expect(read()).toEqual(arranged)
+      const names = kept()[0]!.boards.map((entry) => entry.name)
+      expect(kept()[0]!.boards.every((entry) => entry.arranged)).toBe(true)
+      await back(...names)
+      expect(read()).toEqual(copy)
+    })
+
+    it('takes the place back as one edit, and then takes the same write', async () => {
+      const copy = read()
+      copy.pages[0]!.boards[0]!.x = 0.5
+      await write(copy)
+      await drag('A', 40, 2000)
+      await write(copy)
+      expect(await back('A')).toMatchObject({ before: { boards: [{ name: 'A', x: 40, y: 2000, placed: 'hand' }] }, after: { boards: [{ name: 'A', x: 0.5, y: 0 }] } })
+      expect(read()).toEqual(copy)
+      events = []
+      await write({ ...copy, pages: [{ ...copy.pages[0]!, title: 'Renamed' }] })
+      expect(kept()).toEqual([])
+      expect(board('A')).toEqual(copy.pages[0]!.boards[0]!)
+    })
+
+    it('takes back a size under the smallest one of a resize', async () => {
+      const copy = read()
+      copy.pages[0]!.boards[0]!.height = 44
+      await write(copy)
+      await patch({ boards: [{ name: 'A', height: 300 }] })
+      await write(copy)
+      await back('A')
+      expect(board('A').height).toBe(44)
+    })
+
+    it('changes nothing for a board that was moved or deleted since, and says which', async () => {
+      const copy = read()
+      await drag('A', 40, 2000)
+      await drag('B', 500, 5000)
+      await drag('C', 1000, 5000)
+      await write(copy)
+      await drag('A', 80, 4000)
+      const without = read()
+      without.pages[0]!.boards = without.pages[0]!.boards.filter((entry) => entry.name !== 'B')
+      await write(without)
+      expect(released()).toEqual(['A', 'B'])
+      expect(await back('A', 'B', 'C')).toMatchObject({ gone: ['B'], moved: ['A'], after: { boards: [{ name: 'C' }] } })
+      expect(board('A')).toMatchObject({ x: 80, y: 4000 })
+      expect(await back('C')).toMatchObject({ moved: ['C'], after: { boards: [] } })
+    })
   })
 
   describe('in a git repository', () => {

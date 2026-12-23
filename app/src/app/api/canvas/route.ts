@@ -28,7 +28,10 @@ export async function POST(request: Request): Promise<Response> {
   if (problem) return Response.json({ error: problem }, { status: 400 })
   await locked(async () => {
     const current = canvasSnapshot()
-    await writeCanvas(current ? await keepPlacements(current, body as CanvasFile, false) : body)
+    const kept = current ? await keepPlacements(current, body as CanvasFile, false) : null
+    const canvas = kept?.canvas ?? (body as CanvasFile)
+    await writeCanvas(canvas)
+    kept?.report(canvas)
   })
   return Response.json({ ok: true })
 }

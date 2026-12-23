@@ -67,7 +67,9 @@ import { Sidebar } from './sidebar'
 import { pendingOf } from './approvals/pending'
 import { TopBar } from './top-bar'
 import { FocusBar } from './focus-bar'
-import { Toast, useNotice } from './toast'
+import { keptText, takenMessage } from './kept-message'
+import { KeptAnnouncer, KeptToast, Toast, useNotice } from './toast'
+import { useKept } from './use-kept'
 import { resolveToast, visibleQueuedThumbs } from './server-status'
 import { useServerStatus } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
@@ -310,7 +312,16 @@ export function PageCanvas({
     },
     [manifest.id, setNotice],
   )
+  const titleOf = useStableCallback((name: string) => boards.find((board) => board.name === name)?.title || name)
+  const kept = useKept({
+    page: manifest.id,
+    titleOf,
+    settled: edit.settled,
+    hidden: server.serverDown || edit.error !== null || notice !== null,
+  })
   useEvents({
+    onKept: kept.onKept,
+    onReleased: kept.onReleased,
     onBoard: onBoardChange,
     onShared: onSharedChange,
     onComments: comments.refetch,
@@ -621,6 +632,17 @@ export function PageCanvas({
     },
     [actions, onPage],
   )
+  const showKept = (names: string[]) => {
+    selectGlobal(names)
+    kept.restart()
+  }
+  const takeKeptBack = (names: string[], accept: string, heldTitle: (name: string) => string) => {
+    void edit.takeBack(names, accept.toLowerCase()).then((done) => {
+      if (!done) return
+      kept.release(names)
+      setNotice(takenMessage(done.taken, accept, heldTitle), 'info', done.entry ?? undefined)
+    })
+  }
   // The frame takes the keyboard itself once it plays and is ready (see `Frame`).
   const playOnCanvas = useCallback((name: string) => {
     setTool('move')
@@ -1325,6 +1347,19 @@ export function PageCanvas({
             notice,
           })
           const entry = toast?.entry && toast.entry === edit.history.latest() ? toast.entry : null
+          if (!toast && kept.open) {
+            const { titleOf: heldTitle } = kept.open
+            const text = keptText(kept.open, heldTitle)
+            const names = kept.open.boards.map((board) => board.name)
+            return (
+              <KeptToast
+                {...text}
+                raised={layoutMode === 'phone'}
+                onShow={() => showKept(names)}
+                onAccept={() => takeKeptBack(names, text.accept, heldTitle)}
+              />
+            )
+          }
           return (
             <Toast
               message={toast?.message ?? null}
@@ -1334,6 +1369,7 @@ export function PageCanvas({
             />
           )
         })()}
+        <KeptAnnouncer text={kept.spoken} />
         <ViewControls
           ref={controlsRef}
           camera={camera}
