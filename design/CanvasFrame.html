@@ -20,7 +20,7 @@ body{margin:0}
 @property --aura-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes aura-spin{to{--aura-angle:360deg}}
 .aura{position:absolute;inset:-4px;border-radius:16px;pointer-events:none}
-.aura::before,.aura::after{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(from var(--aura-angle),transparent 0deg,var(--play) 100deg,var(--highlight) 200deg,transparent 300deg);animation:aura-spin 2.4s linear infinite}
+.aura::before,.aura::after{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(from var(--aura-angle),transparent 0deg,var(--play-solid) 100deg,var(--highlight) 200deg,transparent 300deg);animation:aura-spin 2.4s linear infinite}
 .aura::before,.aura::after{padding:3px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .aura::after{padding:4px;filter:blur(10px);opacity:0.8}
 @media (prefers-reduced-motion:reduce){.aura::before,.aura::after{animation:none}}
@@ -51,7 +51,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{showStop}}" hint-placeholder-val="{{false}}">
 <div style="position: absolute; right: 0; bottom: {{titleBottom}}; display: flex; align-items: center; padding-bottom: 4px;">
-<button type="button" aria-label="Stop playing Confirmation dialog" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 1px solid var(--play-solid); border-radius: 8px; background: var(--play-solid); color: #ffffff; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer;">Stop</button>
+<button type="button" aria-label="Stop playing Confirmation dialog" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 1px solid var(--play-solid); border-radius: 8px; background: var(--play-solid); color: #ffffff; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;">Stop</button>
 </div>
 </sc-if>
 <div style="{{bodyStyle}}">

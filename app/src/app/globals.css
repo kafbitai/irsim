@@ -32,6 +32,9 @@ body {
   --pick: #14161a;
 }
 
+/* `dark:` follows the theme chosen in the canvas, not the system theme. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
  * The canvas chrome in dark. Dark is the default and light is the stored exception, see
  * `src/lib/theme.ts`. Only the chrome changes: each board draws itself in its own frame.

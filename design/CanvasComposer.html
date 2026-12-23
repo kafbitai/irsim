@@ -56,7 +56,7 @@ class Component extends BoardLogic {
     const noSession = state === 'nosession'
     const hasOptions = scope === 'board'
     const canSend = typed
-    const scopes = { page: 'Checkout page', board: target || 'Dialog', boards: '3 boards selected' }
+    const scopes = { page: 'Checkout page', board: target || 'Dialog', boards: '3 boards' }
     const wide = hasOptions && state === 'options'
     const long = typed || noSession
     return {
@@ -73,7 +73,7 @@ class Component extends BoardLogic {
       pillRadius: long && !compact ? '22px' : '9999px',
       iconAlign: long && !compact ? 'flex-start' : 'center',
       iconTop: long && !compact ? '6px' : '0',
-      hasHint: !tight && !scope,
+      hasHint: !tight && scope === 'none',
       hasImages: state === 'images',
       images: [{}, {}],
       hasOptions,
