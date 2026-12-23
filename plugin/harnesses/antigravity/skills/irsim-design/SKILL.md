@@ -159,7 +159,7 @@ A complete 2-page example (the fields marked filled are left out on purpose):
 
 ## Finish
 
-1. Run `irsim lint`. Fix every error and read every warning. `board-legacy-format` warns when a board uses a legacy form and `board-prop-reserved` errors when a prop is named `name`, `hintSize` or `hintPlaceholder<Something>`. `design_canvas {action: "lint"}` returns the same list.
+1. Run `irsim lint`. Fix every error and read every warning. `board-legacy-format` warns when a board uses a legacy form and `board-prop-reserved` errors when a prop is named `name`, `hintSize` or `hintPlaceholder<Something>`. `board-raw-value` warns when a board writes a color or radius that a token of the design folder holds, and `board-theme` warns when a board does not follow light and dark. Both are off when their rule is off in `design/rules.json`. `design_canvas {action: "lint"}` returns the same list.
 2. Run `irsim build` to fill `canvas.json`. Never hand-write `title`, `width` or `height`. `irsim lint --fix` runs the build too, renames legacy `.dc.html` files to `.html`, and rewrites the legacy markup forms.
 3. Run `design_canvas {action: "check", page: "<id>"}` and look at the screenshots. `check` also lists every lint error first, under `Format problems:`, and the warnings of the checked boards. It counts the other warnings, and `design_canvas {action: "lint"}` lists them.
 4. Report each board as a clickable full irsim URL (`[BoardName](http://localhost:<port>/p/<page>?board=<Board>)`, using the active server origin/port from `design_canvas open`) or an inline screenshot — never raw `design/*.html` or `design/canvas.json` file names or `file://` links.

@@ -88,13 +88,25 @@ describe('design-system', () => {
   test('checkDesignRules counts only rules that are on and name a lint code', () => {
     const dir = makeTemp()
     writeFileSync(join(dir, 'canvas.json'), '{broken')
-    expect(checkDesignRules(dir)).toEqual([])
     const code = lintDesign(dir).problems[0]?.rule ?? ''
     const rule = { ...DEFAULT_DESIGN_RULES[0]!, enforcement: 'auto-lint' as const, lintCode: code }
     writeDesignRules([{ ...rule, id: 'on' }, { ...rule, id: 'off', enabled: false }], dir)
     const statuses = checkDesignRules(dir)
     expect(statuses.map((one) => one.ruleId)).toEqual(['on'])
     expect(statuses[0]?.count).toBeGreaterThan(0)
+  })
+
+  test('checkDesignRules names the boards that break a starter rule, and sees a changed board', () => {
+    const dir = makeTemp()
+    const write = (color: string) =>
+      writeFileSync(join(dir, 'Pill.html'), `<title>Pill</title><board><style>.r{--ink:#14161a}</style><p style="color: ${color}"></p></board>`)
+    const status = () => checkDesignRules(dir).find((one) => one.ruleId === 'use-design-tokens-only')
+    write('#14161a')
+    // A rules.json from before the check has the starter rule as agent-only and without a lint code.
+    writeDesignRules(DEFAULT_DESIGN_RULES.map(({ lintCode: _, ...rule }) => ({ ...rule, enforcement: 'agent-only' as const })), dir)
+    expect(status()).toEqual({ ruleId: 'use-design-tokens-only', count: 1, boards: ['Pill'] })
+    write('var(--ink)')
+    expect(status()).toEqual({ ruleId: 'use-design-tokens-only', count: 0, boards: [] })
   })
 
   test('isPrivateIp blocks loopback, RFC1918, CGNAT, link-local, ULA, and IPv4-mapped IPv6', () => {
