@@ -1,3 +1,4 @@
+import { boardOfHref } from './board-href.mjs'
 import { findOverlaps, GAP, near, placeAtEnd, resolveCollisions, TITLE_BAR } from './board-placement.mjs'
 import { usableSection } from './section-rules.mjs'
 
@@ -6,8 +7,6 @@ export const SECTION_PAD = 64
 const AUTO_COLUMNS = 4
 const ASPECT = 1.6
 const MAX_LINKS_PER_ITEM = 2
-const BOARD_LINK = /(?:^|\/)([A-Za-z][A-Za-z0-9]*)(?:\.dc)?\.html$/
-const OTHER_ORIGIN = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
 const ANCHOR = /<a\s(?:"[^"]*"|'[^']*'|[^>"'])*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
 
 const finite = (value) => typeof value === 'number' && Number.isFinite(value)
@@ -296,9 +295,7 @@ export const resolveLayout = (
 export const linksIn = (source) => {
   const out = []
   for (const match of source.matchAll(ANCHOR)) {
-    const path = (match[1] ?? match[2] ?? '').trim().split(/[?#]/)[0]
-    if (OTHER_ORIGIN.test(path)) continue
-    const board = BOARD_LINK.exec(path)?.[1]
+    const board = boardOfHref(match[1] ?? match[2] ?? '')
     if (board && !out.includes(board)) out.push(board)
   }
   return out

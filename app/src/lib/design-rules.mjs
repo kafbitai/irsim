@@ -103,7 +103,8 @@ const themeOption = (props) => {
   return both.includes('theme') ? 'theme' : (both[0] ?? null)
 }
 
-const readBoard = ({ name, file, source, props }) => {
+/** The parts of a board source without its comments: `clean` holds all of it, `markup` what is left without styles and scripts. */
+export const splitBoard = (source) => {
   const clean = source.replace(COMMENT, '')
   const css = [...clean.matchAll(STYLE)].map((one) => one[1]).join('\n')
   const script = [...clean.matchAll(SCRIPT)]
@@ -111,7 +112,11 @@ const readBoard = ({ name, file, source, props }) => {
     .map((one) => one[2])
     .join('\n')
     .replace(LINE_COMMENT, '')
-  const markup = clean.replace(STYLE, '').replace(SCRIPT, '')
+  return { clean, css, script, markup: clean.replace(STYLE, '').replace(SCRIPT, '') }
+}
+
+const readBoard = ({ name, file, source, props }) => {
+  const { clean, css, script, markup } = splitBoard(source)
   const rules = cssRules(css)
   return {
     name,
@@ -202,7 +207,7 @@ const rawValues = (board, values) => {
   return [...found.values()]
 }
 
-const listed = (items) =>
+export const listed = (items) =>
   items.length > MAX_LISTED ? `${items.slice(0, MAX_LISTED).join(', ')} and ${items.length - MAX_LISTED} more` : items.join(', ')
 
 /** Why the board does not follow the theme, one text per cause. */

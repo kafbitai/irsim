@@ -66,6 +66,13 @@ class Component extends BoardLogic {
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
 
+## Links in Play mode
+
+Play mode opens the design folder only, so a route of the real app such as `href="/admin/settings"` is a 404 there. Wire tabs, nav items and the main flow of a screen:
+
+- To another board or state frame: `<a href="BoardName.html">`.
+- Inside the same frame, such as tabs: keep the value in `this.state` and change it with `onClick="{{handler}}"`. On an `<a>`, call `event.preventDefault()` in the handler.
+
 ## Tokens
 
 - Colors, radius and type come from the project's token files (this repo: `app/src/app/ui-tokens.css` and `globals.css`). Write `var(--token)` and never a close value. If a value is missing, ask.
@@ -159,7 +166,7 @@ A complete 2-page example (the fields marked filled are left out on purpose):
 
 ## Finish
 
-1. Run `irsim lint`. Fix every error and read every warning. `board-legacy-format` warns when a board uses a legacy form and `board-prop-reserved` errors when a prop is named `name`, `hintSize` or `hintPlaceholder<Something>`. `board-raw-value` warns when a board writes a color or radius that a token of the design folder holds, and `board-theme` warns when a board does not follow light and dark. Both are off when their rule is off in `design/rules.json`. `design_canvas {action: "lint"}` returns the same list.
+1. Run `irsim lint`. Fix every error and read every warning. `board-legacy-format` warns when a board uses a legacy form and `board-prop-reserved` errors when a prop is named `name`, `hintSize` or `hintPlaceholder<Something>`. `board-raw-value` warns when a board writes a color or radius that a token of the design folder holds, and `board-theme` warns when a board does not follow light and dark. Both are off when their rule is off in `design/rules.json`. `board-dead-link` warns when a link opens no board in Play mode. `design_canvas {action: "lint"}` returns the same list.
 2. Run `irsim build` to fill `canvas.json`. Never hand-write `title`, `width` or `height`. `irsim lint --fix` runs the build too, renames legacy `.dc.html` files to `.html`, and rewrites the legacy markup forms.
 3. Run `design_canvas {action: "check", page: "<id>"}` and look at the screenshots. `check` also lists every lint error first, under `Format problems:`, and the warnings of the checked boards. It counts the other warnings, and `design_canvas {action: "lint"}` lists them.
 4. Report each board as a clickable full irsim URL (`[BoardName](http://localhost:<port>/p/<page>?board=<Board>)`, using the active server origin/port from `design_canvas open`) or an inline screenshot — never raw `design/*.html` or `design/canvas.json` file names or `file://` links.

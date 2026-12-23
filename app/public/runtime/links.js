@@ -5,29 +5,9 @@
  * they scroll inside the board. The canvas decides what a move means (see `use-play-links.ts`).
  */
 
-const BOARD_LINK = /(?:^|\/)([A-Za-z][A-Za-z0-9]*)(?:\.dc)?\.html$/
-const EXTERNAL = /^(?:https?:|mailto:|tel:)/i
-// `https://site/Cart.html` or `//site/Cart.dc.html` is another site, not a board.
-const OTHER_ORIGIN = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
+import { boardOfHref, isExternalHref } from './board-href.js'
 
-/**
- * The board an `href` points at, or `null`. The href is relative to the board or starts at the
- * canvas root (`/sub/Cart.html`); only the file name picks the board, because irsim keeps every
- * board in one folder.
- * @param {string} href
- * @returns {string | null}
- */
-export const boardOfHref = (href) => {
-  const path = href.trim().split(/[?#]/)[0] ?? ''
-  if (OTHER_ORIGIN.test(path)) return null
-  return BOARD_LINK.exec(path)?.[1] ?? null
-}
-
-/**
- * @param {string} href
- * @returns {boolean}
- */
-export const isExternalHref = (href) => EXTERNAL.test(href.trim())
+export { boardOfHref, isExternalHref }
 
 /**
  * Reads a click on a link. Comment mode stops the click before it gets here, so a pick never

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
 import { lintDesignRules } from './design-rules.mjs'
+import { lintBoardLinks } from './link-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
 
 const NAME = /^[A-Za-z][A-Za-z0-9]*$/
@@ -87,7 +88,8 @@ const lintFrameOverlaps = (file, rects, add) => {
   })
 }
 
-const lintCanvas = (designDir, boards, add) => {
+/** Checks canvas.json and adds the name of every frame it lists to `frames`. */
+const lintCanvas = (designDir, boards, frames, add) => {
   const file = 'canvas.json'
   const path = join(designDir, file)
   if (!existsSync(path)) {
@@ -196,6 +198,7 @@ const lintCanvas = (designDir, boards, add) => {
         if (listed.has(name)) {
           add('error', file, `${spot}.name`, 'board-duplicate', `board ${name} is also listed at ${listed.get(name)}`, 'list each board once')
         } else listed.set(name, spot)
+        frames.add(name)
       }
       if (!isText(board.title)) {
         add('error', file, `${spot}.title`, 'board-title', 'board title must be a non-empty string', FIX_BUILD)
@@ -284,7 +287,7 @@ const boardLanguage = (designDir) => {
   }
 }
 
-const lintBoardFiles = (designDir, boards, add) => {
+const lintBoardFiles = (designDir, boards, frames, add) => {
   const language = boardLanguage(designDir)
   const names = new Set(boards.map((board) => board.name))
   const readable = []
@@ -345,6 +348,7 @@ const lintBoardFiles = (designDir, boards, add) => {
     readable.push({ name, file, source, props: declared })
   }
   lintDesignRules(designDir, readable, add)
+  lintBoardLinks(readable, new Set([...names, ...frames]), add)
 }
 
 /** Checks the design folder and returns every problem found; `ok` is false when one is an error. */
@@ -353,8 +357,9 @@ export const lintDesign = (designDir) => {
   const add = (severity, file, path, rule, message, fix) =>
     problems.push({ severity, file, path, rule, message, fix })
   const boards = listBoards(designDir)
-  lintCanvas(designDir, boards, add)
-  lintBoardFiles(designDir, boards, add)
+  const frames = new Set()
+  lintCanvas(designDir, boards, frames, add)
+  lintBoardFiles(designDir, boards, frames, add)
   problems.sort((a, b) =>
     a.file !== b.file ? (a.file < b.file ? -1 : 1) : a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
   )
