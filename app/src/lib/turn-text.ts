@@ -1,4 +1,4 @@
-import type { Approval, Comment, PageRequest, Reply, VariantRequest } from './comments-types'
+import type { Approval, Comment, PageRequest, PromptScope, Reply, VariantRequest } from './comments-types'
 import { agentName } from './agents'
 import { isWholeBoard, placeText, targetText } from './place-text'
 import { viewportLine } from './view-label'
@@ -169,11 +169,56 @@ export const buildVariantText = (
   return [...lines, REPLY_RULE].join('\n')
 }
 
-const scopeText = (request: PageRequest, title: string): string => {
-  if (request.scope === 'board') return `the board ${request.board}`
-  if (request.scope === 'boards') return `the boards ${(request.boards ?? []).join(', ')}`
-  if (request.scope === 'section') return `the section ${request.section} of the page ${title}`
+type Ask = { page: string } & PromptScope
+
+const scopeText = (ask: Ask, title: string): string => {
+  const boards = ask.boards ?? []
+  if (ask.scope === 'board') return `the board ${boards.join(', ')}`
+  if (ask.scope === 'boards') return `the boards ${boards.join(', ')}`
+  if (ask.scope === 'section') return `the section ${ask.section} of the page ${title}`
   return `the page ${title}`
+}
+
+const askHeading = (ask: Ask, title: string): string =>
+  ask.page === ''
+    ? 'Design canvas: the user wrote to you from the pages index, so no page is open. Add the boards to a new page or to the page that fits.'
+    : `Design canvas: the user wrote to you from the canvas app. Scope: ${scopeText(ask, title)} (page id ${ask.page}).`
+
+const imageLines = (images: string[], imagePaths: Record<string, string>): string[] =>
+  images.flatMap((id) => {
+    const path = imagePaths[id]
+    return path ? [`   image: ${path}`] : []
+  })
+
+const askRules = (designFolder: string): string =>
+  `   You may create or change boards and pages yourself, because the app has no manual page or board creation. List every new board in ${designFolder}/canvas.json on the right page and section, without x and y: irsim places it. If asked for variants of a board, generate them in a comparable way, not as separate frames: copy the base board file to <Base>Variant<Label>.html (the label in the file name is letters and digits only, starts with a letter and has no spaces), set variantOf and variantLabel on each variant in ${designFolder}/canvas.json, and move the base and its variants into a section { "id": "<base>-variants", "title": "<Base> variants", "variantOf": "<Base>", "baseSection": "<previous-section>" }, with <base> lowercased. Then run irsim build (or irsim lint --fix) and design_canvas {action: "check"} on the page you changed.`
+
+/** The turn for prompts of the composer. Each one is a thread, so it carries the id to reply to and resolve. */
+export const buildPromptText = (
+  prompts: Comment[],
+  titles: Record<string, string> = {},
+  designFolder = 'design',
+  imagePaths: Record<string, string> = {},
+): string => {
+  const lines = prompts.flatMap((thread) => {
+    const fresh = unseenUserReplies(thread)
+    const ask = { page: thread.page, ...(thread.prompt ?? { scope: 'page' as const }) }
+    return [
+      `${askHeading(ask, titles[thread.page] ?? thread.page)} Thread ${thread.id}${fresh.length > 0 ? ` · follow-up${thread.reopened ? WAS_RESOLVED : ''}` : ''}.`,
+      indent(thread.body),
+      ...imageLines(thread.images, imagePaths),
+      ...(fresh.length > 0
+        ? thread.replies.map((reply) => replyLines(reply, fresh.includes(reply), imagePaths))
+        : []),
+    ]
+  })
+  return [
+    ...lines,
+    askRules(designFolder),
+    'Reply to each thread with design_canvas {action: "reply", id, body}; resolve with {action: "resolve", id}.',
+    REPLY_RULE,
+    `Ids: ${prompts.map((thread) => thread.id).join(', ')}`,
+  ].join('\n')
 }
 
 const askLines = (
@@ -182,15 +227,18 @@ const askLines = (
   designFolder: string,
   imagePaths: Record<string, string>,
 ): string[] => [
-  request.page === ''
-    ? 'Design canvas: the user wrote to you from the pages index, so no page is open. Add the boards to a new page or to the page that fits.'
-    : `Design canvas: the user wrote to you from the canvas app. Scope: ${scopeText(request, title)} (page id ${request.page}).`,
+  askHeading(
+    {
+      page: request.page,
+      scope: request.scope ?? 'page',
+      boards: request.boards ?? (request.board ? [request.board] : []),
+      ...(request.section ? { section: request.section } : {}),
+    },
+    title,
+  ),
   indent(request.prompt ?? ''),
-  ...(request.images ?? []).flatMap((id) => {
-    const path = imagePaths[id]
-    return path ? [`   image: ${path}`] : []
-  }),
-  `   You may create or change boards and pages yourself, because the app has no manual page or board creation. List every new board in ${designFolder}/canvas.json on the right page and section, without x and y: irsim places it. If asked for variants of a board, generate them in a comparable way, not as separate frames: copy the base board file to <Base>Variant<Label>.html (the label in the file name is letters and digits only, starts with a letter and has no spaces), set variantOf and variantLabel on each variant in ${designFolder}/canvas.json, and move the base and its variants into a section { "id": "<base>-variants", "title": "<Base> variants", "variantOf": "<Base>", "baseSection": "<previous-section>" }, with <base> lowercased. Then run irsim build (or irsim lint --fix) and design_canvas {action: "check"} on the page you changed.`,
+  ...imageLines(request.images ?? [], imagePaths),
+  askRules(designFolder),
 ]
 
 /** The turn for page requests: an icon for the page, or a tidy layout of its boards, both edits of canvas.json. */

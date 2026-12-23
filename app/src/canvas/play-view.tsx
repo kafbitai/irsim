@@ -397,6 +397,11 @@ export function PlayView({
     [board, boxWidth, boxHeight],
   )
   const atBoardSize = shown.width === board.width && shown.height === board.height
+  /** Prompts are not about a place in a board, so the play view leaves them to the canvas. */
+  const pinned = useMemo(
+    () => thread.comments.filter((comment) => !comment.prompt),
+    [thread.comments],
+  )
   const boardComments = useMemo(
     () =>
       thread.comments
@@ -594,12 +599,13 @@ export function PlayView({
         </div>
         {panelOpen ? (
           <ThreadPanel
-            comments={thread.comments}
+            comments={pinned}
             numbers={numbers}
             activeId={activeId}
             error={thread.error}
             viewport={viewport}
             onClose={() => setPanelOpen(false)}
+            onOpen={setActiveId}
             onLocate={locate}
             onEdit={thread.edit}
             onDelete={thread.remove}

@@ -20,6 +20,13 @@ export type CommentView = {
   scrollY: number
 }
 
+/** What a prompt was about when it was sent. */
+export type PromptScope = {
+  scope: AskScopeKind
+  boards?: string[]
+  section?: string
+}
+
 export type Comment = {
   id: string
   page: string
@@ -36,6 +43,11 @@ export type Comment = {
   replies: Reply[]
   reopened?: boolean
   view?: CommentView
+  /**
+   * Set on a prompt from the composer, which is pinned to no element: `board` and `file` are empty,
+   * `line` is 0 and `rect` has no size, so a client that knows only comments still reads it.
+   */
+  prompt?: PromptScope
   createdAt: string
 }
 
@@ -108,6 +120,7 @@ export type VariantRequest = {
   createdAt: string
 }
 
+/** `ask` is only read: older versions queued prompts here, now they are comments with a `prompt`. */
 export type PageRequestKind = 'reorganize' | 'icon' | 'ask'
 
 export type AskScopeKind = 'page' | 'board' | 'boards' | 'section'

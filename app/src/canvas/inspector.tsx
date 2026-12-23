@@ -79,8 +79,8 @@ function ColorRow({
 
 /**
  * The unified right drawer. Collapsed it is a 44 px rail with one button; open it has a tab bar
- * (`Inspector` and `Comments`) with a collapse toggle, and switches between the inspector body +
- * docked composer and the embedded comments thread panel.
+ * (`Inspector` and `Threads`) with a collapse toggle, and switches between the inspector body +
+ * docked composer and the embedded thread panel.
  */
 export function InspectorColumn({
   collapsed,
@@ -126,11 +126,11 @@ export function InspectorColumn({
   }
   const tabs: readonly [RightDrawerTab, string, number | null][] = [
     ['inspector', 'Inspector', null],
-    ['comments', 'Comments', commentCount],
+    ['comments', 'Threads', commentCount],
   ]
   return (
     <aside
-      aria-label={tab === 'comments' ? 'Comments' : 'Inspector'}
+      aria-label={tab === 'comments' ? 'Threads' : 'Inspector'}
       className="flex w-80 shrink-0 flex-col border-s border-border bg-card"
     >
       <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
@@ -207,7 +207,7 @@ export function InspectorColumn({
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
             {children}
           </div>
-          <div className="shrink-0 border-t border-border p-3">{composer}</div>
+          <div className="shrink-0 border-t border-border px-4 py-3">{composer}</div>
         </div>
       )}
     </aside>

@@ -9,6 +9,7 @@ import {
   placePanel,
   sendLabel,
   toScreen,
+  waitsForEndedSession,
 } from '../src/canvas/comments/model'
 import type { Comment, Session } from '../src/canvas/comments/types'
 import { labelMaxInline } from '../src/canvas/geometry'
@@ -197,6 +198,24 @@ describe('comment lists', () => {
       ['c', 3],
       ['d', 4],
     ])
+  })
+
+  it('counts prompts apart, so pins keep their numbers', () => {
+    const prompt = { ...comment('p', 'queued', '2026-11-08T10:01:30'), prompt: { scope: 'page' as const } }
+    const numbers = numberComments([...list, prompt])
+    expect(numbers.get('p')).toBe(1)
+    expect(numbers.get('b')).toBe(2)
+  })
+
+  it('waits for an ended session only when queued, and only once the sessions are known', () => {
+    const queued = { status: 'queued' as const, sessionId: 's1' }
+    const live = { sessions: [{ id: 's1' }], loaded: true }
+    const ended = { sessions: [{ id: 's2' }], loaded: true }
+    expect(waitsForEndedSession(queued, ended)).toBe(true)
+    expect(waitsForEndedSession(queued, live)).toBe(false)
+    expect(waitsForEndedSession(queued, { sessions: [], loaded: false })).toBe(false)
+    expect(waitsForEndedSession({ ...queued, status: 'delivered' }, ended)).toBe(false)
+    expect(waitsForEndedSession({ ...queued, status: 'resolved' }, ended)).toBe(false)
   })
 
   it('groups queued and delivered as sent', () => {
