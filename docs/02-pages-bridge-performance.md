@@ -160,7 +160,8 @@ type Session = { id: string; label: string; cwd: string; lastSeen: string }  // 
 | `POST /api/sessions` `{ id, label, cwd }` | Upsert, sets `lastSeen` |
 | `GET /api/sessions` | Live sessions, newest first |
 | `DELETE /api/sessions/<id>` | Remove |
-| `POST /api/sessions/<id>/turn` `{ limited?: { resetsAt? }, replied?, finished? }` | How a turn went. `limited` sets the usage limit: a claim returns nothing until the reset time, or until something reports `replied`: a prompt, a turn that worked, or a `design_canvas` call. A reply of the agent ends it too. `finished` marks the claimed comments as done with |
+| `POST /api/sessions/<id>/turn` `{ limited?: { resetsAt? }, replied?, finished?, tried? }` | How a turn went. `limited` sets the usage limit: a claim returns nothing until the reset time, or until something reports `replied`: a turn that worked or a `design_canvas` call. A reply of the agent ends it too. `tried` lifts the limit without that proof, so a claim works again. `finished` marks the claimed comments as done with |
+| `POST /api/sessions/<id>/retry` | Try now: lifts the usage limit, and starts a turn in an idle Codex with `codex queue` |
 | `GET /api/comments?status=&page=&board=&session=` | List, newest first |
 | `POST /api/comments` `{ page, board, file, line, element, rect, body }` | New draft |
 | `PATCH /api/comments/<id>` `{ body? , status?: 'resolved' }` | Edit a draft, or resolve |

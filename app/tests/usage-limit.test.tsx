@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { antigravityLimit, codexLimit, failureLimit } from '../../bin/lib/usage-limit.mjs'
 import { CommentCard } from '../src/canvas/comments/comment-card'
+import { commentTryText } from '../src/canvas/comments/limit'
 import { endedLimits, recoveryText } from '../src/canvas/comments/recovery'
 import { SessionRow } from '../src/canvas/comments/session-row'
 import type { Comment, Session } from '../src/canvas/comments/types'
@@ -52,6 +53,8 @@ describe('failureLimit', () => {
   it('reads the OpenCode error types of a used-up plan', () => {
     for (const type of ['chatgpt-limit', 'chatgpt-workspace-limit', 'free-limit', 'go-limit', 'budget-limit', 'quota'])
       expect(failureLimit({ type: `provider.${type}` }, now)).toEqual({})
+    const credit = 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing.'
+    expect(failureLimit({ type: 'provider.invalid-request', message: credit }, now)).toEqual({})
     expect(failureLimit({ type: 'provider.go-limit', retryAfterMs: 90 * 60_000 }, now)).toEqual(inMinutes(90))
     expect(failureLimit({ type: 'provider.go-limit', retryAfterMs: 30_000 }, now)).toEqual({})
   })
@@ -64,6 +67,9 @@ describe('failureLimit', () => {
       ['429 {"type":"error","error":{"type":"GoUsageLimitError"}}', {}],
       ['429 {"error":{"code":"1308","message":"Usage limit reached"}}', {}],
       ['429 {"error":{"code":"insufficient_quota"}}', {}],
+      ['400 {"error":{"message":"Your credit balance is too low to access the Anthropic API."}}', {}],
+      ['402 {"error":{"message":"Insufficient credits. Add more to continue.","code":402}}', {}],
+      ['429 {"type":"error","error":{"type":"BudgetLimitError"}}', {}],
     ] as const)
       expect(failureLimit({ message }, now)).toEqual(limit)
   })
@@ -74,6 +80,7 @@ describe('failureLimit', () => {
       { type: 'provider.go-active' },
       { type: 'provider.go-access' },
       { type: 'unknown' },
+      { type: 'provider.rate-limit', message: 'insufficient_quota' },
       {},
       { message: 'You have hit your ChatGPT usage limit (plus).' },
       { message: '429 Quota exceeded for metric generate_requests_per_minute' },
@@ -91,6 +98,13 @@ describe('antigravityLimit', () => {
   it('reads the hard quota texts only', () => {
     expect(stopped('Individual quota reached.')).toEqual({})
     expect(stopped('You have exhausted your quota on this model.')).toEqual({})
+    const quota = 'You exceeded your current quota, please check your plan and billing details.'
+    expect(stopped(`${quota} quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier`)).toEqual({})
+    for (const error of [
+      quota,
+      `${quota} quotaId: GenerateRequestsPerMinutePerProjectPerModel-FreeTier. Please retry in 38.3s.`,
+    ])
+      expect(stopped(error)).toBeNull()
     for (const error of ['MODEL_CAPACITY_EXHAUSTED', '429 RESOURCE_EXHAUSTED', '', undefined]) {
       expect(stopped(error)).toBeNull()
     }
@@ -223,6 +237,13 @@ describe('the message when a limit ends', () => {
     expect(messages([[limited()], [], [], [free], [free]])).toEqual([null, null, null, null, null])
   })
 
+  it('waits after Try now until the agent has answered', () => {
+    const tried = session({ agent: 'claude-code', tried: { by: 'agent', comments: [] } })
+    expect(messages([[limited()], [tried], [tried], [tried]]).filter(Boolean)).toEqual([])
+    expect(messages([[limited()], [tried], [tried], [free], [free]]).at(-1)).toContain('works again')
+    expect(messages([[limited()], [tried], [limited()], [limited()]]).filter(Boolean)).toEqual([])
+  })
+
   it('puts agents that recover together in one message', () => {
     const other = { id: 's2', agent: 'opencode' as const }
     expect(messages([[limited(), limited(other)], [free, session(other)], [free, session(other)]]).at(-1)).toBe(
@@ -237,5 +258,34 @@ describe('the message when a limit ends', () => {
       'The usage limit of Codex has reset. Your next prompt there delivers its queued comments.',
     )
     expect(messages([[codex(now + 60_000)], [], []])).toEqual([null, null, null])
+  })
+})
+
+describe('the note after Try now', () => {
+  const tried = (by: 'agent' | 'prompt', agent: Session['agent']) => [
+    session({ agent, tried: { by, comments: ['c_1'] } }),
+  ]
+  const queued = comment({ id: 'c_2', status: 'queued' })
+  const held = comment({ status: 'delivered', replies: [] })
+
+  it('sends the user to Codex only when Codex was not woken', () => {
+    expect(commentTryText(queued, tried('agent', 'codex'))).toBe('Trying the agent again.')
+    expect(commentTryText(held, tried('agent', 'codex'))).toBe('Trying the agent again.')
+    expect(commentTryText(queued, tried('prompt', 'codex'))).toBe('This comment goes with your next prompt in Codex.')
+  })
+
+  it('says that a comment the agent already has is not sent again', () => {
+    expect(commentTryText(held, tried('agent', 'claude-code'))).toContain('already has this comment')
+    expect(commentTryText(held, tried('prompt', 'codex'))).toContain('already has this comment')
+    expect(commentTryText({ ...held, id: 'c_9' }, tried('agent', 'claude-code'))).toBeNull()
+    expect(commentTryText(queued, [session()])).toBeNull()
+  })
+
+  it('calls a prompt from the composer a prompt', () => {
+    const prompt = { scope: 'page' as const }
+    expect(commentTryText({ ...queued, prompt }, tried('prompt', 'codex'))).toBe(
+      'This prompt goes with your next message in Codex.',
+    )
+    expect(commentTryText({ ...held, prompt }, tried('agent', 'claude-code'))).toContain('already has this prompt')
   })
 })

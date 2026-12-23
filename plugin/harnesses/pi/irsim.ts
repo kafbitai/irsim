@@ -73,9 +73,7 @@ export default function (pi: ExtensionAPI): void {
   let listening: string | null = null
   // Sessions whose last turn worked. Any other session may be at its usage limit.
   const working = new Set<string>()
-  // Sessions in a turn that has not shown yet whether the limit is over, so nothing is claimed.
-  const trying = new Set<string>()
-  // One report at a time, so a failure never arrives before the prompt that led to it.
+  // One report at a time, so they arrive in the order of the events.
   let reports: Promise<unknown> = Promise.resolve()
 
   const turn = (sessionId: string, cwd: string, ...args: string[]): Promise<BridgeResult> => {
@@ -104,7 +102,7 @@ export default function (pi: ExtensionAPI): void {
     if (!timers.has(sessionId)) {
       const timer = setInterval(async () => {
         const current = contexts.get(sessionId)
-        if (!current || trying.has(sessionId)) return
+        if (!current) return
         const claimed = await bridge(
           ['claim', '--session', sessionId, '--cwd', current.cwd, '--json'],
           current.cwd,
@@ -137,24 +135,18 @@ export default function (pi: ExtensionAPI): void {
     return `Listening for irsim comments in ${sessionId}.`
   }
 
-  pi.on('before_agent_start', (event, ctx) => {
-    const sessionId = ctx.sessionManager.getSessionId()
-    if (timers.has(sessionId) && !working.has(sessionId)) {
-      trying.add(sessionId)
-      void turn(sessionId, ctx.cwd, '--replied')
-    }
-    return hasIrsimConfig(ctx.cwd)
-      ? { systemPrompt: `${event.systemPrompt}\n\n${SESSION_CONTEXT}` }
-      : undefined
-  })
+  pi.on('before_agent_start', (event, ctx) =>
+    hasIrsimConfig(ctx.cwd) ? { systemPrompt: `${event.systemPrompt}\n\n${SESSION_CONTEXT}` } : undefined,
+  )
 
   pi.on('message_end', async (event, ctx) => {
     const sessionId = ctx.sessionManager.getSessionId()
     const { message } = event
     if (!timers.has(sessionId) || message.role !== 'assistant' || message.stopReason === 'aborted') return
     if (message.stopReason !== 'error') {
+      if (working.has(sessionId)) return
       working.add(sessionId)
-      trying.delete(sessionId)
+      await turn(sessionId, ctx.cwd, '--replied')
       return
     }
     const failure = JSON.stringify({ message: (message.errorMessage ?? '').slice(0, 4000) })
@@ -164,7 +156,6 @@ export default function (pi: ExtensionAPI): void {
 
   pi.on('agent_end', async (event, ctx) => {
     const sessionId = ctx.sessionManager.getSessionId()
-    trying.delete(sessionId)
     if (!timers.has(sessionId)) return
     const last = event.messages.findLast((message) => message.role === 'assistant')
     if (!last || last.stopReason === 'error' || last.stopReason === 'aborted') return
@@ -175,7 +166,7 @@ export default function (pi: ExtensionAPI): void {
     const sessionId = ctx.sessionManager.getSessionId()
     if (!timers.has(sessionId) || working.has(sessionId)) return
     if (!event.previousModel || event.previousModel.provider === event.model.provider) return
-    await turn(sessionId, ctx.cwd, '--replied')
+    await turn(sessionId, ctx.cwd, '--tried')
   })
 
   pi.registerTool({
