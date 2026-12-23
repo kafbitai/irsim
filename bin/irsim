@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   existsSync,
   lstatSync,
@@ -19,6 +20,7 @@ import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pidAlive, processesOf, registerProcess, removeInstall } from './lib/installs.mjs'
 import { resolvePublicHost } from './lib/public-host.mjs'
 
 const REPO = 'kafbit/irsim'
@@ -253,7 +255,27 @@ const thumbs = async (args) => {
   console.log(`irsim: queued ${result.queued}, present ${result.present}, failed ${result.failed}`)
 }
 
-const loadBuildCanvas = () => import(pathToFileURL(join(ROOT, 'bin', 'lib', 'build-canvas.mjs')).href)
+/**
+ * `build-canvas.mjs`, with a note of each write for a running canvas: the text the command read and the hash of
+ * what it wrote. The canvas then sees whether the command had read the last drag.
+ */
+const loadBuildCanvas = async () => {
+  const lib = await import(pathToFileURL(join(ROOT, 'bin', 'lib', 'build-canvas.mjs')).href)
+  const noted = (run) => (design, ...args) => {
+    const file = join(design, 'canvas.json')
+    const base = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    const result = run(design, ...args)
+    const dir = process.env.IRSIM_DATA_DIR || process.env.CANVAS_DATA_DIR || join(projectRoot(process.cwd()), '.irsim')
+    if (existsSync(dir)) {
+      const hash = createHash('sha256').update(readFileSync(file, 'utf8')).digest('hex')
+      try {
+        writeFileSync(join(dir, 'canvas-write.json'), JSON.stringify({ hash, base }))
+      } catch {}
+    }
+    return result
+  }
+  return { ...lib, buildCanvas: noted(lib.buildCanvas), arrangeCanvas: noted(lib.arrangeCanvas) }
+}
 
 const recordFileOf = async (design) => {
   const { sectionRecordFile } = await import(pathToFileURL(join(ROOT, 'bin', 'lib', 'section-record.mjs')).href)
@@ -539,15 +561,8 @@ const serve = async (args) => {
       console.error(`irsim: could not start the server: ${error.message}`)
       process.exit(1)
     })
-    pidFile = prefix && child.pid ? join(ROOT, '.pids', String(child.pid)) : null
-    if (pidFile) {
-      try {
-        mkdirSync(dirname(pidFile), { recursive: true })
-        writeFileSync(pidFile, '')
-      } catch {
-        pidFile = null
-      }
-    }
+    pidFile =
+      prefix && child.pid ? registerProcess(ROOT, child.pid, { kind: 'server', root, port, design }) : null
     child.on('exit', (code, signal) => {
       if (pidFile) rmSync(pidFile, { force: true })
       if (movedTo !== null) {
@@ -674,35 +689,22 @@ const prefixOf = () => {
   const prefix = dirname(ROOT)
   const current = join(prefix, 'current')
   try {
-    if (lstatSync(current).isSymbolicLink() && real(current) === ROOT) return prefix
+    if (
+      existsSync(join(ROOT, 'VERSION')) &&
+      lstatSync(current).isSymbolicLink() &&
+      dirname(real(current)) === prefix
+    )
+      return prefix
   } catch {}
   return null
 }
 
-const pidAlive = (pid) => {
+const lockAge = (lockDir) => {
   try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return error?.code === 'EPERM'
-  }
-}
-
-const hasLiveServer = (dir) => {
-  const pids = join(dir, '.pids')
-  let alive = false
-  let names
-  try {
-    names = readdirSync(pids)
+    return Date.now() - statSync(lockDir).mtimeMs
   } catch {
-    return false
+    return Infinity
   }
-  for (const name of names) {
-    const pid = Number(name)
-    if (Number.isInteger(pid) && pid > 0 && pidAlive(pid)) alive = true
-    else rmSync(join(pids, name), { force: true })
-  }
-  return alive
 }
 
 const acquireLock = (prefix) => {
@@ -719,6 +721,7 @@ const acquireLock = (prefix) => {
         pid = Number.parseInt(readFileSync(join(lockDir, 'pid'), 'utf8'), 10)
       } catch {}
       if (Number.isInteger(pid) && pid > 0 && pidAlive(pid)) fail(`another update is running (pid ${pid})`)
+      if (!pid && lockAge(lockDir) < 5000) fail('another update is starting')
       if (attempt > 0) fail(`could not take ${lockDir}`)
       rmSync(lockDir, { recursive: true, force: true })
     }
@@ -839,7 +842,8 @@ const update = async (args) => {
       const size = lookup.error || lookup.status !== 0 ? 0 : Number(String(lookup.stdout).trim())
       await downloadAsset(prefix, tag, asset, work, Number.isFinite(size) && size > 0 ? size : 0)
       writeProgress(prefix, { stage: 'install' })
-      const target = join(prefix, latest)
+      const name = existsSync(join(prefix, latest)) ? `${latest}+release.${Date.now()}` : latest
+      const target = join(prefix, name)
       const staging = `${target}.partial`
       rmSync(staging, { recursive: true, force: true })
       mkdirSync(staging, { recursive: true })
@@ -847,20 +851,20 @@ const update = async (args) => {
         stdio: 'inherit',
       })
       if (untar.status !== 0) fail('could not extract the release archive')
-      rmSync(target, { recursive: true, force: true })
       renameSync(staging, target)
       const link = join(prefix, '.current.new')
       rmSync(link, { force: true })
-      symlinkSync(latest, link)
+      symlinkSync(name, link)
       renameSync(link, join(prefix, 'current'))
+      const { folders } = processesOf(prefix)
       for (const entry of readdirSync(prefix)) {
         if (
           /^\d+\.\d+\.\d+/.test(entry) &&
-          entry !== latest &&
+          entry !== name &&
           entry !== basename(ROOT) &&
-          !hasLiveServer(join(prefix, entry))
+          !folders.has(entry)
         )
-          rmSync(join(prefix, entry), { recursive: true, force: true })
+          removeInstall(prefix, entry)
       }
       console.log(`updated to ${latest}`)
     } finally {
@@ -1041,6 +1045,10 @@ switch (command) {
     connectAgent(rest)
     break
   case 'bridge': {
+    if (rest[0] === 'mcp' && prefixOf()) {
+      const pidFile = registerProcess(ROOT, process.pid, { kind: 'bridge' })
+      process.on('exit', () => pidFile && rmSync(pidFile, { force: true }))
+    }
     const { runBridge } = await import(
       pathToFileURL(join(ROOT, 'bin', 'lib', 'bridge.mjs')).href
     )

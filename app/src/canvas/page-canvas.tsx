@@ -126,6 +126,7 @@ export function PageCanvas({
   focus,
   play = null,
   onCanvasChange,
+  onRevision,
 }: {
   manifest: PageManifest
   /** `performance.now()` when the request that returned `manifest` was sent. */
@@ -134,6 +135,8 @@ export function PageCanvas({
   focus: string | null
   /** Runs when `canvas.json` or a board file changed on the server; the parent fetches the manifest again. Must be stable. */
   onCanvasChange?: () => void
+  /** Runs with the revision a new events connection sends; the parent fetches the manifest again and returns true when it was of another one. Must be stable. */
+  onRevision?: (revision: string) => boolean
   /** From `?play=`: start with `focus` playing on the canvas or full screen. */
   play?: PlayMode | null
 }) {
@@ -278,6 +281,12 @@ export function PageCanvas({
     void refetchApprovals()
     onCanvasChange?.()
   }, [reloadAllBoards, refetchApprovals, onCanvasChange])
+  const onConnectionRevision = useCallback(
+    (revision: string) => {
+      if (onRevision?.(revision)) reloadAllBoards()
+    },
+    [onRevision, reloadAllBoards],
+  )
   const thumbs = useThumbs()
   const server = useServerStatus()
   const onEventsOpen = useCallback(() => {
@@ -308,6 +317,7 @@ export function PageCanvas({
     onThumb: thumbs.onThumb,
     onOpen: onEventsOpen,
     onError: server.onError,
+    onRevision: onConnectionRevision,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
   })
   useCommentMode(commenting, camera, setPick)

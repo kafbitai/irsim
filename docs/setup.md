@@ -51,8 +51,8 @@ curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
 Flags:
 
 - `--version <v>`: release to install (`0.2.1` or `v0.2.1`), default the latest.
-- `--local [<dir>]`: build and install a checkout of this repository, default the folder of `install.sh` or the current folder. It needs `bun` and installs into `$IRSIM_PREFIX/<version>-local`, always rebuilt.
-- `--force`: download and replace a release that is already installed.
+- `--local [<dir>]`: build and install a checkout of this repository, default the folder of `install.sh` or the current folder. It needs `bun`, always builds, and installs into a new folder, `$IRSIM_PREFIX/<version>+local.<UTC time>-<pid>`. See [Local builds and running servers](#local-builds-and-running-servers).
+- `--force`: download and install a release again that is already installed. The new copy goes into `$IRSIM_PREFIX/<version>+release.<UTC time>-<pid>`.
 - `-h`, `--help`: print the usage.
 
 Variables:
@@ -63,6 +63,29 @@ Variables:
 - `IRSIM_BROWSER`: the browser executable to use, default one found on the machine. See [Browsers](#browsers).
 
 The script installs into `$IRSIM_PREFIX/<version>`, points `$IRSIM_PREFIX/current` at it and links `~/.local/bin/irsim` to `current/bin/irsim`. A release that is already installed is not downloaded again: the script makes it current. Every path that ends in a working install prints the next commands, and the browser warning from [Browsers](#browsers) after them.
+
+### Local builds and running servers
+
+A running server reads its pages and scripts from the folder it was started from. An install never writes to a folder that exists: it extracts the build next to the others, runs it once, and then switches `current` in one rename. A server that was started before the install keeps its files.
+
+After the switch the script prints each running server on an older build, with the command that moves it to the new one. The script does not restart any server. A running canvas still restarts itself when the new build has a newer version number than its own, see [Update and uninstall](#update-and-uninstall). A local build of the same version does not trigger that. `irsim serve` in a project whose server runs an older build restarts that server on its port, and the canvas offers the same restart in its sidebar. A server started from a build that still used the `<version>-local` folder does not offer that restart for a local build of the same version, because it compares `<version>+local.<UTC time>-<pid>` with its own version, so restart it with the command the installer prints.
+
+An install with `--local` or `--force` then removes the builds that nothing uses. It keeps:
+
+- the current build and the build that was current before it,
+- each build that a running server or a connected `irsim bridge mcp` process uses,
+- releases installed as `$IRSIM_PREFIX/<version>`, which `irsim update` cleans up.
+
+One build takes about 110 MB. A build that a server still used is removed by the first install after that server stops.
+
+To go back to the previous build, point `current` at its folder and run `irsim serve` again in the project:
+
+```bash
+ls ~/.local/share/irsim
+ln -sfn '<folder>' ~/.local/share/irsim/current
+```
+
+An install that fails or is stopped before the switch leaves `current` as it was. When it is stopped during the build, it stops the build too. Two installs at the same time run one after the other, and an install also waits for a build that outlived its killed installer. A `<version>-local` folder from an older installer stays until nothing uses it. The old installer still replaces that folder in place, so run `install.sh` from a checkout that has this change.
 
 Install the Claude Code plugin:
 
@@ -327,13 +350,14 @@ irsim uninstall [--purge] [--yes] [--dry-run]
 
 `update` downloads the release asset for this platform with `gh`, switches `current` to it and refreshes the managed block in the current project. `uninstall --purge` also removes `~/.cache/irsim`.
 
-The canvas shows a card in the sidebar and on the page index when a newer release exists. The check runs `gh release view` and is cached for 15 minutes in `~/.cache/irsim/latest-release.json`, shared by every running canvas. An open canvas repeats the check every 15 minutes and when the tab becomes visible. **Check for updates** in Settings skips the cache and writes the answer to it. A `--local` install compares as the version it was built from, so `0.3.0-local` is not offered `0.3.0`. Set `IRSIM_CACHE_DIR` to move that directory. "Update and restart" runs `irsim update` and restarts the canvas on the same port. A canvas that still runs an older version than the installed one offers a restart. A running canvas restarts itself within about 30 seconds after `current` points at a new version, and an open tab reloads. Set `IRSIM_AUTO_RESTART=0` to turn this off. A source checkout shows no card. `irsim update` keeps a version directory while a canvas runs from it.
+The canvas shows a card in the sidebar and on the page index when a newer release exists. The check runs `gh release view` and is cached for 15 minutes in `~/.cache/irsim/latest-release.json`, shared by every running canvas. An open canvas repeats the check every 15 minutes and when the tab becomes visible. **Check for updates** in Settings skips the cache and writes the answer to it. A `--local` install compares as the version it was built from, so a local build of `0.3.0` is not offered `0.3.0`. Set `IRSIM_CACHE_DIR` to move that directory. "Update and restart" runs `irsim update` and restarts the canvas on the same port. A canvas that still runs an older version than the installed one offers a restart. A running canvas restarts itself within about 30 seconds after `current` points at a new version, and an open tab reloads. Set `IRSIM_AUTO_RESTART=0` to turn this off. A source checkout shows no card. `irsim update` keeps a version directory while a canvas or an `irsim bridge mcp` process runs from it.
 
 ## Troubleshooting
 
 - `design_canvas check` or a thumbnail fails with no browser: install Chrome, Chromium, Brave or Edge, or set `IRSIM_BROWSER` to the executable. [Browsers](#browsers) lists the order irsim tries, and `irsim doctor` prints the **browser** line for the file the canvas would use.
 - `IRSIM_BROWSER` is set and the check still fails: the value must be an executable file, and the app uses it instead of another browser, so a file that is present but broken fails at the first check. `install.sh` runs `--version` on the chosen path and says so at install time.
 - `irsim` is not found after the install: add `~/.local/bin` to `PATH`, or set `IRSIM_BIN_DIR` and install again.
+- `install.sh` prints `waiting for another install or update`: it continues when the process it names ends. After 15 minutes it stops and names the lock folder.
 - `install.sh --local` stops on `bun is required`: install bun, see <https://bun.sh>.
 - `irsim serve` says the port is held: the port is stable per project. `irsim port` prints it, and `make reload` stops the canvas this checkout started.
 - A page reloads in a loop and the server logs "HMR hash mismatch": a source checkout's `next dev` kept its old cache. Run `irsim serve --fresh`.
