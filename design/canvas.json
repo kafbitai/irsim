@@ -2431,6 +2431,15 @@
           "section": "comments-agent-session"
         },
         {
+          "name": "CanvasSessionLimitNarrow",
+          "title": "Session: usage limit in a narrow row",
+          "x": 3404,
+          "y": 19764,
+          "width": 208,
+          "height": 90,
+          "section": "comments-agent-session"
+        },
+        {
           "name": "CanvasSessionLimitDark",
           "title": "Session: usage limit, dark",
           "x": 3036,

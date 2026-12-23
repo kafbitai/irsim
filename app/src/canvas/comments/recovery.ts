@@ -2,14 +2,14 @@ import { agentName } from '../../lib/agents'
 import type { SessionLimit } from '../../lib/comments-types'
 import type { Session } from './types'
 
-type Shown = { agent: Session['agent']; limit: SessionLimit; polls: number }
+type Shown = { agent: Session['agent']; limit: SessionLimit; freeSince?: number }
 /** The sessions whose usage limit the canvas showed, by session id. */
 export type ShownLimits = ReadonlyMap<string, Shown>
 /** `works`: the session has no limit any more. `reset`: Codex is idle, so only its reset time says so. */
 type Ended = { agent: Session['agent']; how: 'works' | 'reset'; isQueued: boolean }
 
-/** A prompt clears the limit before its turn runs, so one poll without it can still be a failed try. */
-const POLLS_TO_CONFIRM = 2
+/** A prompt clears the limit before its turn runs, so for this long it can still be a failed try. */
+const CONFIRM_MS = 4000
 
 /** Reads one poll of the sessions: the limits to remember, and the ones that ended for good. */
 export const endedLimits = (
@@ -19,7 +19,7 @@ export const endedLimits = (
 ): { shown: ShownLimits; ended: Ended[] } => {
   const next = new Map<string, Shown>()
   const ended: Ended[] = []
-  for (const { id, agent, limit } of sessions) if (limit) next.set(id, { agent, limit, polls: 0 })
+  for (const { id, agent, limit } of sessions) if (limit) next.set(id, { agent, limit })
   for (const [id, one] of shown) {
     if (next.has(id)) continue
     const isListed = sessions.some((session) => session.id === id)
@@ -27,8 +27,8 @@ export const endedLimits = (
     // Codex sends no heartbeat, so an idle one leaves the list when its limit resets.
     const isReset = agent === 'codex' && limit.resetsAt !== undefined && Date.parse(limit.resetsAt) <= now
     if (!isListed && !isReset) continue
-    const polls = one.polls + 1
-    if (polls < POLLS_TO_CONFIRM) next.set(id, { ...one, polls })
+    const freeSince = one.freeSince ?? now
+    if (now - freeSince < CONFIRM_MS) next.set(id, { ...one, freeSince })
     else ended.push({ agent, how: isListed ? 'works' : 'reset', isQueued: (limit.queued ?? 0) > 0 })
   }
   return { shown: next, ended }

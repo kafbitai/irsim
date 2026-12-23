@@ -188,11 +188,11 @@ describe('the usage limit on the canvas', () => {
 describe('the message when a limit ends', () => {
   const limited = (extra: Partial<Session> = {}, queued = 1) =>
     session({ agent: 'claude-code', limit: { ...limit, queued }, ...extra })
-  /** The messages of a tab that reads these polls in order. */
-  const messages = (polls: Session[][], at = now) => {
+  /** The messages of a tab that reads these polls in order, `every` ms apart. */
+  const messages = (polls: Session[][], every = 5000) => {
     let shown: Parameters<typeof endedLimits>[0] = new Map()
-    return polls.map((sessions) => {
-      const next = endedLimits(shown, sessions, at)
+    return polls.map((sessions, index) => {
+      const next = endedLimits(shown, sessions, now + index * every)
       shown = next.shown
       return recoveryText(next.ended)
     })
@@ -213,6 +213,10 @@ describe('the message when a limit ends', () => {
   it('stays silent on load, for a session that never had a limit, and when the try fails again', () => {
     expect(messages([[], [free], [free]])).toEqual([null, null, null])
     expect(messages([[limited()], [free], [limited()], [limited()]])).toEqual([null, null, null, null])
+  })
+
+  it('waits when a slow server answers several polls at once', () => {
+    expect(messages([[limited()], [free], [free], [free]], 100)).toEqual([null, null, null, null])
   })
 
   it('stays silent when a limited session ends', () => {
