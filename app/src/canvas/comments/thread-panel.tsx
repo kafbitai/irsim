@@ -8,6 +8,7 @@ import { CommentCard } from './comment-card'
 import { groupComments, resolvedHeading, waitsForEndedSession } from './model'
 import { SendFooter } from './send-footer'
 import type { Comment } from './types'
+import { useScrollToThread } from './use-scroll-to-thread'
 import { useSession } from './use-session'
 
 type Props = {
@@ -96,12 +97,7 @@ export function ThreadPanel({
     />
   )
 
-  // Scrolls the opened thread into view: the DOM scroll position is an external system.
-  useEffect(() => {
-    if (activeId) {
-      document.getElementById(`comment-${activeId}`)?.scrollIntoView({ block: 'nearest' })
-    }
-  }, [activeId])
+  useScrollToThread(activeId, comments)
   // The latest thread is at the end of the list. Drafts wait for the user at its start, so they win.
   const list = useRef<HTMLDivElement>(null)
   const placed = useRef(false)
