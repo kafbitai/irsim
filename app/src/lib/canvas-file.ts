@@ -222,7 +222,8 @@ export const editCanvas = (
     if (stored) return { error: `canvas.json is invalid: ${stored}`, status: 500 }
     const result = await apply(base)
     if ('error' in result) return result
-    if (result.canvas === current) return null
+    // `current` differs from the file when `keepPlacements` put back what a stale write lost, and then it has to be written.
+    if (result.canvas === written) return null
     const problem = invalid(result.canvas)
     if (problem) return { error: problem, status: 400 }
     forgetReplaced(base)

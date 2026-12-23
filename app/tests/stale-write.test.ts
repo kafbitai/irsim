@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { POST as arrange } from '../src/app/api/canvas/arrange/route'
 import { PATCH, POST } from '../src/app/api/canvas/route'
 import { startCanvasSync, syncCanvas } from '../src/lib/canvas-sync'
 
@@ -117,6 +118,16 @@ describe('an outside write of canvas.json after a drag', () => {
     await drag('A', 40, 2000)
     await POST(new Request('http://x/', { method: 'POST', body: JSON.stringify(copy) }))
     expect(board('A')).toMatchObject({ x: 40, y: 2000 })
+  })
+
+  it('keeps the drag on disk when an arrange that moves nothing meets the stale copy', async () => {
+    await patch({ boards: [{ name: 'C', section: 't' }] })
+    const copy = read()
+    await drag('C', 5000, 5000)
+    save(copy)
+    const response = await arrange(new Request('http://x/', { method: 'POST', body: JSON.stringify({ page: 'p', section: 's' }) }))
+    expect(await response.json()).toMatchObject({ moves: [] })
+    expect(board('C')).toMatchObject({ x: 5000, y: 5000 })
   })
 
   it('takes a move by a writer that read the drag, also back to where the board was', async () => {

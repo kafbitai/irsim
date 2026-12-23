@@ -10,14 +10,17 @@ export const NOTHING_TO_ARRANGE = 'The boards are already arranged'
 /**
  * The history entry of an arrange: the edit that puts every board and stored area back, and the one that repeats it.
  * `boards` are all boards of the page. Each edit names the boards that cover each other in the state it leads to, so an
- * undo or a redo covers no other board.
+ * undo or a redo covers no other board. Both skip a board or a section that another writer deleted and keep a section
+ * title that it changed.
  */
 export function arrangeEdits(
   { moves, sections, after }: Arranged,
   boards: (Place & { name: string })[],
 ): { before: CanvasEdit; after: CanvasEdit } {
   const { before } = editsOf(moves)
-  return withCovers({ before: { ...before, ...(sections.length > 0 ? { sections: { set: sections } } : {}) }, after }, boards)
+  const existingOnly = true
+  const back = { ...before, ...(sections.length > 0 ? { sections: { set: sections } } : {}), existingOnly }
+  return withCovers({ before: back, after: { ...after, existingOnly } }, boards)
 }
 
 /** The last arrange that moved boards. `section` is `null` for the page. */
