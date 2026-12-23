@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyEdit, type CanvasFile } from '../src/lib/canvas-layout'
 import type { KeptBoard } from '../src/lib/events'
 import { takenEdits } from '../src/canvas/kept-edits'
-import { closedState, type KeptState, keptState, keptText, releasedState, takenMessage, titlesNow } from '../src/canvas/kept-message'
+import { closedState, type KeptState, keptState, keptText, releasedState, takenMessage } from '../src/canvas/kept-message'
 import { bindPointerGesture, isGesturing, onGesturesEnd } from '../src/canvas/pointer-gesture'
 
 const empty: KeptState = { open: null, quiet: new Map() }
@@ -57,13 +57,21 @@ describe('the message for kept boards', () => {
   })
 })
 
-describe('titlesNow', () => {
-  it('keeps the title of a board that is deleted before Move back answers', () => {
-    const titles = new Map([['Card', 'Payment card']])
-    const atClick = titlesNow(['Card'], (name) => titles.get(name) ?? name)
+describe('the titles in the message', () => {
+  it('stay when the canvas loses a board before the click on Move back', () => {
+    const titles = new Map([['Card', 'Payment card'], ['Form', 'Payment form']])
+    const loaded = (name: string) => titles.get(name) ?? name
+    const event = (name: string) => ({ page: 'p', boards: [board(name)] })
+    const first = keptState(empty, event('Card'), loaded)
     titles.delete('Card')
-    const side = { boards: [], sections: [] }
-    expect(takenMessage({ before: side, after: side, gone: ['Card'], moved: [] }, 'Move back', atClick)).toBe('Payment card no longer exists')
+    expect(keptText(first.open!, first.open!.titleOf).message).toBe('Kept Payment card where you put it')
+
+    const { open } = keptState(first, event('Form'), loaded)
+    titles.delete('Form')
+    const none = { boards: [], sections: [] }
+    const text = (gone: string[]) => takenMessage({ before: none, after: none, gone, moved: [] }, 'Move back', open!.titleOf)
+    expect(text(['Card'])).toBe('Payment card no longer exists')
+    expect(text(['Form'])).toBe('Payment form no longer exists')
   })
 })
 

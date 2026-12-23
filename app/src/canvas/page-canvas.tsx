@@ -67,7 +67,7 @@ import { Sidebar } from './sidebar'
 import { pendingOf } from './approvals/pending'
 import { TopBar } from './top-bar'
 import { FocusBar } from './focus-bar'
-import { keptText, takenMessage, titlesNow } from './kept-message'
+import { keptText, takenMessage } from './kept-message'
 import { KeptAnnouncer, KeptToast, Toast, useNotice } from './toast'
 import { useKept } from './use-kept'
 import { resolveToast, visibleQueuedThumbs } from './server-status'
@@ -635,13 +635,11 @@ export function PageCanvas({
     selectGlobal(names)
     kept.restart()
   }
-  const takeKeptBack = (names: string[], accept: string) => {
-    // The canvas can reload without a deleted board before the answer comes.
-    const titleAtClick = titlesNow(names, titleOf)
+  const takeKeptBack = (names: string[], accept: string, heldTitle: (name: string) => string) => {
     void edit.takeBack(names, accept.toLowerCase()).then((done) => {
       if (!done) return
       kept.release(names)
-      setNotice(takenMessage(done.taken, accept, titleAtClick), 'info', done.entry ?? undefined)
+      setNotice(takenMessage(done.taken, accept, heldTitle), 'info', done.entry ?? undefined)
     })
   }
   // The frame takes the keyboard itself once it plays and is ready (see `Frame`).
@@ -1348,14 +1346,15 @@ export function PageCanvas({
           })
           const entry = toast?.entry && toast.entry === edit.history.latest() ? toast.entry : null
           if (!toast && kept.open) {
-            const text = keptText(kept.open, titleOf)
+            const { titleOf: heldTitle } = kept.open
+            const text = keptText(kept.open, heldTitle)
             const names = kept.open.boards.map((board) => board.name)
             return (
               <KeptToast
                 {...text}
                 raised={layoutMode === 'phone'}
                 onShow={() => showKept(names)}
-                onAccept={() => takeKeptBack(names, text.accept)}
+                onAccept={() => takeKeptBack(names, text.accept, heldTitle)}
               />
             )
           }

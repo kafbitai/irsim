@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { closedState, type KeptEvent, type KeptState, keptState, releasedState } from './kept-message'
+import { closedState, type KeptEvent, type KeptState, keptState, releasedState, titlesNow } from './kept-message'
 import { isGesturing, onGesturesEnd } from './pointer-gesture'
 import { UNDO_NOTICE_MS } from './toast'
 import { useStableCallback } from './use-stable-callback'
@@ -54,7 +54,12 @@ export function useKept({
   )
 
   const onKept = useStableCallback((event: KeptEvent) => {
-    if (event.page === page) push((current) => keptState(current, event, titleOf))
+    if (event.page !== page) return
+    const heldTitle = titlesNow(
+      event.boards.map((board) => board.name),
+      titleOf,
+    )
+    push((current) => keptState(current, event, heldTitle))
   })
   const onReleased = useStableCallback((event: { page: string; boards: string[] }) => {
     if (event.page === page) push((current) => releasedState(current, event.boards))

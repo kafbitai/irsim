@@ -3,8 +3,11 @@ import type { TakenBack } from '../lib/person-edits'
 
 export type KeptEvent = { page: string; boards: KeptBoard[] }
 
-/** The open message. `turn` changes when its time starts again, and `spoken` is what a screen reader gets. */
-export type OpenKept = { boards: KeptBoard[]; tries: number; turn: number; spoken: string }
+/**
+ * The open message. `turn` changes when its time starts again, and `spoken` is what a screen reader gets.
+ * `titleOf` gives the title each board had when it came into the message, since the canvas can lose the board later.
+ */
+export type OpenKept = { boards: KeptBoard[]; tries: number; turn: number; spoken: string; titleOf: (name: string) => string }
 /** `quiet` holds the edit of each board whose message has closed, by page and name. */
 export type KeptState = { open: OpenKept | null; quiet: ReadonlyMap<string, number> }
 
@@ -54,7 +57,11 @@ export function keptState(state: KeptState, { page, boards }: KeptEvent, titleOf
     return { ...state, open: { ...open, tries: open.tries + 1 } }
   }
   const joined = [...new Map([...(open?.boards ?? []), ...loud].map((board) => [board.name, board])).values()]
-  return { ...state, open: { boards: joined, tries: 1, turn: (open?.turn ?? 0) + 1, spoken: spokenOf(joined, titleOf) } }
+  const heldTitle = titlesNow(
+    joined.map((board) => board.name),
+    (name) => (open && known.has(name) ? open.titleOf(name) : titleOf(name)),
+  )
+  return { ...state, open: { boards: joined, tries: 1, turn: (open?.turn ?? 0) + 1, spoken: spokenOf(joined, heldTitle), titleOf: heldTitle } }
 }
 
 /** `state` without the boards `names`, which no longer stand where the server kept them. */
@@ -72,7 +79,7 @@ export function closedState(state: KeptState, page: string): KeptState {
   return { open: null, quiet: new Map([...state.quiet, ...closed]) }
 }
 
-/** The titles of `names` as they are now, for a text that comes after a board may be gone. */
+/** The titles of `names` as they are now, for a text that can come after a board is gone. */
 export function titlesNow(names: string[], titleOf: (name: string) => string): (name: string) => string {
   const titles = new Map(names.map((name) => [name, titleOf(name)]))
   return (name) => titles.get(name) ?? name
