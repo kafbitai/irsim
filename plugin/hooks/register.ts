@@ -2,7 +2,7 @@ import type { Register } from 'claude-code'
 import { api, doctorLines, lintLines, listenKey, messageOf, registerSession, runDoctor } from './api'
 import type { Engine, LintReport } from './api'
 import { commentCounts, openCanvas, stopCanvas } from './canvas'
-import { reportAnswer, reportFailure } from './limit'
+import { reportAnswer, reportFailure, reportWorking } from './limit'
 import { setTurnRunning, stopPolling, syncPoll } from './poll'
 import { TOOL_DESCRIPTION, TOOL_MATCH, TOOL_NAME, TOOL_SCHEMA, runTool } from './tool'
 
@@ -127,6 +127,7 @@ export const register: Register = (on) => {
 
   on('tool.call', { tool: TOOL_MATCH }, async ($, e) => {
     try {
+      await reportWorking($)
       return { result: await runTool($, e as unknown as Record<string, unknown>) }
     } catch (error) {
       return { deny: `design_canvas: ${messageOf(error)}` }
@@ -146,7 +147,10 @@ export const register: Register = (on) => {
   })
 
   on('turn.start', async ($, e, next) => {
-    if (e.agentId === undefined) setTurnRunning(true)
+    if (e.agentId === undefined) {
+      setTurnRunning(true)
+      await reportWorking($)
+    }
     return next(e)
   })
 

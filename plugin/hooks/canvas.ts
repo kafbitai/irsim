@@ -51,7 +51,7 @@ export async function openCanvas(
     `session=${encodeURIComponent(sessionId)}`,
   ].join('&')
   const url = `${await publicBaseUrl($)}${page ? `/p/${encodeURIComponent(page)}` : '/'}?${query}`
-  if (options?.open || process.env.IRSIM_OPEN === '1') await openUrl($, url)
+  if (options?.open || (await $.env.get('IRSIM_OPEN')) === '1') await openUrl($, url)
   return `Canvas open at ${url}, listening for comments.`
 }
 

@@ -1144,6 +1144,60 @@
           "section": "bars-search-and-controls-toast"
         },
         {
+          "name": "CanvasToastWorksAgain",
+          "title": "Toast: agent works again, queued comments sent",
+          "x": 15412,
+          "y": 21188,
+          "width": 460,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastWorksAgainNone",
+          "title": "Toast: agent works again, nothing queued",
+          "x": 15412,
+          "y": 21312,
+          "width": 420,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastWorksAgainSeveral",
+          "title": "Toast: two agents work again",
+          "x": 15412,
+          "y": 21436,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastWorksAgainReset",
+          "title": "Toast: usage limit of Codex has reset",
+          "x": 15412,
+          "y": 21580,
+          "width": 460,
+          "height": 64,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastWorksAgainPhone",
+          "title": "Toast: agent works again, on a phone",
+          "x": 15952,
+          "y": 21188,
+          "width": 366,
+          "height": 64,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastWorksAgainDark",
+          "title": "Toast: agent works again, dark",
+          "x": 15952,
+          "y": 21332,
+          "width": 460,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
           "name": "CanvasPlayView",
           "title": "Play view",
           "x": -6272,
@@ -2377,6 +2431,15 @@
           "section": "comments-agent-session"
         },
         {
+          "name": "CanvasSessionLimitNarrow",
+          "title": "Session: usage limit in a narrow row",
+          "x": 3404,
+          "y": 19764,
+          "width": 208,
+          "height": 90,
+          "section": "comments-agent-session"
+        },
+        {
           "name": "CanvasSessionLimitDark",
           "title": "Session: usage limit, dark",
           "x": 3036,
@@ -2407,6 +2470,24 @@
           "name": "CanvasThreadLimitDark",
           "title": "Comments panel: agent at its usage limit, dark",
           "x": 3328,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasThreadLimitTryNow",
+          "title": "Proposal, not built: Try now on the usage limit note",
+          "x": 3728,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasThreadLimitTryNowDark",
+          "title": "Proposal, not built: Try now on the usage limit note, dark",
+          "x": 4128,
           "y": 18268,
           "width": 320,
           "height": 900,

@@ -1,5 +1,6 @@
 import { api, listenKey, publicBaseUrl, registerSession } from './api'
 import type { Claim, Engine, Release } from './api'
+import { checkRecovery } from './limit'
 
 const POLL_MS = 2000
 const SUBMIT_GRACE_MS = 60_000
@@ -56,6 +57,7 @@ async function poll($: Engine): Promise<void> {
   isPolling = true
   let claim: Claim | null = null
   try {
+    await checkRecovery($)
     claim = await api<Claim>($, '/api/comments/claim', {
       method: 'POST',
       body: { sessionId },

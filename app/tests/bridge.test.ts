@@ -276,6 +276,36 @@ describe('bridge', () => {
     })
   })
 
+  describe('usage limit reports of a connector', () => {
+    const turns = () => received.filter((one) => one.path === '/api/sessions/abc123def/turn').map((one) => one.body)
+    const turn = (...args: string[]) => bridge(['turn', '--session', 'abc123def', '--cwd', ROOT, ...args])
+
+    it('a Codex prompt ends the limit before the claim', async () => {
+      await bridge(
+        ['hook', 'codex', 'UserPromptSubmit'],
+        JSON.stringify({ session_id: 'abc123def', cwd: ROOT, prompt: 'go on' }),
+      )
+      const paths = received.map((one) => one.path)
+      expect(turns()).toEqual([{ replied: true }])
+      expect(paths.indexOf('/api/sessions/abc123def/turn')).toBeLessThan(paths.indexOf('/api/comments/claim'))
+    })
+
+    it('a design_canvas call of the agent ends the limit, the /irsim command does not', async () => {
+      await bridge(['tool', '--action', 'open', '--session', 'abc123def', '--agent', 'pi', '--cwd', ROOT])
+      expect(turns()).toEqual([])
+      await bridge(['tool', '--action', 'lint', '--session', 'abc123def', '--cwd', ROOT])
+      expect(turns()).toEqual([{ replied: true }])
+    })
+
+    it('turn passes on a plan limit, and nothing for another failure', async () => {
+      expect((await turn('--failed', JSON.stringify({ type: 'provider.go-limit' }))).trim()).toBe('limited')
+      expect((await turn('--failed', JSON.stringify({ type: 'provider.rate-limit' }))).trim()).toBe('')
+      expect(turns()).toEqual([{ limited: {} }])
+      await turn('--replied', '--finished')
+      expect(turns()[1]).toEqual({ replied: true, finished: true })
+    })
+  })
+
   it('respects an active Codex stop hook', async () => {
     const out = await bridge(
       ['hook', 'codex', 'Stop'],
@@ -925,6 +955,25 @@ describe('bridge', () => {
       // The MCP server exited, so the file of its agy pid is gone; the pause stays.
       expect(readdirSync(join(project, 'cache', 'antigravity-sessions'))).not.toContain('333')
       expect(await hook('PreInvocation', { conversationId: 'conv-new' }, inAgy('333'))).toEqual({})
+    })
+
+    it('reports a hard quota on Stop, and a prompt or an answered turn ends it', async () => {
+      const turns = () => received.filter((one) => one.path === `/api/sessions/${session}/turn`).map((one) => one.body)
+      await hook('SessionStart')
+      await hook('Stop', { terminationReason: 'ERROR', error: 'Individual quota reached. Resets later.' })
+      await hook('Stop', { terminationReason: 'ERROR', error: 'MODEL_CAPACITY_EXHAUSTED' })
+      expect(turns()).toEqual([{ limited: {} }])
+      await hook('PreInvocation')
+      await hook('Stop', { terminationReason: 'NO_TOOL_CALL' })
+      expect(turns().slice(1)).toEqual([{ replied: true }, { replied: true, finished: true }])
+    })
+
+    it('a design_canvas call over MCP ends the limit', async () => {
+      await hook('SessionStart', { conversationId: 'conv-new' }, inAgy('444'))
+      received.length = 0
+      const call = { name: 'design_canvas', arguments: { action: 'lint', cwd: project } }
+      await mcp('antigravity', [{ jsonrpc: '2.0', id: 1, method: 'tools/call', params: call }], inAgy('444'))
+      expect(received.find((one) => one.path === '/api/sessions/conv-new/turn')?.body).toEqual({ replied: true })
     })
 
     it('continues on Stop when comments or lint errors exist and respects continuationActive and cancellation', async () => {
