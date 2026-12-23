@@ -1,4 +1,5 @@
 import { startCanvasSync } from '../../../lib/canvas-sync'
+import { designRevision } from '../../../lib/design-revision'
 import { subscribe } from '../../../lib/events'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
       const unsubscribe = subscribe(({ event, data }) =>
         send(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
       )
-      const timer = setInterval(() => send(': ping\n\n'), PING_MS)
+      const timer = setInterval(() => send('event: ping\ndata: {}\n\n'), PING_MS)
       stop = () => {
         clearInterval(timer)
         unsubscribe()
@@ -27,6 +28,10 @@ export async function GET(request: Request): Promise<Response> {
       }
       request.signal.addEventListener('abort', stop)
       send(': connected\n\n')
+      // Read after `subscribe`: a later change sends its own event.
+      void designRevision()
+        .then((revision) => send(`event: revision\ndata: ${JSON.stringify({ revision })}\n\n`))
+        .catch(() => undefined)
     },
     cancel: () => stop(),
   })

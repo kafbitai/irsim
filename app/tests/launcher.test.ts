@@ -174,6 +174,21 @@ cp "${archive}" "$dir/${asset}"
     expect(existsSync(join(prefix, '1.0.1', '.pids', String(process.pid)))).toBe(true)
   })
 
+  it('restarts into the current build when it was started from another folder', async () => {
+    makeVersion(prefix, '1.0.0', serverSource('1.0.0', 75, null))
+    makeVersion(prefix, '1.0.0+local.2', serverSource('1.0.0', 0, null))
+    symlinkSync('1.0.0+local.2', join(prefix, 'current'))
+    const marker = join(dir, 'marker')
+    const port = await freePort()
+    const code = await run(
+      'node',
+      [join(prefix, '1.0.0', 'bin', 'irsim'), 'serve', '--port', String(port), '--design-dir', join(project, 'design')],
+      { cwd: project, env: { ...process.env, IRSIM_TEST_MARKER: marker, IRSIM_PORT: '' } },
+    )
+    expect(code).toBe(0)
+    expect(readFileSync(marker, 'utf8')).toBe('1.0.0 1.0.0\n1.0.0 1.0.0+local.2\n')
+  })
+
   it('ignores SIGHUP when started detached and still stops on SIGTERM', async () => {
     const readyFile = join(dir, 'ready')
     makeVersion(

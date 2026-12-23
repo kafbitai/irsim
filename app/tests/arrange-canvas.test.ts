@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { POST } from '../src/app/api/canvas/arrange/route'
 import { answersRepeat, arrangeEdits, arrangeMessage, NOTHING_TO_ARRANGE } from '../src/canvas/arrange-result'
 import { createSaveQueue } from '../src/canvas/save-queue'
+import { applySectionEdit } from '../src/canvas/sections'
 import { type Arranged, arrangeCanvasPage } from '../src/lib/arrange-canvas'
 import { applyEdit, type CanvasFile, coveredPairs } from '../src/lib/canvas-layout'
 import { arrangeContent } from '../src/lib/layout-engine.mjs'
@@ -82,6 +83,41 @@ describe('arrangeCanvasPage', () => {
     if ('error' in clear) throw new Error(clear.error)
     const drawn = pageOf(clear.canvas).boards as never[]
     expect(coveredPairs(drawn, new Set(['New']))).toEqual([])
+  })
+
+  it('an undo skips a board that another writer deleted and puts the others back, and so does the redo', () => {
+    const canvas = scattered()
+    const { canvas: next, arranged } = arrange(canvas)
+    const { before, after } = arrangeEdits(arranged, pageOf(canvas).boards as never[])
+    const without = (from: CanvasFile) => pageOf(from).boards.filter((board) => board.name !== 'D')
+    const left = structuredClone(next)
+    pageOf(left).boards = without(left)
+    const undone = applyEdit(left, 'p', before)
+    if ('error' in undone) throw new Error(undone.error)
+    expect(pageOf(undone.canvas).boards).toEqual(without(canvas))
+    expect(applyEdit(undone.canvas, 'p', after)).toEqual({ canvas: left })
+    pageOf(left).boards = []
+    expect(applyEdit(left, 'p', before)).toMatchObject({ status: 404 })
+  })
+
+  it('an undo keeps the new name of a section and does not bring a deleted one back', () => {
+    const canvas = scattered()
+    const { canvas: next, arranged } = arrange(canvas)
+    const { before } = arrangeEdits(arranged, pageOf(canvas).boards as never[])
+    const renamed = structuredClone(next)
+    ;(pageOf(renamed).sections[0] as { title: string }).title = 'Payment'
+    const undone = applyEdit(renamed, 'p', before)
+    if ('error' in undone) throw new Error(undone.error)
+    expect(pageOf(undone.canvas).sections[0]).toEqual({ ...pageOf(canvas).sections[0], title: 'Payment' })
+    expect(pageOf(undone.canvas).boards).toEqual(pageOf(canvas).boards)
+    const state = { sections: pageOf(renamed).sections as never[], sectionOf: {} }
+    expect(applySectionEdit(state, before).sections).toEqual(pageOf(undone.canvas).sections as never[])
+
+    pageOf(renamed).sections = pageOf(renamed).sections.slice(1)
+    for (const board of pageOf(renamed).boards as { section?: string }[]) if (board.section === 's') delete board.section
+    const gone = applyEdit(renamed, 'p', before)
+    if ('error' in gone) throw new Error(gone.error)
+    expect(pageOf(gone.canvas).sections).toEqual(pageOf(renamed).sections)
   })
 
   it('returns the same canvas when no board moves', () => {

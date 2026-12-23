@@ -19,6 +19,7 @@ import {
 import type { CanvasFile } from './canvas-layout'
 import { designDir } from './design-dir'
 import { subscribe } from './events'
+import { keepPlacements } from './person-edits'
 
 const run = promisify(execFile)
 const GIT_POLL_MS = 100
@@ -47,6 +48,30 @@ const readValid = async (): Promise<CanvasFile | null> => {
   }
 }
 
+/** Lays out and takes over what another program wrote to `canvas.json`. */
+export const syncCanvas = async (): Promise<void> => {
+  const written = await readValid()
+  if (!written || JSON.stringify(written) === JSON.stringify(canvasSnapshot())) return
+  await gitSettled()
+  await locked(async () => {
+    const file = await readValid()
+    if (!file) return
+    const prev = canvasSnapshot()
+    if (!prev && !invalid(file)) return setCanvasSnapshot(file)
+    const kept = prev ? await keepPlacements(prev, file) : file
+    const next = (await syncDisk(prev ?? placedOnly(file), kept)) ?? (kept === file ? null : kept)
+    if (!next) {
+      if (invalid(file)) return
+      setCanvasSnapshot(file)
+      return recordSections(file)
+    }
+    if (invalid(next)) return
+    const reread = await readValid()
+    if (!reread || JSON.stringify(reread) !== JSON.stringify(file)) return
+    await writeCanvas(next)
+  })
+}
+
 /** Starts, once per process, the sync that lays out boards an agent wrote to `canvas.json`. */
 export const startCanvasSync = (): void => {
   const holder = globalThis as unknown as { __irsimCanvasSync?: boolean }
@@ -57,28 +82,7 @@ export const startCanvasSync = (): void => {
     const file = await readValid()
     if (file && !invalid(file)) setCanvasSnapshot(file)
   }).catch(() => undefined)
-  const sync = async (): Promise<void> => {
-    const written = await readValid()
-    if (!written || JSON.stringify(written) === JSON.stringify(canvasSnapshot())) return
-    await gitSettled()
-    await locked(async () => {
-      const file = await readValid()
-      if (!file) return
-      const prev = canvasSnapshot()
-      if (!prev && !invalid(file)) return setCanvasSnapshot(file)
-      const next = await syncDisk(prev ?? placedOnly(file), file)
-      if (!next) {
-        if (invalid(file)) return
-        setCanvasSnapshot(file)
-        return recordSections(file)
-      }
-      if (invalid(next)) return
-      const reread = await readValid()
-      if (!reread || JSON.stringify(reread) !== JSON.stringify(file)) return
-      await writeCanvas(next)
-    })
-  }
   subscribe((event) => {
-    if (event.event === 'canvas') void sync().catch(() => undefined)
+    if (event.event === 'canvas') void syncCanvas().catch(() => undefined)
   })
 }

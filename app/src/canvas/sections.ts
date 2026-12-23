@@ -1,4 +1,4 @@
-import { type BoardEdit, type CanvasEdit, MAX_SECTION_DEPTH, SECTION_PAD } from '../lib/canvas-layout'
+import { type BoardEdit, type CanvasEdit, MAX_SECTION_DEPTH, onlyExisting, SECTION_PAD } from '../lib/canvas-layout'
 import { boardRegion, boundsOf, type Rect, TITLE_BAR } from './geometry'
 import { tidyMembers } from './tidy'
 import type { CanvasSection } from './types'
@@ -207,7 +207,8 @@ export const ancestorsOf = (id: string, sections: CanvasSection[]): string[] => 
  * upserts merge into an existing section, removals clear their members, and a board joins only a
  * section that exists. The same object when nothing changes.
  */
-export function applySectionEdit(state: SectionState, edit: CanvasEdit): SectionState {
+export function applySectionEdit(state: SectionState, given: CanvasEdit): SectionState {
+  const edit = onlyExisting(given, given.boards ?? [], state.sections)
   const touches =
     edit.sections !== undefined || (edit.boards ?? []).some((item) => item.section !== undefined)
   if (!touches) return state

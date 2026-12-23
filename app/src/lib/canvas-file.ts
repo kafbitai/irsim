@@ -8,6 +8,7 @@ import { isPlaced, linksIn, needsLinks } from './layout-engine.mjs'
 import { committedBefore, sectionRecordFile, writeSectionRecord } from './section-record.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 import { emit } from './events'
+import { forgetReplaced, keepPlacements, recordEdit } from './person-edits'
 
 export type EditFailure = { error: string; status: 400 | 404 | 500 }
 export type EditResult = { canvas: CanvasFile } | EditFailure
@@ -134,6 +135,7 @@ export const canvasSnapshot = (): CanvasFile | null =>
 /** Sets the last canvas this process read or wrote. */
 export const setCanvasSnapshot = (canvas: CanvasFile): void => {
   ;(globalThis as unknown as SnapshotHolder).__irsimCanvasSnapshot = canvas
+  forgetReplaced(canvas)
 }
 
 /** Records the sections of `canvas` for the next `irsim build`. */
@@ -208,10 +210,11 @@ export const editCanvas = (
   apply: (canvas: CanvasFile) => EditResult | Promise<EditResult>,
 ): Promise<EditFailure | null> =>
   locked(async () => {
-    const current = await completed(await readCanvas())
-    if (current === null) return { error: 'canvas.json not found', status: 404 }
-    if (unreadable(current)) return { error: `canvas.json is invalid: ${unreadable(current)}`, status: 500 }
+    const written = await completed(await readCanvas())
+    if (written === null) return { error: 'canvas.json not found', status: 404 }
+    if (unreadable(written)) return { error: `canvas.json is invalid: ${unreadable(written)}`, status: 500 }
     const snapshot = canvasSnapshot()
+    const current = snapshot ? await keepPlacements(snapshot, written as CanvasFile) : written
     const previous = snapshot ?? placedOnly(current as CanvasFile)
     const synced = snapshot || invalid(current) ? await syncDisk(previous, current as CanvasFile) : null
     const base = synced ?? (current as CanvasFile)
@@ -219,9 +222,12 @@ export const editCanvas = (
     if (stored) return { error: `canvas.json is invalid: ${stored}`, status: 500 }
     const result = await apply(base)
     if ('error' in result) return result
-    if (result.canvas === current) return null
+    // `current` differs from the file when `keepPlacements` put back what a stale write lost, and then it has to be written.
+    if (result.canvas === written) return null
     const problem = invalid(result.canvas)
     if (problem) return { error: problem, status: 400 }
+    forgetReplaced(base)
+    recordEdit(base, result.canvas)
     await writeCanvas(result.canvas)
     return null
   })

@@ -17,7 +17,7 @@ Usage: install.sh [--version <v>] [--local [<dir>]] [--force] [-h|--help]
 Flags:
   --version <v>    install release <v> (0.2.1 or v0.2.1), default the latest
   --local [<dir>]  build and install a checkout of irsim, default the folder of install.sh or the current folder
-  --force          download and replace a version that is already installed
+  --force          download and install a version again that is already installed
   -h, --help       print this help
 
 Environment:
@@ -94,7 +94,20 @@ case "$(uname -m)" in
 esac
 
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+stamp="$(date -u +%Y%m%d%H%M%S)-$$"
+partial=""
+build_lock=""
+prefix_lock=""
+build_group=""
+cleanup() {
+  trap '' INT TERM HUP
+  stop_build
+  rm -rf "$work"
+  if [ -n "$partial" ]; then rm -rf "$partial"; fi
+  if [ -n "$prefix_lock" ]; then rm -rf "$prefix_lock"; fi
+  if [ -n "$build_lock" ]; then rm -rf "$build_lock"; fi
+}
+trap cleanup EXIT
 
 # irsim-browser-start
 # Browser detection for the install scripts. It mirrors app/src/lib/browser-path.ts: IRSIM_BROWSER,
@@ -190,26 +203,150 @@ irsim_warn_no_browser() {
 }
 # irsim-browser-end
 
+# The build runs in its own process group. A signal that reaches only this script would otherwise
+# leave the build writing to dist after the lock is gone.
+run_build() {
+  local script="$1" log="$2" status=0
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  set -m
+  { "$script" </dev/null | tee "$log"; } &
+  build_group=$!
+  set +m
+  printf '%s' "$build_group" > "$build_lock/build"
+  wait "$build_group" || status=$?
+  stop_build
+  trap - INT TERM HUP
+  return "$status"
+}
+
+stop_build() {
+  local tries=0
+  [ -n "$build_group" ] || return 0
+  kill -TERM -- "-$build_group" 2>/dev/null || true
+  while kill -0 -- "-$build_group" 2>/dev/null; do
+    if [ "$tries" -ge 50 ]; then
+      kill -KILL -- "-$build_group" 2>/dev/null || true
+      break
+    fi
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  build_group=""
+}
+
+# A killed install can leave its build running, and that build still holds the lock.
+lock_held() {
+  local pid="$1" build="$2"
+  { [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; } || { [ -n "$build" ] && kill -0 -- "-$build" 2>/dev/null; }
+}
+
+# The mkdir of uutils coreutils (Ubuntu 26.04) can succeed for two processes that create the same
+# folder at the same time, so the lock uses the system call through node.
+make_lock() {
+  node -e 'require("node:fs").mkdirSync(process.argv[1])' "$1" 2>/dev/null
+}
+
+# The lock folder and its pid file are the ones irsim update uses.
+take_lock() {
+  local lock="$1" pid="" build="" waited=0 unreadable=0
+  mkdir -p "$(dirname "$lock")"
+  while ! make_lock "$lock"; do
+    if [ ! -w "$(dirname "$lock")" ]; then
+      echo "install: cannot write to $(dirname "$lock")" >&2
+      exit 1
+    fi
+    pid="$(cat "$lock/pid" 2>/dev/null || true)"
+    build="$(cat "$lock/build" 2>/dev/null || true)"
+    if lock_held "$pid" "$build"; then
+      unreadable=0
+      kill -0 "$pid" 2>/dev/null || pid="$build"
+      if [ "$waited" = 0 ]; then echo "install: waiting for another install or update (pid $pid)"; fi
+    elif [ -n "$pid" ] || [ "$unreadable" -ge 5 ]; then
+      if mv "$lock" "$lock.$$" 2>/dev/null; then
+        if [ "$(cat "$lock.$$/pid" 2>/dev/null || true)" = "$pid" ]; then
+          rm -rf "$lock.$$"
+        else
+          mv "$lock.$$" "$lock"
+        fi
+        continue
+      fi
+    else
+      unreadable=$((unreadable + 1))
+    fi
+    if [ "$waited" -ge 900 ]; then
+      echo "install: gave up after 15 minutes, remove $lock if no install is running" >&2
+      exit 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  printf '%s' "$$" > "$lock/pid"
+}
+
+lock_prefix() {
+  take_lock "$prefix/.update.lock"
+  prefix_lock="$prefix/.update.lock"
+}
+
+# A server reads its files from its folder for as long as it runs, so an install never writes to a
+# folder that exists.
 extract() {
-  local tarball="$1" target="$2"
-  mkdir -p "$prefix"
-  rm -rf "$target.partial" "$target"
-  mkdir -p "$target.partial"
-  tar -xzf "$tarball" -C "$target.partial" --strip-components=1
-  mv "$target.partial" "$target"
+  local tarball="$1" target="$2" version="$3"
+  if [ -e "$target" ]; then
+    echo "install: $target already exists" >&2
+    exit 1
+  fi
+  partial="$target.partial"
+  rm -rf "$partial"
+  mkdir -p "$partial"
+  tar -xzf "$tarball" -C "$partial" --strip-components=1
+  printf '%s-%s\n' "$version" "$stamp" > "$partial/BUILD"
+  if ! "$partial/bin/irsim" version >/dev/null; then
+    echo "install: the new build does not start, the current install is unchanged" >&2
+    exit 1
+  fi
+  mv "$partial" "$target"
+  partial=""
 }
 
 link_bin() {
   mkdir -p "$bin_dir"
-  ln -sfn "$prefix/current/bin/irsim" "$bin_dir/irsim"
+  if [ "$(readlink "$bin_dir/irsim" 2>/dev/null || true)" != "$prefix/current/bin/irsim" ]; then
+    ln -sfn "$prefix/current/bin/irsim" "$bin_dir/irsim"
+  fi
 }
 
 activate() {
   local name="$1"
-  mkdir -p "$prefix"
   ln -sfn "$name" "$prefix/.current.new"
-  mv -T "$prefix/.current.new" "$prefix/current" 2>/dev/null || { rm -f "$prefix/current"; mv "$prefix/.current.new" "$prefix/current"; }
+  # mv -T is GNU only, and mv without it moves the link into the folder that current points at.
+  node -e 'require("node:fs").renameSync(process.argv[1], process.argv[2])' "$prefix/.current.new" "$prefix/current"
   link_bin
+}
+
+installs() {
+  local command="$1" script="$prefix/current/bin/lib/installs.mjs"
+  shift
+  [ -f "$script" ] || return 0
+  node "$script" "$command" "$prefix" "$@" || echo "install: the $command step failed, the install itself finished" >&2
+}
+
+# The folder that holds release $1: the current one, the newest one from --force, or <version>.
+installed_release() {
+  local version="$1" current name found=""
+  current="$(readlink "$prefix/current" 2>/dev/null || true)"
+  case "$current" in
+    "$version" | "$version+release."*) found="$current" ;;
+    *)
+      for name in "$prefix/$version" "$prefix/$version+release."*; do
+        case "$name" in *.partial) continue ;; esac
+        if [ -x "$name/bin/irsim" ]; then found="${name##*/}"; fi
+      done
+      ;;
+  esac
+  if [ -n "$found" ] && [ -x "$prefix/$found/bin/irsim" ]; then printf '%s\n' "$found"; fi
 }
 
 finish() {
@@ -227,10 +364,11 @@ MSG
     echo "  irsim connect antigravity"
   fi
   irsim_warn_no_browser install
+  installs servers
 }
 
 install_remote() {
-  local tag version asset target use_gh=0
+  local tag version asset target name previous use_gh=0
   if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
     use_gh=1
   else
@@ -259,18 +397,21 @@ install_remote() {
   fi
   version="${tag#v}"
   asset="irsim-$version-$os-$arch.tar.gz"
-  target="$prefix/$version"
 
-  if [ "$force" = 0 ] && [ -x "$target/bin/irsim" ]; then
-    if [ "$(readlink "$prefix/current" 2>/dev/null || true)" = "$version" ]; then
-      link_bin
-      echo "install: irsim $version is already installed in $target"
-    else
-      activate "$version"
-      echo "install: switched to irsim $version"
+  if [ "$force" = 0 ] && [ -n "$(installed_release "$version")" ]; then
+    lock_prefix
+    name="$(installed_release "$version")"
+    if [ -n "$name" ]; then
+      if [ "$(readlink "$prefix/current" 2>/dev/null || true)" = "$name" ]; then
+        link_bin
+        echo "install: irsim $version is already installed in $prefix/$name"
+      else
+        activate "$name"
+        echo "install: switched to irsim $version"
+      fi
+      finish
+      exit 0
     fi
-    finish
-    exit 0
   fi
 
   echo "install: downloading $asset"
@@ -279,15 +420,20 @@ install_remote() {
   else
     curl -fsSL -o "$work/$asset" "https://github.com/$repo/releases/download/$tag/$asset"
   fi
-  extract "$work/$asset" "$target"
-  printf '%s-%s\n' "$version" "$(date +%s)" > "$target/BUILD"
-  activate "$version"
+  [ -n "$prefix_lock" ] || lock_prefix
+  name="$version"
+  if [ -e "$prefix/$name" ]; then name="$version+release.$stamp"; fi
+  target="$prefix/$name"
+  previous="$(readlink "$prefix/current" 2>/dev/null || true)"
+  extract "$work/$asset" "$target" "$version"
+  activate "$name"
+  installs prune "$previous"
   echo "install: irsim $version installed in $target"
   finish
 }
 
 install_local() {
-  local dir="" self="" output tarball name version target
+  local dir="" self="" output tarball name version target previous
   if [ -n "$local_dir" ]; then
     dir="$local_dir"
   else
@@ -305,9 +451,11 @@ install_local() {
   dir="$(cd "$dir" && pwd)"
   command -v bun >/dev/null || { echo "install: bun is required for --local, see https://bun.sh" >&2; exit 1; }
 
+  take_lock "$dir/dist/.install.lock"
+  build_lock="$dir/dist/.install.lock"
   echo "install: building irsim in $dir"
   output="$work/build.log"
-  "$dir/scripts/build-release.sh" | tee "$output"
+  run_build "$dir/scripts/build-release.sh" "$output"
   tarball="$(tail -n 1 "$output")"
   tarball="${tarball#build-release: }"
   [ -f "$tarball" ] || { echo "install: build-release did not produce a tarball" >&2; exit 1; }
@@ -319,10 +467,13 @@ install_local() {
     version="${version%-"$os"-"$arch"}"
   fi
 
-  target="$prefix/$version-local"
-  extract "$tarball" "$target"
-  printf '%s-%s\n' "$version" "$(date +%s)" > "$target/BUILD"
-  activate "$version-local"
+  lock_prefix
+  name="$version+local.$stamp"
+  target="$prefix/$name"
+  previous="$(readlink "$prefix/current" 2>/dev/null || true)"
+  extract "$tarball" "$target" "$version"
+  activate "$name"
+  installs prune "$previous"
   echo "install: irsim $version (local build of $dir) installed in $target"
   finish
 }

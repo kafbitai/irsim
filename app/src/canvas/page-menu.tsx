@@ -45,8 +45,8 @@ export function usePagesChanged(refetch: () => void) {
   }, [refetch])
 }
 
-export function usePagesRefresh(refetch: () => void) {
-  useEvents({ onBoard: () => {}, onComments: () => {}, onCanvas: refetch })
+export function usePagesRefresh(refetch: () => void, catchUp: (revision: string) => unknown) {
+  useEvents({ onBoard: () => {}, onComments: () => {}, onCanvas: refetch, onRevision: catchUp })
   usePagesChanged(refetch)
 }
 

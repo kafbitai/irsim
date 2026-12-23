@@ -1,5 +1,6 @@
 'use client'
 
+import { openEventStream } from '../event-stream'
 import { useMountEffect } from '../use-mount-effect'
 
 type Handlers = {
@@ -11,16 +12,17 @@ type Handlers = {
   onShared?: () => void
   onOpen?: () => void
   onError?: () => void
+  /** The state of the design folder when the stream (re)opened, to compare with the loaded data. */
+  onRevision?: (revision: string) => void
 }
 
 /**
- * The app's one `EventSource` on `/api/events`; EventSource reconnects by itself. `onComments`
+ * The app's one `EventSource` on `/api/events`; `openEventStream` reconnects it. `onComments`
  * also runs when the stream (re)opens, to catch up on writes missed while it was down. Both
  * handlers are read once, at mount, so they must be stable.
  */
-export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onOpen, onError }: Handlers) {
-  useMountEffect(() => {
-    const source = new EventSource('/api/events')
+export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onOpen, onError, onRevision }: Handlers) {
+  useMountEffect(() => openEventStream((source) => {
     source.addEventListener('open', onComments)
     if (onOpen) source.addEventListener('open', onOpen)
     if (onError) source.addEventListener('error', onError)
@@ -50,6 +52,11 @@ export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas,
         } catch {}
       })
     }
-    return () => source.close()
-  })
+    if (onRevision) {
+      source.addEventListener('revision', (event) => {
+        const { revision } = JSON.parse((event as MessageEvent<string>).data) as { revision: string }
+        onRevision(revision)
+      })
+    }
+  }))
 }

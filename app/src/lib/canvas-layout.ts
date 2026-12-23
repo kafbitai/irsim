@@ -119,6 +119,28 @@ export type CanvasEdit = {
   sections?: { set?: SectionEntry[]; remove?: string[] }
   /** Set on an undo or a redo: it covers no board except in these pairs, which already covered each other in the state it restores. */
   covers?: [string, string][]
+  /** Set on an undo or a redo of an arrange: it skips the boards and sections that are gone and keeps the section titles, as `onlyExisting` says. */
+  existingOnly?: boolean
+}
+
+/**
+ * `edit` for what another writer left of `boards` and `sections`. With `existingOnly` it has no board or section that is
+ * gone, and each section keeps the title it has now. When every board is gone the boards stay in it, so it fails and names one.
+ */
+export function onlyExisting(edit: CanvasEdit, boards: { name: string }[], sections: { id: string; title: string }[]): CanvasEdit {
+  if (!edit.existingOnly) return edit
+  const names = new Set(boards.map((board) => board.name))
+  const kept = edit.boards?.filter((board) => names.has(board.name)) ?? []
+  const titles = new Map(sections.map((section) => [section.id, section.title]))
+  const set = edit.sections?.set?.flatMap((entry) => {
+    const title = titles.get(entry.id)
+    return title === undefined ? [] : [{ ...entry, title }]
+  })
+  return {
+    ...edit,
+    ...(kept.length > 0 ? { boards: kept } : {}),
+    ...(edit.sections && set ? { sections: { ...edit.sections, set } } : {}),
+  }
 }
 
 const withParent = (entry: SectionEntry, parent: string | null): SectionEntry => ({
@@ -259,7 +281,7 @@ function clearCovered(page: CanvasPageEntry, names: ReadonlySet<string>, covers:
 }
 
 /**
- * Returns a copy of `canvas` with `edit` applied to `page`: board geometry (rounded) and section
+ * Returns a copy of `canvas` with the edit `given` applied to `page`: board geometry (rounded) and section
  * membership, and section upserts and removals. Sections are applied first, so a board can join a
  * section created by the same edit. Fails with 404 for an unknown page or board, and with 400 for a
  * non-finite number, a size under 240 x 160, or a section that does not exist. A color, area or layout
@@ -270,10 +292,11 @@ function clearCovered(page: CanvasPageEntry, names: ReadonlySet<string>, covers:
  * Arrange or `tidy`. An agent's write to `canvas.json` is the other path, `syncFromDisk`, which does
  * push the frames the write crowds. An edit with `covers`, an undo or a redo, goes through `clearCovered`.
  */
-export function applyEdit(canvas: CanvasFile, page: string, edit: CanvasEdit): Placement {
+export function applyEdit(canvas: CanvasFile, page: string, given: CanvasEdit): Placement {
   const target = canvas.pages.find((candidate) => candidate.id === page)
   if (!target) return { error: `no page named ${page}`, status: 404 }
 
+  const edit = onlyExisting(given, target.boards, (target.sections ?? []) as SectionEntry[])
   let sections = ((target.sections ?? []) as SectionEntry[]).map(usableSection)
   const removed = new Set(edit.sections?.remove ?? [])
   for (const entry of edit.sections?.set ?? []) {
