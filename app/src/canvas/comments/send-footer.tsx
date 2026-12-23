@@ -38,14 +38,14 @@ export function SendFooter({
       {composer}
       <SessionRow sessions={sessions} loaded={loaded} sessionId={sessionId} onPick={onPick} />
       {draftCount > 0 ? (
-      <Button
-        icon={<Send className="size-4" />}
-        disabled={!sessionId}
-        pending={pending}
-        onClick={send}
-      >
-        {sendLabel(draftCount)}
-      </Button>
+        <Button
+          icon={<Send className="size-4" />}
+          disabled={!sessionId}
+          pending={pending}
+          onClick={send}
+        >
+          {sendLabel(draftCount)}
+        </Button>
       ) : null}
     </footer>
   )

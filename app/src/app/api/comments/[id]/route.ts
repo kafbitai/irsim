@@ -8,7 +8,10 @@ const refusal = (reason: 'not_found' | Refusal): Response => {
   if (reason === 'not_found') return Response.json({ error: 'comment not found' }, { status: 404 })
   if (reason === 'is_draft')
     return Response.json({ error: 'a draft gets its session when it is sent' }, { status: 409 })
-  return Response.json({ error: 'only a draft, or a prompt that was not sent, can be changed or deleted' }, { status: 409 })
+  return Response.json(
+    { error: 'only a draft can be edited; only a draft or a prompt that was not sent can be deleted' },
+    { status: 409 },
+  )
 }
 
 export async function PATCH(

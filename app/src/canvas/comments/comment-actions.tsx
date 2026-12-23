@@ -140,18 +140,18 @@ export function ReplySplit({
           <span className="text-xs text-muted-foreground">Closes the thread without building</span>
         </DropdownMenuItem>
         {showBuild ? (
-        <DropdownMenuItem
-          disabled={!canBuild}
-          onSelect={onApproveAndBuild}
-          className="flex-col items-start gap-0.5"
-        >
-          <span className="font-medium">Approve and build</span>
-          <span className="text-xs text-muted-foreground">
-            {canBuild
-              ? 'Approves the board, resolves the thread and asks the agent to build it'
-              : NO_TARGET}
-          </span>
-        </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!canBuild}
+            onSelect={onApproveAndBuild}
+            className="flex-col items-start gap-0.5"
+          >
+            <span className="font-medium">Approve and build</span>
+            <span className="text-xs text-muted-foreground">
+              {canBuild
+                ? 'Approves the board, resolves the thread and asks the agent to build it'
+                : NO_TARGET}
+            </span>
+          </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
