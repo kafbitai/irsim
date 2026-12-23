@@ -39,6 +39,7 @@ export type ManifestBoard = CanvasBoard & {
   file?: string | undefined
   hash: string
   closure: string[]
+  usedBy?: string[]
   interactive: boolean
   fill: boolean
   device?: Device
