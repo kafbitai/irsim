@@ -15,17 +15,29 @@ body{margin:0}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--cv-h, 100vh); background: var(--cv-bg, var(--shell)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<div role="alert" style="display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: fit-content; max-width: 448px; padding: {{pad}}; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: {{color}}; font-size: 14px; line-height: 20px; box-shadow: 0 14px 36px rgba(20,22,26,0.14);"><span>{{message}}</span><sc-if value="{{hasAction}}" hint-placeholder-val="{{false}}"><button type="button" style="display: inline-flex; align-items: center; flex-shrink: 0; height: 28px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Undo</button></sc-if></div>
+<div role="{{role}}" style="display: flex; flex-direction: {{direction}}; align-items: {{align}}; gap: {{gap}}px; box-sizing: border-box; width: fit-content; max-width: 448px; padding: {{pad}}; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: {{color}}; font-size: 14px; line-height: 20px; box-shadow: 0 14px 36px rgba(20,22,26,0.14);"><div style="min-width: 0;"><div>{{message}}</div><sc-if value="{{hasDetail}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; line-height: 18px; color: var(--muted-foreground);">{{detail}}</div></sc-if></div><sc-if value="{{hasAction}}" hint-placeholder-val="{{false}}"><button type="button" style="display: inline-flex; align-items: center; flex-shrink: 0; height: 28px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Undo</button></sc-if><sc-if value="{{hasKeptActions}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-shrink: 0; justify-content: flex-end; gap: 6px;"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0; height: {{buttonH}}px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">Show</button><button type="button" style="display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0; height: {{buttonH}}px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">{{accept}}</button></div></sc-if></div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"message":{"editor":"text","default":"No board named Checkout."},"tone":{"editor":"enum","default":"error","options":["error","info"]},"action":{"editor":"enum","default":"none","options":["none","undo"]},"$preview":{"width":420,"height":44}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"message":{"editor":"text","default":"No board named Checkout."},"tone":{"editor":"enum","default":"error","options":["error","info"]},"action":{"editor":"enum","default":"none","options":["none","undo","kept"]},"detail":{"editor":"text","default":""},"accept":{"editor":"text","default":"Move back"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":420,"height":44}}'>
 class Component extends BoardLogic {
   renderVals() {
+    const { action, detail, accept, narrow } = this.props
+    const kept = action === 'kept'
+    const stacked = kept && narrow === 'yes'
     return {
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
       message: this.props.message,
-      hasAction: this.props.action === 'undo',
-      pad: this.props.action === 'undo' ? '4px 4px 4px 12px' : '8px 12px',
+      role: kept ? 'status' : 'alert',
+      detail,
+      hasDetail: Boolean(detail),
+      hasAction: action === 'undo',
+      hasKeptActions: kept,
+      accept,
+      direction: stacked ? 'column' : 'row',
+      align: stacked ? 'stretch' : 'center',
+      gap: stacked ? 8 : kept ? 16 : 12,
+      buttonH: stacked ? 36 : 28,
+      pad: stacked ? '10px 8px 8px 12px' : kept ? '8px 8px 8px 12px' : action === 'undo' ? '4px 4px 4px 12px' : '8px 12px',
       color: this.props.tone === 'info' ? 'var(--foreground)' : 'var(--destructive)',
     }
   }

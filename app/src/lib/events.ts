@@ -8,6 +8,15 @@ export type CanvasEvent =
   | { event: 'thumb'; data: { board: string; ok: boolean } }
   | { event: 'canvas'; data: Record<string, never> }
   | { event: 'shared'; data: Record<string, never> }
+  | { event: 'kept'; data: { page: string; boards: KeptBoard[] } }
+  | { event: 'released'; data: { page: string; boards: string[] } }
+
+/**
+ * A board whose place, size or section the server kept against an outside write. `edit` names the last edit a
+ * person made to it, and `arranged` says that this edit was an arrange. A `released` event follows when another
+ * edit or an accepted write changes what was kept.
+ */
+export type KeptBoard = { name: string; edit: number; place: boolean; size: boolean; arranged: boolean }
 
 type Listener = (event: CanvasEvent) => void
 

@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Arranged } from '../lib/arrange-canvas'
 import type { CanvasEdit, ClearedBoard } from '../lib/canvas-layout'
+import type { TakenBack } from '../lib/person-edits'
 import { type Device, deviceOf } from '../lib/device-frame'
 import { arrangeEdits } from './arrange-result'
+import { takenEdits } from './kept-edits'
 import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
@@ -293,6 +295,35 @@ export function useBoardLayout(
     [applyLocal, confirm, describe, fail, flush, history, pageId, saves],
   )
 
+  /**
+   * Applies what a refused outside write asked for on `names`, and records one history entry. `null` while
+   * an earlier one runs, and after a failure, which sets `error`.
+   */
+  const takeBack = useCallback(
+    async (names: string[], verb: string): Promise<{ taken: TakenBack; entry: Entry | null } | null> => {
+      flush()
+      return saves.addOnce('kept', async () => {
+        const answer = await request<TakenBack>('/api/canvas/kept', 'POST', { page: pageId, boards: names })
+        if (!answer.ok) {
+          fail(`Could not ${verb}: ${answer.error}`)
+          return null
+        }
+        const taken = answer.data
+        setError(null)
+        if (taken.after.boards.length === 0) return { taken, entry: null }
+        const { before, after } = takenEdits(taken, boardsRef.current)
+        applyLocal(after)
+        confirm(after.boards)
+        const changed = taken.after.boards.map((board) => board.name)
+        history.record((gone) => describe(verb, changed.filter((name) => !gone.includes(name))), before, after)
+        return { taken, entry: history.latest() }
+      })
+    },
+    [applyLocal, confirm, describe, fail, flush, history, pageId, saves],
+  )
+  /** Resolves when the saves that were waiting are done. */
+  const settled = useCallback(() => saves.add(() => Promise.resolve()), [saves])
+
   const preview = useCallback((rects: Record<string, Rect> | null) => setLive(rects), [])
 
   const commit = useCallback(
@@ -399,6 +430,8 @@ export function useBoardLayout(
     nudge,
     editSections,
     arrange,
+    takeBack,
+    settled,
     undo,
     redo,
     record: history.record,

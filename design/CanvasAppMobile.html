@@ -129,8 +129,8 @@ body{margin:0}
 </div>
 </sc-if>
 <sc-if value="{{showToast}}" hint-placeholder-val="{{false}}">
-<div style="position: absolute; left: 12px; right: 12px; bottom: 80px; --cv-h: 38px; --cv-bg: transparent;">
-<import name="CanvasToast" theme="{{theme}}" message="Arranged 5 boards, 3 of them placed by hand" tone="info" action="undo" hint-size="366px,44px"></import>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 80px; --cv-h: {{toastH}}px; --cv-bg: transparent;">
+<import name="CanvasToast" theme="{{theme}}" message="{{toastMessage}}" detail="{{toastDetail}}" tone="info" action="{{toastAction}}" narrow="yes" hint-size="366px,44px"></import>
 </div>
 </sc-if>
 
@@ -156,13 +156,14 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"toast":{"editor":"enum","default":"none","options":["none","arranged"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
     const showSidebar = drawer === 'sidebar'
     const showInspector = drawer === 'inspector'
     const showThread = drawer === 'thread'
+    const kept = this.props.toast === 'kept'
     return {
       theme: this.props.theme,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
@@ -171,7 +172,11 @@ class Component extends BoardLogic {
       showInspector,
       showThread,
       showMore: drawer === 'more',
-      showToast: this.props.toast === 'arranged',
+      showToast: kept || this.props.toast === 'arranged',
+      toastMessage: kept ? 'Kept Confirmation dialog where you put it' : 'Arranged 5 boards, 3 of them placed by hand',
+      toastDetail: kept ? 'A program tried to move it back' : '',
+      toastAction: kept ? 'kept' : 'undo',
+      toastH: kept ? 102 : 38,
       sidebarPressed: showSidebar ? 'true' : 'false',
       inspectorPressed: showInspector || showThread ? 'true' : 'false',
       inspectorLabel: showInspector || showThread ? 'Hide inspector' : 'Show inspector',

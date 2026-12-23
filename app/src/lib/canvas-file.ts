@@ -205,16 +205,18 @@ export const syncDisk = async (previous: CanvasFile, next: CanvasFile): Promise<
   return before === previous ? synced : laid(before)
 }
 
-/** Reads, edits, validates and writes `canvas.json` under the lock, so two writers cannot lose each other's edit. */
+/** Reads, edits, validates and writes `canvas.json` under the lock, so two writers cannot lose each other's edit. `arranged` marks the edit as an arrange. */
 export const editCanvas = (
   apply: (canvas: CanvasFile) => EditResult | Promise<EditResult>,
+  arranged = false,
 ): Promise<EditFailure | null> =>
   locked(async () => {
     const written = await completed(await readCanvas())
     if (written === null) return { error: 'canvas.json not found', status: 404 }
     if (unreadable(written)) return { error: `canvas.json is invalid: ${unreadable(written)}`, status: 500 }
     const snapshot = canvasSnapshot()
-    const current = snapshot ? await keepPlacements(snapshot, written as CanvasFile) : written
+    const kept = snapshot ? await keepPlacements(snapshot, written as CanvasFile) : null
+    const current = kept?.canvas ?? written
     const previous = snapshot ?? placedOnly(current as CanvasFile)
     const synced = snapshot || invalid(current) ? await syncDisk(previous, current as CanvasFile) : null
     const base = synced ?? (current as CanvasFile)
@@ -227,7 +229,8 @@ export const editCanvas = (
     const problem = invalid(result.canvas)
     if (problem) return { error: problem, status: 400 }
     forgetReplaced(base)
-    recordEdit(base, result.canvas)
+    recordEdit(base, result.canvas, arranged)
     await writeCanvas(result.canvas)
+    kept?.report(result.canvas)
     return null
   })

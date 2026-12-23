@@ -1,7 +1,10 @@
 'use client'
 
+import type { CanvasEvent } from '../../lib/events'
 import { openEventStream } from '../event-stream'
 import { useMountEffect } from '../use-mount-effect'
+
+type DataOf<Name extends CanvasEvent['event']> = Extract<CanvasEvent, { event: Name }>['data']
 
 type Handlers = {
   onBoard: (board: string) => void
@@ -10,6 +13,10 @@ type Handlers = {
   onThumb?: (board: string, ok: boolean) => void
   onCanvas?: () => void
   onShared?: () => void
+  /** The server kept boards against an outside write. */
+  onKept?: (data: DataOf<'kept'>) => void
+  /** Boards no longer stand where the server kept them. */
+  onReleased?: (data: DataOf<'released'>) => void
   onOpen?: () => void
   onError?: () => void
   /** The state of the design folder when the stream (re)opened, to compare with the loaded data. */
@@ -21,7 +28,7 @@ type Handlers = {
  * also runs when the stream (re)opens, to catch up on writes missed while it was down. Both
  * handlers are read once, at mount, so they must be stable.
  */
-export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onOpen, onError, onRevision }: Handlers) {
+export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onKept, onReleased, onOpen, onError, onRevision }: Handlers) {
   useMountEffect(() => openEventStream((source) => {
     source.addEventListener('open', onComments)
     if (onOpen) source.addEventListener('open', onOpen)
@@ -52,6 +59,8 @@ export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas,
         } catch {}
       })
     }
+    if (onKept) source.addEventListener('kept', (event) => onKept(JSON.parse((event as MessageEvent<string>).data)))
+    if (onReleased) source.addEventListener('released', (event) => onReleased(JSON.parse((event as MessageEvent<string>).data)))
     if (onRevision) {
       source.addEventListener('revision', (event) => {
         const { revision } = JSON.parse((event as MessageEvent<string>).data) as { revision: string }

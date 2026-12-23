@@ -58,8 +58,9 @@ export const syncCanvas = async (): Promise<void> => {
     if (!file) return
     const prev = canvasSnapshot()
     if (!prev && !invalid(file)) return setCanvasSnapshot(file)
-    const kept = prev ? await keepPlacements(prev, file) : file
-    const next = (await syncDisk(prev ?? placedOnly(file), kept)) ?? (kept === file ? null : kept)
+    const kept = prev ? await keepPlacements(prev, file) : null
+    const canvas = kept?.canvas ?? file
+    const next = (await syncDisk(prev ?? placedOnly(file), canvas)) ?? (canvas === file ? null : canvas)
     if (!next) {
       if (invalid(file)) return
       setCanvasSnapshot(file)
@@ -69,6 +70,7 @@ export const syncCanvas = async (): Promise<void> => {
     const reread = await readValid()
     if (!reread || JSON.stringify(reread) !== JSON.stringify(file)) return
     await writeCanvas(next)
+    kept?.report(next)
   })
 }
 
