@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './ui-tokens.css';
+@import './canvas-layers.css';
 
 /*
  * The boards ship their own colours and fonts inside each frame, so the chrome takes the palette

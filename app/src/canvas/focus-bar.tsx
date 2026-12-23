@@ -13,7 +13,7 @@ export function FocusBar({ title, onExit }: { title: string; onExit: () => void 
       lang="en"
       dir="ltr"
       onPointerDown={(event) => event.stopPropagation()}
-      className="absolute start-1/2 top-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-xl border border-play-solid bg-card py-1 ps-3 pe-1 text-sm shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+      className="absolute start-1/2 top-20 z-controls flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-xl border border-play-solid bg-card py-1 ps-3 pe-1 text-sm shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
     >
       <span className="min-w-0 max-w-64 truncate">
         <bdi className="font-medium">{title}</bdi> is focused

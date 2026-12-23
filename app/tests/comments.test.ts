@@ -66,6 +66,41 @@ describe('placePanel', () => {
   it('stays inside the viewport at the end edge', () => {
     expect(placePanel({ x: 950, y: 100, width: 50, height: 20 }, viewport, panel).x).toBe(672)
   })
+
+  describe('with the minimap and the zoom bar in the bottom end corner', () => {
+    const controls = { x: 784, y: 600, width: 200, height: 184 }
+
+    it('keeps its place when it is clear of them', () => {
+      const anchor = { x: 100, y: 400, width: 50, height: 20 }
+      expect(placePanel(anchor, viewport, panel, controls)).toEqual(placePanel(anchor, viewport, panel))
+    })
+
+    it('moves off them without covering the anchor', () => {
+      expect(placePanel({ x: 900, y: 500, width: 50, height: 20 }, viewport, panel, controls)).toEqual({
+        x: 672,
+        y: 292,
+      })
+      expect(placePanel({ x: 500, y: 500, width: 50, height: 20 }, viewport, panel, controls)).toEqual({
+        x: 456,
+        y: 528,
+      })
+    })
+
+    it('stays inside the viewport when it has no clear place', () => {
+      const phone = { width: 340, height: 300 }
+      const bar = { x: 230, y: 240, width: 94, height: 44 }
+      expect(placePanel({ x: 10, y: 60, width: 50, height: 20 }, phone, panel, bar)).toEqual({
+        x: 10,
+        y: 32,
+      })
+      expect(
+        placePanel({ x: 10, y: 60, width: 50, height: 20 }, { ...phone, height: 240 }, panel, {
+          ...bar,
+          y: 180,
+        }),
+      ).toEqual({ x: 10, y: 32 })
+    })
+  })
 })
 
 describe('chooseSession', () => {

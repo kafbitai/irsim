@@ -44,7 +44,7 @@ function ToastButton({ tall = false, onClick, children }: { tall?: boolean; onCl
 }
 
 const BOX =
-  'pointer-events-none absolute z-40 mx-auto flex w-fit max-w-md rounded-xl border border-border bg-card text-sm shadow-[0_14px_36px_rgba(20,22,26,0.14)]'
+  'pointer-events-none absolute z-toast mx-auto flex w-fit max-w-md rounded-xl border border-border bg-card text-sm shadow-[0_14px_36px_rgba(20,22,26,0.14)]'
 const placeOf = (raised: boolean) => (raised ? 'inset-x-3 bottom-20' : 'inset-x-0 bottom-4')
 
 /** The message for boards the server kept against an outside write, at the place of `Toast`. On a phone (`raised`) the buttons go below the text. `KeptAnnouncer` reads it out, so the text is a plain label of the group here. */

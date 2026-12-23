@@ -3,6 +3,7 @@
 import { Select as SelectPrimitive } from 'radix-ui'
 import type * as React from 'react'
 import { cn } from '../../cn'
+import { useMenuLayer } from '../../menu-layer'
 import {
   Check as CheckIcon,
   ChevronDown as ChevronDownIcon,
@@ -49,6 +50,7 @@ function SelectContent({
   position = 'popper',
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const layer = useMenuLayer()
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -56,7 +58,8 @@ function SelectContent({
         position={position}
         sideOffset={4}
         className={cn(
-          'relative z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg',
+          layer,
+          'relative max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg',
           'origin-(--radix-select-content-transform-origin)',
           className,
         )}

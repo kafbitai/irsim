@@ -245,7 +245,7 @@ function SearchPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-24"
+      className="fixed inset-0 z-dialog flex items-start justify-center px-4 pt-24"
       style={{ background: 'color-mix(in srgb, var(--foreground) 32%, transparent)' }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onOpenChange(false)

@@ -10,7 +10,7 @@ import {
   IconButton,
 } from '../ui'
 import { ChevronDown, LoaderCircle, MapIcon } from '../ui/icons'
-import { memo, type ReactNode, useState } from 'react'
+import { memo, type ReactNode, type Ref, useState } from 'react'
 import type { Camera } from './camera'
 import type { Layout, Rect } from './geometry'
 import { Minimap } from './minimap'
@@ -54,6 +54,7 @@ export const ViewControls = memo(function ViewControls({
   queued,
   offline = false,
   layoutMode = 'desktop',
+  ref,
 }: {
   camera: Camera
   layout: Layout
@@ -67,6 +68,7 @@ export const ViewControls = memo(function ViewControls({
   queued: number
   offline?: boolean
   layoutMode?: LayoutMode
+  ref?: Ref<HTMLDivElement>
 }) {
   const { theme, toggle: toggleTheme } = useTheme()
   const phone = layoutMode === 'phone'
@@ -75,7 +77,8 @@ export const ViewControls = memo(function ViewControls({
   if (queued > 0 && !rendered) setRendered(true)
   return (
     <div
-      className="absolute end-4 bottom-4 flex flex-col items-end gap-2"
+      ref={ref}
+      className="absolute end-4 bottom-4 z-controls flex flex-col items-end gap-2"
       onPointerDown={(event) => event.stopPropagation()}
     >
       {isMinimapVisible(layoutMode, minimap) ? (

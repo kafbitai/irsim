@@ -384,6 +384,7 @@ export function PageCanvas({
   const moving = tool === 'move'
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const guidesRef = useRef<SnapGuidesHandle>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
   const showGuides = useCallback((guides: Guide[]) => guidesRef.current?.set(guides), [])
   // The sections as they were when a drag started: read through a ref so the callback is stable.
   const dragState = useRef({ boards: edit.boards, sections: edit.sections })
@@ -1171,7 +1172,7 @@ export function PageCanvas({
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
         narrow ? (
-          <div className="absolute inset-y-0 start-0 z-30 flex shadow-xl">
+          <div className="absolute inset-y-0 start-0 z-drawer flex shadow-xl">
             <Sidebar
               pages={pages}
               pageId={manifest.id}
@@ -1311,6 +1312,7 @@ export function PageCanvas({
             boards={boards}
             pick={pick}
             page={manifest.id}
+            controls={controlsRef}
             canVary={!manifest.boards.find((board) => board.name === pick.board)?.variantOf}
             onSave={async (body, images, sendTo) => {
               const problem = await comments.create({ ...pick, page: manifest.id, body, images }, sendTo)
@@ -1369,6 +1371,7 @@ export function PageCanvas({
         })()}
         <KeptAnnouncer text={kept.spoken} />
         <ViewControls
+          ref={controlsRef}
           camera={camera}
           layout={placedLayout}
           sections={sectionBoxes}
@@ -1384,7 +1387,7 @@ export function PageCanvas({
         />
       </div>
       {narrow && !rightOpen ? null : (
-        <div className={narrow ? 'absolute inset-y-0 end-0 z-30 flex shadow-xl' : 'flex'}>
+        <div className={narrow ? 'absolute inset-y-0 end-0 z-drawer flex shadow-xl' : 'flex'}>
           <InspectorColumn
             collapsed={!rightOpen}
             onToggle={() => setRightOpen((value) => !value)}

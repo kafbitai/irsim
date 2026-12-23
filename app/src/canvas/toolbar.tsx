@@ -110,7 +110,7 @@ export const Toolbar = memo(function Toolbar({
     layoutMode === 'phone' ? 'bottom-4 start-4' : 'start-1/2 top-4 -translate-x-1/2'
   return (
     <div
-      className={`absolute ${position} flex items-center gap-1 rounded-xl border border-border bg-card p-1 ${FLOATING}`}
+      className={`absolute ${position} z-controls flex items-center gap-1 rounded-xl border border-border bg-card p-1 ${FLOATING}`}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <IconButton

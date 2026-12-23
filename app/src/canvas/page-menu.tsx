@@ -66,7 +66,7 @@ export async function patchPage(body: { page: string; title?: string; icon?: str
 export const itemClass =
   "relative flex min-h-9.5 cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm outline-hidden data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50 data-[state=open]:bg-accent [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0"
 export const surfaceClass =
-  'z-50 min-w-50 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg'
+  'z-menu min-w-50 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg'
 
 export const stop = {
   onPointerDown: (event: React.PointerEvent) => event.stopPropagation(),
@@ -252,7 +252,7 @@ export function PageMenu({
       </Popover>
       {notice
         ? createPortal(
-            <div className="pointer-events-none fixed inset-0 z-50">
+            <div className="pointer-events-none fixed inset-0 z-toast">
               <Toast message={notice.message} tone={notice.tone} />
             </div>,
             document.body,
