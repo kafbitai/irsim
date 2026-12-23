@@ -59,7 +59,15 @@ export type Session = {
   title?: string
   branch?: string
   agent?: AgentId
+  /** Set while the agent is at its plan's usage limit. No limit means none is known. */
+  limit?: SessionLimit
 }
+
+/**
+ * The agent reached its usage limit at `at`. `comments` are the ones it took in the turn that
+ * failed: it has their text and has not acted on them.
+ */
+export type SessionLimit = { at: string; resetsAt?: string; comments: string[] }
 
 /**
  * The user's one-click confirmation that a board is ready to build. `hash` is the board's closure

@@ -9,6 +9,7 @@ import type {
   PageApprovals,
   Reply,
   Session,
+  SessionLimit,
   PageRequest,
   PageRequestKind,
   PromptScope,
@@ -30,6 +31,7 @@ import {
   buildVariantText,
   unseenUserReplies,
 } from './turn-text'
+import { LIMITED_TTL_MS, isLimitActive } from './session-limit'
 
 const fileOf = (board: string): string => boardFileName(designDir(), board) ?? `${board}.html`
 
@@ -127,15 +129,37 @@ const newId = (prefix: 'c' | 'b' | 'a' | 'v' | 'p'): string =>
 
 const touched = (ids: string[]): void => emit({ event: 'comments', data: { ids } })
 
+/** A session as stored: `pending` are the comments it took since its last finished turn. */
+type StoredSession = Omit<Session, 'limit'> & {
+  limit?: SessionLimit | undefined
+  pending?: string[] | undefined
+}
+
+/**
+ * Codex sends no heartbeat between turns, so an agent at its limit stays listed without one.
+ * Otherwise its state would leave the canvas 30 s after the limit.
+ */
+const isLive = (session: Pick<StoredSession, 'lastSeen' | 'limit'>, now: number): boolean =>
+  now - Date.parse(session.lastSeen) < SESSION_TTL_MS ||
+  (isLimitActive(session.limit, now) && now - Date.parse(session.limit.at) <= LIMITED_TTL_MS)
+
 export const listSessions = async (now = Date.now()): Promise<Session[]> => {
-  const sessions = await readList<Session>('sessions.json')
+  const sessions = await readList<StoredSession>('sessions.json')
   return sessions
-    .filter((session) => now - Date.parse(session.lastSeen) < SESSION_TTL_MS)
+    .filter((session) => isLive(session, now))
+    .map(({ pending: _pending, limit, ...session }) =>
+      isLimitActive(limit, now) ? { ...session, limit } : session,
+    )
     .sort((a, b) => Date.parse(b.lastSeen) - Date.parse(a.lastSeen))
 }
 
-const upsert = (sessions: Session[], next: Omit<Session, 'lastSeen'>, now: number): Session[] => {
-  const entry = { ...next, lastSeen: new Date(now).toISOString() }
+const upsert = (
+  sessions: StoredSession[],
+  next: Omit<StoredSession, 'lastSeen'>,
+  now: number,
+): StoredSession[] => {
+  const known = sessions.find((session) => session.id === next.id)
+  const entry = { limit: known?.limit, pending: known?.pending, ...next, lastSeen: new Date(now).toISOString() }
   return [...sessions.filter((session) => session.id !== next.id), entry]
 }
 
@@ -144,9 +168,38 @@ export const upsertSession = (
   now = Date.now(),
 ): Promise<Session> =>
   enqueue(async () => {
-    const sessions = upsert(await readList<Session>('sessions.json'), input, now)
-    await writeList('sessions.json', sessions)
-    return sessions[sessions.length - 1] as Session
+    await writeList('sessions.json', upsert(await readList<StoredSession>('sessions.json'), input, now))
+    return { ...input, lastSeen: new Date(now).toISOString() }
+  })
+
+export type TurnReport = {
+  /** The turn ended because the agent is at its usage limit. */
+  limited?: { resetsAt?: string }
+  /** The model answered, so the agent is not at its limit. */
+  replied?: boolean
+  /** The turn ended normally, so the comments it took are done with. */
+  finished?: boolean
+}
+
+/** Records how a turn of a known session went. False when the session is unknown. */
+export const reportTurn = (id: string, report: TurnReport, now = Date.now()): Promise<boolean> =>
+  enqueue(async () => {
+    const sessions = await readList<StoredSession>('sessions.json')
+    const known = sessions.find((session) => session.id === id)
+    if (!known) return false
+    let { limit, pending = [] } = known
+    if (report.limited) {
+      const { resetsAt } = report.limited
+      limit = { at: new Date(now).toISOString(), ...(resetsAt ? { resetsAt } : {}), comments: pending }
+    } else if (report.replied) limit = undefined
+    // A harness may also run its stop hook after a turn that hit the limit.
+    if (report.finished && !isLimitActive(limit, now)) pending = []
+    if (limit === known.limit && pending.length === (known.pending ?? []).length) return true
+    await writeList(
+      'sessions.json',
+      sessions.map((session) => (session.id === id ? { ...session, limit, pending } : session)),
+    )
+    return true
   })
 
 export const removeSession = (id: string): Promise<boolean> =>
@@ -398,9 +451,8 @@ export const createApprovals = (
   now = Date.now(),
 ): Promise<Approval[] | ApprovalRefusal> =>
   enqueue(async () => {
-    const live = (await readList<Session>('sessions.json')).some(
-      (session) =>
-        session.id === input.sessionId && now - Date.parse(session.lastSeen) <= SESSION_TTL_MS,
+    const live = (await readList<StoredSession>('sessions.json')).some(
+      (session) => session.id === input.sessionId && isLive(session, now),
     )
     if (!live) return 'no_session'
     for (const { board, hash } of input.boards) {
@@ -433,9 +485,8 @@ export const createApproval = (
   now = Date.now(),
 ): Promise<Approval | ApprovalRefusal> =>
   enqueue(async () => {
-    const live = (await readList<Session>('sessions.json')).some(
-      (session) =>
-        session.id === input.sessionId && now - Date.parse(session.lastSeen) <= SESSION_TTL_MS,
+    const live = (await readList<StoredSession>('sessions.json')).some(
+      (session) => session.id === input.sessionId && isLive(session, now),
     )
     if (!live) return 'no_session'
     if ((await closureOf(input.board)).content !== input.hash) return 'stale'
@@ -487,8 +538,8 @@ export const recordApprovals = (
   })
 
 export const isSessionLive = async (sessionId: string, now = Date.now()): Promise<boolean> =>
-  (await readList<Session>('sessions.json')).some(
-    (session) => session.id === sessionId && now - Date.parse(session.lastSeen) <= SESSION_TTL_MS,
+  (await readList<StoredSession>('sessions.json')).some(
+    (session) => session.id === sessionId && isLive(session, now),
   )
 
 /** Queues a variant request for a live session; its next claim delivers it. */
@@ -547,10 +598,14 @@ const joinText = (...parts: string[]): string => parts.filter((part) => part !==
 
 export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
   enqueue(async () => {
-    const sessions = await readList<Session>('sessions.json')
-    const known = sessions.find((session) => session.id === sessionId)
+    const stored = await readList<StoredSession>('sessions.json')
+    const known = stored.find((session) => session.id === sessionId)
     const identity = known ?? { id: sessionId, label: sessionId, cwd: '' }
-    await writeList('sessions.json', upsert(sessions, identity, now))
+    const sessions = upsert(stored, identity, now)
+    await writeList('sessions.json', sessions)
+    if (isLimitActive(known?.limit, now)) {
+      return { batch: null, count: 0, text: '', comments: [], approvals: [], variants: [], pages: [] }
+    }
     // Approvals are marked delivered last, after everything that can throw, so a failed claim
     // leaves them queued for the next one.
     const allApprovals = await readList<Approval>('approvals.json')
@@ -653,6 +708,8 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
         : comment,
     )
     await writeList('comments.json', next)
+    const pending = [...new Set([...(known?.pending ?? []), ...ids])]
+    await writeList('sessions.json', upsert(sessions, { ...identity, pending }, now))
     touched([...ids])
     const paths: Record<string, string> = {}
     const claimedImages = next.flatMap((comment) =>

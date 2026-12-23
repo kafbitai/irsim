@@ -900,7 +900,7 @@
           "name": "CanvasSession",
           "title": "Canvas session",
           "x": 2696,
-          "y": 18268,
+          "y": 19424,
           "width": 288,
           "height": 260,
           "section": "comments-agent-session"
@@ -909,7 +909,7 @@
           "name": "CanvasSessionSeveral",
           "title": "Session: two sessions, menu open",
           "x": 3064,
-          "y": 18268,
+          "y": 19424,
           "width": 288,
           "height": 260,
           "section": "comments-agent-session"
@@ -918,7 +918,7 @@
           "name": "CanvasSessionOneOpen",
           "title": "Session: one session, menu open",
           "x": 5368,
-          "y": 18268,
+          "y": 19424,
           "width": 288,
           "height": 160,
           "section": "comments-agent-session"
@@ -927,7 +927,7 @@
           "name": "CanvasSessionPick",
           "title": "Session: pick one of several",
           "x": 3432,
-          "y": 18268,
+          "y": 19424,
           "width": 288,
           "height": 90,
           "section": "comments-agent-session"
@@ -936,7 +936,7 @@
           "name": "CanvasSessionNone",
           "title": "Session: none listening",
           "x": 3800,
-          "y": 18268,
+          "y": 19424,
           "width": 288,
           "height": 90,
           "section": "comments-agent-session"
@@ -945,7 +945,7 @@
           "name": "CanvasThreadSessions",
           "title": "Thread: two sessions, replies name their session",
           "x": 4168,
-          "y": 18268,
+          "y": 19424,
           "width": 320,
           "height": 900,
           "section": "comments-agent-session"
@@ -954,7 +954,7 @@
           "name": "CanvasThreadNoSession",
           "title": "Comments panel: no session",
           "x": 4568,
-          "y": 18268,
+          "y": 19424,
           "width": 320,
           "height": 820,
           "section": "comments-agent-session"
@@ -963,7 +963,7 @@
           "name": "CanvasThreadNoTarget",
           "title": "Comments panel: comment without a session",
           "x": 4968,
-          "y": 18268,
+          "y": 19424,
           "width": 320,
           "height": 820,
           "section": "comments-agent-session"
@@ -1007,7 +1007,7 @@
         {
           "name": "CanvasTopBar",
           "title": "Canvas top bar",
-          "x": 128,
+          "x": 9696,
           "y": 20428,
           "width": 1440,
           "height": 48,
@@ -1016,7 +1016,7 @@
         {
           "name": "CanvasTopBarIdle",
           "title": "Top bar: no session, nothing to approve",
-          "x": 1648,
+          "x": 11216,
           "y": 20428,
           "width": 1440,
           "height": 48,
@@ -1025,7 +1025,7 @@
         {
           "name": "CanvasToolbar",
           "title": "Canvas toolbar",
-          "x": 6376,
+          "x": 15944,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -1034,7 +1034,7 @@
         {
           "name": "CanvasToolbarComment",
           "title": "Toolbar: comment tool",
-          "x": 6676,
+          "x": 16244,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -1043,7 +1043,7 @@
         {
           "name": "CanvasFocusBar",
           "title": "Canvas focus bar",
-          "x": 6976,
+          "x": 16544,
           "y": 20428,
           "width": 380,
           "height": 40,
@@ -1052,7 +1052,7 @@
         {
           "name": "CanvasZoomBar",
           "title": "Canvas zoom bar",
-          "x": 128,
+          "x": 9696,
           "y": 21064,
           "width": 260,
           "height": 200,
@@ -1061,7 +1061,7 @@
         {
           "name": "CanvasZoomBarMenu",
           "title": "Zoom bar: menu open",
-          "x": 468,
+          "x": 10036,
           "y": 21064,
           "width": 260,
           "height": 540,
@@ -1070,7 +1070,7 @@
         {
           "name": "CanvasSearch",
           "title": "Canvas search",
-          "x": 976,
+          "x": 10544,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1079,7 +1079,7 @@
         {
           "name": "CanvasSearchRecent",
           "title": "Canvas search: recent",
-          "x": 1696,
+          "x": 11264,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1088,7 +1088,7 @@
         {
           "name": "CanvasSearchEmpty",
           "title": "Canvas search: no results",
-          "x": 2416,
+          "x": 11984,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1097,7 +1097,7 @@
         {
           "name": "CanvasToast",
           "title": "Canvas toast",
-          "x": 3304,
+          "x": 12872,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1106,7 +1106,7 @@
         {
           "name": "CanvasToastArranged",
           "title": "Toast: page arranged",
-          "x": 3804,
+          "x": 13372,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1115,7 +1115,7 @@
         {
           "name": "CanvasToastArrangedHand",
           "title": "Toast: hand-placed boards arranged",
-          "x": 4304,
+          "x": 13872,
           "y": 21064,
           "width": 460,
           "height": 44,
@@ -1124,7 +1124,7 @@
         {
           "name": "CanvasToastArrangedSection",
           "title": "Toast: one section arranged",
-          "x": 4844,
+          "x": 14412,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1133,7 +1133,7 @@
         {
           "name": "CanvasToastArrangedNeighbours",
           "title": "Toast: one section arranged, neighbours moved",
-          "x": 5844,
+          "x": 15412,
           "y": 21064,
           "width": 500,
           "height": 44,
@@ -1142,7 +1142,7 @@
         {
           "name": "CanvasToastArrangeNone",
           "title": "Toast: nothing to arrange",
-          "x": 5344,
+          "x": 14912,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1475,7 +1475,7 @@
         {
           "name": "CanvasTopBarMore",
           "title": "Canvas top bar: more menu",
-          "x": 3168,
+          "x": 12736,
           "y": 20428,
           "width": 1440,
           "height": 340,
@@ -1484,7 +1484,7 @@
         {
           "name": "CanvasTopBarMoreNoSession",
           "title": "Canvas top bar: more menu, no agent session",
-          "x": 4688,
+          "x": 14256,
           "y": 20428,
           "width": 1440,
           "height": 340,
@@ -1700,7 +1700,7 @@
         {
           "name": "CanvasZoomBarQueued",
           "title": "Zoom bar: thumbnails rendering",
-          "x": 128,
+          "x": 9696,
           "y": 21304,
           "width": 260,
           "height": 200,
@@ -2186,7 +2186,7 @@
         {
           "name": "CanvasToastKept",
           "title": "Toast: one board kept",
-          "x": 3368,
+          "x": 12936,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2195,7 +2195,7 @@
         {
           "name": "CanvasToastKeptSeveral",
           "title": "Toast: several boards kept",
-          "x": 3908,
+          "x": 13476,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2204,7 +2204,7 @@
         {
           "name": "CanvasToastKeptRepeat",
           "title": "Toast: the same move tried again",
-          "x": 4448,
+          "x": 14016,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2213,7 +2213,7 @@
         {
           "name": "CanvasToastKeptResized",
           "title": "Toast: a size kept",
-          "x": 4988,
+          "x": 14556,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2222,7 +2222,7 @@
         {
           "name": "CanvasToastKeptLong",
           "title": "Toast: board with a long title kept",
-          "x": 3368,
+          "x": 12936,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2231,7 +2231,7 @@
         {
           "name": "CanvasToastKeptAccepted",
           "title": "Toast: after Move back",
-          "x": 3908,
+          "x": 13476,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2240,7 +2240,7 @@
         {
           "name": "CanvasToastKeptDark",
           "title": "Toast: one board kept, dark",
-          "x": 4448,
+          "x": 14016,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2294,7 +2294,7 @@
         {
           "name": "CanvasToastKeptArranged",
           "title": "Toast: an arrange kept",
-          "x": 4988,
+          "x": 14556,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2303,7 +2303,7 @@
         {
           "name": "CanvasToastKeptChanges",
           "title": "Toast: place and size kept",
-          "x": 3368,
+          "x": 12936,
           "y": 21620,
           "width": 460,
           "height": 80,
@@ -2312,7 +2312,7 @@
         {
           "name": "CanvasToastKeptStays",
           "title": "Toast: Move back on a board that changed since",
-          "x": 3908,
+          "x": 13476,
           "y": 21620,
           "width": 460,
           "height": 80,
@@ -2427,6 +2427,24 @@
           "section": "comments-prompt-threads"
         },
         {
+          "name": "CanvasThreadPromptLimit",
+          "title": "Threads panel: prompts wait, usage limit",
+          "x": -400,
+          "y": 19216,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptLimitDark",
+          "title": "Threads panel: prompts wait, usage limit, dark",
+          "x": -2000,
+          "y": 20116,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
           "name": "CanvasComposerNarrow",
           "title": "Canvas composer: in the right sidebar",
           "x": 4384,
@@ -2447,7 +2465,7 @@
         {
           "name": "CanvasComposerNarrowNoSession",
           "title": "Canvas composer: in the right sidebar, no agent session",
-          "x": 5120,
+          "x": 7264,
           "y": 27904,
           "width": 288,
           "height": 220,
@@ -2456,7 +2474,7 @@
         {
           "name": "CanvasComposerRtl",
           "title": "Canvas composer: Arabic board names and prompt",
-          "x": 5488,
+          "x": 7632,
           "y": 27904,
           "width": 288,
           "height": 220,
@@ -2465,7 +2483,7 @@
         {
           "name": "CanvasComposerPhone",
           "title": "Canvas composer: phone",
-          "x": 5856,
+          "x": 8000,
           "y": 27904,
           "width": 390,
           "height": 240,
@@ -2474,7 +2492,7 @@
         {
           "name": "CanvasComposerCompactPhone",
           "title": "Canvas composer: slim bar on a phone",
-          "x": 5104,
+          "x": 7264,
           "y": 27728,
           "width": 390,
           "height": 96,
@@ -2483,7 +2501,7 @@
         {
           "name": "CanvasAppMobileThreadPrompt",
           "title": "Canvas app: phone, prompt with a reply",
-          "x": 4672,
+          "x": 5612,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2492,6 +2510,123 @@
         {
           "name": "CanvasAppMobileThreadResolved",
           "title": "Canvas app: phone, resolved threads",
+          "x": 6082,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasSessionLimit",
+          "title": "Session: usage limit, reset time known",
+          "x": 3432,
+          "y": 19594,
+          "width": 288,
+          "height": 90,
+          "section": "comments-agent-session"
+        },
+        {
+          "name": "CanvasSessionLimitUnknown",
+          "title": "Session: usage limit, reset time unknown",
+          "x": 3800,
+          "y": 19594,
+          "width": 288,
+          "height": 90,
+          "section": "comments-agent-session"
+        },
+        {
+          "name": "CanvasSessionLimitSeveral",
+          "title": "Session: usage limit in the open menu",
+          "x": 5368,
+          "y": 19664,
+          "width": 288,
+          "height": 260,
+          "section": "comments-agent-session"
+        },
+        {
+          "name": "CanvasSessionLimitCompact",
+          "title": "Session: usage limit in the top bar row",
+          "x": 2696,
+          "y": 19764,
+          "width": 260,
+          "height": 90,
+          "section": "comments-agent-session"
+        },
+        {
+          "name": "CanvasSessionLimitDark",
+          "title": "Session: usage limit, dark",
+          "x": 3036,
+          "y": 19764,
+          "width": 288,
+          "height": 260,
+          "section": "comments-agent-session"
+        },
+        {
+          "name": "CanvasThreadLimit",
+          "title": "Comments panel: agent at its usage limit",
+          "x": 2528,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasThreadLimitUnknown",
+          "title": "Comments panel: usage limit, reset time unknown",
+          "x": 2928,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasThreadLimitDark",
+          "title": "Comments panel: agent at its usage limit, dark",
+          "x": 3328,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasComposerLimit",
+          "title": "Canvas composer: agent at its usage limit",
+          "x": 5104,
+          "y": 27728,
+          "width": 640,
+          "height": 300,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerLimitUnknown",
+          "title": "Canvas composer: usage limit, reset time unknown",
+          "x": 5824,
+          "y": 27728,
+          "width": 640,
+          "height": 300,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerLimitDark",
+          "title": "Canvas composer: agent at its usage limit, dark",
+          "x": 6544,
+          "y": 27728,
+          "width": 640,
+          "height": 300,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasAppMobileThreadLimit",
+          "title": "Canvas app: mobile thread, usage limit",
+          "x": 4672,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileThreadLimitDark",
+          "title": "Canvas app: mobile thread, usage limit, dark",
           "x": 5142,
           "y": 28228,
           "width": 390,

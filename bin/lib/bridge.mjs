@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { boardNameOf, listBoards } from './board-file.mjs'
 import { resolvePublicHost } from './public-host.mjs'
+import { codexLimit } from './usage-limit.mjs'
 
 const CONFIG_FILE = '.irsim.json'
 const PORT_MIN = 3200
@@ -309,6 +310,9 @@ const register = async (port, { agent, session, cwd }, env = process.env) => {
 
 const claim = async (port, session) =>
   request(port, '/api/comments/claim', { method: 'POST', body: { sessionId: session } })
+
+const reportTurn = async (port, session, report) =>
+  request(port, `/api/sessions/${encodeURIComponent(session)}/turn`, { method: 'POST', body: report })
 
 const release = async (port, session, claimed) =>
   request(port, '/api/comments/release', {
@@ -686,7 +690,8 @@ const designChangedSinceStart = (root, session) => {
 
 /**
  * Codex hook: register on start, deliver comments before a model request, on a user prompt and
- * when the agent stops. Every path prints one JSON object for Codex to read, or nothing.
+ * when the agent stops, and report the usage limit after a model request. Every path prints one
+ * JSON object for Codex to read, or nothing.
  */
 const codexHook = async (event) => {
   const payload = await parseHookInput()
@@ -723,9 +728,19 @@ const codexHook = async (event) => {
   }
   if (!healthy) return {}
   if (!session) return {}
+  if (event === 'PostModelRequest') {
+    // A subagent can run on another model, whose limit does not stop the session.
+    if (payload.agent_id) return {}
+    const limited = codexLimit(payload)
+    if (!limited && payload.status !== 'completed') return {}
+    if (limited) await register(port, { agent: 'codex', session, cwd }).catch(() => undefined)
+    await reportTurn(port, session, limited ? { limited } : { replied: true }).catch(() => undefined)
+    return {}
+  }
   // A canvas started after the session began has no session yet; register before claiming so
   // the session keeps its label and agent.
   await register(port, { agent: 'codex', session, cwd }).catch(() => undefined)
+  if (event === 'Stop') await reportTurn(port, session, { finished: true }).catch(() => undefined)
   if (event === 'Stop' && payload.stop_hook_active === true) return {}
   const result = await claim(port, session).catch(() => null)
   if (!result || !result.count || !result.text) {

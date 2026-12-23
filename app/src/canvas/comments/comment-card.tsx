@@ -13,6 +13,7 @@ import type { ScopeNames } from '../composer-model'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
+import { commentLimit, commentLimitText } from './limit'
 import { isReadyToResolve } from './model'
 import { NotSent, PromptPlace } from './prompt-parts'
 import type { Comment, CommentView, Session } from './types'
@@ -111,6 +112,8 @@ export function CommentCard({
     comment.status !== 'draft' &&
     !notSent &&
     !(prompt && comment.status === 'queued' && comment.replies.length === 0)
+  const limit = commentLimit(comment, sessions)
+  const status = limit ? 'queued' : comment.status
   const replier = (id: string | undefined) =>
     sessions.length > 1 ? sessions.find((live) => live.id === id)?.title : undefined
 
@@ -187,8 +190,8 @@ export function CommentCard({
             Not sent
           </Badge>
         ) : (
-          <Badge size="sm" tone={comment.status === 'delivered' ? 'success' : 'neutral'}>
-            {STATUS[comment.status]}
+          <Badge size="sm" tone={status === 'delivered' ? 'success' : 'neutral'}>
+            {STATUS[status]}
           </Badge>
         )}
       </div>
@@ -253,11 +256,16 @@ export function CommentCard({
           ))}
         </ul>
       ) : null}
-      {prompt && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
+      {prompt && !limit && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">
           {comment.status === 'queued'
             ? 'Waiting for the agent to receive it.'
             : 'The agent has it. No reply yet.'}
+        </p>
+      ) : null}
+      {limit ? (
+        <p role="status" className="m-0 rounded-lg bg-warning px-2.5 py-2 text-xs text-warning-foreground">
+          {commentLimitText(limit)}
         </p>
       ) : null}
       {comment.replies.length > 0 ? (

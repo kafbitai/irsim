@@ -35,6 +35,7 @@ body{margin:0}
 </div>
 </section>
 <sc-if value="{{showNote}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">No agent session listening. Run /irsim in your coding agent.</p></sc-if>
+<sc-if value="{{limited}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--warning-foreground);">{{limitNote}}</p></sc-if>
 </sc-if>
 <sc-if value="{{compact}}" hint-placeholder-val="{{false}}">
 <section aria-label="Ask the agent" style="display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 44px; padding: 5px 6px 5px 12px; border: 1px solid {{edge}}; border-radius: 12px; background: var(--background);">
@@ -47,7 +48,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"empty","options":["empty","typed","options","images","nosession"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"scope":{"editor":"enum","default":"none","options":["none","page","section","board","boards","boards-rtl"]},"target":{"editor":"text","default":"Dialog"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"note":{"editor":"enum","default":"shown","options":["shown","hidden"]},"$preview":{"width":640,"height":300}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"empty","options":["empty","typed","options","images","nosession"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"scope":{"editor":"enum","default":"none","options":["none","page","section","board","boards","boards-rtl"]},"target":{"editor":"text","default":"Dialog"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"note":{"editor":"enum","default":"shown","options":["shown","hidden"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":640,"height":300}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state, size, scope, narrow, target } = this.props
@@ -77,6 +78,8 @@ class Component extends BoardLogic {
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       regular: !compact,
+      limited: !compact && !noSession && (this.props.limit || 'none') !== 'none',
+      limitNote: this.props.limit === 'reset' ? 'Usage limit reached. The agent gets messages after 15:45.' : 'Usage limit reached. Messages stay queued until the agent can work again.',
       compact,
       edge: typed ? 'var(--ring)' : 'var(--border-strong)',
       isPage: kind === 'page',

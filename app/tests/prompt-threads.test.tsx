@@ -8,7 +8,14 @@ import { DELETE, PATCH } from '../src/app/api/comments/[id]/route'
 import { POST as pageRequests } from '../src/app/api/page-requests/route'
 import { CommentCard } from '../src/canvas/comments/comment-card'
 import type { Comment, Session } from '../src/canvas/comments/types'
-import { claim, listComments, removeSession, updateComment, upsertSession } from '../src/lib/comments-store'
+import {
+  claim,
+  listComments,
+  removeSession,
+  reportTurn,
+  updateComment,
+  upsertSession,
+} from '../src/lib/comments-store'
 
 const json = (body: unknown) =>
   new Request('http://x/api', { method: 'POST', body: JSON.stringify(body) })
@@ -126,6 +133,16 @@ describe('prompt threads', () => {
     expect((await claim('s2')).text).toContain(id)
   })
 
+  it('keeps a prompt queued while the agent is at its usage limit, and delivers it after', async () => {
+    await reportTurn('s1', { limited: {} })
+    const id = await ask()
+    expect((await claim('s1')).comments).toEqual([])
+    expect((await DELETE(json({}), at(id))).status).toBe(409)
+    expect((await listComments({ page: 'sales' }))[0]?.status).toBe('queued')
+    await reportTurn('s1', { replied: true })
+    expect((await claim('s1')).comments.map((comment) => comment.id)).toEqual([id])
+  })
+
   it('loads a comments file and a queued request of an older version', async () => {
     const old = {
       id: 'c_old',
@@ -180,7 +197,7 @@ describe('prompt thread card', () => {
   })
   const session: Session = { id: 's2', label: 's', cwd: '/', lastSeen: '', title: 'Other' }
   const nothing = async () => {}
-  const render = (comment: Comment, props: { active?: boolean; sessionEnded?: boolean } = {}) =>
+  const render = (comment: Comment, props: { active?: boolean; sessionEnded?: boolean; sessions?: Session[] } = {}) =>
     renderToStaticMarkup(
       <CommentCard
         comment={comment}
@@ -188,7 +205,7 @@ describe('prompt thread card', () => {
         active={props.active ?? false}
         sessionEnded={props.sessionEnded ?? false}
         scope={{ kind: 'page', names: ['Sales'] }}
-        sessions={[session]}
+        sessions={props.sessions ?? [session]}
         activeSessionId="s2"
         onOpen={() => {}}
         onLocate={() => {}}
@@ -221,5 +238,16 @@ describe('prompt thread card', () => {
     const html = render(thread({ status: 'queued', replies: [reply] }), { sessionEnded: true })
     expect(html).toContain('Send again')
     expect(html).not.toContain('Discard')
+  })
+
+  it('stays Queued and says why when the agent is at its usage limit', () => {
+    const limited: Session = { ...session, id: 's1', limit: { at: '', comments: ['p_1'] } }
+    for (const status of ['queued', 'delivered'] as const) {
+      const html = render(thread({ status }), { sessions: [limited] })
+      expect(html).toContain('Queued')
+      expect(html).toContain('It reached its usage limit.')
+      expect(html).not.toContain('Waiting for the agent')
+      expect(html).not.toContain('The agent has it')
+    }
   })
 })

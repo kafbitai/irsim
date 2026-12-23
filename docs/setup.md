@@ -163,6 +163,8 @@ The Antigravity, Pi, OpenCode and Command Code connectors are also published in 
 
 Codex registers on `SessionStart`, receives comments as context before a model request and on a user prompt, and the `Stop` hook keeps it going while comments are queued. Its `/irsim` comes from `~/.codex/prompts/irsim.md`, which the installer links; the plugin also ships the same prompt. Antigravity CLI uses the same hook lifecycle (`SessionStart`, `PreInvocation`, `Stop`) through `plugin/harnesses/antigravity` and ships `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow` and `irsim-design` as plugin skills plus `design_canvas` over MCP. The other connectors poll while listening. In OpenCode, Pi and Command Code, `/irsim [page or board]` opens the canvas and starts listening, `/irsim-stop` stops, and `/irsim-comments [page]` counts the open comments. The canvas labels each session with its agent.
 
+When Claude Code or Codex reaches its plan usage limit, the canvas shows the limit and keeps new comments queued until the reset time, or until the next turn that works. A comment the agent already has is not sent again. The Codex texts come from its source code and are not confirmed with a real limit. The other agents do not report a limit, so nothing changes for them.
+
 ### Antigravity CLI (`agy`)
 
 Install the bundled Antigravity plugin (includes the `design_canvas` MCP server, `SessionStart` / `PreInvocation` / `Stop` hooks, and the `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow` and `irsim-design` skills):

@@ -160,6 +160,7 @@ type Session = { id: string; label: string; cwd: string; lastSeen: string }  // 
 | `POST /api/sessions` `{ id, label, cwd }` | Upsert, sets `lastSeen` |
 | `GET /api/sessions` | Live sessions, newest first |
 | `DELETE /api/sessions/<id>` | Remove |
+| `POST /api/sessions/<id>/turn` `{ limited?: { resetsAt? }, replied?, finished? }` | How a turn went. `limited` sets the usage limit: a claim returns nothing until the reset time, or until a turn reports `replied`. `finished` marks the claimed comments as done with |
 | `GET /api/comments?status=&page=&board=&session=` | List, newest first |
 | `POST /api/comments` `{ page, board, file, line, element, rect, body }` | New draft |
 | `PATCH /api/comments/<id>` `{ body? , status?: 'resolved' }` | Edit a draft, or resolve |
