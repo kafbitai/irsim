@@ -1,11 +1,10 @@
 'use client'
 
-import { type PointerEvent, useCallback, useMemo, useRef } from 'react'
+import { type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react'
 import type { Camera } from './camera'
 import type { Layout, Rect } from './geometry'
 import { visibleWorld } from './geometry'
 import { centerOn, fromMinimap, minimapMap, toMinimap } from './navigation'
-import { useMountEffect } from './use-mount-effect'
 
 const WIDTH = 200
 const MAX_HEIGHT = 140
@@ -30,15 +29,18 @@ export function Minimap({
   const outline = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
 
-  useMountEffect(() =>
-    camera.subscribe((view, size) => {
-      const element = outline.current
-      if (!element || size.width === 0) return
-      const rect = toMinimap(map, visibleWorld(view, size))
-      element.style.width = `${rect.width}px`
-      element.style.height = `${rect.height}px`
-      element.style.transform = `translate(${rect.x}px, ${rect.y}px)`
-    }),
+  // Syncs the outline with the camera, an external system, and with the bounds of the page.
+  useEffect(
+    () =>
+      camera.subscribe((view, size) => {
+        const element = outline.current
+        if (!element || size.width === 0) return
+        const rect = toMinimap(map, visibleWorld(view, size))
+        element.style.width = `${rect.width}px`
+        element.style.height = `${rect.height}px`
+        element.style.transform = `translate(${rect.x}px, ${rect.y}px)`
+      }),
+    [camera, map],
   )
 
   const aim = useCallback(

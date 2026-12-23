@@ -1,8 +1,9 @@
-import type { BoardEdit, CanvasEdit } from '../lib/canvas-layout'
+import type { BoardEdit, CanvasEdit, ClearedBoard } from '../lib/canvas-layout'
 
 export const MERGE_WINDOW_MS = 1000
 
-export type ApplyResult = { ok: true } | { ok: false; status: number; error: string }
+/** `cleared` lists the boards that did not go where the edit puts them, and `skipped` the ones that are gone. */
+export type ApplyResult = { ok: true; cleared?: ClearedBoard[] | undefined; skipped?: string[] | undefined } | { ok: false; status: number; error: string }
 export type Apply = (edit: CanvasEdit) => Promise<ApplyResult>
 export type Direction = 'undo' | 'redo'
 
@@ -12,7 +13,10 @@ export type Outcome =
   | { kind: 'failed'; direction: Direction; message: string }
   | { kind: 'empty'; direction: Direction }
 
-type Entry = { label: string; before: CanvasEdit; after: CanvasEdit; merge?: string; at: number }
+/** What an entry did, or a function that says it without the boards that are gone. */
+export type Label = string | ((gone: string[]) => string)
+
+export type Entry = { label: Label; before: CanvasEdit; after: CanvasEdit; merge?: string; at: number }
 
 function mergeBoards(first: BoardEdit[] = [], second: BoardEdit[] = []): BoardEdit[] {
   const merged = new Map<string, BoardEdit>()
@@ -26,10 +30,43 @@ function mergeEdits(first: CanvasEdit, second: CanvasEdit): CanvasEdit {
   const merged: CanvasEdit = { boards: mergeBoards(first.boards, second.boards) }
   const sections = second.sections ?? first.sections
   if (sections) merged.sections = sections
+  const covers = second.covers ?? first.covers
+  if (covers) merged.covers = covers
   return merged
 }
 
 const unmerged = ({ merge: _merge, ...rest }: Entry): Entry => rest
+
+type Side = 'before' | 'after'
+
+const setsPlace = (item: BoardEdit) => item.x !== undefined || item.y !== undefined
+
+const withPlace = (entry: Entry, side: Side, name: string, place: { x: number; y: number }): Entry => ({
+  ...entry,
+  [side]: {
+    ...entry[side],
+    boards: entry[side].boards?.map((item) =>
+      item.name === name && setsPlace(item) ? { ...item, x: item.x ?? place.x, y: item.y ?? place.y } : item,
+    ),
+  },
+})
+
+/**
+ * `entries` for the boards an undo or a redo put elsewhere. An edit holds only the axis it changed, so
+ * the latest entry that places such a board gets the other axis from `placeOf`, or it would mix two places.
+ */
+function fillPlaces(entries: Entry[], side: Side, cleared: ClearedBoard[], placeOf: 'wanted' | 'from'): Entry[] {
+  const next = [...entries]
+  for (const board of cleared) {
+    const place = board[placeOf]
+    const at = next.findLastIndex((entry) =>
+      entry[side].boards?.some((item) => item.name === board.name && setsPlace(item)),
+    )
+    const entry = next[at]
+    if (place && entry) next[at] = withPlace(entry, side, board.name, place)
+  }
+  return next
+}
 
 const missing = /no (?:board|section) named (\S+)/
 
@@ -53,7 +90,7 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
   let redos: Entry[] = []
   let busy: Promise<unknown> = Promise.resolve()
 
-  const record = (label: string, before: CanvasEdit, after: CanvasEdit, merge?: string) => {
+  const record = (label: Label, before: CanvasEdit, after: CanvasEdit, merge?: string) => {
     const at = now()
     const last = undos.at(-1)
     redos = []
@@ -70,10 +107,10 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
     undos = [...undos, { label, before, after, ...(merge === undefined ? {} : { merge }), at }]
   }
 
-  const step = async (direction: Direction): Promise<Outcome> => {
+  const step = async (direction: Direction, only?: Entry): Promise<Outcome> => {
     const from = direction === 'undo' ? undos : redos
     const entry = from.at(-1)
-    if (!entry) return { kind: 'empty', direction }
+    if (!entry || (only && entry !== only)) return { kind: 'empty', direction }
     const edit = direction === 'undo' ? entry.before : entry.after
     const result = await apply(edit)
     const rest = from.filter((candidate) => candidate !== entry)
@@ -85,26 +122,30 @@ export function createHistory(apply: Apply, now: () => number = Date.now) {
       }
       return { kind: 'failed', direction, message: result.error }
     }
+    const cleared = result.cleared ?? []
     if (direction === 'undo') {
-      undos = rest
-      redos = [...redos, unmerged(entry)]
+      undos = fillPlaces(rest, 'before', cleared, 'wanted')
+      redos = fillPlaces([...redos, unmerged(entry)], 'after', cleared, 'from')
     } else {
-      redos = rest
-      undos = [...undos, unmerged(entry)]
+      redos = fillPlaces(rest, 'after', cleared, 'wanted')
+      undos = fillPlaces([...undos, unmerged(entry)], 'before', cleared, 'from')
     }
-    return { kind: 'done', direction, label: entry.label }
+    return { kind: 'done', direction, label: typeof entry.label === 'string' ? entry.label : entry.label(result.skipped ?? []) }
   }
 
-  const run = (direction: Direction) => {
-    const next = busy.then(() => step(direction))
+  const run = (direction: Direction, only?: Entry) => {
+    const next = busy.then(() => step(direction, only))
     busy = next.catch(() => undefined)
     return next
   }
 
   return {
     record,
-    undo: () => run('undo'),
+    /** With `only`, does nothing unless that entry is the latest one when the earlier undos are done. */
+    undo: (only?: Entry) => run('undo', only),
     redo: () => run('redo'),
+    /** The entry the next undo reverts. */
+    latest: () => undos.at(-1) ?? null,
     canUndo: () => undos.length > 0,
     canRedo: () => redos.length > 0,
     clear: () => {

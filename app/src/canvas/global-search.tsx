@@ -19,6 +19,7 @@ export type GlobalSearchProps = {
   pageId?: string
   onSelectBoards?: (names: string[]) => void
   onOpenSettings?: () => void
+  onArrangePage?: (() => void) | undefined
 }
 
 const boardHref = (page: string, board: string) =>
@@ -33,7 +34,7 @@ async function membersOf(section: SearchSection): Promise<string[]> {
     .map((board) => board.name)
 }
 
-export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pageId, onSelectBoards, onOpenSettings }: GlobalSearchProps) {
+export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pageId, onSelectBoards, onOpenSettings, onArrangePage }: GlobalSearchProps) {
   const router = useRouter()
   const { toggle } = useTheme()
 
@@ -48,6 +49,9 @@ export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pag
   }, [onOpenChange])
 
   const actions: SearchAction[] = [
+    ...(onArrangePage
+      ? [{ id: 'arrange-page', label: 'Arrange page', hint: 'Shift+A', run: onArrangePage }]
+      : []),
     { id: 'pages', label: 'All pages', hint: 'Go to the page index', run: () => router.push('/') },
     { id: 'toggle-theme', label: 'Toggle theme', hint: 'Light or dark', run: toggle },
     ...(onOpenSettings

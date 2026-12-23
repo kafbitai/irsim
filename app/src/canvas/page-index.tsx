@@ -70,7 +70,7 @@ function IndexSearch({
 function Index({ onOpenSettings, onSearch }: { onOpenSettings: () => void; onSearch: () => void }) {
   useLegacyRedirect(useSearchParams().get('board'))
   const pages = useApi<PageSummary[]>('/api/pages')
-  usePagesRefresh(pages.refetch)
+  usePagesRefresh(pages.refetch, pages.catchUp)
   if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." />
   return <Groups pages={pages.data} onOpenSettings={onOpenSettings} onSearch={onSearch} />
 }

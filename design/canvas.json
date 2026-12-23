@@ -21,6 +21,11 @@
           "parent": "app-screens"
         },
         {
+          "id": "app-screens-arrange",
+          "title": "Arrange",
+          "parent": "app-screens"
+        },
+        {
           "id": "app-screens-responsive",
           "title": "Responsive and mobile",
           "parent": "app-screens"
@@ -326,6 +331,42 @@
           "width": 1440,
           "height": 948,
           "section": "app-screens-feedback-and-settings"
+        },
+        {
+          "name": "CanvasAppArrangeBefore",
+          "title": "Canvas app: hand-placed boards before Arrange",
+          "x": 6400,
+          "y": 2408,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-arrange"
+        },
+        {
+          "name": "CanvasAppArranged",
+          "title": "Canvas app: page arranged, with undo",
+          "x": 7920,
+          "y": 2408,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-arrange"
+        },
+        {
+          "name": "CanvasAppArrangeUndone",
+          "title": "Canvas app: arrange undone",
+          "x": 6400,
+          "y": 3484,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-arrange"
+        },
+        {
+          "name": "CanvasAppArrangeNone",
+          "title": "Canvas app: nothing to arrange",
+          "x": 7920,
+          "y": 3484,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-arrange"
         },
         {
           "name": "CanvasAppSettings",
@@ -969,7 +1010,7 @@
         {
           "name": "CanvasToolbar",
           "title": "Canvas toolbar",
-          "x": 4856,
+          "x": 6376,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -978,7 +1019,7 @@
         {
           "name": "CanvasToolbarComment",
           "title": "Toolbar: comment tool",
-          "x": 5156,
+          "x": 6676,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -987,7 +1028,7 @@
         {
           "name": "CanvasFocusBar",
           "title": "Canvas focus bar",
-          "x": 5456,
+          "x": 6976,
           "y": 20428,
           "width": 380,
           "height": 40,
@@ -1042,6 +1083,51 @@
           "name": "CanvasToast",
           "title": "Canvas toast",
           "x": 3304,
+          "y": 21064,
+          "width": 420,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastArranged",
+          "title": "Toast: page arranged",
+          "x": 3804,
+          "y": 21064,
+          "width": 420,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastArrangedHand",
+          "title": "Toast: hand-placed boards arranged",
+          "x": 4304,
+          "y": 21064,
+          "width": 460,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastArrangedSection",
+          "title": "Toast: one section arranged",
+          "x": 4844,
+          "y": 21064,
+          "width": 420,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastArrangedNeighbours",
+          "title": "Toast: one section arranged, neighbours moved",
+          "x": 5844,
+          "y": 21064,
+          "width": 500,
+          "height": 44,
+          "section": "bars-search-and-controls-toast"
+        },
+        {
+          "name": "CanvasToastArrangeNone",
+          "title": "Toast: nothing to arrange",
+          "x": 5344,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1381,6 +1467,15 @@
           "section": "bars-search-and-controls-top-bar"
         },
         {
+          "name": "CanvasTopBarMoreNoSession",
+          "title": "Canvas top bar: more menu, no agent session",
+          "x": 4688,
+          "y": 20428,
+          "width": 1440,
+          "height": 340,
+          "section": "bars-search-and-controls-top-bar"
+        },
+        {
           "name": "CanvasFrameMenuCopy",
           "title": "Frame: context menu, copy submenu",
           "x": 3156,
@@ -1636,6 +1731,24 @@
           "name": "CanvasAppMobileThread",
           "title": "Canvas app: mobile thread drawer",
           "x": 1474,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileMore",
+          "title": "Canvas app: phone, More menu",
+          "x": 2792,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileArranged",
+          "title": "Canvas app: phone, page arranged",
+          "x": 3262,
           "y": 28228,
           "width": 390,
           "height": 844,

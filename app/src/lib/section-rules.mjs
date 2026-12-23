@@ -37,14 +37,17 @@ export const areaProblem = (section) => {
 }
 
 /**
- * A section of `canvas.json` without a color or an area that breaks the rules or is `null`, so one wrong
+ * A section of `canvas.json` without a color, an area or a layout that breaks the rules or is `null`, so one wrong
  * value does not block the other edits on its page. The same object when there is none.
  */
 export const usableSection = (section) => {
   const badColor = colorProblem(section) !== null
   const badArea = areaProblem(section) !== null
+  const badLayout = layoutProblems(section).length > 0
   const drops = (key, value) =>
-    (key === 'color' && (badColor || value === null)) || (AREA.includes(key) && (badArea || value === null))
+    (key === 'color' && (badColor || value === null)) ||
+    (key === 'layout' && (badLayout || value === null)) ||
+    (AREA.includes(key) && (badArea || value === null))
   const entries = Object.entries(section)
   const kept = entries.filter(([key, value]) => !drops(key, value))
   return kept.length === entries.length ? section : Object.fromEntries(kept)

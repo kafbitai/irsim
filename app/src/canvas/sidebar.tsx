@@ -5,7 +5,7 @@ import type { ApprovalState } from "./approvals/use-approvals";
 import { formatNumber } from "../lib/format-number";
 import Link from "next/link";
 import { Input, cn } from "../ui";
-import { ChevronDown, LayoutGrid, LocateFixed } from "../ui/icons";
+import { ChevronDown, LayoutDashboard, LocateFixed } from "../ui/icons";
 import {
   Fragment,
   type ReactNode,
@@ -127,7 +127,6 @@ function SectionHeader({
   onSelect,
   onFocus,
   onArrange,
-  canArrange,
   onMenu,
 }: {
   title: string;
@@ -139,8 +138,6 @@ function SectionHeader({
   onSelect: () => void;
   onFocus: () => void;
   onArrange: () => void;
-  /** False for a section whose boards all live in sub-sections: there is nothing to lay out. */
-  canArrange: boolean;
   onMenu: (point: Point) => void;
 }) {
   return (
@@ -199,11 +196,10 @@ function SectionHeader({
         type="button"
         aria-label={`Arrange ${title}`}
         title={`Arrange ${title}`}
-        disabled={!canArrange}
         onClick={onArrange}
-        className="me-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover:opacity-100 disabled:cursor-default disabled:opacity-0 group-hover:disabled:opacity-40"
+        className="me-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover:opacity-100"
       >
-        <LayoutGrid aria-hidden="true" className="size-3.5" />
+        <LayoutDashboard aria-hidden="true" className="size-3.5" />
       </button>
     </li>
   );
@@ -541,7 +537,6 @@ export const Sidebar = memo(function Sidebar({
           onSelect={() => onSelectBoards(subtree)}
           onFocus={() => onFocusSection(section.id)}
           onArrange={() => onArrangeSection(section.id)}
-          canArrange={boards.some((board) => board.section === section.id)}
           onMenu={(point) => onSectionMenu(section.id, point)}
         />
         {closed ? null : own.map((board) => renderBoard(board, depth + 1))}

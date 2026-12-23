@@ -113,6 +113,27 @@ body{margin:0}
 </div>
 </div>
 
+<sc-if value="{{showMore}}" hint-placeholder-val="{{false}}">
+<div role="menu" aria-label="More" style="position: absolute; top: 4px; right: 12px; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<div style="padding: 6px 8px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="one" size="compact" hint-size="214px,32px"></import></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Approve all and build (3)</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
+<div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Settings</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Switch to dark theme</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
+<div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Undo</span><span style="font-size: 12px; color: var(--muted-foreground);">Ctrl Z</span></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Redo</span><span style="font-size: 12px; color: var(--muted-foreground);">Shift Ctrl Z</span></div>
+<div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Arrange page</span><span style="font-size: 12px; color: var(--muted-foreground);">Shift A</span></div>
+<div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Reorganize frames with agent</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
+</div>
+</sc-if>
+<sc-if value="{{showToast}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 80px; --cv-h: 38px; --cv-bg: transparent;">
+<import name="CanvasToast" theme="{{theme}}" message="Arranged 5 boards, 3 of them placed by hand" tone="info" action="undo" hint-size="366px,44px"></import>
+</div>
+</sc-if>
+
 <!-- Non-blocking Slide-Over Drawers -->
 
 <sc-if value="{{showSidebar}}" hint-placeholder-val="{{false}}">
@@ -135,7 +156,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"toast":{"editor":"enum","default":"none","options":["none","arranged"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
@@ -149,6 +170,8 @@ class Component extends BoardLogic {
       showSidebar,
       showInspector,
       showThread,
+      showMore: drawer === 'more',
+      showToast: this.props.toast === 'arranged',
       sidebarPressed: showSidebar ? 'true' : 'false',
       inspectorPressed: showInspector || showThread ? 'true' : 'false',
       inspectorLabel: showInspector || showThread ? 'Hide inspector' : 'Show inspector',

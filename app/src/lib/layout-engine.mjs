@@ -1,4 +1,5 @@
 import { findOverlaps, GAP, near, placeAtEnd, resolveCollisions, TITLE_BAR } from './board-placement.mjs'
+import { usableSection } from './section-rules.mjs'
 
 /** The margin the canvas draws around the boards of a section. */
 export const SECTION_PAD = 64
@@ -56,9 +57,9 @@ export const storedArea = (entry) =>
     ? { x: entry.x, y: entry.y, width: entry.width, height: entry.height }
     : null
 
-/** The parent links of `sections`. A parent that is not in the list counts as none, and a cycle ends the chain. */
+/** The parent links of `sections`, each as `usableSection` returns it. A parent that is not in the list counts as none, and a cycle ends the chain. */
 export const sectionTree = (sections) => {
-  const byId = new Map(sections.map((entry) => [entry.id, entry]))
+  const byId = new Map(sections.map((entry) => [entry.id, usableSection(entry)]))
   const parentOf = new Map(
     sections.map((entry) => [entry.id, typeof entry.parent === 'string' && byId.has(entry.parent) ? entry.parent : null]),
   )

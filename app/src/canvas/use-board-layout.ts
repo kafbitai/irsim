@@ -1,12 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { type CanvasEdit } from '../lib/canvas-layout'
+import type { Arranged } from '../lib/arrange-canvas'
+import type { CanvasEdit, ClearedBoard } from '../lib/canvas-layout'
 import { type Device, deviceOf } from '../lib/device-frame'
+import { arrangeEdits } from './arrange-result'
 import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
-import { type ApplyResult, createHistory, type Outcome } from './history'
-import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey } from './layout-sync'
+import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
+import { createSaveQueue } from './save-queue'
+import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey, withCovers } from './layout-sync'
 import {
   applySectionEdit,
   assignEdits,
@@ -29,16 +32,18 @@ type Pending = {
 
 const rectOf = ({ x, y, width, height }: Rect): Rect => ({ x, y, width, height })
 
-async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
+type Answer<T> = { ok: true; data: T } | Extract<ApplyResult, { ok: false }>
+
+async function request<T>(url: string, method: 'PATCH' | 'POST', body: unknown): Promise<Answer<T>> {
   try {
-    const response = await fetch('/api/canvas', {
-      method: 'PATCH',
+    const response = await fetch(url, {
+      method,
       cache: 'no-store',
       keepalive: true,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ page, ...edit }),
+      body: JSON.stringify(body),
     })
-    if (response.ok) return { ok: true }
+    if (response.ok) return { ok: true, data: (await response.json()) as T }
     const detail = (await response.json().catch(() => null)) as { error?: unknown } | null
     return {
       ok: false,
@@ -48,6 +53,11 @@ async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
   } catch (failure) {
     return { ok: false, status: 0, error: String((failure as Error)?.message ?? failure) }
   }
+}
+
+async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
+  const answer = await request<{ cleared?: ClearedBoard[]; skipped?: string[] }>('/api/canvas', 'PATCH', { page, ...edit })
+  return answer.ok ? { ok: true, cleared: answer.data.cleared, skipped: answer.data.skipped } : answer
 }
 
 /**
@@ -94,11 +104,12 @@ export function useBoardLayout(
     }
   }
   const pending = useRef<Pending | null>(null)
-  const saves = useRef<Promise<unknown>>(Promise.resolve())
+  const [saves] = useState(createSaveQueue)
   const nudgeTimer = useRef(0)
   const errorTimer = useRef(0)
   const baseRef = useRef(base)
   const stateRef = useRef(sectionState)
+  const boardsRef = useRef(base)
 
   /** Sections with a stored layout that these moves break: a frame moved or resized by hand, not the whole section. */
   const layoutClears = useCallback((moves: Move[]) => {
@@ -144,6 +155,7 @@ export function useBoardLayout(
   useEffect(() => {
     baseRef.current = base
     stateRef.current = sectionState
+    boardsRef.current = boards
   })
 
   const applyLocal = useCallback((edit: CanvasEdit) => {
@@ -173,6 +185,9 @@ export function useBoardLayout(
         if (result.ok) {
           applyLocal(edit)
           confirm(edit.boards)
+          const cleared = result.cleared?.map(({ name, x, y }) => ({ name, x, y }))
+          if (cleared) applyLocal({ boards: cleared })
+          confirm(cleared)
         }
         return result
       }),
@@ -201,10 +216,11 @@ export function useBoardLayout(
       const before: CanvasEdit = { ...geometry.before, ...cleared?.before }
       const after: CanvasEdit = { ...geometry.after, ...cleared?.after }
       if (cleared) applyLocal(cleared.after)
+      const recorded = withCovers({ before, after }, boardsRef.current)
       const saved = send(pageId, after).then((result) => {
         if (result.ok) {
           confirm(moves.map(({ name, rect }) => ({ name, ...rect })))
-          return history.record(label, before, after, merge)
+          return history.record(label, recorded.before, recorded.after, merge)
         }
         if (cleared) applyLocal(cleared.before)
         setPlaced((current) => ({
@@ -214,9 +230,9 @@ export function useBoardLayout(
         const names = moves.map((move) => move.name).join(', ')
         fail(`Could not save ${names}: ${result.error}`)
       })
-      saves.current = saves.current.then(() => saved)
+      void saves.add(() => saved)
     },
-    [applyLocal, confirm, fail, history, layoutClears, pageId],
+    [applyLocal, confirm, fail, history, layoutClears, pageId, saves],
   )
 
   const flush = useCallback(() => {
@@ -235,18 +251,46 @@ export function useBoardLayout(
   const editSections = useCallback(
     (label: string, before: CanvasEdit, after: CanvasEdit) => {
       flush()
+      const recorded = withCovers({ before, after }, boardsRef.current)
       applyLocal(after)
       const saved = send(pageId, after).then((result) => {
         if (result.ok) {
           confirm(after.boards)
-          return history.record(label, before, after)
+          return history.record(label, recorded.before, recorded.after)
         }
         applyLocal(before)
         fail(`Could not save ${label}: ${result.error}`)
       })
-      saves.current = saves.current.then(() => saved)
+      void saves.add(() => saved)
     },
-    [applyLocal, confirm, fail, flush, history, pageId],
+    [applyLocal, confirm, fail, flush, history, pageId, saves],
+  )
+
+  /**
+   * Arranges the page, or one section, on the server and records one history entry. `null` while
+   * an arrange of the same page or section runs, and after a failure, which sets `error`.
+   */
+  const arrange = useCallback(
+    async (section: string | null): Promise<{ arranged: Arranged; entry: Entry | null } | null> => {
+      flush()
+      return saves.addOnce(section, async () => {
+        const answer = await request<Arranged>('/api/canvas/arrange', 'POST', { page: pageId, section })
+        if (!answer.ok) {
+          fail(`Could not arrange the ${section === null ? 'page' : 'section'}: ${answer.error}`)
+          return null
+        }
+        const arranged = answer.data
+        setError(null)
+        if (arranged.moves.length === 0) return { arranged, entry: null }
+        const { before, after } = arrangeEdits(arranged, boardsRef.current)
+        applyLocal(after)
+        confirm(after.boards)
+        const names = arranged.moves.map((move) => move.name)
+        history.record((gone) => describe('arrange', names.filter((name) => !gone.includes(name))), before, after)
+        return { arranged, entry: history.latest() }
+      })
+    },
+    [applyLocal, confirm, describe, fail, flush, history, pageId, saves],
   )
 
   const preview = useCallback((rects: Record<string, Rect> | null) => setLive(rects), [])
@@ -333,14 +377,14 @@ export function useBoardLayout(
   )
 
   const walk = useCallback(
-    async (direction: 'undo' | 'redo'): Promise<Outcome> => {
+    (direction: 'undo' | 'redo', only?: Entry): Promise<Outcome> => {
       flush()
-      await saves.current
-      return direction === 'undo' ? history.undo() : history.redo()
+      return saves.add(() => (direction === 'undo' ? history.undo(only) : history.redo()))
     },
-    [flush, history],
+    [flush, history, saves],
   )
-  const undo = useCallback(() => walk('undo'), [walk])
+  /** With `only`, does nothing when a later edit is on top of that entry. */
+  const undo = useCallback((only?: Entry) => walk('undo', only), [walk])
   const redo = useCallback(() => walk('redo'), [walk])
 
   useMountEffect(() => flush)
@@ -354,6 +398,7 @@ export function useBoardLayout(
     commit,
     nudge,
     editSections,
+    arrange,
     undo,
     redo,
     record: history.record,

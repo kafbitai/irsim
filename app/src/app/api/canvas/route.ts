@@ -1,7 +1,9 @@
 import { isLucideIcon } from '../../../lib/canvas-pages'
+import type { ClearedBoard } from '../../../lib/canvas-layout'
 import { isDevice } from '../../../lib/device-frame'
-import { applyEdit, type CanvasEdit, editPage, placeBoard } from '../../../lib/canvas-layout'
-import { editCanvas, invalid, locked, readCanvas, writeCanvas } from '../../../lib/canvas-file'
+import { applyEdit, type CanvasEdit, type CanvasFile, editPage, placeBoard } from '../../../lib/canvas-layout'
+import { canvasSnapshot, editCanvas, invalid, locked, readCanvas, writeCanvas } from '../../../lib/canvas-file'
+import { keepPlacements } from '../../../lib/person-edits'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -24,7 +26,10 @@ export async function POST(request: Request): Promise<Response> {
   }
   const problem = invalid(body)
   if (problem) return Response.json({ error: problem }, { status: 400 })
-  await locked(() => writeCanvas(body))
+  await locked(async () => {
+    const current = canvasSnapshot()
+    await writeCanvas(current ? await keepPlacements(current, body as CanvasFile, false) : body)
+  })
   return Response.json({ ok: true })
 }
 
@@ -40,14 +45,21 @@ const editOf = (body: Record<string, unknown>): CanvasEdit | string => {
     }
   }
   if (body.sections !== undefined && !isRecord(body.sections)) return 'sections must be an object'
-  return { boards: body.boards, sections: body.sections } as CanvasEdit
+  const { covers, existingOnly } = body
+  if (existingOnly !== undefined && typeof existingOnly !== 'boolean') return 'existingOnly must be true or false'
+  const isPair = (pair: unknown) =>
+    Array.isArray(pair) && pair.length === 4 && pair.every((value, at) => (at < 2 ? typeof value === 'string' : Number.isFinite(value)))
+  if (covers !== undefined && !(Array.isArray(covers) && covers.every(isPair))) return 'covers must be a list of two board names, a width and a height'
+  return { boards: body.boards, sections: body.sections, covers, existingOnly } as CanvasEdit
 }
 
 /**
  * Applies one layout edit. The body is either `{ page, board, x, y, width, height }` (one board) or
  * `{ page, boards?, sections? }` (several boards and section edits). Without `board`, `boards` and
  * `sections`, `{ page, title?, icon? }` edits the page: `icon` is a Lucide icon name, `null` removes it. Runs under one lock so two
- * requests cannot lose each other's edit.
+ * requests cannot lose each other's edit. The answer to an undo or a redo, an edit with `covers`, lists in
+ * `cleared` the boards that went elsewhere because their place was taken, and in `skipped`
+ * the boards of an undone or redone arrange that are gone.
  */
 export async function PATCH(request: Request): Promise<Response> {
   let body: unknown
@@ -61,6 +73,8 @@ export async function PATCH(request: Request): Promise<Response> {
   }
   const { page } = body
   let apply: Parameters<typeof editCanvas>[0]
+  let cleared: ClearedBoard[] | undefined
+  let skipped: string[] | undefined
   if (typeof body.board === 'string') {
     const { board } = body
     const rect = { x: body.x, y: body.y, width: body.width, height: body.height }
@@ -71,9 +85,13 @@ export async function PATCH(request: Request): Promise<Response> {
   } else {
     const edit = editOf(body)
     if (typeof edit === 'string') return Response.json({ error: edit }, { status: 400 })
-    apply = (canvas) => applyEdit(canvas, page, edit)
+    apply = (canvas) => {
+      const result = applyEdit(canvas, page, edit)
+      if ('canvas' in result) ({ cleared, skipped } = result)
+      return result
+    }
   }
   const failure = await editCanvas(apply)
   if (failure) return Response.json({ error: failure.error }, { status: failure.status })
-  return Response.json({ ok: true })
+  return Response.json({ ok: true, ...(cleared ? { cleared } : {}), ...(skipped ? { skipped } : {}) })
 }

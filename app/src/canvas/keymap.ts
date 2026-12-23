@@ -15,6 +15,7 @@ export type Command =
   | 'redo'
   | 'select-all'
   | 'create-section'
+  | 'arrange-page'
   | 'tool-move'
   | 'tool-hand'
   | 'tool-comment'
@@ -87,6 +88,9 @@ export function modChord({ key, ctrlKey, metaKey, altKey, shiftKey }: ChordInput
 
 export type KeyInput = { key: string; code: string; shiftKey: boolean }
 
+/** Whether the key types A, or is the A key of a layout without Latin letters, such as Arabic. */
+const isLetterA = (key: string, code: string) => key.toLowerCase() === 'a' || (code === 'KeyA' && !/^[a-z]$/i.test(key))
+
 /** Shift+digit is read from `code`, because `key` holds `!` or `@` on some layouts. Plain `0` and `1` stay as aliases. */
 export function commandFor({ key, code, shiftKey }: KeyInput): Command | null {
   const arrow = nudgeFor(key, shiftKey)
@@ -97,6 +101,7 @@ export function commandFor({ key, code, shiftKey }: KeyInput): Command | null {
     if (code === 'Digit0') return 'actual-size'
     if (key === 'N') return 'previous-board'
     if (key === 'S') return 'create-section'
+    if (isLetterA(key, code)) return 'arrange-page'
     if (key === '+') return 'zoom-in'
     return null
   }

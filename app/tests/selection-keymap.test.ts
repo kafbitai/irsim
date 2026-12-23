@@ -118,6 +118,12 @@ describe('commandFor', () => {
     expect(key('v')).toBe('tool-move')
     expect(key('h')).toBe('tool-hand')
     expect(key('S', { shiftKey: true })).toBe('create-section')
+    expect(key('A', { shiftKey: true })).toBe('arrange-page')
+    expect(key('a', { code: 'KeyA', shiftKey: true })).toBe('arrange-page')
+    expect(key('\u0650', { code: 'KeyA', shiftKey: true })).toBe('arrange-page')
+    expect(key('A', { code: 'KeyQ', shiftKey: true })).toBe('arrange-page')
+    expect(key('Q', { code: 'KeyA', shiftKey: true })).toBeNull()
+    expect(key('a')).toBeNull()
   })
 
   it('keeps plain 0 and 1 as fit and 100%', () => {
