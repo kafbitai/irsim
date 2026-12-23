@@ -143,20 +143,20 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{showInspector}}" hint-placeholder-val="{{false}}">
-<div role="dialog" aria-label="Inspector drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 312px; max-width: 86%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px;">
+<div role="dialog" aria-label="Inspector drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 312px; max-width: 86%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;">
 <import name="CanvasInspector" theme="{{theme}}" approval="none" imports="3" mode="single" collapsed="false" hint-size="288px,796px"></import>
 </div>
 </sc-if>
 
 <sc-if value="{{showThread}}" hint-placeholder-val="{{false}}">
-<div role="dialog" aria-label="Comments drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 320px; max-width: 88%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px;">
-<import name="CanvasThread" theme="{{theme}}" state="open" tabs="yes" hint-size="320px,796px"></import>
+<div role="dialog" aria-label="Comments drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 320px; max-width: 88%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;">
+<import name="CanvasThread" theme="{{theme}}" state="{{threads}}" prompts="{{prompts}}" tabs="yes" hint-size="320px,796px"></import>
 </div>
 </sc-if>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
@@ -171,6 +171,8 @@ class Component extends BoardLogic {
       showSidebar,
       showInspector,
       showThread,
+      prompts: this.props.prompts || 'none',
+      threads: this.props.threads || 'open',
       showMore: drawer === 'more',
       showToast: kept || this.props.toast === 'arranged',
       toastMessage: kept ? 'Kept Confirmation dialog where you put it' : 'Arranged 5 boards, 3 of them placed by hand',
