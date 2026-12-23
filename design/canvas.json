@@ -2686,8 +2686,8 @@
           "section": "comments-comments-panel"
         },
         {
-          "name": "CanvasThreadLimitTryNow",
-          "title": "Proposal, not built: Try now on the usage limit note",
+          "name": "CanvasThreadLimitTrying",
+          "title": "Comments panel: Try now pressed",
           "x": 3728,
           "y": 18268,
           "width": 320,
@@ -2695,9 +2695,27 @@
           "section": "comments-comments-panel"
         },
         {
-          "name": "CanvasThreadLimitTryNowDark",
-          "title": "Proposal, not built: Try now on the usage limit note, dark",
+          "name": "CanvasThreadLimitTryingPrompt",
+          "title": "Comments panel: Try now pressed, Codex needs a prompt",
           "x": 4128,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasThreadLimitTryingHeld",
+          "title": "Comments panel: Try now pressed, agent has the comment",
+          "x": 4528,
+          "y": 18268,
+          "width": 320,
+          "height": 900,
+          "section": "comments-comments-panel"
+        },
+        {
+          "name": "CanvasThreadLimitTryingDark",
+          "title": "Comments panel: Try now pressed, Codex needs a prompt, dark",
+          "x": 4928,
           "y": 18268,
           "width": 320,
           "height": 900,

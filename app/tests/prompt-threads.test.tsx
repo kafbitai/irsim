@@ -240,6 +240,13 @@ describe('prompt thread card', () => {
     expect(html).not.toContain('Discard')
   })
 
+  it('says only what Try now does after the limit is lifted', () => {
+    const tried: Session = { ...session, id: 's1', tried: { by: 'agent', comments: [] } }
+    const html = render(thread({ status: 'queued' }), { sessions: [tried] })
+    expect(html).toContain('Trying the agent again.')
+    expect(html).not.toContain('Waiting for the agent to receive it.')
+  })
+
   it('stays Queued and says why when the agent is at its usage limit', () => {
     const limited: Session = { ...session, id: 's1', limit: { at: '', comments: ['p_1'] } }
     for (const status of ['queued', 'delivered'] as const) {

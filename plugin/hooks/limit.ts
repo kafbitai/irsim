@@ -47,7 +47,7 @@ type Blocked = {
   wasFull?: boolean
 }
 
-/** After a load the state of the session is not known, so its first prompt reports too. */
+/** After a load the state of the session is not known, so its first answer reports too. */
 let mayBeLimited = true
 let blocked: Blocked | null = null
 
@@ -81,7 +81,7 @@ export async function reportAnswer($: Engine): Promise<void> {
   await reportWorking($, { finished: true })
 }
 
-/** The agent does something, so it is not at its limit. If it still is, its next failure says so. */
+/** The agent did something that needs its model, so it is not at its limit. */
 export async function reportWorking($: Engine, body: { finished?: true } = {}): Promise<void> {
   if (!mayBeLimited && !body.finished) return
   const isSent = await report($, { replied: true, ...body }).catch(() => false)
@@ -91,7 +91,7 @@ export async function reportWorking($: Engine, body: { finished?: true } = {}): 
 }
 
 /**
- * Ends the limit of an idle session that can work again before the reset time: another account
+ * Lifts the limit of an idle session that may work again before the reset time: another account
  * signed in, another model after a limit of one model, or a window that was full and is not now.
  * Every read is local and free.
  */
@@ -101,7 +101,7 @@ export async function checkRecovery($: Engine): Promise<void> {
   const account = accountId && (await accountOf($))
   const current = model && (await $.session.model().catch(() => undefined))
   if ((account && account !== accountId) || (current && current !== model) || (await isWindowOpen($, window))) {
-    await reportWorking($)
+    if (await report($, { tried: true }).catch(() => false)) blocked = null
   }
 }
 
