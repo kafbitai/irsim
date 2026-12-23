@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Canvas composer: usage limit, reset time unknown</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<import name="CanvasComposer" state="typed" limit="unknown" theme="{{theme}}" hint-size="640px,300px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":640,"height":300}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>

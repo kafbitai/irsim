@@ -26,6 +26,7 @@ body{margin:0}
 <sc-if value="{{hasImages}}" hint-placeholder-val="{{false}}">
 <div style="display: flex; gap: 8px; padding: 0 4px;"><sc-for list="{{images}}" as="img"><span style="position: relative; display: block; width: 56px; height: 56px; border: 1px solid var(--border); border-radius: 8px; background: var(--muted);"><span aria-hidden="true" style="position: absolute; top: -6px; right: -6px; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 9999px; background: var(--card); color: var(--muted-foreground);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span></sc-for></div>
 </sc-if>
+<sc-if value="{{limited}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 0 8px; font-size: 12px; line-height: 16px; color: var(--warning-foreground);">{{limitNote}}</p></sc-if>
 <sc-if value="{{regular}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; align-items: center; gap: 12px; padding: 0 8px; font-size: 12px; color: var(--muted-foreground);">
 <sc-if value="{{hasScope}}" hint-placeholder-val="{{false}}"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">About {{scopeLabel}}</span></sc-if>
@@ -45,7 +46,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"empty","options":["empty","typed","options","images","nosession"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"scope":{"editor":"enum","default":"none","options":["none","page","board","boards"]},"target":{"editor":"text","default":"Dialog"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":640,"height":300}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"empty","options":["empty","typed","options","images","nosession"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"scope":{"editor":"enum","default":"none","options":["none","page","board","boards"]},"target":{"editor":"text","default":"Dialog"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":640,"height":300}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state, size, scope, narrow, target } = this.props
@@ -61,6 +62,8 @@ class Component extends BoardLogic {
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       regular: !compact,
+      limited: !compact && !noSession && (this.props.limit || 'none') !== 'none',
+      limitNote: this.props.limit === 'reset' ? 'Usage limit reached. The agent gets messages after 15:45.' : 'Usage limit reached. Messages stay queued until the agent can work again.',
       compact,
       hasScope: scope !== 'none' && !compact,
       scopeLabel: scopes[scope] || '',
