@@ -207,7 +207,7 @@ The tool an agent uses from its session. `action` is required.
 
 | Action | Arguments | Effect |
 | --- | --- | --- |
-| `open` | `page`, `board` (optional) | Opens the canvas in a browser, starts the server when needed, and registers the session for comments |
+| `open` | `page`, `board`, `open` (optional) | Returns the canvas URL, starts the server when needed, and registers the session for comments. It opens no browser, unless `open` is `true` or `IRSIM_OPEN=1` is set |
 | `page` | `page` | Lists the sections and boards of a page, with sizes, imports and variants |
 | `comments` | `status`, `page` (optional) | Lists comments. Without `status` it leaves out resolved ones. `status` is `draft`, `queued`, `delivered` or `resolved` |
 | `reply` | `id`, `body` | Replies to a comment |
