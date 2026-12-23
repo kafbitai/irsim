@@ -78,7 +78,7 @@ body{margin:0}
 </li>
 </ul>
 </section>
-<sc-if value="{{hasComments}}" hint-placeholder-val="{{true}}"><div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasComposer" narrow="yes" scope="page" theme="{{theme}}" state="{{composerState}}" hint-size="288px,150px"></import></div></sc-if>
+<sc-if value="{{showComposer}}" hint-placeholder-val="{{true}}"><div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasComposer" narrow="yes" scope="page" theme="{{theme}}" state="{{composerState}}" hint-size="288px,150px"></import></div></sc-if>
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <div style="display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: rotate({{chevronAngle}}deg);"><path d="m6 9 6 6 6-6"/></svg>Resolved (1)</div>
 <sc-if value="{{resolvedOpen}}" hint-placeholder-val="{{false}}">
@@ -129,6 +129,7 @@ class Component extends BoardLogic {
       isEmpty,
       composerState: noSession ? 'nosession' : 'empty',
       hasComments: !isEmpty,
+      showComposer: !isEmpty && !viewing,
       resolvedOpen,
       resolveMenu: this.props.resolve === 'open',
       showDrafts: this.props.resolve !== 'open' && this.props.drafts !== 'hidden',
