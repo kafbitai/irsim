@@ -2533,6 +2533,24 @@
           "section": "comments-prompt-threads"
         },
         {
+          "name": "CanvasThreadPromptLimitMove",
+          "title": "Threads panel: move a waiting prompt",
+          "x": -1600,
+          "y": 20116,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptLimitMoveDark",
+          "title": "Threads panel: move a waiting prompt, dark",
+          "x": -1200,
+          "y": 20116,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
           "name": "CanvasComposerNarrow",
           "title": "Canvas composer: in the right sidebar",
           "x": 4384,

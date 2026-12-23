@@ -20,6 +20,7 @@ import {
   scopeNames,
   SEND_HINT,
 } from './composer-model'
+import { useKept } from './kept-drafts'
 import { ScopeChip } from './scope-names'
 import { sendAsk } from './page-requests'
 import { generateLabel, togglePreset } from './variants/variants-model'
@@ -164,14 +165,14 @@ export const AgentComposer = memo(function AgentComposer({
 }) {
   const { loaded, sessionId, sessions } = useSession()
   const limit = sessions.find((session) => session.id === sessionId)?.limit
-  const pasted = usePastedImages()
+  const pasted = usePastedImages([], 'prompt')
   const picker = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useKept('prompt', '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [variants, setVariants] = useState(false)
-  const [chosen, setChosen] = useState<string[]>([])
+  const [variants, setVariants] = useKept('prompt:variants', { on: false, chosen: [] as string[] })
+  const { chosen } = variants
 
   const field = useRef<HTMLTextAreaElement>(null)
   const focused = useRef(focusSignal)
@@ -184,13 +185,13 @@ export const AgentComposer = memo(function AgentComposer({
   useEffect(() => {
     if (optionsSignal === opened.current) return
     opened.current = optionsSignal
-    setVariants(true)
+    setVariants((now) => ({ ...now, on: true }))
     setMenuOpen(true)
-  }, [optionsSignal])
+  }, [optionsSignal, setVariants])
   const slim = size === 'slim'
   const names = scopeNames(scope)
   const board = scope.kind === 'board' ? scope.name : null
-  const generating = variants && board !== null
+  const generating = variants.on && board !== null
   const ready = generating
     ? canGenerate({ sessionId, presets: chosen.length, pending })
     : canSend({ text, sessionId, uploading: pasted.uploading, pending })
@@ -211,8 +212,7 @@ export const AgentComposer = memo(function AgentComposer({
           sessionId,
         })
         pasted.reset([])
-        setVariants(false)
-        setChosen([])
+        setVariants({ on: false, chosen: [] })
       } else {
         threadId = await sendAsk({
           sessionId,
@@ -277,9 +277,9 @@ export const AgentComposer = memo(function AgentComposer({
         open={menuOpen}
         onOpenChange={setMenuOpen}
         enabled={generating}
-        onToggle={() => setVariants((on) => !on)}
+        onToggle={() => setVariants((now) => ({ ...now, on: !now.on }))}
         chosen={chosen}
-        onChoose={(preset) => setChosen((list) => togglePreset(list, preset))}
+        onChoose={(preset) => setVariants((now) => ({ ...now, chosen: togglePreset(now.chosen, preset) }))}
       />
     ) : null
   const sendLabel = generating ? generateLabel(chosen.length) : 'Send'

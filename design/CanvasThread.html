@@ -82,9 +82,9 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{commentClosed}}" hint-placeholder-val="{{false}}"><button type="button" style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 28px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>Reply</button></sc-if>
 </li>
-<sc-if value="{{pDelivered}}" hint-placeholder-val="{{false}}"><li style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasPromptThread" status="delivered" limit="{{promptLimit}}" theme="{{theme}}" hint-size="288px,160px"></import></li></sc-if>
+<sc-if value="{{pDelivered}}" hint-placeholder-val="{{false}}"><li style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasPromptThread" status="delivered" session="{{promptSession}}" limit="{{promptLimit}}" theme="{{theme}}" hint-size="288px,160px"></import></li></sc-if>
 <sc-if value="{{pReplied}}" hint-placeholder-val="{{false}}"><li style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasPromptThread" status="replied" open="yes" theme="{{theme}}" hint-size="288px,160px"></import></li></sc-if>
-<sc-if value="{{pQueued}}" hint-placeholder-val="{{false}}"><li style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasPromptThread" status="queued" limit="{{promptLimit}}" theme="{{theme}}" hint-size="288px,160px"></import></li></sc-if>
+<sc-if value="{{pQueued}}" hint-placeholder-val="{{false}}"><li style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasPromptThread" status="queued" session="{{promptSession}}" limit="{{promptLimit}}" theme="{{theme}}" hint-size="288px,160px"></import></li></sc-if>
 <sc-if value="{{pFailed}}" hint-placeholder-val="{{false}}"><li style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasPromptThread" status="failed" theme="{{theme}}" hint-size="288px,160px"></import></li></sc-if>
 </ul>
 </section>
@@ -148,6 +148,7 @@ class Component extends BoardLogic {
       showTabs,
       limit,
       promptLimit: wanted,
+      promptSession: this.props.sessions === 'several' ? 'several' : 'one',
       limited,
       tried,
       triedNote,
