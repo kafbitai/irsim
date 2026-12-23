@@ -34,7 +34,7 @@ function ViewChip({ view, viewing }: { view: CommentView; viewing: boolean }) {
     <p className="m-0">
       <span
         className={`inline-flex h-5 items-center gap-1 rounded-full px-2 text-[11px] font-semibold whitespace-nowrap ${
-          viewing ? 'bg-blue-600 text-white' : 'bg-info text-info-foreground'
+          viewing ? 'bg-play-solid text-white' : 'bg-info text-info-foreground'
         }`}
       >
         <ViewIcon preset={view.preset} />
