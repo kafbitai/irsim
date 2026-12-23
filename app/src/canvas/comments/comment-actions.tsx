@@ -9,7 +9,7 @@ import { Check, ChevronDown } from '../../ui/icons'
 import type { Session } from './types'
 
 export const NO_SESSION = 'No agent session listening'
-const NO_TARGET = 'Pick a session for this comment'
+const NO_TARGET = 'Pick a session for this thread'
 
 /**
  * The session a sent comment goes to. Its replies and Approve and build go there. A comment whose
@@ -34,8 +34,8 @@ export function CommentSession({
         <DropdownMenuTrigger asChild>
           <Button
             variant="secondary"
-            aria-label="Comment session"
-            title="Change the session this comment goes to"
+            aria-label="Thread session"
+            title="Change the session this thread goes to"
             disabled={disabled || sessions.length === 0}
             className={`h-7 min-w-0 flex-1 justify-start gap-1.5 rounded-lg bg-transparent px-2 text-xs font-normal text-foreground ${current ? 'border-border' : 'border-destructive'}`}
           >
@@ -80,6 +80,7 @@ export function ReplySplit({
   busy,
   onReply,
   canBuild,
+  showBuild = true,
   onApproveAndBuild,
   onResolve,
   showResolve = true,
@@ -88,6 +89,8 @@ export function ReplySplit({
   busy: boolean
   onReply: () => void
   canBuild: boolean
+  /** False for a prompt that is not about boards: there is no board to approve. */
+  showBuild?: boolean
   onApproveAndBuild: () => void
   onResolve: () => void
   showResolve?: boolean
@@ -136,6 +139,7 @@ export function ReplySplit({
           <span className="font-medium">Resolve</span>
           <span className="text-xs text-muted-foreground">Closes the thread without building</span>
         </DropdownMenuItem>
+        {showBuild ? (
         <DropdownMenuItem
           disabled={!canBuild}
           onSelect={onApproveAndBuild}
@@ -148,6 +152,7 @@ export function ReplySplit({
               : NO_TARGET}
           </span>
         </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

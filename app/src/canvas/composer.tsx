@@ -1,10 +1,10 @@
 'use client'
 
-import { ArrowUp, Paperclip } from 'lucide-react'
-import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUp } from 'lucide-react'
+import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
 import { PRESETS } from '../lib/variant-presets'
 import { Button, Textarea, cn } from '../ui'
-import { ChevronDown, Sparkles } from '../ui/icons'
+import { ChevronDown, ImagePlus, Sparkles } from '../ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/components/ui/popover'
 import { ImageStrip } from './comments/image-strip'
 import { usePastedImages } from './comments/use-pasted-images'
@@ -15,17 +15,19 @@ import {
   askScope,
   canGenerate,
   canSend,
-  hintFor,
-  scopeLabel,
+  NO_SESSION_HINT,
+  scopeNames,
+  SEND_HINT,
 } from './composer-model'
+import { ScopeChip } from './scope-names'
 import { sendAsk } from './page-requests'
 import { generateLabel, togglePreset } from './variants/variants-model'
 
-const ICON_BUTTON =
-  'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50'
+const QUIET_BUTTON =
+  'inline-flex h-8 min-w-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11 pointer-coarse:min-w-11'
 
-const BARE_FIELD =
-  'min-h-5 resize-none rounded-none border-0 bg-transparent p-0 text-sm leading-5 shadow-none focus-visible:border-0 focus-visible:ring-0 disabled:bg-transparent'
+const FIELD =
+  'max-h-40 resize-none rounded-none border-0 bg-transparent text-sm leading-5 shadow-none focus-visible:border-0 focus-visible:ring-0 pointer-coarse:text-base pointer-coarse:leading-5'
 
 const postVariants = async (input: {
   page: string
@@ -56,7 +58,6 @@ function OptionsMenu({
   onToggle,
   chosen,
   onChoose,
-  iconOnly,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -64,37 +65,23 @@ function OptionsMenu({
   onToggle: () => void
   chosen: string[]
   onChoose: (label: string) => void
-  iconOnly: boolean
 }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        {iconOnly ? (
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-label="Options"
-            className={cn(ICON_BUTTON, open && 'bg-accent')}
-          >
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-haspopup="menu"
-            className={cn(
-              'cursor-pointer border-0 bg-transparent p-0 text-xs underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-              open ? 'text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            Options
-          </button>
-        )}
+        <button
+          type="button"
+          aria-haspopup="menu"
+          className={cn(QUIET_BUTTON, open && 'bg-accent text-foreground')}
+        >
+          Options
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
       </PopoverTrigger>
       <PopoverContent
         dir="ltr"
         lang="en"
-        align="end"
+        align="start"
         role="menu"
         aria-label="Options"
         className="flex w-65 flex-col gap-2 rounded-[10px] p-3"
@@ -151,12 +138,16 @@ function OptionsMenu({
   )
 }
 
-/** The prompt box that talks to the agent session. `hero` is the large empty-state box, `slim` one line. */
+/**
+ * The prompt box that talks to the agent session: what the prompt is about, the prompt, then Attach
+ * and Send. `slim` is one line. `sessionNote` is off where a session row beside it says the same.
+ */
 export const AgentComposer = memo(function AgentComposer({
   page,
   scope,
   size = 'hero',
   narrow = false,
+  sessionNote = true,
   focusSignal = 0,
   optionsSignal = 0,
   onSent,
@@ -165,9 +156,10 @@ export const AgentComposer = memo(function AgentComposer({
   scope: ComposerScope
   size?: 'hero' | 'slim'
   narrow?: boolean
+  sessionNote?: boolean
   focusSignal?: number
   optionsSignal?: number
-  onSent?: () => void
+  onSent?: (threadId: string | null) => void
 }) {
   const { loaded, sessionId } = useSession()
   const pasted = usePastedImages()
@@ -193,14 +185,8 @@ export const AgentComposer = memo(function AgentComposer({
     setVariants(true)
     setMenuOpen(true)
   }, [optionsSignal])
-  const [wrapped, setWrapped] = useState(false)
-  useLayoutEffect(() => {
-    const node = field.current
-    if (node) setWrapped(node.scrollHeight > 24)
-  }, [text])
-
   const slim = size === 'slim'
-  const label = slim ? null : scopeLabel(scope)
+  const names = scopeNames(scope)
   const board = scope.kind === 'board' ? scope.name : null
   const generating = variants && board !== null
   const ready = generating
@@ -212,6 +198,7 @@ export const AgentComposer = memo(function AgentComposer({
     setPending(true)
     setError(null)
     try {
+      let threadId: string | null = null
       if (generating && board !== null) {
         await postVariants({
           page,
@@ -225,7 +212,7 @@ export const AgentComposer = memo(function AgentComposer({
         setVariants(false)
         setChosen([])
       } else {
-        await sendAsk({
+        threadId = await sendAsk({
           sessionId,
           page,
           prompt: text.trim(),
@@ -235,7 +222,7 @@ export const AgentComposer = memo(function AgentComposer({
         pasted.reset([])
       }
       setText('')
-      onSent?.()
+      onSent?.(threadId)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
@@ -252,7 +239,8 @@ export const AgentComposer = memo(function AgentComposer({
   const textarea = (
     <Textarea
       ref={field}
-      aria-label="Message to the agent"
+      dir="auto"
+      aria-label="Prompt for the agent"
       placeholder={COMPOSER_PLACEHOLDER}
       rows={1}
       maxLength={8000}
@@ -261,10 +249,10 @@ export const AgentComposer = memo(function AgentComposer({
       onKeyDown={onKeyDown}
       onPaste={pasted.onPaste}
       className={cn(
-        BARE_FIELD,
-        'min-w-0 flex-1 placeholder:text-foreground',
-        loaded && sessionId === null && 'text-muted-foreground',
-        slim && 'truncate',
+        FIELD,
+        slim
+          ? 'min-h-5 min-w-0 flex-1 p-0'
+          : cn('px-3 pt-2.5 pb-2', narrow ? 'min-h-9.5' : 'min-h-14.5'),
       )}
     />
   )
@@ -290,81 +278,99 @@ export const AgentComposer = memo(function AgentComposer({
         onToggle={() => setVariants((on) => !on)}
         chosen={chosen}
         onChoose={(preset) => setChosen((list) => togglePreset(list, preset))}
-        iconOnly={slim}
       />
     ) : null
   const sendLabel = generating ? generateLabel(chosen.length) : 'Send'
-  const round = !slim && wrapped
-  const hint = hintFor(sessionId, loaded)
-  const showHint = !narrow && scope.kind === 'none'
+  const noSession = loaded && sessionId === null
+  const attachWord = !slim && !(narrow && board !== null)
+  const attach = (
+    <>
+      {fileInput}
+      <button
+        type="button"
+        aria-label="Attach images"
+        title="Attach images (or paste them)"
+        onClick={() => picker.current?.click()}
+        className={QUIET_BUTTON}
+      >
+        <ImagePlus size={16} aria-hidden="true" />
+        {attachWord ? <span>Attach</span> : null}
+      </button>
+    </>
+  )
+  const send = (
+    <Button
+      size="sm"
+      aria-label={sendLabel}
+      disabled={!ready}
+      pending={pending}
+      onClick={() => void submit()}
+      className={cn(
+        'h-8 shrink-0 gap-1.5 rounded-lg text-[13px] font-medium pointer-coarse:h-11',
+        slim ? 'w-8 p-0 pointer-coarse:w-11' : 'ps-3 pe-2.5',
+      )}
+    >
+      {slim ? null : <span>{sendLabel}</span>}
+      <ArrowUp size={16} aria-hidden="true" className="size-4" />
+    </Button>
+  )
+  const strip = (
+    <ImageStrip
+      images={pasted.images}
+      uploading={pasted.uploading}
+      message={pasted.message}
+      onRemove={pasted.remove}
+    />
+  )
+  const hasStrip = pasted.images.length > 0 || pasted.uploading > 0 || Boolean(pasted.message)
 
   return (
-    <div className="relative flex flex-col gap-1.5">
-      <div
+    <div dir="ltr" lang="en" className="flex flex-col gap-1.5">
+      <section
+        aria-label="Ask the agent"
         className={cn(
-          'flex min-h-11 items-center gap-2 border border-border-strong bg-card py-1.5 ps-3 pe-1.5',
-          round ? 'rounded-[22px]' : 'rounded-full',
+          'rounded-xl border border-border-strong bg-background focus-within:border-ring',
+          slim ? 'flex min-h-11 items-center gap-1.5 py-[5px] ps-3 pe-1.5' : 'flex flex-col',
         )}
       >
-        <Sparkles
-          size={16}
-          aria-hidden="true"
-          className={cn('shrink-0 text-foreground', round && 'mt-1.5 self-start')}
-        />
-        {textarea}
         {slim ? (
           <>
-            {fileInput}
-            <button
-              type="button"
-              aria-label="Attach images"
-              onClick={() => picker.current?.click()}
-              className={ICON_BUTTON}
-            >
-              <Paperclip size={16} aria-hidden="true" />
-            </button>
-            {options}
+            <Sparkles size={16} aria-hidden="true" className="shrink-0" />
+            <span className="me-1 ms-0.5 flex max-w-[45%] shrink-0 items-center gap-1.5">
+              <ScopeChip scope={names} />
+            </span>
+            {textarea}
+            {attach}
+            {send}
           </>
-        ) : null}
-        <Button
-          size="sm"
-          aria-label={sendLabel}
-          disabled={!ready}
-          pending={pending}
-          onClick={() => void submit()}
-          className={cn(
-            'h-8 min-w-8 shrink-0 self-end rounded-full p-0 text-[13px] font-medium',
-            generating && 'px-3',
-          )}
-        >
-          {generating ? <span>{sendLabel}</span> : null}
-          <ArrowUp size={16} aria-hidden="true" />
-        </Button>
-      </div>
-      <ImageStrip
-        images={pasted.images}
-        uploading={pasted.uploading}
-        message={pasted.message}
-        onRemove={pasted.remove}
-      />
-      {slim ? null : (
-        <div className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
-          {fileInput}
-          {label ? <span className="min-w-0 truncate">About {label}</span> : null}
-          {showHint ? <span className="min-w-0 truncate">{hint}</span> : null}
-          <span className="flex-1" />
-          <button
-            type="button"
-            onClick={() => picker.current?.click()}
-            className="cursor-pointer border-0 bg-transparent p-0 text-xs text-muted-foreground underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Attach
-          </button>
-          {options}
-        </div>
-      )}
+        ) : (
+          <>
+            <div className="flex min-h-8.5 min-w-0 items-center gap-1.5 rounded-t-[11px] border-b border-border bg-secondary px-2.5 py-[5px]">
+              <Sparkles size={14} aria-hidden="true" className="shrink-0" />
+              <span className="shrink-0 text-xs text-muted-foreground">Ask about</span>
+              <ScopeChip scope={names} />
+            </div>
+            {textarea}
+            {hasStrip ? <div className="flex flex-col gap-1.5 px-3 pt-1.5 pb-2">{strip}</div> : null}
+            <div className="flex items-center gap-1 px-1.5 pb-1.5">
+              {attach}
+              {options}
+              <span className="me-1 min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
+                {!narrow && !noSession && scope.kind === 'none' ? SEND_HINT : null}
+              </span>
+              {send}
+            </div>
+          </>
+        )}
+      </section>
+      {slim && hasStrip ? strip : null}
+      {noSession && sessionNote && !slim ? (
+        <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
+          {NO_SESSION_HINT}
+        </p>
+      ) : null}
       {error ? (
-        <p role="alert" className="m-0 px-2 text-xs text-destructive">
+        <p role="alert" className="m-0 px-1 text-xs text-destructive">
           {error}
         </p>
       ) : null}

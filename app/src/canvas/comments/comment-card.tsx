@@ -7,12 +7,14 @@ import { AgentLogo } from '../../ui/agent-logo'
 import { Badge, Button, IconButton, Textarea } from '../../ui'
 import { placeText, targetName } from '../../lib/place-text'
 import { viewLabel } from '../../lib/view-label'
-import { DeleteIcon, EditIcon, ImagePlus, Monitor, Send, Smartphone, Tablet } from '../../ui/icons'
+import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Send, Smartphone, Tablet } from '../../ui/icons'
 import { useRef, useState } from 'react'
+import type { ScopeNames } from '../composer-model'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
 import { isReadyToResolve } from './model'
+import { NotSent, PromptPlace } from './prompt-parts'
 import type { Comment, CommentView, Session } from './types'
 import { usePastedImages } from './use-pasted-images'
 
@@ -49,7 +51,12 @@ const focusOnMount = (element: HTMLTextAreaElement | null) => element?.focus()
 type Props = {
   comment: Comment
   number: number
+  /** The open thread: the only one that shows its reply box. */
   active: boolean
+  /** What a prompt was about. */
+  scope?: ScopeNames | undefined
+  /** Opens the thread in the panel and leaves the canvas where it is. */
+  onOpen: (id: string) => void
   onLocate: (comment: Comment) => void
   onEdit: (id: string, body: string, images: string[]) => Promise<void>
   onDelete: (id: string) => Promise<void>
@@ -73,6 +80,8 @@ export function CommentCard({
   comment,
   number,
   active,
+  scope,
+  onOpen,
   onLocate,
   onEdit,
   onDelete,
@@ -96,8 +105,18 @@ export function CommentCard({
   const open = comment.status === 'queued' || comment.status === 'delivered'
   /** The comment's session is live, so its replies and a build go somewhere now. */
   const target = sessions.some((live) => live.id === comment.sessionId)
+  const prompt = comment.prompt !== undefined
+  const notSent = prompt && sessionEnded
+  const wantsReply =
+    comment.status !== 'draft' &&
+    !notSent &&
+    !(prompt && comment.status === 'queued' && comment.replies.length === 0)
   const replier = (id: string | undefined) =>
     sessions.length > 1 ? sessions.find((live) => live.id === id)?.title : undefined
+
+  const [replyClicked, setReplyClicked] = useState(false)
+  /** A reply that was started stays in view when another thread opens. */
+  const replying = active || replyDraft !== '' || replyPasted.images.length > 0
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -150,21 +169,35 @@ export function CommentCard({
           onClick={() => onLocate(comment)}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
-            {number}
-          </span>
-          <code dir="ltr" className="truncate text-xs text-muted-foreground">
-            {placeText(comment)}
-          </code>
+          {prompt && scope ? (
+            <PromptPlace number={number} scope={scope} />
+          ) : (
+            <>
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
+                {number}
+              </span>
+              <code dir="ltr" className="truncate text-xs text-muted-foreground">
+                {placeText(comment)}
+              </code>
+            </>
+          )}
         </button>
-        <Badge size="sm" tone={comment.status === 'delivered' ? 'success' : 'neutral'}>
-          {STATUS[comment.status]}
-        </Badge>
+        {notSent ? (
+          <Badge size="sm" tone="danger" className="bg-destructive-tint">
+            Not sent
+          </Badge>
+        ) : (
+          <Badge size="sm" tone={comment.status === 'delivered' ? 'success' : 'neutral'}>
+            {STATUS[comment.status]}
+          </Badge>
+        )}
       </div>
-      <p dir="ltr" className="m-0 truncate text-xs text-muted-foreground">
-        {targetName(comment)}
-        {comment.element.text ? <span dir="auto"> "{comment.element.text}"</span> : null}
-      </p>
+      {prompt ? null : (
+        <p dir="ltr" className="m-0 truncate text-xs text-muted-foreground">
+          {targetName(comment)}
+          {comment.element.text ? <span dir="auto"> "{comment.element.text}"</span> : null}
+        </p>
+      )}
       {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
       {editing ? (
         <div className="flex flex-col gap-2">
@@ -219,6 +252,13 @@ export function CommentCard({
             </li>
           ))}
         </ul>
+      ) : null}
+      {prompt && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
+        <p role="status" className="m-0 text-xs text-muted-foreground">
+          {comment.status === 'queued'
+            ? 'Waiting for the agent to receive it.'
+            : 'The agent has it. No reply yet.'}
+        </p>
       ) : null}
       {comment.replies.length > 0 ? (
         <ul data-reply className="m-0 flex list-none flex-col gap-1.5 border-s-2 border-border p-0 ps-2">
@@ -302,7 +342,30 @@ export function CommentCard({
           />
         </div>
       ) : null}
-      {comment.status !== 'draft' ? (
+      {notSent ? (
+        <NotSent
+          comment={comment}
+          sessions={sessions}
+          sessionId={activeSessionId}
+          busy={busy}
+          onSend={(id) => void run(async () => onRetarget?.(comment.id, id))}
+          onDiscard={() => void run(() => onDelete(comment.id))}
+        />
+      ) : null}
+      {wantsReply && !replying ? (
+        <button
+          type="button"
+          onClick={() => {
+            setReplyClicked(true)
+            onOpen(comment.id)
+          }}
+          className="-mx-2 inline-flex h-7 cursor-pointer items-center gap-1.5 self-start rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
+        >
+          <ReplyIcon aria-hidden="true" className="size-3.5" />
+          {comment.status === 'resolved' ? 'Reply to reopen' : 'Reply'}
+        </button>
+      ) : null}
+      {wantsReply && replying ? (
         <div className="flex flex-col gap-2">
           {open && onRetarget ? (
             <CommentSession
@@ -318,12 +381,13 @@ export function CommentCard({
             </p>
           ) : null}
           {comment.status === 'resolved' ? (
-            <p className="m-0 text-xs text-muted-foreground">Replying reopens this comment.</p>
+            <p className="m-0 text-xs text-muted-foreground">Replying reopens this thread.</p>
           ) : null}
           <Textarea
+            ref={replyClicked ? focusOnMount : undefined}
             aria-label="Reply"
             dir="auto"
-            placeholder="Reply to the agent"
+            placeholder="Reply in this thread"
             value={replyDraft}
             disabled={busy}
             onChange={(event) => setReplyDraft(event.target.value)}
@@ -335,7 +399,7 @@ export function CommentCard({
               }
               else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void sendReply()
             }}
-            className="min-h-12 text-sm focus-visible:ring-0"
+            className="min-h-12 text-sm focus-visible:ring-0 pointer-coarse:text-base"
           />
           <ImageStrip
             images={replyPasted.images}
@@ -367,6 +431,7 @@ export function CommentCard({
                 replyDisabled={!replyDraft.trim() || replyPasted.uploading > 0}
                 busy={busy}
                 onReply={sendReply}
+                showBuild={!prompt || (comment.prompt?.boards ?? []).length > 0}
                 canBuild={target && onApproveAndBuild !== undefined}
                 onApproveAndBuild={() => {
                   if (onApproveAndBuild) void run(() => onApproveAndBuild(comment))

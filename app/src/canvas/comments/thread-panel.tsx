@@ -1,11 +1,11 @@
 'use client'
 
 import { IconButton } from '../../ui'
-import { ChevronDown, X } from '../../ui/icons'
-import { useEffect, useState } from 'react'
-import { AgentComposer } from '../composer'
+import { ChevronRight, X } from '../../ui/icons'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ScopeNames } from '../composer-model'
 import { CommentCard } from './comment-card'
-import { groupComments, resolvedHeading } from './model'
+import { groupComments, resolvedHeading, waitsForEndedSession } from './model'
 import { SendFooter } from './send-footer'
 import type { Comment } from './types'
 import { useSession } from './use-session'
@@ -26,13 +26,20 @@ type Props = {
   onRetarget?: ((id: string, sessionId: string) => Promise<void>) | undefined
   onApproveAndBuild?: ((comment: Comment) => Promise<void>) | undefined
   viewport?: { width: number; height: number } | null
-  page?: string | undefined
-  pageTitle?: string | undefined
+  /** Opens a thread without moving the canvas. */
+  onOpen: (id: string) => void
+  /** The prompt box above the session row. The play view has none. */
+  composer?: ReactNode
+  /** What a prompt was about, with the titles of the page. */
+  scopeOf?: ((comment: Comment) => ScopeNames | undefined) | undefined
   /** Omit outer `<aside>` and header when embedded inside the unified right drawer. */
   embedded?: boolean | undefined
 }
 
-/** The end-side panel: the page's comments as Draft, Sent and Resolved, and the footer that sends the drafts. */
+/**
+ * The end-side panel: the page's comments and prompts as Draft and Sent, then the composer, the
+ * session and the button that sends the drafts, and Resolved pinned to the bottom.
+ */
 export function ThreadPanel({
   comments,
   numbers,
@@ -41,16 +48,18 @@ export function ThreadPanel({
   onClose,
   onLocate,
   viewport = null,
-  page,
-  pageTitle = '',
+  onOpen,
+  composer,
+  scopeOf,
   embedded = false,
   ...actions
 }: Props) {
   const groups = groupComments(comments)
   const session = useSession()
+  // Oldest first, so a new prompt appears next to the composer it came from.
   const sections = [
-    ['Draft', groups.draft],
-    ['Sent', groups.sent],
+    ['Draft', groups.draft.toReversed()],
+    ['Sent', groups.sent.toReversed()],
   ] as const
   const resolvedTitle = resolvedHeading(groups.resolved.length)
   const [resolvedOpen, setResolvedOpen] = useState(false)
@@ -65,6 +74,8 @@ export function ThreadPanel({
       comment={comment}
       number={numbers.get(comment.id) ?? 0}
       active={activeId === comment.id}
+      scope={scopeOf?.(comment)}
+      onOpen={onOpen}
       onLocate={onLocate}
       onEdit={actions.onEdit}
       onDelete={actions.onDelete}
@@ -81,19 +92,9 @@ export function ThreadPanel({
         comment.view.width === viewport.width &&
         comment.view.height === viewport.height
       }
-      sessionEnded={
-        session.loaded &&
-        comment.status === 'queued' &&
-        comment.sessionId !== null &&
-        !session.sessions.some((live) => live.id === comment.sessionId)
-      }
+      sessionEnded={waitsForEndedSession(comment, session)}
     />
   )
-
-  const composer =
-    page === undefined ? null : (
-      <AgentComposer page={page} scope={{ kind: 'page', title: pageTitle }} narrow />
-    )
 
   // Scrolls the opened thread into view: the DOM scroll position is an external system.
   useEffect(() => {
@@ -101,17 +102,24 @@ export function ThreadPanel({
       document.getElementById(`comment-${activeId}`)?.scrollIntoView({ block: 'nearest' })
     }
   }, [activeId])
+  // The latest thread is at the end of the list. Drafts wait for the user at its start, so they win.
+  const list = useRef<HTMLDivElement>(null)
+  const placed = useRef(false)
+  useEffect(() => {
+    if (placed.current || comments.length === 0) return
+    placed.current = true
+    if (activeId === null && !comments.some((comment) => comment.status === 'draft'))
+      list.current?.scrollTo({ top: list.current.scrollHeight })
+  }, [comments, activeId])
 
   const body = (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div ref={list} className="flex min-h-24 flex-1 flex-col gap-4 overflow-y-auto p-4">
         {comments.length === 0 ? (
-          <>
-            <p className="m-0 text-sm text-muted-foreground">
-              Press C, then click an element in a board to comment on it.
-            </p>
-            {composer}
-          </>
+          <p className="m-0 text-sm text-muted-foreground">
+            Press C, then click an element in a board to comment on it.
+            {composer ? ' Or write a prompt below.' : ''}
+          </p>
         ) : null}
         {sections.map(([title, list]) =>
           list.length === 0 ? null : (
@@ -125,25 +133,6 @@ export function ThreadPanel({
             </section>
           ),
         )}
-        {comments.length > 0 ? composer : null}
-        {resolvedTitle ? (
-          <details
-            open={resolvedOpen}
-            onToggle={(event) => setResolvedOpen(event.currentTarget.open)}
-            className="group flex flex-col gap-2"
-          >
-            <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 shrink-0 -rotate-90 group-open:rotate-0 rtl:rotate-90 rtl:group-open:rotate-0"
-              />
-              {resolvedTitle}
-            </summary>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {groups.resolved.map(card)}
-            </ul>
-          </details>
-        ) : null}
         {error ? <p className="m-0 text-xs text-destructive">{error}</p> : null}
       </div>
       <SendFooter
@@ -151,10 +140,34 @@ export function ThreadPanel({
         loaded={session.loaded}
         sessionId={session.sessionId}
         draftCount={groups.draft.length}
-        showSend={comments.length > 0}
+        composer={composer}
         onPick={session.pick}
         onSend={actions.onSend}
       />
+      {resolvedTitle ? (
+        <section
+          aria-label="Resolved"
+          className="flex max-h-[42%] shrink-0 flex-col border-t border-border"
+        >
+          <button
+            type="button"
+            aria-expanded={resolvedOpen}
+            onClick={() => setResolvedOpen((open) => !open)}
+            className="flex h-11 w-full shrink-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-4 text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          >
+            {resolvedTitle}
+            <ChevronRight
+              aria-hidden="true"
+              className={`size-4 shrink-0 ${resolvedOpen ? 'rotate-90' : ''}`}
+            />
+          </button>
+          {resolvedOpen ? (
+            <ul className="m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto px-4 pt-0 pb-4">
+              {groups.resolved.map(card)}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
     </>
   )
 

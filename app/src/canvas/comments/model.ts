@@ -152,12 +152,16 @@ export function chooseSession({ sessions, fromUrl, stored, picked }: Choice): st
   return sessions.length === 1 ? (sessions[0]?.id ?? null) : null
 }
 
-/** Numbers every comment of a page by creation time, oldest first, so a pin keeps its number when others resolve. */
+/**
+ * Numbers every comment of a page by creation time, oldest first, so a pin keeps its number when
+ * others resolve. Prompts have a count of their own (P1, P2), so they leave no gap between pins.
+ */
 export function numberComments(comments: readonly Comment[]): Map<string, number> {
   const ordered = [...comments].sort(
     (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
   )
-  return new Map(ordered.map((comment, index) => [comment.id, index + 1]))
+  const count = { pin: 0, prompt: 0 }
+  return new Map(ordered.map((comment) => [comment.id, ++count[comment.prompt ? 'prompt' : 'pin']]))
 }
 
 export type Groups = { draft: Comment[]; sent: Comment[]; resolved: Comment[] }
@@ -199,6 +203,16 @@ export function boardsToReload(
 export const isReadyToResolve = (comment: Pick<Comment, 'status' | 'replies'>): boolean =>
   comment.status === 'delivered' && comment.replies.at(-1)?.author === 'claude'
 
+/** True for a sent thread that waits for a session that is gone: no agent will receive it as it is. */
+export const waitsForEndedSession = (
+  comment: Pick<Comment, 'status' | 'sessionId'>,
+  { sessions, loaded }: { sessions: readonly Pick<Session, 'id'>[]; loaded: boolean },
+): boolean =>
+  loaded &&
+  comment.status === 'queued' &&
+  comment.sessionId !== null &&
+  !sessions.some((live) => live.id === comment.sessionId)
+
 /** The approval note for Approve and build on a comment: the agent builds the change it asked for. */
-export const buildNote = (comment: Pick<Comment, 'id' | 'body'>): string =>
-  `The user accepted the board change for comment ${comment.id}: "${comment.body}". Implement it in the app.`
+export const buildNote = (comment: Pick<Comment, 'id' | 'body' | 'prompt'>): string =>
+  `The user accepted the board change for ${comment.prompt ? 'prompt' : 'comment'} ${comment.id}: "${comment.body}". Implement it in the app.`

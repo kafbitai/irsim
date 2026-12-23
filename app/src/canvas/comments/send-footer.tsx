@@ -2,18 +2,18 @@
 
 import { Button } from '../../ui'
 import { Send } from '../../ui/icons'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { sendLabel } from './model'
 import { SessionRow } from './session-row'
 import type { Session } from './types'
 
-/** The session row and the Send button. With no live session there is nothing to send to. */
+/** The composer, the session both sends go to, and, while there are drafts, the button that sends them. */
 export function SendFooter({
   sessions,
   loaded,
   sessionId,
   draftCount,
-  showSend = true,
+  composer,
   onPick,
   onSend,
 }: {
@@ -21,7 +21,7 @@ export function SendFooter({
   loaded: boolean
   sessionId: string | null
   draftCount: number
-  showSend?: boolean
+  composer?: ReactNode
   onPick: (id: string) => void
   onSend: (sessionId: string) => Promise<void>
 }) {
@@ -34,12 +34,13 @@ export function SendFooter({
   }
 
   return (
-    <footer className="flex flex-col gap-2 border-t border-border p-4">
+    <footer className="flex flex-col shrink-0 gap-2 border-t border-border px-4 py-3">
+      {composer}
       <SessionRow sessions={sessions} loaded={loaded} sessionId={sessionId} onPick={onPick} />
-      {showSend ? (
+      {draftCount > 0 ? (
       <Button
         icon={<Send className="size-4" />}
-        disabled={!sessionId || draftCount === 0}
+        disabled={!sessionId}
         pending={pending}
         onClick={send}
       >
