@@ -129,7 +129,7 @@ class Component extends BoardLogic {
       limit,
       limited,
       hasAgentReply: !limited,
-      limitNote: limit === 'reset' ? 'Not delivered yet. The agent reached its usage limit. It gets this comment after 15:45.' : 'Not delivered yet. The agent reached its usage limit. It gets this comment when it can work again.',
+      limitNote: limit === 'reset' ? 'The agent has not acted on this yet. It reached its usage limit, which resets at 15:45.' : 'The agent has not acted on this yet. It reached its usage limit. The reset time is unknown.',
       sentBadge: limited ? 'Queued' : 'Delivered',
       sentBadgeBg: limited ? 'var(--muted)' : 'var(--success)',
       sentBadgeFg: limited ? 'var(--muted-foreground)' : 'var(--success-foreground)',
