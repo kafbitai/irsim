@@ -772,6 +772,43 @@ test('a session limit is reported with its reset time', async ($, on) => {
   expect(turnReports(w)).toEqual([{ limited: { resetsAt } }])
 })
 
+test('the 5-hour limit is reported with its reset time', async ($, on) => {
+  const w = world(on)
+  const resetsAt = '2999-01-01T15:45:00.000Z'
+  withUsage(on, resetsAt)
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your 5-hour limit · resets 3:45pm"))
+  expect(turnReports(w)).toEqual([{ limited: { resetsAt } }])
+})
+
+test('a weekly limit takes the reset time of its own window', async ($, on) => {
+  const w = world(on)
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  await run($, 'irsim', '')
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your weekly limit · resets Mon 9am"))
+  expect(turnReports(w)).toEqual([{ limited: {} }])
+})
+
+test('model limits, other windows and used-up usage are reported', async ($, on) => {
+  const w = world(on)
+  withUsage(on, '2999-01-01T15:45:00.000Z')
+  await run($, 'irsim', '')
+  const texts = [
+    "You've hit your Opus limit",
+    "You've hit your Sonnet limit",
+    "You've reached your Fable limit for this week.",
+    "You've hit your 8-hour limit",
+    "You've hit your limit · resets 3pm",
+    "You've hit your usage limit",
+    "You've hit your team's shared budget",
+    "You're out of usage credits. Run /usage-credits to continue",
+    'Your organization is out of usage credits.',
+    "You're out of extra usage",
+  ]
+  for (const text of texts) await $.classic.StopFailure(stopFailure('rate_limit', text))
+  expect(turnReports(w)).toEqual(texts.map(() => ({ limited: {} })))
+})
+
 test('a spend limit and used-up credits are reported without a reset time', async ($, on) => {
   const w = world(on)
   withUsage(on, '2999-01-01T15:45:00.000Z')
@@ -789,6 +826,10 @@ test('a throttle, an overload or an unknown error reports no limit', async ($, o
     stopFailure('rate_limit', 'API Error: Server is temporarily limiting requests (not your usage limit)'),
   )
   await $.classic.StopFailure(stopFailure('overloaded', 'API Error: Overloaded'))
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your fast limit"))
+  await $.classic.StopFailure(stopFailure('rate_limit', "You've hit your rate limit"))
+  await $.classic.StopFailure(stopFailure('rate_limit', 'API Error: Request rejected (429)'))
+  await $.classic.StopFailure(stopFailure('billing_error', 'Usage credits required for 1M context'))
   await $.classic.StopFailure(stopFailure('server_error', "You've hit your session limit"))
   expect(turnReports(w)).toEqual([])
 })

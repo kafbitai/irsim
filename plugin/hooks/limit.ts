@@ -2,17 +2,19 @@ import { api, listenKey } from './api'
 import type { Engine } from './api'
 
 /**
- * The plan limit texts of Claude Code, from https://code.claude.com/docs/en/errors.md. `window` is
- * the rate limit window that has the reset time. Spend limits and used-up credits have none.
+ * The plan limit texts of Claude Code, from https://code.claude.com/docs/en/errors.md and from the
+ * program itself, which also says `5-hour limit`. `window` is the rate limit window that has the
+ * reset time. Spend limits, model limits and used-up credits have none. The fast limit only pauses
+ * fast mode, and a rate limit is a throttle, so neither counts.
  */
 const LIMIT_TEXTS: { text: RegExp; window?: string }[] = [
-  { text: /You['’]ve hit your session limit/i, window: 'five_hour' },
+  { text: /You['’]ve hit your (session|5-hour) limit/i, window: 'five_hour' },
   { text: /You['’]ve hit your weekly limit/i, window: 'seven_day' },
-  { text: /You['’]ve hit your (Opus|Sonnet) limit/i },
-  { text: /You['’]ve hit your [^·\n]*(spend limit|shared budget|usage limit)/i },
-  { text: /spend limit reached/i },
+  { text: /You['’]ve (hit|reached) your (?!fast limit|rate limit)[^·\n]*(limit|shared budget)\b/i },
+  { text: /(spend|usage) limit reached/i },
   { text: /This request exceeds your group['’]s budget/i },
   { text: /Credit balance (is )?too low/i },
+  { text: /(You['’]re|Your org(anization)? is|The organization you['’]re using is) out of (extra )?usage/i },
 ]
 
 type Failure = { error?: unknown; last_assistant_message?: unknown; agent_id?: unknown }
