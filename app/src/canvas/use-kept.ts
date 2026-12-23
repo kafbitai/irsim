@@ -27,9 +27,11 @@ export function useKept({
 }) {
   const [state, setState] = useState<KeptState>(() => ({ open: null, quiet }))
   const waiting = useRef<((current: KeptState) => KeptState)[]>([])
+  /** How many ended gestures have an edit that may not be saved yet. */
+  const settling = useRef(0)
 
   const drain = useStableCallback(() => {
-    if (isGesturing()) return
+    if (isGesturing() || settling.current > 0) return
     const steps = waiting.current
     waiting.current = []
     if (steps.length > 0) setState((current) => steps.reduce((next, step) => step(next), current))
@@ -39,7 +41,17 @@ export function useKept({
     drain()
   })
   // The end of a gesture comes from outside React.
-  useEffect(() => onGesturesEnd(() => void settled().then(drain)), [settled, drain])
+  useEffect(
+    () =>
+      onGesturesEnd(() => {
+        settling.current += 1
+        void settled().then(() => {
+          settling.current -= 1
+          drain()
+        })
+      }),
+    [settled, drain],
+  )
 
   const onKept = useStableCallback((event: KeptEvent) => {
     if (event.page === page) push((current) => keptState(current, event, titleOf))

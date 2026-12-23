@@ -52,6 +52,8 @@ describe('the message for kept boards', () => {
     const taken = { before: none, after: none, gone: [] as string[], moved: [] as string[] }
     expect(takenMessage({ ...taken, gone: ['A'] }, 'Move back', titleOf)).toBe('Title A no longer exists')
     expect(takenMessage({ ...taken, moved: ['A'] }, 'Move back', titleOf)).toBe('Title A changed since, so it stays')
+    const one = { boards: [{ name: 'B', x: 0, y: 0, width: 400, height: 300 }], sections: [] }
+    expect(takenMessage({ ...taken, after: one, gone: ['A'] }, 'Move back', titleOf)).toBe('Moved Title B back. Title A no longer exists')
   })
 })
 

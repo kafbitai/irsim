@@ -75,13 +75,15 @@ export function closedState(state: KeptState, page: string): KeptState {
 /** What Move back did, or why it did nothing. */
 export function takenMessage({ after, gone, moved }: TakenBack, accept: string, titleOf: (name: string) => string): string {
   const done = after.boards.map((board) => board.name)
-  const left = gone.length + moved.length
-  if (done.length > 0) {
-    const verb = accept === 'Move back' ? 'Moved' : 'Changed'
-    const rest = left > 0 ? `. ${left} changed since and ${left === 1 ? 'stays' : 'stay'}` : ''
-    return `${verb} ${nameOf(done, titleOf)} back${rest}`
-  }
-  const who = nameOf([...gone, ...moved], titleOf)
-  if (moved.length === 0) return `${who} no longer ${left === 1 ? 'exists' : 'exist'}`
-  return `${who} changed since, so ${left === 1 ? 'it stays' : 'they stay'}`
+  const left = [...gone, ...moved]
+  const isOne = left.length === 1
+  const why =
+    moved.length === 0
+      ? `no longer ${isOne ? 'exists' : 'exist'}`
+      : gone.length === 0
+        ? `changed since, so ${isOne ? 'it stays' : 'they stay'}`
+        : 'changed or were deleted since'
+  if (done.length === 0) return `${nameOf(left, titleOf)} ${why}`
+  const verb = accept === 'Move back' ? 'Moved' : 'Changed'
+  return `${verb} ${nameOf(done, titleOf)} back${left.length > 0 ? `. ${nameOf(left, titleOf)} ${why}` : ''}`
 }
