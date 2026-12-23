@@ -623,6 +623,62 @@ describe('lintDesign design rules', () => {
   })
 })
 
+describe('lintDesign board links', () => {
+  const linked = (markup: string, script = '') =>
+    `<html lang="en" dir="ltr"><head><title>A</title></head><body><board>${markup}</board><script type="text/x-board" data-props='{"$preview":{"width":800,"height":600}}'>${script}</script></body></html>`
+  const dead = () => lintDesign(dir).problems.filter((p) => p.rule === 'board-dead-link')
+
+  it('warns once per board and names the links', () => {
+    board('A', linked('<a class="tab"\n href="/admin/settings">x</a><nav><a href=/admin/users>y</a></nav><a href="/admin/settings">z</a>'))
+    canvas({ version: 1, pages: [page([entry('A')])] })
+    const result = lintDesign(dir)
+    expect(result.ok).toBe(true)
+    expect(result.problems).toEqual([
+      {
+        severity: 'warning',
+        file: 'A.html',
+        path: '',
+        rule: 'board-dead-link',
+        message: 'A.html has links that open no board in Play mode: /admin/settings, /admin/users',
+        fix: expect.stringMatching(/href="BoardName\.html".*onClick="\{\{handler\}\}".*preventDefault/),
+      },
+    ])
+  })
+
+  it('warns about a link to a board that does not exist, and accepts a state frame of canvas.json', () => {
+    board('Cart', linked(''))
+    board('A', linked('<a href="Cart.html">x</a><a href="CartEmpty.html">y</a><a href="Gone.html">z</a>'))
+    canvas({ version: 1, pages: [page([entry('A'), entry('Cart'), entry('CartEmpty', { board: 'Cart', props: {} })])] })
+    expect(dead().map((p) => p.message)).toEqual(['A.html has links that open no board in Play mode: Gone.html'])
+  })
+
+  it.each([
+    ['a board link', '<a href="A.html">x</a><a href="./A.dc.html?tab=1#top">x</a><a href="/sub/A.html">x</a>'],
+    ['an anchor in the page', '<a href="#">x</a><a href="#plans">x</a><a href="?tab=1">x</a><a href="">x</a>'],
+    ['a link without href', '<a data-href="/admin">x</a><a>x</a>'],
+    ['an external link', '<a href="https://example.com/a">x</a><a href="//example.com/a">x</a><a href="mailto:a@b.c">x</a><a href="tel:+123">x</a>'],
+    ['a shared file', '<a href="shared/guide.txt">x</a>'],
+    ['a link with a handler', '<a href="/admin" onClick="{{open}}">x</a>'],
+    ['a link inside an element with a handler', '<nav onClick="{{open}}"><ul><li><img src="x"><a href="/admin">x</a></li></ul></nav>'],
+    ['a link around an element with a handler', '<a href="/admin"><span onClick="{{open}}">x</span></a>'],
+    ['a link with a template value', '<a href="{{to}}">x</a><a href="/admin/{{id}}">x</a>'],
+    ['a comment', '<!-- <a href="/admin">x</a> -->'],
+  ])('does not report %s', (_, markup) => {
+    board('A', linked(markup))
+    expect(dead()).toEqual([])
+  })
+
+  it('does not report a board whose script listens for clicks', () => {
+    board('A', linked('<a href="/admin">x</a>', "root.addEventListener('click', (event) => event.preventDefault())"))
+    expect(dead()).toEqual([])
+  })
+
+  it('reports a link after an element with a handler', () => {
+    board('A', linked('<div onClick="{{open}}"><br>x</div><a href="/admin">x</a>'))
+    expect(dead()).toHaveLength(1)
+  })
+})
+
 describe('lint-design copies', () => {
   it('keeps bin and app copies byte-equal', () => {
     const root = resolve(import.meta.dirname, '..', '..')
