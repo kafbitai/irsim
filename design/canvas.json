@@ -218,6 +218,40 @@
           "title": "Dark",
           "parent": "design-system",
           "color": "gray"
+        },
+        {
+          "id": "proposals",
+          "title": "Proposals, not built"
+        },
+        {
+          "id": "proposals-play-phone",
+          "title": "1. Play on a phone",
+          "parent": "proposals"
+        },
+        {
+          "id": "proposals-server-stopped",
+          "title": "2. irsim stopped",
+          "parent": "proposals"
+        },
+        {
+          "id": "proposals-search",
+          "title": "3. Search states",
+          "parent": "proposals"
+        },
+        {
+          "id": "proposals-overview",
+          "title": "4. Whole page in view",
+          "parent": "proposals"
+        },
+        {
+          "id": "proposals-empty-page",
+          "title": "5. Empty page",
+          "parent": "proposals"
+        },
+        {
+          "id": "proposals-load-error",
+          "title": "6. Page cannot load",
+          "parent": "proposals"
         }
       ],
       "boards": [
@@ -2713,6 +2747,231 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasPlayViewPhone",
+          "title": "Proposal, not built: Play on a phone",
+          "x": -6272,
+          "y": 42442,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneSize",
+          "title": "Proposal, not built: Play on a phone, screen size",
+          "x": -5802,
+          "y": 42442,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneComment",
+          "title": "Proposal, not built: Play on a phone, new comment",
+          "x": -5332,
+          "y": 42442,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneThread",
+          "title": "Proposal, not built: Play on a phone, comments",
+          "x": -6272,
+          "y": 43366,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneDark",
+          "title": "Proposal, not built: Play on a phone, new comment, dark",
+          "x": -5802,
+          "y": 43366,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-play-phone"
+        },
+        {
+          "name": "CanvasAppStopped",
+          "title": "Proposal, not built: irsim stopped, canvas",
+          "x": -4734,
+          "y": 42442,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-server-stopped"
+        },
+        {
+          "name": "CanvasAppStoppedDark",
+          "title": "Proposal, not built: irsim stopped, canvas, dark",
+          "x": -4734,
+          "y": 43470,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-server-stopped"
+        },
+        {
+          "name": "CanvasPagesStopped",
+          "title": "Proposal, not built: irsim stopped, pages list",
+          "x": -3214,
+          "y": 43470,
+          "width": 960,
+          "height": 520,
+          "section": "proposals-server-stopped"
+        },
+        {
+          "name": "CanvasAppMobileStopped",
+          "title": "Proposal, not built: irsim stopped, phone",
+          "x": -4734,
+          "y": 44498,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-server-stopped"
+        },
+        {
+          "name": "CanvasServerStopped",
+          "title": "Proposal, not built: irsim stopped strip",
+          "x": -4264,
+          "y": 44498,
+          "width": 960,
+          "height": 48,
+          "section": "proposals-server-stopped"
+        },
+        {
+          "name": "CanvasSearchLoading",
+          "title": "Proposal, not built: search, loading",
+          "x": -2046,
+          "y": 42442,
+          "width": 640,
+          "height": 340,
+          "section": "proposals-search"
+        },
+        {
+          "name": "CanvasSearchFirstUse",
+          "title": "Proposal, not built: search, no recent items",
+          "x": -1326,
+          "y": 42442,
+          "width": 640,
+          "height": 430,
+          "section": "proposals-search"
+        },
+        {
+          "name": "CanvasSearchError",
+          "title": "Proposal, not built: search, could not load",
+          "x": -2046,
+          "y": 42952,
+          "width": 640,
+          "height": 340,
+          "section": "proposals-search"
+        },
+        {
+          "name": "CanvasSearchErrorDark",
+          "title": "Proposal, not built: search, could not load, dark",
+          "x": -1326,
+          "y": 42952,
+          "width": 640,
+          "height": 340,
+          "section": "proposals-search"
+        },
+        {
+          "name": "CanvasSearchFirstUsePhone",
+          "title": "Proposal, not built: search on a phone, no recent items",
+          "x": -2046,
+          "y": 43372,
+          "width": 390,
+          "height": 400,
+          "section": "proposals-search"
+        },
+        {
+          "name": "CanvasSearchErrorPhone",
+          "title": "Proposal, not built: search on a phone, could not load",
+          "x": -1576,
+          "y": 43372,
+          "width": 390,
+          "height": 360,
+          "section": "proposals-search"
+        },
+        {
+          "name": "CanvasAppFitPage",
+          "title": "Proposal, not built: the whole page in view",
+          "x": -6272,
+          "y": 45598,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-overview"
+        },
+        {
+          "name": "CanvasAppFitPageDark",
+          "title": "Proposal, not built: the whole page in view, dark",
+          "x": -6272,
+          "y": 46626,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-overview"
+        },
+        {
+          "name": "CanvasAppMobileFitPage",
+          "title": "Proposal, not built: the whole page in view, phone",
+          "x": -4752,
+          "y": 46626,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-overview"
+        },
+        {
+          "name": "CanvasAppEmptyStart",
+          "title": "Proposal, not built: an empty page",
+          "x": -4154,
+          "y": 45598,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-empty-page"
+        },
+        {
+          "name": "CanvasAppEmptyStartDark",
+          "title": "Proposal, not built: an empty page, dark",
+          "x": -4154,
+          "y": 46626,
+          "width": 1440,
+          "height": 948,
+          "section": "proposals-empty-page"
+        },
+        {
+          "name": "CanvasAppMobileEmptyStart",
+          "title": "Proposal, not built: an empty page, phone",
+          "x": -2634,
+          "y": 46626,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-empty-page"
+        },
+        {
+          "name": "CanvasLoadError",
+          "title": "Proposal, not built: a page that cannot load",
+          "x": -2036,
+          "y": 45598,
+          "width": 1440,
+          "height": 900,
+          "section": "proposals-load-error"
+        },
+        {
+          "name": "CanvasLoadErrorDark",
+          "title": "Proposal, not built: a page that cannot load, dark",
+          "x": -2036,
+          "y": 46578,
+          "width": 1440,
+          "height": 900,
+          "section": "proposals-load-error"
+        },
+        {
+          "name": "CanvasLoadErrorPhone",
+          "title": "Proposal, not built: a page that cannot load, phone",
+          "x": -516,
+          "y": 46578,
+          "width": 390,
+          "height": 844,
+          "section": "proposals-load-error"
         }
       ]
     },

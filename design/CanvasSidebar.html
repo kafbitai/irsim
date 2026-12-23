@@ -67,7 +67,7 @@ body{margin:0}
 </aside>
 </div>
 </board>
-<script type="text/x-board" data-props='{"menu":{"editor":"enum","default":"none","options":["none","group","page","frame","section"]},"picker":{"editor":"enum","default":"no","options":["no","yes"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"page":{"editor":"enum","default":"Components","options":["Components","Home"]},"selected":{"editor":"enum","default":"Button","options":["Button","none"]},"search":{"editor":"text","default":""},"update":{"editor":"enum","default":"none","options":["none","available"]},"sections":{"editor":"enum","default":"no","options":["no","yes"]},"groups":{"editor":"enum","default":"no","options":["no","yes"]},"collapsed":{"editor":"enum","default":"no","options":["no","yes"]},"filter":{"editor":"enum","default":"all","options":["all","changed"]},"review":{"editor":"enum","default":"some","options":["some","none"]},"hover":{"editor":"enum","default":"none","options":["none","frame","section"]},"$preview":{"width":288,"height":820}}'>
+<script type="text/x-board" data-props='{"menu":{"editor":"enum","default":"none","options":["none","group","page","frame","section"]},"picker":{"editor":"enum","default":"no","options":["no","yes"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"page":{"editor":"enum","default":"Components","options":["Components","Home"]},"selected":{"editor":"enum","default":"Button","options":["Button","none"]},"search":{"editor":"text","default":""},"update":{"editor":"enum","default":"none","options":["none","available"]},"sections":{"editor":"enum","default":"no","options":["no","yes"]},"groups":{"editor":"enum","default":"no","options":["no","yes"]},"collapsed":{"editor":"enum","default":"no","options":["no","yes"]},"filter":{"editor":"enum","default":"all","options":["all","changed"]},"review":{"editor":"enum","default":"some","options":["some","none"]},"hover":{"editor":"enum","default":"none","options":["none","frame","section"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"$preview":{"width":288,"height":820}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { page, selected, search, update, theme, sections, groups, collapsed, menu, picker, filter, review, hover } = this.props
@@ -94,6 +94,8 @@ class Component extends BoardLogic {
       },
     ]
     const current = pages.find((item) => item.title === page) || pages[1]
+    const noBoards = this.props.boards === 'none'
+    if (noBoards) current.boards = []
     const forced = hover === 'frame' ? 'Button' : hover === 'section' ? 'Reports' : null
     const statuses = review === 'none' ? {} : { Button: 'changed', Table: 'new', Card: 'changed', Badge: 'new' }
     const onlyChanged = filter === 'changed'
@@ -206,7 +208,7 @@ class Component extends BoardLogic {
       changedBg: onlyChanged ? 'var(--secondary)' : 'transparent',
       changedColor: onlyChanged ? 'var(--foreground)' : 'var(--muted-foreground)',
       changedWeight: onlyChanged ? 600 : 500,
-      emptyText: onlyChanged && needle === '' ? 'No boards to review.' : 'No boards match',
+      emptyText: noBoards ? 'No boards yet' : onlyChanged && needle === '' ? 'No boards to review.' : 'No boards match',
       rows: rowsFor(shown, selected, grouped),
       empty: shown.length === 0,
       showUpdate: update === 'available',

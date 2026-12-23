@@ -40,8 +40,10 @@ body{margin:0}
 </button>
 </header>
 
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" narrow="yes" hint-size="390px,64px"></import></sc-if>
 <!-- Full-bleed Canvas Viewport (drawers closed by default) -->
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--surface); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px;">
+<sc-if value="{{showBoards}}" hint-placeholder-val="{{true}}">
 <!-- Artboard 1: Selected card preview -->
 <div style="position: absolute; left: 24px; top: 36px; display: flex; align-items: flex-end; width: 342px; height: 28px; box-sizing: border-box; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--foreground);">
 <div style="display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; padding-bottom: 6px; overflow: hidden;">
@@ -88,6 +90,25 @@ body{margin:0}
 </div>
 </div>
 
+</sc-if>
+<sc-if value="{{fitPage}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{areas}}" as="area">
+<div style="position: absolute; left: {{area.x}}px; top: {{area.y}}px; width: {{area.w}}px; height: {{area.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 12px; background: {{area.bg}};"><span style="position: absolute; left: -1px; bottom: 100%; display: inline-flex; align-items: center; gap: 8px; height: 26px; box-sizing: border-box; margin-bottom: 6px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap; font-size: 13px; font-weight: 600; color: {{area.color}};">{{area.title}}<span style="font-size: 12px; font-weight: 400; color: var(--muted-foreground);">{{area.count}}</span></span></div>
+</sc-for>
+<sc-for list="{{thumbs}}" as="thumb">
+<div style="position: absolute; left: {{thumb.x}}px; top: {{thumb.y}}px; width: 100px; height: 62px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--mock-line); border-radius: 6px; background: var(--mock-card);"><div style="height: 10px; background: var(--mock-ink);"></div><div style="width: 55%; height: 5px; margin: 8px 8px 0; border-radius: 2px; background: var(--mock-bar);"></div><div style="width: 75%; height: 5px; margin: 5px 8px 0; border-radius: 2px; background: var(--mock-bar);"></div></div>
+</sc-for>
+</sc-if>
+<sc-if value="{{emptyStart}}" hint-placeholder-val="{{false}}">
+<section aria-label="Empty page" style="position: absolute; left: 16px; right: 16px; top: 160px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 4px; text-align: center;">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">What goes on Components?</h2>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Your agent draws the boards on this page.</p>
+</div>
+<div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent; --cp-btn: 44px; --cp-font: 16px;"><import name="CanvasComposer" theme="{{theme}}" narrow="yes" scope="page" target="Components" hint-size="358px,150px"></import></div>
+</section>
+</sc-if>
+
 <!-- Bottom thumb-zone floating controls: Touch Toolbar (left) + Compact Zoom Pill (right) -->
 <div style="position: absolute; left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;">
 <div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
@@ -107,7 +128,7 @@ body{margin:0}
 </div>
 <div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
 <button type="button" aria-label="Zoom menu" style="display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">
-65%
+{{zoom}}
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </button>
 </div>
@@ -156,7 +177,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"page":{"editor":"enum","default":"boards","options":["boards","fit","empty"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
@@ -167,7 +188,18 @@ class Component extends BoardLogic {
     return {
       theme: this.props.theme,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
-      hasPending: this.props.pending !== '0',
+      hasPending: this.props.pending !== '0' && this.props.page !== 'empty',
+      stopped: this.props.server === 'stopped',
+      showBoards: this.props.page !== 'fit' && this.props.page !== 'empty',
+      fitPage: this.props.page === 'fit',
+      emptyStart: this.props.page === 'empty',
+      zoom: { fit: '10%', empty: '100%' }[this.props.page] || '65%',
+      areas: [
+        { x: 74, y: 104, w: 242, h: 164, title: 'Checkout flow', count: '4 boards', bg: 'var(--secondary)', color: 'var(--foreground)' },
+        { x: 74, y: 316, w: 242, h: 164, title: 'Account', count: '4 boards', bg: 'var(--info)', color: 'var(--info-foreground)' },
+        { x: 74, y: 528, w: 242, h: 90, title: 'Orders', count: '2 boards', bg: 'var(--success)', color: 'var(--success-foreground)' },
+      ],
+      thumbs: [118, 192, 330, 404, 542].flatMap((y) => [{ x: 88, y }, { x: 202, y }]),
       showSidebar,
       showInspector,
       showThread,
