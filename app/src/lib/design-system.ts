@@ -57,8 +57,7 @@ export interface DesignRuleStatus {
   ruleId: string
   /** Every problem, also one in canvas.json that no board file holds. */
   count: number
-  /** The names of the boards that break the rule. */
-  boards: string[]
+  boards: ComponentUse[]
 }
 
 export interface ComponentUse {
@@ -311,7 +310,27 @@ const isLibraryName = (id: unknown, title: unknown): boolean => {
 
 export class CanvasFileError extends Error {}
 
-const readPages = async () => {
+type Pages = Awaited<ReturnType<typeof readCanvasPages>>
+
+/** The first frame that draws each board. A board on no page is missing. */
+const placedBoards = (pages: Pages): Map<string, ComponentUse> => {
+  const placed = new Map<string, ComponentUse>()
+  for (const page of pages) {
+    for (const board of page.boards) {
+      const source = board.board || board.name
+      if (placed.has(source)) continue
+      placed.set(source, {
+        name: board.name,
+        title: board.title || board.name,
+        pageId: page.id,
+        pageTitle: page.title ?? page.id,
+      })
+    }
+  }
+  return placed
+}
+
+const readPages = async (): Promise<Pages> => {
   try {
     return await readCanvasPages()
   } catch (err) {
@@ -331,19 +350,7 @@ export const listDesignSystemComponents = async (
   const { sections: stored } = readDesignSystemConfig(dir)
   const chosen = stored ? new Set(stored) : null
   const usedByMap = computeUsedByMap(dir)
-  const placed = new Map<string, ComponentUse>()
-  for (const page of pages) {
-    for (const board of page.boards) {
-      const source = board.board || board.name
-      if (placed.has(source)) continue
-      placed.set(source, {
-        name: board.name,
-        title: board.title || board.name,
-        pageId: page.id,
-        pageTitle: page.title ?? page.id,
-      })
-    }
-  }
+  const placed = placedBoards(pages)
 
   const components: ComponentEntry[] = []
   const sections: LibrarySection[] = []
@@ -506,17 +513,24 @@ const lintProblems = (dir: string): Problem[] => {
 }
 
 /** A status for each rule that is on and that lint checks. The duplicates list covers `DUPLICATES_RULE`. */
-export const checkDesignRules = (dir: string = designDir()): DesignRuleStatus[] => {
+export const checkDesignRules = async (dir: string = designDir()): Promise<DesignRuleStatus[]> => {
   const checked = readDesignRules(dir).flatMap((rule) => {
     const code = rule.enabled ? checkOf(rule) : undefined
     return code ? [{ ruleId: rule.id, code }] : []
   })
   if (checked.length === 0) return []
   const problems = lintProblems(dir)
+  // A canvas.json that does not read leaves the boards without a page to open.
+  const placed = placedBoards(await readCanvasPages().catch(() => []))
   return checked.map(({ ruleId, code }) => {
     const found = problems.filter((one) => one.rule === code)
     const files = found.map((one) => one.file).filter((file) => file.endsWith('.html'))
-    return { ruleId, count: found.length, boards: [...new Set(files.map(boardNameOf))] }
+    const names = [...new Set(files.map(boardNameOf))]
+    return {
+      ruleId,
+      count: found.length,
+      boards: names.map((name) => placed.get(name) ?? { name, title: name }),
+    }
   })
 }
 

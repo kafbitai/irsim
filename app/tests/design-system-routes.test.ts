@@ -7,6 +7,7 @@ import * as duplicates from '../src/app/api/design-system/duplicates/route'
 import { GET as preview } from '../src/app/api/design-system/duplicates/preview/route'
 import * as rules from '../src/app/api/design-system/rules/route'
 import * as skills from '../src/app/api/design-system/skills/route'
+import type { RulesData } from '../src/canvas/design-system/rules-tab'
 import type { ComponentsOverview, DesignRule } from '../src/lib/design-system'
 import type { DuplicatesOverview } from '../src/lib/duplicates'
 
@@ -174,6 +175,21 @@ describe('duplicates', () => {
 describe('rules', () => {
   type Data = { rules: DesignRule[]; rule: DesignRule; index: number }
   const post = (body: unknown) => rules.POST(request('rules', 'POST', body))
+
+  test('a checked rule names the boards that break it with the page that opens them', async () => {
+    const raw = '<style>.r{--ink:#14161a}</style><p style="color: #14161a">x</p>'
+    board('Home', raw)
+    board('Loose', raw)
+    canvas([{ id: 'app', title: 'App', boards: [at('HomeFrame', undefined, { board: 'Home', title: 'Home page' })] }])
+    const boards = async () =>
+      (await json<RulesData>(rules.GET())).statuses.find((one) => one.ruleId === 'use-design-tokens-only')?.boards
+    expect(await boards()).toEqual([
+      { name: 'HomeFrame', title: 'Home page', pageId: 'app', pageTitle: 'App' },
+      { name: 'Loose', title: 'Loose' },
+    ])
+    writeFileSync(join(design, 'canvas.json'), '{broken')
+    expect((await boards())?.map((one) => one.name)).toEqual(['Home', 'Loose'])
+  })
 
   test('undo puts a deleted rule back in its place with its values', async () => {
     const before = (await json<Data>(rules.GET())).rules
