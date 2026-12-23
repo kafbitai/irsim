@@ -54,6 +54,9 @@ body{margin:0}
 .ds-dl{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
 .ds-dl li{display:flex;align-items:center;gap:8px;min-height:32px;border-top:1px solid var(--border);font-size:13px}
 .ds-dl li:first-child{border-top:0}
+.ds-more{display:inline-flex;align-items:center;gap:4px;margin-top:4px}
+.ds-clean{display:flex;align-items:center;gap:6px;min-height:24px;margin-top:4px;color:var(--success-foreground);font-size:13px}
+.ds-broken{max-width:480px;margin:6px 0 4px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
 .ds-list{margin:0;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);list-style:none;overflow:hidden}
 .ds-row{display:flex;align-items:center;gap:16px;padding:14px 16px;border-top:1px solid var(--border)}
 .ds-row:first-child{border-top:0}
@@ -257,7 +260,12 @@ body{margin:0}
 <sc-for list="{{ruleGroups}}" as="g">
 <section class="ds-group"><div class="ds-gh"><h2>{{g.title}}</h2></div><ul class="ds-list">
 <sc-for list="{{g.items}}" as="r">
-<li class="ds-row"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button><div class="ds-grow"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{r.text}}</span><sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="margin-top: 4px;">{{r.found}}</button></sc-if></div><span class="ds-muted ds-level" style="width: 96px;">{{r.level}}</span><button type="button" class="ds-btn">Edit</button></li>
+<li class="ds-row" style="align-items: flex-start;"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button><div class="ds-grow"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{r.text}}</span><sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="margin-top: 4px;">{{r.found}}</button></sc-if>
+<sc-if value="{{r.broken}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link ds-more" aria-expanded="{{r.expanded}}">{{r.broken}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: {{r.turn}};"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
+<sc-if value="{{r.clean}}" hint-placeholder-val="{{false}}"><span class="ds-clean"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg>No board breaks this rule</span></sc-if>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><ul class="ds-dl ds-broken" aria-label="Boards that break this rule"><sc-for list="{{r.boards}}" as="b">
+<li><a href="#" class="ds-grow" style="text-decoration: none;">{{b.name}}</a><span class="ds-muted" style="font-size: 12px;">{{b.page}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"/></svg></li>
+</sc-for></ul><button type="button" class="ds-link">Show 2 more</button></sc-if></div><span class="ds-muted ds-level" style="width: 96px;">{{r.level}}</span><button type="button" class="ds-btn">Edit</button></li>
 </sc-for>
 </ul></section>
 </sc-for>
@@ -423,7 +431,7 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1140}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"rules":{"editor":"enum","default":"closed","options":["closed","open"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1140}}'>
 class Component extends BoardLogic {
   renderVals() {
     const p = this.props
@@ -488,12 +496,14 @@ class Component extends BoardLogic {
     const gone = p.toast === 'skill-removed'
     const basics = ['Clean interface basics', 'Clear hierarchy, spacing and type without decoration.', 'Suggested']
     const removed = p.toast === 'rule-deleted'
-    const rule = (title, text, level, on, found) => ({ title, text, level: on ? level : 'Off', on: on ? 'true' : 'false', color: on ? 'var(--foreground)' : 'var(--muted-foreground)', found: found || '' })
+    const rule = (title, text, level, on, found, check) => ({ title, text, level: on ? level : 'Off', on: on ? 'true' : 'false', color: on ? 'var(--foreground)' : 'var(--muted-foreground)', found: found || '', ...check })
+    const rulesOpen = p.rules === 'open'
+    const broken = { broken: '7 boards break this rule', expanded: rulesOpen ? 'true' : 'false', turn: rulesOpen ? 'rotate(180deg)' : 'none', open: rulesOpen, boards: ['Overview', 'Orders', 'Customers', 'Billing', 'Team'].map((name) => ({ name, page: 'Shop' })) }
     const ruleGroups = [
       { title: 'Components', items: [rule('Reuse repeated elements', 'Draw an element once as a component when two or more boards need it, then import it.', 'Recommended', true, '6 duplicates found')] },
       { title: 'Color and theme', items: [
-        rule('Use design tokens only', 'Take every color and radius from the project tokens. Do not write a hex color in a board.', 'Required', true),
-        rule('Support light and dark', 'Give every board a theme option and pass it to the components it imports.', 'Required', true),
+        rule('Use design tokens only', 'Take every color and radius from the project tokens. Do not write a hex color in a board.', 'Required', true, '', broken),
+        rule('Support light and dark', 'Give every board a theme option and pass it to the components it imports.', 'Required', true, '', { clean: true }),
       ] },
       { title: 'Layout', items: [rule('Fit the frame', 'Keep the content inside the frame so nothing is cut off.', 'Recommended', false)] },
       ...(removed ? [] : [{ title: 'Visual identity', items: [rule('Keep surfaces calm', 'Use thin borders and light shadows. Do not add decorative gradients.', 'Suggestion', true)] }]),

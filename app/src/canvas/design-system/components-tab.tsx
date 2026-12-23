@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import type { ComponentEntry, ComponentsOverview } from '../../lib/design-system'
 import { cn, Input } from '../../ui'
-import { ChevronRight, CopyIcon, Plus, SearchIcon } from '../../ui/icons'
+import { CopyIcon, Plus, SearchIcon } from '../../ui/icons'
+import { boardHref, BoardLinks } from './board-links'
 import { ComponentPreview } from './component-preview'
 import { groupComponents, listText, matchComponents, plural, usageOf } from './model'
 import { Blank, BLANK_TEXT, Btn, Dialog, FIELD, LinkButton } from './parts'
@@ -30,9 +31,6 @@ const neighbour = (from: HTMLElement, cards: HTMLElement[], [dx, dy]: [number, n
     )[0]?.card
 }
 
-const boardHref = (pageId: string, board: string) =>
-  `/p/${encodeURIComponent(pageId)}?board=${encodeURIComponent(board)}`
-
 function Detail({
   component,
   onCopy,
@@ -40,9 +38,7 @@ function Detail({
   component: ComponentEntry
   onCopy: () => void
 }) {
-  const [all, setAll] = useState(false)
   const { usedBy, props } = component
-  const uses = all ? usedBy : usedBy.slice(0, SHOWN_USES)
   return (
     <>
       <ComponentPreview component={component} padding={20} className="h-44" />
@@ -69,32 +65,7 @@ function Detail({
               ? `A change to this board shows in ${usedBy.length === 1 ? 'it' : 'all of them'}.`
               : 'Copy the import tag into a board, or ask your agent to use this component.'}
           </p>
-          {usedBy.length > 0 ? (
-            <ul className="m-0 mt-1.5 flex list-none flex-col p-0">
-              {uses.map((use) => (
-                <li
-                  key={use.name}
-                  className="flex min-h-8 items-stretch border-t border-border text-[13px] first:border-t-0"
-                >
-                  {use.pageId ? (
-                    <Link
-                      href={boardHref(use.pageId, use.name)}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <span className="min-w-0 flex-1 truncate">{use.title}</span>
-                      <span className="max-w-28 truncate text-xs text-muted-foreground">{use.pageTitle}</span>
-                      <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
-                    </Link>
-                  ) : (
-                    <span className="min-w-0 flex-1 self-center truncate">{use.title}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {usedBy.length > uses.length ? (
-            <LinkButton onClick={() => setAll(true)}>Show {usedBy.length - uses.length} more</LinkButton>
-          ) : null}
+          <BoardLinks boards={usedBy} shown={SHOWN_USES} className="mt-1.5" />
         </section>
         {props.length > 0 ? (
           <section>

@@ -21,9 +21,13 @@ export const runtime = 'nodejs'
 
 const VALID_LINT_CODE = /^[a-z0-9][a-z0-9-]{0,47}$/
 
-const save = (rules: DesignRule[], extra: Record<string, unknown> = {}, status = 200): Response => {
+const save = async (
+  rules: DesignRule[],
+  extra: Record<string, unknown> = {},
+  status = 200,
+): Promise<Response> => {
   writeDesignRules(rules)
-  return Response.json({ ...extra, rules, statuses: checkDesignRules() }, { status })
+  return Response.json({ ...extra, rules, statuses: await checkDesignRules() }, { status })
 }
 
 const current = (): DesignRule[] | Response => {
@@ -41,7 +45,7 @@ const current = (): DesignRule[] | Response => {
 export async function GET(): Promise<Response> {
   const rules = current()
   if (rules instanceof Response) return rules
-  return Response.json({ rules, statuses: checkDesignRules() })
+  return Response.json({ rules, statuses: await checkDesignRules() })
 }
 
 export async function POST(request: Request): Promise<Response> {

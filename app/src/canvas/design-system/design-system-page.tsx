@@ -92,6 +92,7 @@ export function DesignSystemPage() {
 
   const { refresh: refreshComponents } = components
   const { refresh: refreshDuplicates } = duplicates
+  const { refresh: refreshRules } = rules
   useEffect(() => {
     let timer = 0
     let revision: string | null = null
@@ -100,6 +101,7 @@ export function DesignSystemPage() {
       timer = window.setTimeout(() => {
         refreshComponents()
         refreshDuplicates()
+        refreshRules()
       }, REFRESH_MS)
     }
     const stop = openEventStream((source) => {
@@ -115,7 +117,7 @@ export function DesignSystemPage() {
       window.clearTimeout(timer)
       stop()
     }
-  }, [refreshComponents, refreshDuplicates])
+  }, [refreshComponents, refreshDuplicates, refreshRules])
 
   const attempt = async (work: () => Promise<void>) => {
     try {

@@ -511,6 +511,118 @@ describe('readBoardMeta', () => {
   })
 })
 
+describe('lintDesign design rules', () => {
+  const TOKENS = '.root{--ink:#14161a;--card:#ffffff;--play:#2563eb;--radius-md:8px}'
+  const DARK = '.root.dark{--ink:#ecece8;--card:#1a1b1e;--play:#60a5fa}'
+  const LOGIC = "return { themeClass: this.props.theme === 'dark' ? 'dark' : '' }"
+  const themed = (name: string, css: string, markup = '', script = LOGIC) => {
+    const props = JSON.stringify({ theme: { options: ['light', 'dark'] }, $preview: { width: 800, height: 600 } })
+    board(name, `<html><head><title>${name}</title></head><body><board><helmet><style>${css}</style></helmet>${markup}</board>` +
+      `<script type="text/x-board" data-props='${props}'>${script}</script></body></html>`)
+  }
+  const found = (rule: string) => lintDesign(dir).problems.filter((p) => p.rule === rule)
+  const files = (rule: string) => found(rule).map((p) => p.file)
+
+  it('names each raw value that has a token, as one warning per board', () => {
+    themed('A', TOKENS + DARK + '.x{color:#14161A;border-radius:0.5rem}', '<p style="background: white">Hi</p>', `${LOGIC}; const tone = '#2563eb'`)
+    const problems = found('board-raw-value')
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatchObject({ severity: 'warning', file: 'A.html' })
+    for (const text of ['#14161A (--ink)', '0.5rem (--radius-md)', 'white (--card)', '#2563eb (--play)']) {
+      expect(problems[0]?.message).toContain(text)
+    }
+    expect(lintDesign(dir).ok).toBe(true)
+  })
+
+  it.each([
+    ['a value no token holds', '<p style="color: #d97757; border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,0.1)"></p>'],
+    ['SVG artwork', '<svg style="color: #2563eb"><path fill="#2563eb"/></svg>'],
+    ['the fallback of a token', '<p style="color: var(--play, #2563eb)"></p>'],
+    ['a color written as text', '<p>The ink is #14161a</p>'],
+    ['white text on a solid color', '<p style="color: #ffffff"></p>'],
+    ['a white resize handle', '<i style="width: 8px; height: 8px; background: #ffffff"></i>'],
+    ['a mask', '<p style="mask-image: linear-gradient(#14161a, transparent)"></p>'],
+    ['a comment', '<!-- <p style="color: #2563eb"></p> -->'],
+  ])('does not report %s', (_, markup) => {
+    themed('A', TOKENS + DARK, markup)
+    expect(files('board-raw-value')).toEqual([])
+  })
+
+  it('does not report the swatch list of a palette board', () => {
+    themed('A', TOKENS + DARK, '', `${LOGIC}; const list = [{ name: 'play', value: '#2563eb' }]`)
+    expect(files('board-raw-value')).toEqual([])
+  })
+
+  it('reports a board whose color tokens have no dark value, and not after they get one', () => {
+    themed('Good', TOKENS + DARK)
+    themed('Composer', TOKENS)
+    expect(files('board-theme')).toEqual(['Composer.html'])
+    themed('Composer', TOKENS + DARK)
+    expect(files('board-theme')).toEqual([])
+  })
+
+  it('reports one token that misses its dark value, and keeps a token with one color in both themes', () => {
+    themed('Good', TOKENS + DARK + '.root{--brand:#d97757}')
+    themed('Partial', TOKENS + '.root{--brand:#d97757}.root.dark{--ink:#ecece8;--card:#1a1b1e}')
+    expect(found('board-theme').map((p) => p.message)).toEqual(['Partial.html has one value for both themes in --play'])
+  })
+
+  it('reports a board that is the only one and never uses its theme option', () => {
+    themed('A', '.x{color:#123456}', '', '')
+    expect(files('board-theme')).toEqual(['A.html'])
+  })
+
+  it('reports an import without the theme, and accepts both themes side by side', () => {
+    themed('Pill', TOKENS + DARK)
+    themed('Lost', '', '<import name="Pill"></import>')
+    themed('Fixed', '', '<import name="Pill" theme="light"></import>')
+    themed('Both', '', '<import name="Pill" theme="light"></import><import name="Pill" theme="dark"></import>')
+    themed('Passed', '', '<import name="Pill" theme="{{theme}}"></import>')
+    expect(files('board-theme')).toEqual(['Fixed.html', 'Lost.html'])
+  })
+
+  it('accepts a dark value written as another token or with !important', () => {
+    themed('Good', TOKENS + DARK)
+    themed('Linked', `${TOKENS}.root.dark{--ink:var(--night);--card:#1a1b1e !important;--play:color-mix(in srgb, red, blue)}`)
+    expect(files('board-theme')).toEqual([])
+  })
+
+  it('reads a theme option in camelCase from its kebab-case attribute', () => {
+    const props = JSON.stringify({ colorScheme: { options: ['light', 'dark'] } })
+    const parts = (markup: string) =>
+      `<title>x</title><board><style>${TOKENS}${DARK}</style>${markup}</board><script type="text/x-board" data-props='${props}'></script>`
+    board('Pill', parts(''))
+    board('Passed', parts('<import name="Pill" color-scheme="{{colorScheme}}"></import>'))
+    board('Lost', parts('<import name="Pill"></import>'))
+    expect(files('board-theme')).toEqual(['Lost.html'])
+  })
+
+  it('asks for a theme option only in a folder that has both themes', () => {
+    board('Plain')
+    expect(files('board-theme')).toEqual([])
+    themed('Good', TOKENS + DARK)
+    expect(files('board-theme')).toEqual(['Plain.html'])
+  })
+
+  it('reads the tokens and the dark values of design/shared', () => {
+    mkdirSync(join(dir, 'shared'))
+    writeFileSync(join(dir, 'shared', 'tokens.css'), `${TOKENS}@media (prefers-color-scheme: dark){.root{--ink:#ecece8;--card:#1a1b1e;--play:#60a5fa}}`)
+    themed('A', TOKENS, '<p style="color: #2563eb"></p>')
+    expect(files('board-raw-value')).toEqual(['A.html'])
+    expect(files('board-theme')).toEqual([])
+  })
+
+  it('skips a rule that is off or deleted in rules.json', () => {
+    themed('Good', TOKENS + DARK)
+    themed('Bad', TOKENS, '<p style="color: #2563eb"></p>')
+    const save = (list: object[]) => writeFileSync(join(dir, 'rules.json'), JSON.stringify({ version: 1, rules: list }))
+    save([{ id: 'use-design-tokens-only', enabled: false }, { id: 'support-light-dark-themes', enabled: true, enforcement: 'agent-only' }])
+    expect([files('board-raw-value'), files('board-theme')]).toEqual([[], ['Bad.html']])
+    save([])
+    expect([files('board-raw-value'), files('board-theme')]).toEqual([[], []])
+  })
+})
+
 describe('lint-design copies', () => {
   it('keeps bin and app copies byte-equal', () => {
     const root = resolve(import.meta.dirname, '..', '..')

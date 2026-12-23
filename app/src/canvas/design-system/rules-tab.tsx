@@ -1,11 +1,15 @@
 'use client'
 
+import { useId, useState } from 'react'
 import type { DesignRule, DesignRuleStatus } from '../../lib/design-system'
 import { DUPLICATES_RULE, RULE_GROUPS, RULE_LEVELS } from '../../lib/design-system-text'
 import { cn } from '../../ui'
-import { Plus } from '../../ui/icons'
+import { Check, ChevronDown, Plus } from '../../ui/icons'
+import { BoardLinks } from './board-links'
 import { plural } from './model'
 import { Blank, BLANK_TEXT, Btn, LinkButton, LIST, ROW } from './parts'
+
+const SHOWN_BOARDS = 5
 
 export type RulesData = { rules: DesignRule[]; statuses: DesignRuleStatus[] }
 
@@ -24,6 +28,45 @@ function Switch({ rule, onToggle }: { rule: DesignRule; onToggle: () => void }) 
     >
       <span className="size-4 rounded-full bg-card" />
     </button>
+  )
+}
+
+/** What the check of one rule found: the count of boards, which opens the list of them. */
+export function Findings({ status: { count, boards } }: { status: DesignRuleStatus }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  if (boards.length === 0) {
+    return count > 0 ? (
+      <span className="mt-1 block text-[13px]">{plural(count, 'problem')} found</span>
+    ) : (
+      <span className="mt-1 flex min-h-6 items-center gap-1.5 text-[13px] text-success-foreground">
+        <Check aria-hidden="true" className="size-3.5 shrink-0" />
+        No board breaks this rule
+      </span>
+    )
+  }
+  return (
+    <>
+      <LinkButton
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        className="mt-1 flex items-center gap-1"
+        onClick={() => setOpen(!open)}
+      >
+        {boards.length === 1 ? '1 board breaks this rule' : `${boards.length} boards break this rule`}
+        <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0', open && 'rotate-180')} />
+      </LinkButton>
+      {open ? (
+        <div id={id}>
+          <BoardLinks
+            boards={boards}
+            shown={SHOWN_BOARDS}
+            label="Boards that break this rule"
+            className="mt-1.5 mb-1 max-w-120 rounded-[8px] border border-border bg-surface px-3"
+          />
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -79,8 +122,8 @@ export function RulesTab({
         </LinkButton>
       ) : null
     }
-    const count = statuses.find((status) => status.ruleId === rule.id)?.count
-    return count ? <span className="mt-1 block text-[13px]">{plural(count, 'problem')} found</span> : null
+    const status = statuses.find((one) => one.ruleId === rule.id)
+    return status ? <Findings status={status} /> : null
   }
 
   return (
@@ -102,7 +145,7 @@ export function RulesTab({
             <h2 className="m-0 mb-2.5 text-sm leading-5 font-semibold">{label}</h2>
             <ul className={LIST}>
               {items.map((rule) => (
-                <li key={rule.id} className={ROW}>
+                <li key={rule.id} className={cn(ROW, 'items-start')}>
                   <Switch rule={rule} onToggle={() => onToggle(rule)} />
                   <div className="min-w-0 flex-1">
                     <span

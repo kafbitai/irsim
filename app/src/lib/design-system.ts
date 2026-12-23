@@ -15,13 +15,14 @@ import {
 import { request as httpsRequest, type RequestOptions } from 'node:https'
 import { isIP } from 'node:net'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { boardFileName, listBoards } from './board-file.mjs'
+import { boardFileName, boardNameOf, listBoards } from './board-file.mjs'
 import { readCanvasPages } from './canvas-pages'
 import { designDir, projectRoot } from './design-dir'
+import { checkOf, RULE_CHECKS } from './design-rules.mjs'
 import { readDesignSystemConfig, sectionKey, writeDesignSystemConfig } from './design-system-config'
 import { DUPLICATES_RULE, parseSkillFrontmatter, slugifyId, titleFromSlug } from './design-system-text'
 import { layoutPage } from './layout-engine.mjs'
-import { lintDesign } from './lint-design.mjs'
+import { lintDesign, type Problem } from './lint-design.mjs'
 
 export type RuleCategory = 'Components' | 'Tokens' | 'Layout' | 'Visual identity'
 export type RuleSeverity = 'error' | 'warning' | 'guidance'
@@ -54,7 +55,9 @@ export interface DesignRule {
 /** What irsim found for a rule it checks. A rule without a status is not checked. */
 export interface DesignRuleStatus {
   ruleId: string
+  /** Every problem, also one in canvas.json that no board file holds. */
   count: number
+  boards: ComponentUse[]
 }
 
 export interface ComponentUse {
@@ -137,19 +140,21 @@ export const DEFAULT_DESIGN_RULES: DesignRule[] = [
     title: 'Use design tokens only',
     category: 'Tokens',
     severity: 'error',
-    enforcement: 'agent-only',
+    enforcement: 'auto-lint',
     enabled: true,
     description:
       'Take every color and radius from the project tokens. Do not write a hex color in a board.',
+    lintCode: RULE_CHECKS['use-design-tokens-only'],
   },
   {
     id: 'support-light-dark-themes',
     title: 'Support light and dark',
     category: 'Tokens',
     severity: 'error',
-    enforcement: 'agent-only',
+    enforcement: 'auto-lint',
     enabled: true,
     description: 'Give every board a theme option and pass it to the components it imports.',
+    lintCode: RULE_CHECKS['support-light-dark-themes'],
   },
   {
     id: 'keep-within-preview-bounds',
@@ -305,7 +310,27 @@ const isLibraryName = (id: unknown, title: unknown): boolean => {
 
 export class CanvasFileError extends Error {}
 
-const readPages = async () => {
+type Pages = Awaited<ReturnType<typeof readCanvasPages>>
+
+/** The first frame that draws each board. A board on no page is missing. */
+const placedBoards = (pages: Pages): Map<string, ComponentUse> => {
+  const placed = new Map<string, ComponentUse>()
+  for (const page of pages) {
+    for (const board of page.boards) {
+      const source = board.board || board.name
+      if (placed.has(source)) continue
+      placed.set(source, {
+        name: board.name,
+        title: board.title || board.name,
+        pageId: page.id,
+        pageTitle: page.title ?? page.id,
+      })
+    }
+  }
+  return placed
+}
+
+const readPages = async (): Promise<Pages> => {
   try {
     return await readCanvasPages()
   } catch (err) {
@@ -325,19 +350,7 @@ export const listDesignSystemComponents = async (
   const { sections: stored } = readDesignSystemConfig(dir)
   const chosen = stored ? new Set(stored) : null
   const usedByMap = computeUsedByMap(dir)
-  const placed = new Map<string, ComponentUse>()
-  for (const page of pages) {
-    for (const board of page.boards) {
-      const source = board.board || board.name
-      if (placed.has(source)) continue
-      placed.set(source, {
-        name: board.name,
-        title: board.title || board.name,
-        pageId: page.id,
-        pageTitle: page.title ?? page.id,
-      })
-    }
-  }
+  const placed = placedBoards(pages)
 
   const components: ComponentEntry[] = []
   const sections: LibrarySection[] = []
@@ -476,17 +489,49 @@ export const writeDesignRules = (rules: DesignRule[], dir: string = designDir())
   renameSync(tmp, target)
 }
 
-/** A status for each rule that is on and names a lint code. The duplicates list covers `DUPLICATES_RULE`. */
-export const checkDesignRules = (dir: string = designDir()): DesignRuleStatus[] => {
-  const rules = readDesignRules(dir).filter(
-    (rule) => rule.enabled && rule.lintCode && rule.enforcement !== 'agent-only',
-  )
-  if (rules.length === 0) return []
+type Checked = { stamp: string; problems: Problem[] }
+const lastCheck = new Map<string, Checked>()
+
+const fileStamps = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name.startsWith('.')) return []
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return entry.name === 'shared' ? fileStamps(path) : []
+    if (!/\.(?:html|css|json)$/.test(entry.name)) return []
+    const info = statSync(path, { throwIfNoEntry: false })
+    return info ? [`${path}:${info.mtimeMs}:${info.ctimeMs}:${info.size}`] : []
+  })
+
+/** The problems of the design folder. Reads the boards again only after a file in it changed. */
+const lintProblems = (dir: string): Problem[] => {
+  const stamp = existsSync(dir) ? fileStamps(dir).join('\n') : ''
+  const last = lastCheck.get(dir)
+  if (last?.stamp === stamp) return last.problems
   const { problems } = lintDesign(dir)
-  return rules.map((rule) => ({
-    ruleId: rule.id,
-    count: problems.filter((one) => one.rule === rule.lintCode).length,
-  }))
+  lastCheck.set(dir, { stamp, problems })
+  return problems
+}
+
+/** A status for each rule that is on and that lint checks. The duplicates list covers `DUPLICATES_RULE`. */
+export const checkDesignRules = async (dir: string = designDir()): Promise<DesignRuleStatus[]> => {
+  const checked = readDesignRules(dir).flatMap((rule) => {
+    const code = rule.enabled ? checkOf(rule) : undefined
+    return code ? [{ ruleId: rule.id, code }] : []
+  })
+  if (checked.length === 0) return []
+  const problems = lintProblems(dir)
+  // A canvas.json that does not read leaves the boards without a page to open.
+  const placed = placedBoards(await readCanvasPages().catch(() => []))
+  return checked.map(({ ruleId, code }) => {
+    const found = problems.filter((one) => one.rule === code)
+    const files = found.map((one) => one.file).filter((file) => file.endsWith('.html'))
+    const names = [...new Set(files.map(boardNameOf))]
+    return {
+      ruleId,
+      count: found.length,
+      boards: names.map((name) => placed.get(name) ?? { name, title: name }),
+    }
+  })
 }
 
 const VALID_SKILL_NAME = /^[a-z0-9][a-z0-9-_]{0,63}$/
