@@ -362,6 +362,7 @@ const commentLine = (comment) => {
   const viewport = comment.view ? ` viewport ${comment.view.width}x${comment.view.height}` : ''
   const target = `${comment.line === 0 ? 'board' : comment.element.path} "${comment.element.text}"`
   const tail = replies > 0 ? ` (${replies} ${replies === 1 ? 'reply' : 'replies'})` : ''
+  if (comment.prompt) return oneLine(`${comment.id} ${comment.status} prompt ${comment.body}${tail}`)
   return oneLine(
     `${comment.id} ${comment.status} ${place}${viewport} ${target} ${comment.body}${tail}`,
   )

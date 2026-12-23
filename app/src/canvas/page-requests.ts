@@ -19,15 +19,16 @@ export type AskScope =
   | { scope: 'boards'; boards: string[] }
   | { scope: 'section'; section: string }
 
+/** Sends a prompt and returns the id of its thread. */
 export const sendAsk = async (
   input: { sessionId: string; page: string; prompt: string; images?: string[] } & AskScope,
-): Promise<void> => {
+): Promise<string | null> => {
   const response = await fetch('/api/page-requests', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...input, kind: 'ask' }),
   })
-  if (response.ok) return
-  const body = (await response.json().catch(() => null)) as { error?: unknown } | null
+  const body = (await response.json().catch(() => null)) as { id?: unknown; error?: unknown } | null
+  if (response.ok) return typeof body?.id === 'string' ? body.id : null
   throw new Error(typeof body?.error === 'string' ? body.error : 'Could not send the request.')
 }

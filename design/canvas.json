@@ -122,6 +122,11 @@
           "parent": "comments"
         },
         {
+          "id": "comments-prompt-threads",
+          "title": "Prompt threads",
+          "parent": "comments"
+        },
+        {
           "id": "comments-agent-session",
           "title": "Agent session",
           "parent": "comments"
@@ -2393,6 +2398,177 @@
           "width": 390,
           "height": 1480,
           "section": "design-system-narrow"
+        },
+        {
+          "name": "CanvasThreadPromptQueued",
+          "title": "Threads panel: prompt queued",
+          "x": -2000,
+          "y": 18316,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptDelivered",
+          "title": "Threads panel: prompt delivered",
+          "x": -1600,
+          "y": 18316,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptReplied",
+          "title": "Threads panel: the agent replied to a prompt",
+          "x": -1200,
+          "y": 18316,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptRepliedDark",
+          "title": "Threads panel: the agent replied to a prompt, dark",
+          "x": -800,
+          "y": 18316,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptFailed",
+          "title": "Threads panel: prompt not sent",
+          "x": -400,
+          "y": 18316,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptFailedDark",
+          "title": "Threads panel: prompt not sent, dark",
+          "x": -2000,
+          "y": 19216,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptResolved",
+          "title": "Threads panel: resolved prompt and comment",
+          "x": -1600,
+          "y": 19216,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptResolvedDark",
+          "title": "Threads panel: resolved prompt and comment, dark",
+          "x": -1200,
+          "y": 19216,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasPromptThread",
+          "title": "Prompt thread",
+          "x": -800,
+          "y": 19216,
+          "width": 320,
+          "height": 230,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptLimit",
+          "title": "Threads panel: prompts wait, usage limit",
+          "x": -400,
+          "y": 19216,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasThreadPromptLimitDark",
+          "title": "Threads panel: prompts wait, usage limit, dark",
+          "x": -2000,
+          "y": 20116,
+          "width": 320,
+          "height": 820,
+          "section": "comments-prompt-threads"
+        },
+        {
+          "name": "CanvasComposerNarrow",
+          "title": "Canvas composer: in the right sidebar",
+          "x": 4384,
+          "y": 27904,
+          "width": 288,
+          "height": 220,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerNarrowDark",
+          "title": "Canvas composer: in the right sidebar, dark",
+          "x": 4752,
+          "y": 27904,
+          "width": 288,
+          "height": 220,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerNarrowNoSession",
+          "title": "Canvas composer: in the right sidebar, no agent session",
+          "x": 7264,
+          "y": 27904,
+          "width": 288,
+          "height": 220,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerRtl",
+          "title": "Canvas composer: Arabic board names and prompt",
+          "x": 7632,
+          "y": 27904,
+          "width": 288,
+          "height": 220,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerPhone",
+          "title": "Canvas composer: phone",
+          "x": 8000,
+          "y": 27904,
+          "width": 390,
+          "height": 240,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerCompactPhone",
+          "title": "Canvas composer: slim bar on a phone",
+          "x": 7264,
+          "y": 27728,
+          "width": 390,
+          "height": 96,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasAppMobileThreadPrompt",
+          "title": "Canvas app: phone, prompt with a reply",
+          "x": 5612,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasAppMobileThreadResolved",
+          "title": "Canvas app: phone, resolved threads",
+          "x": 6082,
+          "y": 28228,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-responsive"
         },
         {
           "name": "CanvasSessionLimit",
