@@ -125,6 +125,28 @@ describe('startJudge', () => {
     expect((await judge('command-code').done).state).toBe('limit')
   })
 
+  it('reads a Claude Code verdict, and a limit in place of one', async () => {
+    const lines = (result: string) => `
+      if (process.env.CLAUDECODE) process.exit(1)
+      out({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: process.cwd() + '/dark-1440.png' } }] } })
+      ${result}`
+    process.env.CLAUDECODE = '1'
+    try {
+      standIn('claude', lines(`out({ type: 'result', is_error: false, result: '', structured_output: ${ANSWER}, usage: { input_tokens: 5, cache_read_input_tokens: 20, output_tokens: 3 } })`))
+      const seen: JudgeProgress[] = []
+      const run = judge('claude-code', { onProgress: (now) => seen.push(now) })
+      expect(await run.done).toEqual({ state: 'done', answer: VERDICT, tokens: { input: 25, output: 3 } })
+      expect(seen).toEqual([{ opened: 1, images: 2 }])
+      const resetsAt = Math.floor(Date.now() / 1000) + 3600
+      standIn('claude', lines(`out({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: ${resetsAt} } })
+        out({ type: 'result', is_error: true, result: 'limit' })
+        process.exitCode = 1`))
+      expect(await judge('claude-code').done).toMatchObject({ state: 'limit', resetsAt: new Date(resetsAt * 1000).toISOString() })
+    } finally {
+      delete process.env.CLAUDECODE
+    }
+  })
+
   it('gives no verdict when a score is missing, and keeps the log', async () => {
     const { overall: _, ...partial } = VERDICT
     standIn('pi', `out({ type: 'message_end', message: { role: 'assistant', content: [{ type: 'text', text: ${JSON.stringify(JSON.stringify(partial))} }] } })`)
