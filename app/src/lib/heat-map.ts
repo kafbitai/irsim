@@ -1,7 +1,8 @@
 /** The pixels of a rendered board, three bytes each: red, green, blue. */
 export type Pixels = { data: Uint8Array; width: number; height: number }
 
-export type HeatArea = { x: number; y: number; width: number; height: number }
+/** `what` names the element that changed and `how` says what happened to it, when an element explains the pixels. */
+export type HeatArea = { x: number; y: number; width: number; height: number; what?: string; how?: string }
 
 export type HeatMap = {
   width: number

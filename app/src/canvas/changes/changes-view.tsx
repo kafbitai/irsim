@@ -382,11 +382,11 @@ export function ChangesView({
                       {index + 1}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-sm font-medium">
-                        {item.width} x {item.height} px
+                      <span dir="auto" className="text-sm font-medium [overflow-wrap:anywhere]">
+                        {item.what ?? `${item.width} x ${item.height} px`}
                       </span>
-                      <span className="text-xs font-normal text-muted-foreground">
-                        At {item.x}, {item.y}
+                      <span dir="auto" className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">
+                        {item.how ?? `At ${item.x}, ${item.y}`}
                       </span>
                     </span>
                   </button>
