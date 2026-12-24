@@ -52,7 +52,10 @@ it('says what is missing when the browser is not there', () => {
   expect(result.stderr).toContain('IRSIM_BROWSER is not an executable file')
 })
 
-describe.skipIf(!findBrowser())('irsim export --pictures', { timeout: 120_000 }, () => {
+/** Set on each test: bun, which runs them in CI, does not read it from `describe`. */
+const TIMEOUT = 120_000
+
+describe.skipIf(!findBrowser())('irsim export --pictures', () => {
   it('renders only the boards whose content changed since the last run', () => {
     const first = run()
     expect(first.stderr).toBe('')
@@ -75,7 +78,7 @@ describe.skipIf(!findBrowser())('irsim export --pictures', { timeout: 120_000 },
     // Every frame loads the shared stylesheet.
     writeFileSync(join(root, 'design', 'shared', 'look.css'), 'body{color:#222}')
     expect(run().stdout).toContain('pictures: 3 rendered')
-  })
+  }, TIMEOUT)
 
   it('reuses the pictures of the main branch in a pull request', () => {
     const git = (...args: string[]) =>
@@ -88,7 +91,7 @@ describe.skipIf(!findBrowser())('irsim export --pictures', { timeout: 120_000 },
     const result = run({}, '--base', 'HEAD')
     expect(result.stdout).toContain('1 changed')
     expect(result.stdout).toMatch(/pictures: 1 rendered, 1 at once, 2 reused/)
-  })
+  }, TIMEOUT)
 
   it('leaves a board that does not render without a picture, and does not cache it', () => {
     // Without the runtime the board never says that it is ready.
@@ -99,5 +102,5 @@ describe.skipIf(!findBrowser())('irsim export --pictures', { timeout: 120_000 },
     expect(result.stderr).toContain('no picture of Broken: not ready after 15 s')
     expect(pictures().Broken).toBeUndefined()
     expect(readdirSync(join(root, 'cache'))).toHaveLength(3)
-  })
+  }, TIMEOUT)
 })
