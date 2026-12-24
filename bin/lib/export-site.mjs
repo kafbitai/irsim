@@ -14,6 +14,7 @@ import { boardFileName, importsOf } from './board-file.mjs'
 import { boardsOnDisk, buildCanvas, readBoard } from './build-canvas.mjs'
 import { compareDesigns } from './compare-designs.mjs'
 import { withDesignAt } from './design-at-ref.mjs'
+import { makePictures } from './pictures.mjs'
 import { frameDocument, jsonForScript, NOINDEX } from './frame-document.mjs'
 import { inlineSharedCss } from './shared-css.mjs'
 
@@ -22,6 +23,11 @@ const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
 const GAP = 80
 const ROW_WIDTH = 12000
 export const FAVICON = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20256%20256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23181b27%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2307080c%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22rim%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.35%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.04%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.2%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url(%23bg)%22%2F%3E%3Crect%20x%3D%229.5%22%20y%3D%229.5%22%20width%3D%22237%22%20height%3D%22237%22%20rx%3D%2254.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23rim)%22%20stroke-width%3D%223%22%2F%3E%3Cg%3E%3Crect%20x%3D%2240%22%20y%3D%22139%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%2240%22%20y%3D%22136%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(252%2090%25%2058%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%22138%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%2256%22%20y%3D%22123%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%2256%22%20y%3D%22120%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(234.5%2090%25%2059%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%2258%22%20y%3D%22122%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%2272%22%20y%3D%22107%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%22104%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(217%2090%25%2060%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%2274%22%20y%3D%22106%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%2288%22%20y%3D%2291%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%2288%22%20y%3D%2288%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(199.5%2090%25%2061%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%2290%22%20y%3D%2290%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%22104%22%20y%3D%2275%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%2272%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(182%2090%25%2062%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2274%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%22120%22%20y%3D%2259%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%22120%22%20y%3D%2256%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(164.5%2090%25%2063%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%22122%22%20y%3D%2258%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%22136%22%20y%3D%2243%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%2240%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2213%22%20fill%3D%22hsl(147%2090%25%2064%25)%22%20stroke%3D%22%230a0c12%22%20stroke-width%3D%223.5%22%2F%3E%3Crect%20x%3D%22138%22%20y%3D%2242%22%20width%3D%2276%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20opacity%3D%22.16%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+/** The size the viewer gives a frame. */
+const sizeOf = (width, height) => ({
+  width: Number.isFinite(width) && width >= 1 ? Math.round(width) : 1440,
+  height: Number.isFinite(height) && height >= 1 ? Math.round(height) : 900,
+})
 const ASSETS = join(import.meta.dirname, 'preview')
 
 const escapeHtml = (value) =>
@@ -369,6 +375,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   rmSync(join(out, 'runtime'), { recursive: true, force: true })
   rmSync(join(out, 'base'), { recursive: true, force: true })
   rmSync(join(out, 'src'), { recursive: true, force: true })
+  rmSync(join(out, 'pictures'), { recursive: true, force: true })
   rmSync(join(out, 'changes.json'), { force: true })
   mkdirSync(join(out, 'b'), { recursive: true })
 
@@ -406,10 +413,10 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   copyFileSync(join(ASSETS, 'preview.css'), join(out, 'preview.css'))
   copyFileSync(join(ASSETS, 'preview.js'), join(out, 'preview.js'))
 
-  writeFileSync(join(out, 'data.js'), `window.__IRSIM_PREVIEW__ = ${jsonForScript(data)};\n`)
+  writeData(out, data)
   writeFileSync(join(out, 'index.html'), indexHtml(title))
   // Read by Cloudflare Workers static assets and Pages; other hosts serve it as a plain file.
-  writeFileSync(join(out, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n/src/*\n  Cache-Control: private, max-age=31536000, immutable\n')
+  writeFileSync(join(out, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n/src/*\n  Cache-Control: private, max-age=31536000, immutable\n/pictures/*\n  Cache-Control: private, max-age=31536000, immutable\n')
 
   const pageIds = new Map()
   for (const page of data.pages) for (const { name } of page.boards) if (!pageIds.has(name)) pageIds.set(name, page.id)
@@ -419,12 +426,25 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
 
   return {
     outDir: out,
+    data,
     pages: data.pages.length,
     boards: names.length,
     frames: names.length,
     missing: [...new Set(missing)],
     ...(changes ? { changes } : {}),
   }
+}
+
+const writeData = (out, data) => writeFileSync(join(out, 'data.js'), `window.__IRSIM_PREVIEW__ = ${jsonForScript(data)};\n`)
+
+/** Gives each board of the site at `result.outDir` a picture, and names it in `data.js` for the viewer. */
+export const addPictures = async ({ outDir, data }, options) => {
+  const boards = data.pages.flatMap((page) => page.boards)
+  const frames = [...new Map(boards.map(({ name, width, height }) => [name, { name, ...sizeOf(width, height) }])).values()]
+  const made = await makePictures({ ...options, outDir, frames })
+  for (const board of boards) board.picture = made.pictures.get(board.name)
+  writeData(outDir, data)
+  return made
 }
 
 const indexHtml = (title) => `<!doctype html>

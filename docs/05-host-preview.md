@@ -2,7 +2,8 @@
 
 `irsim export` writes static files ([03](03-preview-site.md)). This page puts them on Cloudflare: a
 link per pull request, a stable link for `main`, and one comment on the pull request that lists the
-changed boards. No irsim server, agent or browser runs in CI.
+changed boards. No irsim server or agent runs in CI. The browser that is already on the runner makes the
+pictures of the overview.
 
 ## Which Cloudflare product
 
@@ -90,8 +91,14 @@ The export uses only Node 22 or newer and git, so a checkout of irsim at a relea
 ```bash
 git clone https://github.com/kafbit/irsim /tmp/irsim
 git -C /tmp/irsim checkout <full commit id>
-node /tmp/irsim/bin/irsim export --out site --base origin/main
+node /tmp/irsim/bin/irsim export --out site --base origin/main --pictures --cache .irsim-pictures
 ```
+
+`--pictures` needs a Chrome or Chromium. GitHub's `ubuntu-latest` runners
+[have Chrome](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#browsers-and-drivers),
+so nothing is installed. On another runner, install one and set `IRSIM_BROWSER` to its path. Leave
+`--pictures` and `--cache` out to run without a browser. [03](03-preview-site.md#pictures) says what is
+rendered and what is reused.
 
 No release has `--base` yet, so pin the full id of a commit that has it. Move to a release tag once
 the release notes name `irsim export --base`.
@@ -112,7 +119,8 @@ on:
     paths: ['design/**']
   push:
     branches: [main]
-    paths: ['design/**']
+    # The workflow file too, so merging it fills the cache of main.
+    paths: ['design/**', '.github/workflows/design-preview.yml']
 
 permissions:
   contents: read
@@ -176,13 +184,25 @@ jobs:
             }
           fi
 
+      - name: Read the version of Chrome
+        id: chrome
+        run: echo "major=$(google-chrome --version | grep -oE '[0-9]+' | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Keep the pictures between runs
+        uses: actions/cache@v4
+        with:
+          path: .irsim-pictures
+          # A new entry when the pictures can differ. Otherwise the newest one of this branch, or of main.
+          key: irsim-pictures-${{ steps.chrome.outputs.major }}-${{ hashFiles('.irsim-cli/bin/lib/**', '.irsim-cli/app/public/runtime/**') }}-${{ hashFiles('design/**') }}
+          restore-keys: |
+            irsim-pictures-
+
       - name: Build the site
         env:
           BASE: ${{ github.base_ref }}
           TITLE: ${{ github.event_name == 'push' && 'Design' || format('Design of pull request {0}', github.event.pull_request.number) }}
         run: |
           node .irsim-cli/bin/irsim export --out .github/irsim-preview/site \
-            --title "$TITLE" ${BASE:+--base "origin/$BASE"}
+            --title "$TITLE" --pictures --cache .irsim-pictures ${BASE:+--base "origin/$BASE"}
 
       - name: Deploy the stable link
         if: github.event_name == 'push'
@@ -270,6 +290,11 @@ jobs:
 - `/changes.json`: what changed. It asks for the login too.
 
 ## Good to know
+
+- A pull request [can read the cache of `main`](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache),
+  but not the one of another pull request. So the run on `main` makes the pictures once, and a pull
+  request renders only the boards it changed. Until `main` has run once, each new pull request renders
+  every board.
 
 - Anyone who can push a branch to the repository can change the workflow and use the secrets, so the
   token must be able to edit Workers and nothing else.

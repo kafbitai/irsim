@@ -79,6 +79,15 @@
     return {
       add(card, start) {
         starts.set(card, start)
+        watcher?.observe(card)
+      },
+      move(card, queue) {
+        const start = starts.get(card)
+        if (!start) return
+        starts.delete(card)
+        waiting.delete(card)
+        watcher?.unobserve(card)
+        queue.add(card, start)
       },
       start(root) {
         watcher = new IntersectionObserver((seen) => {
@@ -89,6 +98,11 @@
           next()
         }, { root, rootMargin: '200px' })
         for (const card of starts.keys()) watcher.observe(card)
+      },
+      stop() {
+        watcher?.disconnect()
+        watcher = null
+        waiting.clear()
       },
       cancel() {
         watcher?.disconnect()
@@ -157,26 +171,39 @@
     }
   }
 
-  const boardCard = (board, bounds, page, queue) => {
+  /** From this zoom on, a board in view is live. Below it, its picture is enough, when it has one. */
+  const LIVE_SCALE = 0.5
+
+  const boardCard = (board, bounds, page, queue, pictured) => {
     const width = number(board.width, 1440)
     const height = number(board.height, 900)
     const title = board.title || board.name
     const frame = el('iframe', { title })
     const veil = el('div', { class: 'pv-veil', text: 'Loading board…' })
-    const body = el('div', { class: 'pv-body' }, frame, veil)
+    const openBoard = () => { location.hash = boardHash(board.name, page.id) }
+    const usePicture = typeof board.picture === 'string'
+    const picture = usePicture && el('img', {
+      class: 'pv-picture',
+      src: board.picture,
+      alt: `Open ${title}`,
+      loading: 'lazy',
+      decoding: 'async',
+      onclick: openBoard,
+    })
+    const body = el('div', { class: 'pv-body' }, frame, veil, picture)
     const open = el(
       'button',
       {
         type: 'button',
         title: `Open ${board.name}`,
-        onclick: () => { location.hash = boardHash(board.name, page.id) },
+        onclick: openBoard,
       },
       el('span', { class: 'pv-cap-title', text: title }),
       el('span', { class: 'pv-cap-name', text: board.name }),
     )
     const card = el(
       'figure',
-      { class: 'pv-frame' },
+      { class: usePicture ? 'pv-frame has-picture' : 'pv-frame' },
       el('figcaption', { class: 'pv-cap' }, el('span', { class: 'pv-cap-state' }), open),
       body,
     )
@@ -188,6 +215,7 @@
     let release = () => {}
     const entry = {
       board,
+      frame,
       ready() {
         card.classList.add('is-ready')
         card.classList.remove('is-error')
@@ -201,7 +229,15 @@
       },
     }
     track(frame, entry)
-    queue.add(card, (done) => {
+    const target = usePicture ? pictured : queue
+    if (picture) {
+      picture.addEventListener('error', () => {
+        picture.remove()
+        card.classList.remove('has-picture')
+        pictured.move(card, queue)
+      })
+    }
+    target.add(card, (done) => {
       let settled = false
       let timer = 0
       release = () => {
@@ -227,18 +263,26 @@
     world.style.width = `${bounds.width}px`
     world.style.height = `${bounds.height}px`
     const queue = createMountQueue(6)
-    for (const board of boards) world.append(boardCard(board, bounds, page, queue))
+    // The boards with a picture. This queue runs only while the page is zoomed in.
+    const pictured = createMountQueue(6)
+    for (const board of boards) world.append(boardCard(board, bounds, page, queue, pictured))
     sizer.append(world)
     stage.append(sizer)
 
     let scale = 1
     let fitted = true
+    let live = false
 
     const apply = () => {
       world.style.transform = `scale(${scale})`
       sizer.style.width = `${bounds.width * scale}px`
       sizer.style.height = `${bounds.height * scale}px`
       zoom.set(scale)
+      const next = scale >= LIVE_SCALE
+      if (next === live) return
+      live = next
+      if (live) pictured.start(stage)
+      else pictured.stop()
     }
 
     const fit = () => {
@@ -273,7 +317,13 @@
     )
 
     main.append(bar, stage)
-    activeQueue = queue
+    zoomBy = zoomAt(stage, sizer, step)
+    activeQueue = {
+      cancel() {
+        queue.cancel()
+        pictured.cancel()
+      },
+    }
     requestAnimationFrame(() => {
       zoom.set(1)
       fit()
@@ -293,7 +343,7 @@
     world.style.width = `${width}px`
     world.style.height = `${height}px`
     const frame = el('iframe', { src: frameUrl(board.name), title, width: '100%', height: '100%' })
-    track(frame, { board, ready() {}, error() {} })
+    track(frame, { board, frame, ready() {}, error() {} })
     world.append(frame)
     sizer.append(world)
     stage.append(sizer)
@@ -350,6 +400,7 @@
     )
 
     main.append(bar, stage)
+    zoomBy = zoomAt(stage, sizer, step)
     requestAnimationFrame(() => {
       zoom.set(1)
       fit()
@@ -358,6 +409,26 @@
   }
 
   let resizeHandlers = []
+  /** Zooms the view on screen, from Ctrl and the wheel over the page or inside a frame of it. */
+  let zoomBy = null
+  const onZoomWheel = (event, x, y) => {
+    const lines = event.deltaMode === 1 ? 16 : 1
+    zoomBy?.(Math.exp(-clamp(event.deltaY * lines, -60, 60) * 0.005), x, y)
+  }
+  main.addEventListener('wheel', (event) => {
+    if (!event.ctrlKey && !event.metaKey) return
+    event.preventDefault()
+    onZoomWheel(event, event.clientX, event.clientY)
+  }, { passive: false })
+
+  /** Changes the scale and keeps the point of the content under (x, y) in its place. */
+  const zoomAt = (stage, sizer, step) => (factor, x, y) => {
+    const before = sizer.getBoundingClientRect()
+    step(factor)
+    const after = sizer.getBoundingClientRect()
+    stage.scrollLeft += after.left + ((x - before.left) * after.width) / before.width - x
+    stage.scrollTop += after.top + ((y - before.top) * after.height) / before.height - y
+  }
 
   const route = () => {
     const raw = location.hash.replace(/^#\/?/, '')
@@ -396,6 +467,7 @@
     }
     live.clear()
     resizeHandlers = []
+    zoomBy = null
     closeMenu()
     const next = route()
     setActive(next)
@@ -503,6 +575,14 @@
       if (typeof href === 'string' && /^(?:https?:|mailto:|tel:)/i.test(href)) {
         window.open(href, '_blank', 'noopener')
       }
+      return
+    }
+    if (data.type === 'wheel') {
+      const { frame } = item
+      const box = frame.getBoundingClientRect()
+      const scale = box.width / (frame.offsetWidth || 1)
+      const { clientX, clientY } = data.details
+      onZoomWheel(data.details, box.left + clientX * scale, box.top + clientY * scale)
       return
     }
     if (data.type === 'ready') item.ready()
