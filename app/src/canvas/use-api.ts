@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react'
 import type { FileProblem } from '../lib/json-problem'
 import { createCatchUp } from './catch-up'
+import { serverConnection } from './server-status'
 import { useMountEffect } from './use-mount-effect'
 
 export type ApiState<T> =
@@ -45,7 +46,7 @@ export function useApi<T>(url: string): ApiState<T> & { refetch: () => void; cat
     const own = new AbortController()
     controller.current = own
     const sentAt = performance.now()
-    fetch(url, { cache: 'no-store', signal: own.signal })
+    const load = fetch(url, { cache: 'no-store', signal: own.signal })
       .then(async (response) => {
         const revision = response.headers.get('x-irsim-revision')
         if (response.status === 404) {
@@ -70,6 +71,7 @@ export function useApi<T>(url: string): ApiState<T> & { refetch: () => void; cat
         const problem = error instanceof RequestError ? error.problem : undefined
         setState((current) => (current.status === 'ready' ? current : { status: 'failed', message, url, problem }))
       })
+    serverConnection.load(load)
   }, [url, gate])
 
   useMountEffect(() => {

@@ -72,8 +72,9 @@ import { FocusBar } from './focus-bar'
 import { keptText, takenMessage } from './kept-message'
 import { KeptAnnouncer, KeptToast, Toast, useNotice } from './toast'
 import { useKept } from './use-kept'
-import { resolveToast, visibleQueuedThumbs } from './server-status'
-import { useServerStatus } from './use-server-status'
+import { serverConnection, visibleQueuedThumbs } from './server-status'
+import { ServerStrip } from './server-strip'
+import { useServerDown } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
 import type { Device } from '../lib/device-frame'
 import type { PageManifest, PageSummary } from './types'
@@ -306,11 +307,7 @@ export function PageCanvas({
     [onRevision, reloadAllBoards],
   )
   const thumbs = useThumbs()
-  const server = useServerStatus()
-  const onEventsOpen = useCallback(() => {
-    server.onOpen()
-    thumbs.onOpen()
-  }, [server.onOpen, thumbs.onOpen])
+  const serverDown = useServerDown()
   const copyThumbError = useCallback(
     (name: string, reason: string) => {
       const prompt = thumbPrompt({
@@ -332,7 +329,7 @@ export function PageCanvas({
     page: manifest.id,
     titleOf,
     settled: edit.settled,
-    hidden: server.serverDown || edit.error !== null || notice !== null,
+    hidden: serverDown || edit.error !== null || notice !== null,
   })
   useEvents({
     onKept: kept.onKept,
@@ -342,8 +339,7 @@ export function PageCanvas({
     onComments: comments.refetch,
     onApprovals: refetchApprovals,
     onThumb: thumbs.onThumb,
-    onOpen: onEventsOpen,
-    onError: server.onError,
+    onOpen: thumbs.onOpen,
     onRevision: onConnectionRevision,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
   })
@@ -372,6 +368,7 @@ export function PageCanvas({
   )
   const changeTool = useCallback(
     (next: Tool) => {
+      if (next === 'comment' && serverConnection.isDown()) return
       setTool(next)
       setPick(null)
       if (next === 'comment') openRightDrawer('comments')
@@ -474,6 +471,9 @@ export function PageCanvas({
     },
     [editSections],
   )
+  const startRename = useCallback((id: string) => {
+    if (!serverConnection.isDown()) setRenaming(id)
+  }, [])
   const renameSection = useCallback(
     (id: string, title: string | null) => {
       setRenaming(null)
@@ -883,6 +883,7 @@ export function PageCanvas({
     latestByName.current = byName
   })
   const commentOnBoard = useCallback((name: string) => {
+    if (serverConnection.isDown()) return
     const board = latestByName.current.get(name)
     if (board) setPick(boardPick(board))
   }, [])
@@ -1207,6 +1208,7 @@ export function PageCanvas({
         onRedo={redo}
         onArrange={arrangePage}
       />
+      <ServerStrip />
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
         narrow ? (
@@ -1291,7 +1293,7 @@ export function PageCanvas({
             renaming={renaming}
             movable={tool === 'move'}
             onSelect={selectBoards}
-            onRenameStart={setRenaming}
+            onRenameStart={startRename}
             onRename={renameSection}
             onPreview={edit.preview}
             selectedSection={sectionSelected}
@@ -1384,11 +1386,7 @@ export function PageCanvas({
           />
         ) : null}
         {(() => {
-          const toast = resolveToast({
-            serverDown: server.serverDown,
-            editError: edit.error,
-            notice,
-          })
+          const toast: typeof notice = edit.error ? { message: edit.error, tone: 'error' } : notice
           const entry = toast?.entry && toast.entry === edit.history.latest() ? toast.entry : null
           if (!toast && kept.open) {
             const { titleOf: heldTitle } = kept.open
@@ -1414,7 +1412,7 @@ export function PageCanvas({
         })()}
         <KeptAnnouncer text={kept.spoken} />
         <RecoveryNotice
-          isBusy={server.serverDown || edit.error !== null || notice !== null}
+          isBusy={serverDown || edit.error !== null || notice !== null}
           onRecovered={showRecovery}
         />
         <ViewControls
@@ -1428,8 +1426,8 @@ export function PageCanvas({
           onFitSelection={fitSelected}
           minimap={minimapShown}
           onToggleMinimap={switchMinimap}
-          queued={visibleQueuedThumbs(thumbs.queued, server.serverDown)}
-          offline={server.serverDown}
+          queued={visibleQueuedThumbs(thumbs.queued, serverDown)}
+          offline={serverDown}
           layoutMode={layoutMode}
         />
       </div>

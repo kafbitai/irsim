@@ -46,6 +46,11 @@
           "parent": "app-screens"
         },
         {
+          "id": "app-screens-stopped",
+          "title": "irsim is not answering",
+          "parent": "app-screens"
+        },
+        {
           "id": "frames",
           "title": "Frames",
           "color": "blue"
@@ -3003,6 +3008,69 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-empty-page"
+        },
+        {
+          "name": "CanvasServerStopped",
+          "title": "irsim is not answering strip",
+          "x": 9568,
+          "y": 8044,
+          "width": 960,
+          "height": 48,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppStopped",
+          "title": "irsim is not answering, canvas",
+          "x": 10608,
+          "y": 8044,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppStoppedDark",
+          "title": "irsim is not answering, canvas, dark",
+          "x": 9568,
+          "y": 9072,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasPagesStopped",
+          "title": "irsim is not answering, pages list",
+          "x": 11088,
+          "y": 9072,
+          "width": 960,
+          "height": 520,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasPlayViewStopped",
+          "title": "irsim is not answering, Play",
+          "x": 9568,
+          "y": 10100,
+          "width": 1440,
+          "height": 900,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppMobileStopped",
+          "title": "irsim is not answering, phone",
+          "x": 11088,
+          "y": 10100,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasPlayViewPhoneStopped",
+          "title": "irsim is not answering, Play on a phone",
+          "x": 11558,
+          "y": 10100,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-stopped"
         }
       ]
     },

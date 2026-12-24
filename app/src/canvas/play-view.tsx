@@ -36,7 +36,9 @@ import {
   type ZoomMode,
   zoomScale,
 } from './viewport'
+import { ServerStrip } from './server-strip'
 import { attachTouch, touchOn, type TouchPref } from './touch'
+import { useServerDown } from './use-server-status'
 import { ViewportBar } from './viewport-bar'
 
 export { playScale } from './viewport'
@@ -236,7 +238,11 @@ export function PlayView({
     store(ZOOM_KEY, next)
   }
 
+  const serverDown = useServerDown()
+  // Comment mode that is on can still be left: a phone has no Esc key.
+  const commentOff = serverDown && !commenting
   const setComment = (on: boolean) => {
+    if (on && serverDown) return
     setCommenting(on)
     setSheet(null)
     if (on) setPanelOpen(true)
@@ -498,6 +504,7 @@ export function PlayView({
           count={pinned.length}
           open={openSheet}
           commenting={commenting}
+          commentOff={commentOff}
           inert={openSheet !== null}
           onBack={onClose}
           onSize={() => {
@@ -548,6 +555,7 @@ export function PlayView({
               size="sm"
               icon={<MessageSquare className="size-4" />}
               aria-pressed={commenting}
+              disabled={commentOff}
               aria-keyshortcuts="C"
               className={commenting ? 'bg-secondary' : ''}
               onClick={() => setComment(!commenting)}
@@ -567,6 +575,7 @@ export function PlayView({
           </div>
         </header>
       )}
+      <ServerStrip />
       <div inert={openSheet !== null} className="flex min-h-0 flex-1">
         <div
           ref={measure}

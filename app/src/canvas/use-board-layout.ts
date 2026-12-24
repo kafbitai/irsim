@@ -11,6 +11,7 @@ import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from '.
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
 import { createSaveQueue } from './save-queue'
+import { serverConnection } from './server-status'
 import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey, withCovers } from './layout-sync'
 import {
   applySectionEdit,
@@ -252,6 +253,7 @@ export function useBoardLayout(
    */
   const editSections = useCallback(
     (label: string, before: CanvasEdit, after: CanvasEdit) => {
+      if (serverConnection.isDown()) return
       flush()
       const recorded = withCovers({ before, after }, boardsRef.current)
       applyLocal(after)
@@ -274,6 +276,7 @@ export function useBoardLayout(
    */
   const arrange = useCallback(
     async (section: string | null): Promise<{ arranged: Arranged; entry: Entry | null } | null> => {
+      if (serverConnection.isDown()) return null
       flush()
       return saves.addOnce(section, async () => {
         const answer = await request<Arranged>('/api/canvas/arrange', 'POST', { page: pageId, section })
@@ -301,6 +304,7 @@ export function useBoardLayout(
    */
   const takeBack = useCallback(
     async (names: string[], verb: string): Promise<{ taken: TakenBack; entry: Entry | null } | null> => {
+      if (serverConnection.isDown()) return null
       flush()
       return saves.addOnce('kept', async () => {
         const answer = await request<TakenBack>('/api/canvas/kept', 'POST', { page: pageId, boards: names })
@@ -324,7 +328,11 @@ export function useBoardLayout(
   /** Resolves when the saves that were waiting are done. */
   const settled = useCallback(() => saves.add(() => Promise.resolve()), [saves])
 
-  const preview = useCallback((rects: Record<string, Rect> | null) => setLive(rects), [])
+  /** While the server does not answer a dragged frame stays where it is. */
+  const preview = useCallback(
+    (rects: Record<string, Rect> | null) => setLive(serverConnection.isDown() ? null : rects),
+    [],
+  )
 
   const commit = useCallback(
     (
@@ -333,6 +341,7 @@ export function useBoardLayout(
       label?: string | { section: string | null },
       drop?: { section: string | null },
     ) => {
+      if (serverConnection.isDown()) return setLive(null)
       const target = typeof label === 'object' ? label : drop
       // A drag moves the frames in it, and only them: the canvas does not lay out the rest.
       const moves = dragged
@@ -375,6 +384,7 @@ export function useBoardLayout(
 
   const nudge = useCallback(
     (targets: PlacedBoard[], dx: number, dy: number) => {
+      if (serverConnection.isDown()) return
       const key = targets
         .map((target) => target.name)
         .sort()
@@ -408,7 +418,8 @@ export function useBoardLayout(
   )
 
   const walk = useCallback(
-    (direction: 'undo' | 'redo', only?: Entry): Promise<Outcome> => {
+    async (direction: 'undo' | 'redo', only?: Entry): Promise<Outcome> => {
+      if (serverConnection.isDown()) return { kind: 'empty', direction }
       flush()
       return saves.add(() => (direction === 'undo' ? history.undo(only) : history.redo()))
     },

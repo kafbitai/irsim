@@ -22,6 +22,7 @@ export function CompactPlayHeader({
   count,
   open,
   commenting,
+  commentOff,
   onBack,
   onSize,
   onComment,
@@ -32,6 +33,7 @@ export function CompactPlayHeader({
   count: number
   open: 'size' | 'threads' | null
   commenting: boolean
+  commentOff: boolean
   onBack: () => void
   onSize: () => void
   onComment: () => void
@@ -64,6 +66,7 @@ export function CompactPlayHeader({
         label="Comment"
         icon={<MessageSquare className="size-4.5" />}
         aria-pressed={commenting}
+        disabled={commentOff}
         className={cn(TOUCH, commenting && 'bg-secondary')}
         onClick={onComment}
       />
