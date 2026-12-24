@@ -8,6 +8,9 @@
 
 ## Decisions for the owner
 
+Decided on 2026-12-24: 1a, 2a, 4a and 5a. The change view boards are approved. Decision 3 (logos) and the council boards are still open.
+The owner also asked for three sources for the change views: the start of the branch (the default), the last approved version, and two boards the user picks, in particular two variants.
+
 1. **Who runs a judge?**
    - a. irsim starts the installed command line agent once per judge run. **Recommended.** Each verdict is independent and the user can pick model and effort, but irsim becomes a program that starts agents and uses the user's plans.
    - b. The open agent sessions judge. No new process, but a session may have designed the board itself, can edit files, and there is one seat per open session.
@@ -72,11 +75,11 @@ Thumbnails cannot be the old version: they are 480 px wide, exist only for board
 
 ### How each view works
 
-- **Old version.** A route serves one old version of the folder: `/b/<Board>?at=<commit>`. Its imports and shared files must come from the same commit. The commit must be resolved by git to a full id, and paths must stay in the design folder.
+- **Old version.** A route serves one old version of the folder: `/b/at/<commit>/<Board>`, or `/b/at/approval-<Board>-<hash>/<Board>` for an approved version. Its imports and shared files must come from the same commit. The commit must be resolved by git to a full id, and paths must stay in the design folder.
 - **Before/after and fade.** Two live frames in the same place. The top frame gets an opacity. Blink switches every 0.8 seconds, runs only after a press, and stays far below three flashes per second. Only two frames are alive, for the open board.
 - **Heat map.** The server renders both versions at the same size, theme and scale with the browser it already uses for checks. `sharp`, already a dependency, gives the raw pixels. A pixel counts when a color channel differs by more than 12 of 255. The picture is cut into squares of 16 px, and a square is stronger when more of its pixels changed. The heat in the boards is the real result of this method on the two sample frames.
 - **Areas.** Touching squares join into one area with a position and a size.
-- **Pixels against elements.** Pixels show where, always, also for images. They do not know why, and one new row at the top marks everything below it as changed. Element differences read the position, text and main styles of each element in both renders and match them by path and text. They give names and tell "moved" from "changed". They cannot see inside an image. We need both: pixels first (B2), elements next (B3).
+- **Pixels against elements.** Pixels show where, always, also for images. They do not know why, and one new row at the top marks everything below it as changed. Element differences read the position, text and main styles of each element in both renders and match them by path and text. They give names and tell "moved" from "changed". They cannot see inside an image. We need both: pixels first (B2), elements next (B5).
 - **Cache.** Renders are stored by the content hash, size and theme, so the same pair is rendered once. The heat map only runs for the open board. The percentages in the list fill in one board at a time, in the queue that thumbnails use.
 
 Edge cases drawn: rendering, no version to compare with, the old version fails, both pictures are the same although the file changed, and a different size (no scaling, the extra part is marked).
@@ -84,8 +87,8 @@ Not drawn, needs care in the build: a board with animation or the current time s
 
 ### Where it opens
 
-- `/p/<page>/changes/<Board>`, from the right click menu of a frame, the Changed badge, and the Changed tab of the sidebar.
-- These entries change boards that the app already matches (`CanvasContextMenu`, `CanvasFrame`, `CanvasSidebar`). Their board changes belong to slice B1, so `main` never shows a menu entry that does not exist.
+- `/p/<page>/changes/<Board>`, from Show changes in the right click menu of a frame. `?with=approval` compares with the last approval, from Show changes beside the Changed badge in the inspector. `?with=board:<Name>` compares two boards, from Compare the two boards on two selected frames, and from Show differences in the variant compare view.
+- The Changed badge on a frame and the Changed tab of the sidebar are not links. The frame title is one button already.
 
 ## A. Council and climb
 
@@ -159,17 +162,17 @@ Each is one pull request. Time is the working time of a coding agent, without re
 
 | # | Slice | Check | Time | Needs |
 |---|---|---|---|---|
-| B1 | **Changes screen with before/after and fade.** Read the old folder from git, route for an old version, list from `compareDesigns`, entries on the canvas | Tests: a commit with an old import renders the old import, a path outside the folder is refused, no git gives "nothing to compare". Compare with the boards, light, dark and phone | 30 to 50 min | Decision 4 |
-| B2 | **Heat map.** Pixel comparison on the server, areas, cache, same picture, different size | Tests with two fixed images: known squares, equal images, different size. Time for a 1440 x 900 board on this server | 20 to 35 min | B1 |
-| B3 | **Names of the changed areas.** Element differences, "moved" against "changed" | Tests: text, color, new element, a row inserted at the top | 25 to 40 min | B2 |
-| B4 | **Compare with the last approval.** Store the files of an approved board | Tests: approve, edit, compare. Size limit and cleanup | 15 to 25 min | B1 |
+| B1 | **Changes screen with before/after and fade**, against the start of the branch | Built in #134 | | |
+| B2 | **Heat map** and the changed areas | Built in #135 | | B1 |
+| B3 | **Two boards.** The Compare with menu, variants, two selected frames | Built in #136 | | B2 |
+| B4 | **Last approval.** Keep the files of an approved board and compare with them | Built in #137 | | B3 |
+| B5 | **Names of the changed areas** | Built in #138 | | B4 |
 | A1 | **Judge runner, no screen.** Find agents, start one run per agent, parse verdict, limit, failure, stop | One real run per installed agent, by hand, with the owner's yes to spend it. Tests with recorded output | 40 to 60 min | Decisions 1 and 3 |
 | A2 | **Council review.** Setup, round table, seat detail, send findings to a session, license notice | A real review of one board with 2 agents. Stop leaves no process. A request from another machine is refused | 45 to 70 min | A1, answer on terms |
 | A3 | **Climb.** Baseline twice, builder turn on a copy, blind pick, keep or revert, pause, use the result | Tests for the rule: majority, tie, a drop equal to the noise, missing verdict, two lost rounds. One real climb of 1 round | 45 to 75 min | A2, decision 2 |
 | A4 | **Climb history** with links to the change views | Compare with the boards. Restart the server during a round | 15 to 25 min | A3, B1 |
 
-**Ship first:** B1, then B2. Both help every project today and need no agent. B1 already gives fade and before/after. B3 and B4 can follow in any order, and A1 can run next to them.
-In B2 the list shows an area by its size and position. The names on the boards arrive with B3.
+B1 to B5 are a stack: each pull request has the one before it as its base, so merge them in order.
 
 ## Risks
 
