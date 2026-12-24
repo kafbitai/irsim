@@ -192,6 +192,11 @@
           "parent": "full-screen-views"
         },
         {
+          "id": "full-screen-views-play-phone",
+          "title": "Play view on a narrow window",
+          "parent": "full-screen-views"
+        },
+        {
           "id": "agent-composer",
           "title": "Agent composer"
         },
@@ -229,7 +234,7 @@
         {
           "name": "CanvasApp",
           "title": "Canvas app",
-          "x": -15904,
+          "x": 64,
           "y": 112,
           "width": 1440,
           "height": 948,
@@ -238,7 +243,7 @@
         {
           "name": "CanvasAppSelected",
           "title": "Canvas app: board selected",
-          "x": -14344,
+          "x": 1624,
           "y": 112,
           "width": 1440,
           "height": 948,
@@ -247,7 +252,7 @@
         {
           "name": "CanvasAppZoomedOut",
           "title": "Canvas app: zoomed out",
-          "x": -12784,
+          "x": 3184,
           "y": 112,
           "width": 1440,
           "height": 948,
@@ -256,7 +261,7 @@
         {
           "name": "CanvasAppThumbnailsLoading",
           "title": "Canvas app: thumbnails loading",
-          "x": -11224,
+          "x": 4744,
           "y": 112,
           "width": 1440,
           "height": 948,
@@ -265,7 +270,7 @@
         {
           "name": "CanvasAppEmptyPage",
           "title": "Canvas app: empty page",
-          "x": -15904,
+          "x": 64,
           "y": 1228,
           "width": 1440,
           "height": 948,
@@ -274,7 +279,7 @@
         {
           "name": "CanvasAppSidebarHidden",
           "title": "Canvas app: sidebar hidden",
-          "x": -14344,
+          "x": 1624,
           "y": 1228,
           "width": 1440,
           "height": 948,
@@ -283,7 +288,7 @@
         {
           "name": "CanvasAppPlaying",
           "title": "Canvas app: board playing on the canvas",
-          "x": -15840,
+          "x": 128,
           "y": 2408,
           "width": 1440,
           "height": 948,
@@ -292,7 +297,7 @@
         {
           "name": "CanvasAppCommenting",
           "title": "Canvas app: comment mode",
-          "x": -14320,
+          "x": 1648,
           "y": 2408,
           "width": 1440,
           "height": 948,
@@ -301,7 +306,7 @@
         {
           "name": "CanvasAppMarquee",
           "title": "Canvas app: selection rectangle",
-          "x": -12800,
+          "x": 3168,
           "y": 2408,
           "width": 1440,
           "height": 948,
@@ -310,7 +315,7 @@
         {
           "name": "CanvasAppMultiSelected",
           "title": "Canvas app: several boards selected",
-          "x": -15840,
+          "x": 128,
           "y": 3484,
           "width": 1440,
           "height": 948,
@@ -319,7 +324,7 @@
         {
           "name": "CanvasAppSearch",
           "title": "Canvas app: search",
-          "x": -14320,
+          "x": 1648,
           "y": 3484,
           "width": 1440,
           "height": 948,
@@ -328,7 +333,7 @@
         {
           "name": "CanvasAppSections",
           "title": "Canvas app: sections",
-          "x": -12800,
+          "x": 3168,
           "y": 3484,
           "width": 1440,
           "height": 948,
@@ -337,7 +342,7 @@
         {
           "name": "CanvasAppToast",
           "title": "Canvas app: toast",
-          "x": -15840,
+          "x": 128,
           "y": 5804,
           "width": 1440,
           "height": 948,
@@ -346,7 +351,7 @@
         {
           "name": "CanvasAppUndoToast",
           "title": "Canvas app: undo toast",
-          "x": -14320,
+          "x": 1648,
           "y": 5804,
           "width": 1440,
           "height": 948,
@@ -355,7 +360,7 @@
         {
           "name": "CanvasAppArrangeBefore",
           "title": "Canvas app: hand-placed boards before Arrange",
-          "x": -9568,
+          "x": 6400,
           "y": 2408,
           "width": 1440,
           "height": 948,
@@ -364,7 +369,7 @@
         {
           "name": "CanvasAppArranged",
           "title": "Canvas app: page arranged, with undo",
-          "x": -8048,
+          "x": 7920,
           "y": 2408,
           "width": 1440,
           "height": 948,
@@ -373,7 +378,7 @@
         {
           "name": "CanvasAppArrangeUndone",
           "title": "Canvas app: arrange undone",
-          "x": -9568,
+          "x": 6400,
           "y": 3484,
           "width": 1440,
           "height": 948,
@@ -382,7 +387,7 @@
         {
           "name": "CanvasAppArrangeNone",
           "title": "Canvas app: nothing to arrange",
-          "x": -8048,
+          "x": 7920,
           "y": 3484,
           "width": 1440,
           "height": 948,
@@ -391,7 +396,7 @@
         {
           "name": "CanvasAppSettings",
           "title": "Canvas app: settings",
-          "x": -12800,
+          "x": 3168,
           "y": 5804,
           "width": 1440,
           "height": 948,
@@ -797,7 +802,7 @@
           "name": "CanvasInspector",
           "title": "Canvas inspector",
           "x": -7518,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 820,
           "section": "inspector-selection"
@@ -806,7 +811,7 @@
           "name": "CanvasInspectorMulti",
           "title": "Canvas inspector: several boards",
           "x": -7150,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 820,
           "section": "inspector-selection"
@@ -815,7 +820,7 @@
           "name": "CanvasInspectorMultiShared",
           "title": "Canvas inspector: several boards in one section",
           "x": -6782,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 820,
           "section": "inspector-selection"
@@ -824,7 +829,7 @@
           "name": "CanvasInspectorImports",
           "title": "Inspector: ten imports, first three shown",
           "x": -6414,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 820,
           "section": "inspector-selection"
@@ -833,7 +838,7 @@
           "name": "CanvasInspectorImportsExpanded",
           "title": "Inspector: ten imports, all shown",
           "x": -6046,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 820,
           "section": "inspector-selection"
@@ -841,8 +846,8 @@
         {
           "name": "CanvasInspectorVariant",
           "title": "Canvas inspector: variant board",
-          "x": -2118,
-          "y": 29636,
+          "x": -2982,
+          "y": 16804,
           "width": 288,
           "height": 960,
           "section": "inspector-variants"
@@ -1453,7 +1458,7 @@
         {
           "name": "CanvasAppCanvasMenu",
           "title": "Canvas app: canvas menu",
-          "x": -11280,
+          "x": 4688,
           "y": 2408,
           "width": 1440,
           "height": 948,
@@ -1462,7 +1467,7 @@
         {
           "name": "CanvasAppSnapping",
           "title": "Canvas app: snapping to another frame",
-          "x": -11280,
+          "x": 4688,
           "y": 3484,
           "width": 1440,
           "height": 948,
@@ -1570,7 +1575,7 @@
         {
           "name": "CanvasAppCanvasMenuView",
           "title": "Canvas app: canvas menu",
-          "x": -15840,
+          "x": 128,
           "y": 4560,
           "width": 1440,
           "height": 948,
@@ -1580,7 +1585,7 @@
           "name": "CanvasInspectorMultiMenu",
           "title": "Canvas inspector: several boards in one section, Section menu open",
           "x": -5678,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 900,
           "section": "inspector-selection"
@@ -1589,7 +1594,7 @@
           "name": "CanvasArrange",
           "title": "Canvas arrange dialog",
           "x": -5310,
-          "y": 29636,
+          "y": 16804,
           "width": 640,
           "height": 480,
           "section": "inspector-selection"
@@ -1598,7 +1603,7 @@
           "name": "CanvasArrangeGrid",
           "title": "Canvas arrange dialog: grid",
           "x": -4590,
-          "y": 29636,
+          "y": 16804,
           "width": 640,
           "height": 480,
           "section": "inspector-selection"
@@ -1607,7 +1612,7 @@
           "name": "CanvasArrangeWrap",
           "title": "Canvas arrange dialog: wrap",
           "x": -3870,
-          "y": 29636,
+          "y": 16804,
           "width": 640,
           "height": 480,
           "section": "inspector-selection"
@@ -1642,7 +1647,7 @@
         {
           "name": "CanvasAppSnappingSection",
           "title": "Canvas app: section snapping",
-          "x": -14320,
+          "x": 1648,
           "y": 4560,
           "width": 1440,
           "height": 948,
@@ -1652,7 +1657,7 @@
           "name": "CanvasInspectorNone",
           "title": "Canvas inspector: nothing selected",
           "x": -2614,
-          "y": 29636,
+          "y": 16804,
           "width": 288,
           "height": 820,
           "section": "inspector-selection"
@@ -1660,7 +1665,7 @@
         {
           "name": "CanvasAppInspectorEmpty",
           "title": "Canvas app: nothing selected, the agent composer stays",
-          "x": -12824,
+          "x": 3144,
           "y": 1140,
           "width": 1440,
           "height": 948,
@@ -1669,7 +1674,7 @@
         {
           "name": "CanvasAppInspectorCollapsed",
           "title": "Canvas app: inspector collapsed",
-          "x": -11304,
+          "x": 4664,
           "y": 1140,
           "width": 1440,
           "height": 948,
@@ -1777,7 +1782,7 @@
         {
           "name": "CanvasAppMobile",
           "title": "Canvas app: mobile",
-          "x": -15904,
+          "x": 64,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -1786,7 +1791,7 @@
         {
           "name": "CanvasAppMobileSidebar",
           "title": "Canvas app: mobile sidebar drawer",
-          "x": -15434,
+          "x": 534,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -1795,7 +1800,7 @@
         {
           "name": "CanvasAppMobileInspector",
           "title": "Canvas app: mobile inspector drawer",
-          "x": -14964,
+          "x": 1004,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -1804,7 +1809,7 @@
         {
           "name": "CanvasAppMobileThread",
           "title": "Canvas app: mobile thread drawer",
-          "x": -14494,
+          "x": 1474,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -1813,7 +1818,7 @@
         {
           "name": "CanvasAppMobileMore",
           "title": "Canvas app: phone, More menu",
-          "x": -13176,
+          "x": 2792,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -1822,7 +1827,7 @@
         {
           "name": "CanvasAppMobileArranged",
           "title": "Canvas app: phone, page arranged",
-          "x": -12706,
+          "x": 3262,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -1831,7 +1836,7 @@
         {
           "name": "CanvasAppTablet",
           "title": "Canvas app: tablet",
-          "x": -14024,
+          "x": 1944,
           "y": 28228,
           "width": 768,
           "height": 1024,
@@ -2308,7 +2313,7 @@
         {
           "name": "CanvasAppKept",
           "title": "Canvas app: one board kept",
-          "x": -9568,
+          "x": 6400,
           "y": 4736,
           "width": 1440,
           "height": 948,
@@ -2317,7 +2322,7 @@
         {
           "name": "CanvasAppKeptDark",
           "title": "Canvas app: one board kept, dark",
-          "x": -8048,
+          "x": 7920,
           "y": 4736,
           "width": 1440,
           "height": 948,
@@ -2326,7 +2331,7 @@
         {
           "name": "CanvasAppKeptSeveral",
           "title": "Canvas app: several boards kept",
-          "x": -9568,
+          "x": 6400,
           "y": 5764,
           "width": 1440,
           "height": 948,
@@ -2335,7 +2340,7 @@
         {
           "name": "CanvasAppMobileKept",
           "title": "Canvas app: phone, one board kept",
-          "x": -12236,
+          "x": 3732,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2344,7 +2349,7 @@
         {
           "name": "CanvasAppMobileKeptDark",
           "title": "Canvas app: phone, one board kept, dark",
-          "x": -11766,
+          "x": 4202,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2578,7 +2583,7 @@
         {
           "name": "CanvasAppMobileThreadPrompt",
           "title": "Canvas app: phone, prompt with a reply",
-          "x": -10356,
+          "x": 5612,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2587,7 +2592,7 @@
         {
           "name": "CanvasAppMobileThreadResolved",
           "title": "Canvas app: phone, resolved threads",
-          "x": -9886,
+          "x": 6082,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2740,7 +2745,7 @@
         {
           "name": "CanvasAppMobileThreadLimit",
           "title": "Canvas app: mobile thread, usage limit",
-          "x": -11296,
+          "x": 4672,
           "y": 28228,
           "width": 390,
           "height": 844,
@@ -2749,11 +2754,137 @@
         {
           "name": "CanvasAppMobileThreadLimitDark",
           "title": "Canvas app: mobile thread, usage limit, dark",
-          "x": -10826,
+          "x": 5142,
           "y": 28228,
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasPlayViewPhone",
+          "title": "Play on a phone",
+          "x": -8750,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneSize",
+          "title": "Play on a phone, screen size",
+          "x": -8280,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneComment",
+          "title": "Play on a phone, new comment",
+          "x": -7810,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneThread",
+          "title": "Play on a phone, comments",
+          "x": -7340,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneDark",
+          "title": "Play on a phone, new comment, dark",
+          "x": -6870,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneKeyboard",
+          "title": "Play on a phone, new comment with the keyboard open",
+          "x": -8750,
+          "y": 23080,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneLandscape",
+          "title": "Play on a phone in landscape, keyboard open",
+          "x": -8280,
+          "y": 23080,
+          "width": 844,
+          "height": 390,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewTablet",
+          "title": "Play on a tablet, new comment",
+          "x": -7356,
+          "y": 23080,
+          "width": 768,
+          "height": 1024,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasSearchLoading",
+          "title": "search, loading",
+          "x": 10544,
+          "y": 21664,
+          "width": 640,
+          "height": 340,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchFirstUse",
+          "title": "search, no recent items",
+          "x": 11264,
+          "y": 21664,
+          "width": 640,
+          "height": 430,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchError",
+          "title": "search, could not load",
+          "x": 11984,
+          "y": 21664,
+          "width": 640,
+          "height": 340,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchErrorDark",
+          "title": "search, could not load, dark",
+          "x": 10544,
+          "y": 22084,
+          "width": 640,
+          "height": 340,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchFirstUsePhone",
+          "title": "search on a phone, no recent items",
+          "x": 11984,
+          "y": 22084,
+          "width": 390,
+          "height": 400,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchErrorPhone",
+          "title": "search on a phone, could not load",
+          "x": 11264,
+          "y": 22174,
+          "width": 390,
+          "height": 360,
+          "section": "bars-search-and-controls-search"
         },
         {
           "name": "CanvasLoadError",
