@@ -40,6 +40,7 @@ import {
 import type { CanvasSection, ManifestBoard, PageSummary } from "./types";
 import { UpdateNotice } from "./update-notice";
 import { usePageGroups } from "./use-page-groups";
+import { useServerDown } from "./use-server-status";
 import { readCollapsedSections, writeCollapsedSections } from "./view-storage";
 import { revealSelectedSections } from "./board-focus";
 
@@ -388,11 +389,13 @@ function PageNav({ pages, pageId }: { pages: PageSummary[]; pageId: string }) {
   const byId = new Map(pages.map((page) => [page.id, page]));
   const store = usePageGroups(pages.map((page) => page.id));
   const { state } = store;
+  const serverDown = useServerDown();
 
   return (
     <nav
       aria-label="Pages"
-      className="flex max-h-64 shrink-0 flex-col overflow-y-auto"
+      inert={serverDown}
+      className="flex max-h-64 shrink-0 flex-col overflow-y-auto inert:opacity-50"
     >
       <Link
         href="/design-system"

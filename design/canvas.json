@@ -36,6 +36,11 @@
           "parent": "app-screens"
         },
         {
+          "id": "app-screens-stopped",
+          "title": "irsim is not answering",
+          "parent": "app-screens"
+        },
+        {
           "id": "frames",
           "title": "Frames",
           "color": "blue"
@@ -1007,7 +1012,7 @@
         {
           "name": "CanvasTopBar",
           "title": "Canvas top bar",
-          "x": 9696,
+          "x": 12384,
           "y": 20428,
           "width": 1440,
           "height": 48,
@@ -1016,7 +1021,7 @@
         {
           "name": "CanvasTopBarIdle",
           "title": "Top bar: no session, nothing to approve",
-          "x": 11216,
+          "x": 13904,
           "y": 20428,
           "width": 1440,
           "height": 48,
@@ -1025,7 +1030,7 @@
         {
           "name": "CanvasToolbar",
           "title": "Canvas toolbar",
-          "x": 15944,
+          "x": 18632,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -1034,7 +1039,7 @@
         {
           "name": "CanvasToolbarComment",
           "title": "Toolbar: comment tool",
-          "x": 16244,
+          "x": 18932,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -1043,7 +1048,7 @@
         {
           "name": "CanvasFocusBar",
           "title": "Canvas focus bar",
-          "x": 16544,
+          "x": 19232,
           "y": 20428,
           "width": 380,
           "height": 40,
@@ -1052,7 +1057,7 @@
         {
           "name": "CanvasZoomBar",
           "title": "Canvas zoom bar",
-          "x": 9696,
+          "x": 12384,
           "y": 21064,
           "width": 260,
           "height": 200,
@@ -1061,7 +1066,7 @@
         {
           "name": "CanvasZoomBarMenu",
           "title": "Zoom bar: menu open",
-          "x": 10036,
+          "x": 12724,
           "y": 21064,
           "width": 260,
           "height": 540,
@@ -1070,7 +1075,7 @@
         {
           "name": "CanvasSearch",
           "title": "Canvas search",
-          "x": 10544,
+          "x": 13232,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1079,7 +1084,7 @@
         {
           "name": "CanvasSearchRecent",
           "title": "Canvas search: recent",
-          "x": 11264,
+          "x": 13952,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1088,7 +1093,7 @@
         {
           "name": "CanvasSearchEmpty",
           "title": "Canvas search: no results",
-          "x": 11984,
+          "x": 14672,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1097,7 +1102,7 @@
         {
           "name": "CanvasToast",
           "title": "Canvas toast",
-          "x": 12872,
+          "x": 15560,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1106,7 +1111,7 @@
         {
           "name": "CanvasToastArranged",
           "title": "Toast: page arranged",
-          "x": 13372,
+          "x": 16060,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1115,7 +1120,7 @@
         {
           "name": "CanvasToastArrangedHand",
           "title": "Toast: hand-placed boards arranged",
-          "x": 13872,
+          "x": 16560,
           "y": 21064,
           "width": 460,
           "height": 44,
@@ -1124,7 +1129,7 @@
         {
           "name": "CanvasToastArrangedSection",
           "title": "Toast: one section arranged",
-          "x": 14412,
+          "x": 17100,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1133,7 +1138,7 @@
         {
           "name": "CanvasToastArrangedNeighbours",
           "title": "Toast: one section arranged, neighbours moved",
-          "x": 15412,
+          "x": 18100,
           "y": 21064,
           "width": 500,
           "height": 44,
@@ -1142,7 +1147,7 @@
         {
           "name": "CanvasToastArrangeNone",
           "title": "Toast: nothing to arrange",
-          "x": 14912,
+          "x": 17600,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1151,7 +1156,7 @@
         {
           "name": "CanvasToastWorksAgain",
           "title": "Toast: agent works again, queued comments sent",
-          "x": 15412,
+          "x": 18100,
           "y": 21188,
           "width": 460,
           "height": 44,
@@ -1160,7 +1165,7 @@
         {
           "name": "CanvasToastWorksAgainNone",
           "title": "Toast: agent works again, nothing queued",
-          "x": 15412,
+          "x": 18100,
           "y": 21312,
           "width": 420,
           "height": 44,
@@ -1169,7 +1174,7 @@
         {
           "name": "CanvasToastWorksAgainSeveral",
           "title": "Toast: two agents work again",
-          "x": 15412,
+          "x": 18100,
           "y": 21436,
           "width": 460,
           "height": 64,
@@ -1178,7 +1183,7 @@
         {
           "name": "CanvasToastWorksAgainReset",
           "title": "Toast: usage limit of Codex has reset",
-          "x": 15412,
+          "x": 18100,
           "y": 21580,
           "width": 460,
           "height": 64,
@@ -1187,7 +1192,7 @@
         {
           "name": "CanvasToastWorksAgainPhone",
           "title": "Toast: agent works again, on a phone",
-          "x": 15952,
+          "x": 18640,
           "y": 21188,
           "width": 366,
           "height": 64,
@@ -1196,7 +1201,7 @@
         {
           "name": "CanvasToastWorksAgainDark",
           "title": "Toast: agent works again, dark",
-          "x": 15952,
+          "x": 18640,
           "y": 21332,
           "width": 460,
           "height": 44,
@@ -1529,7 +1534,7 @@
         {
           "name": "CanvasTopBarMore",
           "title": "Canvas top bar: more menu",
-          "x": 12736,
+          "x": 15424,
           "y": 20428,
           "width": 1440,
           "height": 340,
@@ -1538,7 +1543,7 @@
         {
           "name": "CanvasTopBarMoreNoSession",
           "title": "Canvas top bar: more menu, no agent session",
-          "x": 14256,
+          "x": 16944,
           "y": 20428,
           "width": 1440,
           "height": 340,
@@ -1754,7 +1759,7 @@
         {
           "name": "CanvasZoomBarQueued",
           "title": "Zoom bar: thumbnails rendering",
-          "x": 9696,
+          "x": 12384,
           "y": 21304,
           "width": 260,
           "height": 200,
@@ -2240,7 +2245,7 @@
         {
           "name": "CanvasToastKept",
           "title": "Toast: one board kept",
-          "x": 12936,
+          "x": 15624,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2249,7 +2254,7 @@
         {
           "name": "CanvasToastKeptSeveral",
           "title": "Toast: several boards kept",
-          "x": 13476,
+          "x": 16164,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2258,7 +2263,7 @@
         {
           "name": "CanvasToastKeptRepeat",
           "title": "Toast: the same move tried again",
-          "x": 14016,
+          "x": 16704,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2267,7 +2272,7 @@
         {
           "name": "CanvasToastKeptResized",
           "title": "Toast: a size kept",
-          "x": 14556,
+          "x": 17244,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2276,7 +2281,7 @@
         {
           "name": "CanvasToastKeptLong",
           "title": "Toast: board with a long title kept",
-          "x": 12936,
+          "x": 15624,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2285,7 +2290,7 @@
         {
           "name": "CanvasToastKeptAccepted",
           "title": "Toast: after Move back",
-          "x": 13476,
+          "x": 16164,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2294,7 +2299,7 @@
         {
           "name": "CanvasToastKeptDark",
           "title": "Toast: one board kept, dark",
-          "x": 14016,
+          "x": 16704,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2348,7 +2353,7 @@
         {
           "name": "CanvasToastKeptArranged",
           "title": "Toast: an arrange kept",
-          "x": 14556,
+          "x": 17244,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2357,7 +2362,7 @@
         {
           "name": "CanvasToastKeptChanges",
           "title": "Toast: place and size kept",
-          "x": 12936,
+          "x": 15624,
           "y": 21620,
           "width": 460,
           "height": 80,
@@ -2366,7 +2371,7 @@
         {
           "name": "CanvasToastKeptStays",
           "title": "Toast: Move back on a board that changed since",
-          "x": 13476,
+          "x": 16164,
           "y": 21620,
           "width": 460,
           "height": 80,
@@ -2749,6 +2754,60 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasServerStopped",
+          "title": "irsim is not answering strip",
+          "x": 9568,
+          "y": 2456,
+          "width": 960,
+          "height": 48,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppStopped",
+          "title": "irsim is not answering, canvas",
+          "x": 10608,
+          "y": 2456,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppStoppedDark",
+          "title": "irsim is not answering, canvas, dark",
+          "x": 9568,
+          "y": 3484,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasPagesStopped",
+          "title": "irsim is not answering, pages list",
+          "x": 11088,
+          "y": 3484,
+          "width": 960,
+          "height": 520,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasPlayViewStopped",
+          "title": "irsim is not answering, Play",
+          "x": 9568,
+          "y": 4512,
+          "width": 1440,
+          "height": 900,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppMobileStopped",
+          "title": "irsim is not answering, phone",
+          "x": 11088,
+          "y": 4512,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-stopped"
         }
       ]
     },

@@ -34,7 +34,9 @@ import {
   type ZoomMode,
   zoomScale,
 } from './viewport'
+import { ServerStrip } from './server-strip'
 import { attachTouch, touchOn, type TouchPref } from './touch'
+import { useServerDown } from './use-server-status'
 import { ViewportBar } from './viewport-bar'
 
 export { playScale } from './viewport'
@@ -224,7 +226,9 @@ export function PlayView({
     store(ZOOM_KEY, next)
   }
 
+  const serverDown = useServerDown()
   const setComment = (on: boolean) => {
+    if (on && serverDown) return
     setCommenting(on)
     if (on) setPanelOpen(true)
     else setPicked(null)
@@ -473,6 +477,7 @@ export function PlayView({
             size="sm"
             icon={<MessageSquare className="size-4" />}
             aria-pressed={commenting}
+            disabled={serverDown}
             aria-keyshortcuts="C"
             className={commenting ? 'bg-secondary' : ''}
             onClick={() => setComment(!commenting)}
@@ -491,6 +496,7 @@ export function PlayView({
           </Button>
         </div>
       </header>
+      <ServerStrip />
       <div className="flex min-h-0 flex-1">
         <div
           ref={measure}

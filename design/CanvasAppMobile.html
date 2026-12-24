@@ -40,6 +40,7 @@ body{margin:0}
 </button>
 </header>
 
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" narrow="yes" hint-size="390px,64px"></import></sc-if>
 <!-- Full-bleed Canvas Viewport (drawers closed by default) -->
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--surface); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px;">
 <!-- Artboard 1: Selected card preview -->
@@ -97,7 +98,7 @@ body{margin:0}
 <button type="button" aria-label="Move (V)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
 </button>
-<button type="button" aria-label="Comment (C)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
+<button type="button" aria-label="Comment (C)" aria-pressed="false" style="opacity: {{commentOpacity}}; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
 <div aria-hidden="true" style="width: 1px; height: 22px; margin: 0 2px; background: var(--border);"></div>
@@ -156,7 +157,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
@@ -167,6 +168,8 @@ class Component extends BoardLogic {
     return {
       theme: this.props.theme,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      stopped: this.props.server === 'stopped',
+      commentOpacity: this.props.server === 'stopped' ? 0.5 : 1,
       hasPending: this.props.pending !== '0',
       showSidebar,
       showInspector,
