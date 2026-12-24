@@ -409,6 +409,7 @@ export function CompareRoute({ pageId, base }: { pageId: string; base: string })
         <Status
           state={manifest.status === 'ready' ? { status: 'missing' } : manifest}
           missing={`No board named ${base} on ${pageId}.`}
+          onRetry={refresh}
         />
       )}
     </Shell>

@@ -41,14 +41,14 @@ function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
   const current = path.startsWith(changesHref(pageId, '')) ? decodeURIComponent(path.split('/').at(-1) ?? first) : first
   // The two sources load on their own: two boards do not wait for the history, and the reverse.
   const source = chosen === null ? branch : manifest
-  if (source.status !== 'ready') return <Status state={source} missing={`No page named ${pageId}.`} />
+  if (source.status !== 'ready') return <Status state={source} missing={`No page named ${pageId}.`} onRetry={refresh} />
   const boards = manifest.status === 'ready' ? manifest.data.boards : []
   const changes = chosen === null ? (branch.status === 'ready' ? branch.data : null) : pairChanges(boards, chosen, current)
   if (changes === null) {
-    return <Status state={{ status: 'missing' }} missing={`${chosen} and ${current} are not two boards of ${pageId}.`} />
+    return <Status state={{ status: 'missing' }} missing={`${chosen} and ${current} are not two boards of ${pageId}.`} onRetry={refresh} />
   }
   const known = [...changes.boards, ...changes.unchanged].find(({ name }) => name === current)
-  if (!known) return <Status state={{ status: 'missing' }} missing={`No board named ${current} on ${pageId}.`} />
+  if (!known) return <Status state={{ status: 'missing' }} missing={`No board named ${current} on ${pageId}.`} onRetry={refresh} />
   const removed = changes.boards.some(({ name, status }) => name === current && status === 'removed')
   const go = (href: string) => window.history.pushState(null, '', href)
   const openBoard = boards.find(({ name }) => name === current)
