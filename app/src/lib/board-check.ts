@@ -135,19 +135,29 @@ type BootState = {
 
 /**
  * Opens `<base>/b/<board>` at the board's size and waits for the runtime's `ready` or `error`
- * message. The frame has no parent here, so the runtime posts to its own window.
+ * message. The frame has no parent here, so the runtime posts to its own window. `stillAt` is for
+ * two renders that are compared: it stops the clock at that time, the animations and chance.
  */
 export const inspectBoard = async (
   browser: Browser,
   base: string,
   target: BoardTarget,
+  stillAt?: number,
 ): Promise<Inspection> => {
   const signals = noSignals()
   const context = await browser.newContext({
     viewport: { width: target.width, height: target.height },
     deviceScaleFactor: 1,
+    ...(stillAt === undefined ? {} : { reducedMotion: 'reduce' as const }),
   })
   try {
+    if (stillAt !== undefined) {
+      await context.clock.setFixedTime(stillAt)
+      await context.addInitScript(() => {
+        let seed = 1
+        Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+      })
+    }
     await context.addInitScript(() => {
       const state = window as unknown as BootState
       state.__checkDone = false
@@ -261,7 +271,7 @@ export const inspectBoard = async (
       width: target.width,
       height: target.height,
     })
-    const png = await page.screenshot({ type: 'png' })
+    const png = await page.screenshot({ type: 'png', ...(stillAt === undefined ? {} : { animations: 'disabled' as const }) })
     return { ...snapshot(signals), png }
   } finally {
     await context.close()
