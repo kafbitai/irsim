@@ -3710,6 +3710,11 @@
           "title": "Review of a pull request"
         },
         {
+          "id": "hosted-review-search",
+          "title": "Search and all boards",
+          "parent": "hosted-review"
+        },
+        {
           "id": "hosted-review-states",
           "title": "Nothing to review",
           "parent": "hosted-review"
@@ -3798,6 +3803,87 @@
           "title": "Hosted review: phone, dark",
           "x": 3232,
           "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewSearch",
+          "title": "Hosted review: search",
+          "x": 4300,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchResults",
+          "title": "Hosted review: search results",
+          "x": 5820,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchEmpty",
+          "title": "Hosted review: search with no result",
+          "x": 7340,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchDark",
+          "title": "Hosted review: search, dark",
+          "x": 4300,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewBoard",
+          "title": "Hosted review: a board from search",
+          "x": 5820,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAll",
+          "title": "Hosted review: all boards",
+          "x": 7340,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllDark",
+          "title": "Hosted review: all boards, dark",
+          "x": 4300,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewPhoneSearch",
+          "title": "Hosted review: phone, search",
+          "x": 3702,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneBoard",
+          "title": "Hosted review: phone, a board from search",
+          "x": 3232,
+          "y": 3920,
           "width": 390,
           "height": 844,
           "section": "hosted-review-phone"

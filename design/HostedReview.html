@@ -41,6 +41,26 @@ body{margin:0}
 .hr-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px 6px 16px;border-top:1px solid var(--border)}
 .hr-intro{display:flex;flex-direction:column;gap:2px;padding:12px 16px}
 .hr-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:24px;text-align:center}
+.hr-dot{width:8px;height:8px;flex-shrink:0;border-radius:9999px}
+.hr .hr-find{display:inline-flex;align-items:center;gap:8px;width:280px;height:34px;margin:0;padding:0 8px 0 10px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);font-size:13px;color:var(--muted-foreground);white-space:nowrap;text-align:left}
+.hr-key{flex-shrink:0;padding:1px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--muted-foreground)}
+.hr-canvas{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--surface)}
+.hr-spot{position:absolute;display:flex;flex-direction:column;gap:6px}
+.hr-cap{display:flex;align-items:center;gap:6px;height:20px;font-size:12px;font-weight:500;white-space:nowrap}
+.hr-zoom{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px}
+.hr-zoom button{height:30px;min-width:30px;margin:0;padding:0 8px;border:0;border-radius:8px;background:transparent}
+.hr-one{display:flex;flex-direction:column;flex:1;min-width:0}
+.hr-bar{display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:52px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.hr-stage{position:relative;display:flex;flex:1;align-items:center;justify-content:center;min-height:0;background:var(--surface)}
+.hr-over{position:fixed;inset:0;z-index:2;display:flex;align-items:flex-start;justify-content:center;padding:88px 12px 12px;background:rgba(20,22,26,0.32)}
+.hr-dialog{display:flex;flex-direction:column;width:600px;max-width:100%;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,0.14)}
+.hr-query{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--border)}
+.hr-hits{display:flex;flex-direction:column;padding:4px 8px 8px}
+.hr-hit{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;margin:0;padding:0 8px;border:0;border-radius:10px;background:transparent;text-align:left}
+.hr-hit[aria-selected="true"]{background:var(--secondary)}
+.hr-phone .hr-find{width:100%;height:44px}
+.hr-phone .hr-hit{min-height:52px}
+.hr-phone .hr-over{padding-top:12px}
 .hr-phone .hr-head{flex-wrap:wrap;gap:8px;padding:10px 12px}
 .hr-phone .hr-seg{width:100%}
 .hr-phone .hr-seg button{flex:1;height:44px}
@@ -59,17 +79,30 @@ body{margin:0}
 <sc-if value="{{phone}}"><span class="hr-note" style="width:100%">{{against}}</span></sc-if>
 <sc-if value="{{wide}}"><span style="flex:1"></span></sc-if>
 <div class="hr-seg" role="group" aria-label="Show"><button type="button" aria-pressed="{{changesOn}}">Changes</button><button type="button" aria-pressed="{{allOn}}">All boards</button></div>
+<button type="button" class="hr-find" aria-keyshortcuts="Control+K Meta+K"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="hr-cut">Search all 412 boards</span><sc-if value="{{wide}}"><span class="hr-key">Ctrl K</span></sc-if></button>
 <sc-if value="{{wide}}"><span style="flex:1"></span><span class="hr-note">{{against}}</span></sc-if>
 </header>
 <div class="hr-body">
 <sc-if value="{{showList}}">
 <nav class="hr-list" aria-label="Changed boards">
-<sc-for list="{{groups}}" as="g"><h2 class="hr-h">{{g.label}}</h2><sc-for list="{{g.items}}" as="i"><button type="button" class="hr-item" aria-current="{{i.on}}"><span class="hr-cut">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
-<p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">120 boards did not change.</p>
+<sc-for list="{{groups}}" as="g"><h2 class="hr-h" style="display:flex;justify-content:space-between"><span>{{g.label}}</span><span>{{g.count}}</span></h2><sc-for list="{{g.items}}" as="i"><button type="button" class="hr-item" aria-current="{{i.on}}"><span class="hr-dot" style="background:{{g.dot}}"></span><span class="hr-cut">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
+<p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">120 boards did not change. Find them with search or in All boards.</p>
 </nav>
 </sc-if>
 <sc-if value="{{hasMsg}}"><main class="hr-msg"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="max-width:420px;line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><button type="button" class="hr-btn" style="margin-top:8px">Show all boards</button></main></sc-if>
-<sc-if value="{{ready}}">
+<sc-if value="{{showAll}}">
+<main class="hr-canvas" aria-label="All boards">
+<sc-for list="{{spots}}" as="f"><div class="hr-spot" style="left:{{f.x}}px;top:{{f.y}}px"><div class="hr-cap"><span>{{f.name}}</span><sc-if value="{{f.tag}}"><span class="hr-tag" style="background:{{f.tagBg}};color:{{f.tagFg}}">{{f.tag}}</span></sc-if></div><div class="hr-frame" style="width:259px;height:187px;box-shadow:{{f.ring}}"><div class="hr-layer" style="transform:scale(0.36)"><import name="CanvasChangeSample" version="{{f.version}}" theme="{{theme}}"></import></div></div></div></sc-for>
+<div class="hr-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><span>36%</span><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button><button type="button">Fit changed</button></div>
+</main>
+</sc-if>
+<sc-if value="{{showOne}}">
+<main class="hr-one">
+<div class="hr-bar"><button type="button" class="hr-btn">Back to changes</button><h2 class="hr-name">Checkout</h2><span class="hr-tag" style="background:var(--secondary);color:var(--muted-foreground)">Not changed</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">Page Shop</span></sc-if></div>
+<div class="hr-stage"><div class="hr-frame" style="width:{{ow}}px;height:{{oh}}px"><div class="hr-layer" style="transform:scale({{oscale}})"><import name="CanvasChangeSample" version="before" theme="{{theme}}"></import></div></div></div>
+</main>
+</sc-if>
+<sc-if value="{{showFeed}}">
 <main class="hr-feed" aria-label="Changes">
 <sc-for list="{{cards}}" as="c">
 <article class="hr-card">
@@ -89,17 +122,26 @@ body{margin:0}
 </main>
 </sc-if>
 </div>
+<sc-if value="{{searching}}">
+<div class="hr-over"><div class="hr-dialog" role="dialog" aria-label="Search all boards">
+<div class="hr-query"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;color:var(--muted-foreground)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="hr-cut" style="font-size:16px;color:{{queryColor}}">{{query}}</span><sc-if value="{{wide}}"><span class="hr-key">Esc</span></sc-if><sc-if value="{{phone}}"><button type="button" class="hr-btn">Close</button></sc-if></div>
+<div class="hr-hits" role="listbox" aria-label="Boards"><sc-for list="{{hitGroups}}" as="g"><h2 class="hr-h">{{g.label}}</h2><sc-for list="{{g.rows}}" as="h"><button type="button" role="option" class="hr-hit" aria-selected="{{h.on}}"><span class="hr-dot" style="background:{{h.dot}}"></span><span style="white-space:nowrap">{{h.name}}</span><span class="hr-cut" style="font-size:12px;color:var(--muted-foreground)">{{h.page}}</span><sc-if value="{{h.tag}}"><span class="hr-tag" style="background:{{h.tagBg}};color:{{h.tagFg}}">{{h.tag}}</span></sc-if></button></sc-for></sc-for>
+<sc-if value="{{noHits}}"><div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:40px 8px"><span>No board named “zzq”</span><span style="font-size:12px;color:var(--muted-foreground)">Try a part of the title or of the file name.</span></div></sc-if></div>
+</div></div>
+</sc-if>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, state, at, size } = this.props
+    const { theme, state, at, size, view, search } = this.props
     const phone = size === 'phone'
     const ready = state === 'ready'
     const scale = phone ? 0.47 : 0.765
     const amber = { tagBg: 'var(--warning)', tagFg: 'var(--warning-foreground)' }
+    const green = { tagBg: 'var(--success)', tagFg: 'var(--success-foreground)' }
+    const quiet = 'var(--border-strong)'
     const both = [{ label: 'Before', version: 'before' }, { label: 'After', version: 'after' }]
     const cards = [
       { at: 'changed', name: 'Team', tag: 'Changed', why: 'Its own file, and the imported board TeamSidebar', pair: true, sides: both, ...amber },
@@ -115,7 +157,23 @@ class Component extends BoardLogic {
       noBaseline: { title: 'Nothing to compare with yet', text: 'The branch main has no boards. The next pull request can compare with the boards of this one.' },
     }
     const current = { changed: 'Team', new: 'TeamInvite', reached: 'TeamSidebar' }[at]
-    const items = (rows) => rows.map(([label, note]) => ({ label, note: note || '', on: label === current && Boolean(note) === (at === 'reached') ? 'true' : 'false' }))
+    const listed = view !== 'board'
+    const spot = (name, column, row, tag, tone, version = 'before') => ({ name, x: 32 + column * 290, y: 28 + row * 262, tag: tag || '', version, ...(tone || { tagBg: '', tagFg: '' }), ring: tag ? `0 0 0 3px ${tone.tagFg}` : '0 0 0 1px var(--border-strong)' })
+    const hit = (name, page, tag, tone) => ({ name, page, tag: tag || '', dot: tone ? tone.tagFg : quiet, on: 'false', ...(tone || { tagBg: '', tagFg: '' }) })
+    const hits = {
+      open: [
+        { label: 'Changed in this pull request', rows: [hit('Team', 'People', 'Changed', amber), hit('TeamAdmin', 'People', 'Changed', amber), hit('TeamInvite', 'People', 'New', green)] },
+        { label: 'Other boards', rows: [hit('Billing', 'Settings'), hit('Checkout', 'Shop'), hit('Members', 'People')] },
+      ],
+      results: [
+        { label: 'Changed in this pull request', rows: [hit('TeamInvite', 'People', 'New', green)] },
+        { label: 'Other boards', rows: [hit('InviteEmail', 'Emails'), hit('InvoiceDetails', 'Billing'), hit('Invoices', 'Billing')] },
+      ],
+      empty: [],
+    }[search] || []
+    if (hits[0]) hits[0].rows[0].on = 'true'
+    const oscale = phone ? 0.5 : 1.3
+    const items = (rows) => rows.map(([label, note]) => ({ label, note: note || '', on: listed && view === 'changes' && label === current && Boolean(note) === (at === 'reached') ? 'true' : 'false' }))
     return {
       theme,
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -127,13 +185,38 @@ class Component extends BoardLogic {
       hasMsg: !ready,
       msg: messages[state] || {},
       against: state === 'noBaseline' ? 'Nothing to compare with' : 'Compared with main, 3159acc',
-      changesOn: 'true',
-      allOn: 'false',
+      changesOn: view === 'changes' ? 'true' : 'false',
+      allOn: view === 'all' ? 'true' : 'false',
+      showFeed: ready && view === 'changes',
+      showAll: ready && view === 'all',
+      showOne: ready && view === 'board',
+      spots: [
+        spot('Team', 0, 0, 'Changed', amber, 'after'),
+        spot('TeamAdmin', 1, 0, 'Changed', amber, 'after'),
+        spot('TeamInvite', 2, 0, 'New', green, 'after'),
+        spot('Members', 3, 0),
+        spot('Settings', 0, 1),
+        spot('Billing', 1, 1),
+        spot('TeamSidebar', 2, 1, 'Changed', amber, 'after'),
+        spot('Checkout', 3, 1),
+        spot('CheckoutEmpty', 0, 2),
+        spot('InviteEmail', 1, 2),
+        spot('Orders', 2, 2),
+        spot('Reports', 3, 2),
+      ],
+      oscale,
+      ow: Math.round(720 * oscale),
+      oh: Math.round(520 * oscale),
+      searching: search !== 'closed',
+      query: { open: 'Search all 412 boards', results: 'inv', empty: 'zzq' }[search] || '',
+      queryColor: search === 'open' ? 'var(--muted-foreground)' : 'var(--foreground)',
+      hitGroups: hits,
+      noHits: search === 'empty',
       groups: [
-        { label: 'Changed', items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },
-        { label: 'New', items: items([['TeamInvite']]) },
-        { label: 'Removed', items: items([['TeamOld']]) },
-        { label: 'Changed through another file', items: items([['TeamSidebar', '3 boards'], ['shared/tokens.css', '286 boards']]) },
+        { label: 'Changed', count: 3, dot: amber.tagFg, items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },
+        { label: 'New', count: 1, dot: green.tagFg, items: items([['TeamInvite']]) },
+        { label: 'Removed', count: 1, dot: 'var(--destructive)', items: items([['TeamOld']]) },
+        { label: 'Changed through another file', count: 288, dot: quiet, items: items([['TeamSidebar', '3 boards'], ['shared/tokens.css', '285 boards']]) },
       ],
       scale,
       fw: Math.round(720 * scale),
@@ -142,7 +225,7 @@ class Component extends BoardLogic {
       showReached: !phone || at === 'reached',
       reached: [
         { file: 'TeamSidebar', count: '3 boards', open: open ? 'true' : 'false', action: open ? 'Hide' : 'Show', boards: open ? ['Settings', 'Billing', 'Members'] : [] },
-        { file: 'shared/tokens.css', count: '286 boards', open: 'false', action: 'Show', boards: [] },
+        { file: 'shared/tokens.css', count: '285 boards', open: 'false', action: 'Show', boards: [] },
       ],
     }
   }
