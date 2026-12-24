@@ -1,14 +1,30 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import type { FileProblem } from '../lib/json-problem'
 import { createCatchUp } from './catch-up'
 import { useMountEffect } from './use-mount-effect'
 
 export type ApiState<T> =
   | { status: 'loading' }
   | { status: 'missing' }
-  | { status: 'failed'; message: string }
+  | { status: 'failed'; message: string; url: string; problem?: FileProblem | undefined }
   | { status: 'ready'; data: T; /** `performance.now()` when the latest answered request was sent. */ sentAt: number }
+
+/** An answer with an error status. `problem` says where `canvas.json` is not valid JSON. */
+class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly problem?: FileProblem,
+  ) {
+    super(message)
+  }
+}
+
+const requestError = async (response: Response): Promise<RequestError> => {
+  const body = (await response.json().catch(() => null)) as { problem?: FileProblem } | null
+  return new RequestError(`HTTP ${response.status}`, body?.problem)
+}
 
 /**
  * Fetches `url` on mount. A 404 is reported as `missing`; remount with a `key` to fetch another URL.
@@ -37,7 +53,7 @@ export function useApi<T>(url: string): ApiState<T> & { refetch: () => void; cat
           loaded.current = null
           return setState({ status: 'missing' })
         }
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        if (!response.ok) throw await requestError(response)
         const text = await response.text()
         if (own.signal.aborted) return
         gate.loaded(revision)
@@ -51,7 +67,8 @@ export function useApi<T>(url: string): ApiState<T> & { refetch: () => void; cat
         if (own.signal.aborted) return
         gate.loaded(null)
         const message = String((error as Error)?.message ?? error)
-        setState((current) => (current.status === 'ready' ? current : { status: 'failed', message }))
+        const problem = error instanceof RequestError ? error.problem : undefined
+        setState((current) => (current.status === 'ready' ? current : { status: 'failed', message, url, problem }))
       })
   }, [url, gate])
 

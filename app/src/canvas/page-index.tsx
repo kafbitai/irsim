@@ -71,7 +71,7 @@ function Index({ onOpenSettings, onSearch }: { onOpenSettings: () => void; onSea
   useLegacyRedirect(useSearchParams().get('board'))
   const pages = useApi<PageSummary[]>('/api/pages')
   usePagesRefresh(pages.refetch, pages.catchUp)
-  if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." />
+  if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." onRetry={pages.refetch} />
   return <Groups pages={pages.data} onOpenSettings={onOpenSettings} onSearch={onSearch} />
 }
 

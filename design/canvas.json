@@ -97,6 +97,11 @@
           "parent": "sidebar-and-pages"
         },
         {
+          "id": "sidebar-and-pages-load-error",
+          "title": "Page that cannot load",
+          "parent": "sidebar-and-pages"
+        },
+        {
           "id": "inspector",
           "title": "Inspector",
           "color": "purple"
@@ -796,7 +801,7 @@
         {
           "name": "CanvasInspector",
           "title": "Canvas inspector",
-          "x": 128,
+          "x": -7518,
           "y": 16804,
           "width": 288,
           "height": 820,
@@ -805,7 +810,7 @@
         {
           "name": "CanvasInspectorMulti",
           "title": "Canvas inspector: several boards",
-          "x": 496,
+          "x": -7150,
           "y": 16804,
           "width": 288,
           "height": 820,
@@ -814,7 +819,7 @@
         {
           "name": "CanvasInspectorMultiShared",
           "title": "Canvas inspector: several boards in one section",
-          "x": 864,
+          "x": -6782,
           "y": 16804,
           "width": 288,
           "height": 820,
@@ -823,7 +828,7 @@
         {
           "name": "CanvasInspectorImports",
           "title": "Inspector: ten imports, first three shown",
-          "x": 1232,
+          "x": -6414,
           "y": 16804,
           "width": 288,
           "height": 820,
@@ -832,7 +837,7 @@
         {
           "name": "CanvasInspectorImportsExpanded",
           "title": "Inspector: ten imports, all shown",
-          "x": 1600,
+          "x": -6046,
           "y": 16804,
           "width": 288,
           "height": 820,
@@ -841,7 +846,7 @@
         {
           "name": "CanvasInspectorVariant",
           "title": "Canvas inspector: variant board",
-          "x": 4664,
+          "x": -2982,
           "y": 16804,
           "width": 288,
           "height": 960,
@@ -1579,7 +1584,7 @@
         {
           "name": "CanvasInspectorMultiMenu",
           "title": "Canvas inspector: several boards in one section, Section menu open",
-          "x": 1968,
+          "x": -5678,
           "y": 16804,
           "width": 288,
           "height": 900,
@@ -1588,7 +1593,7 @@
         {
           "name": "CanvasArrange",
           "title": "Canvas arrange dialog",
-          "x": 2336,
+          "x": -5310,
           "y": 16804,
           "width": 640,
           "height": 480,
@@ -1597,7 +1602,7 @@
         {
           "name": "CanvasArrangeGrid",
           "title": "Canvas arrange dialog: grid",
-          "x": 3056,
+          "x": -4590,
           "y": 16804,
           "width": 640,
           "height": 480,
@@ -1606,7 +1611,7 @@
         {
           "name": "CanvasArrangeWrap",
           "title": "Canvas arrange dialog: wrap",
-          "x": 3776,
+          "x": -3870,
           "y": 16804,
           "width": 640,
           "height": 480,
@@ -1651,7 +1656,7 @@
         {
           "name": "CanvasInspectorNone",
           "title": "Canvas inspector: nothing selected",
-          "x": 5032,
+          "x": -2614,
           "y": 16804,
           "width": 288,
           "height": 820,
@@ -2880,6 +2885,42 @@
           "width": 390,
           "height": 360,
           "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasLoadError",
+          "title": "a page that cannot load",
+          "x": -1990,
+          "y": 13584,
+          "width": 1440,
+          "height": 900,
+          "section": "sidebar-and-pages-load-error"
+        },
+        {
+          "name": "CanvasLoadErrorDark",
+          "title": "a page that cannot load, dark",
+          "x": -1990,
+          "y": 14564,
+          "width": 1440,
+          "height": 900,
+          "section": "sidebar-and-pages-load-error"
+        },
+        {
+          "name": "CanvasLoadErrorPhone",
+          "title": "a page that cannot load, phone",
+          "x": -470,
+          "y": 14564,
+          "width": 390,
+          "height": 844,
+          "section": "sidebar-and-pages-load-error"
+        },
+        {
+          "name": "CanvasLoadErrorOther",
+          "title": "a page that cannot load, no reason known",
+          "x": -1990,
+          "y": 15544,
+          "width": 1440,
+          "height": 900,
+          "section": "sidebar-and-pages-load-error"
         }
       ]
     },
