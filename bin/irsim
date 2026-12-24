@@ -22,7 +22,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { pidAlive, processesOf, registerProcess, removeInstall } from './lib/installs.mjs'
-import { ensureGateway, noteServer, savedHost, stateDir } from './lib/item-links.mjs'
+import { ensureGateway, noteServer, removeLoginService, savedHost, stateDir } from './lib/item-links.mjs'
 import { resolvePublicHost } from './lib/public-host.mjs'
 
 const REPO = 'kafbit/irsim'
@@ -58,6 +58,9 @@ commands:
                                              canvas when it is down, for an Orca work item
   link --host <addr> [--public-host <name>]  choose the address links listen on (127.0.0.1 by default)
   link --forget                              drop the link of this project
+  link --watch on|off                        on the computer of an Orca bot: report the status of its items to the
+                                             paired computers whose canvas they link (off by default)
+  link --at-login on|off                     start the links when you log in to this computer (off by default)
   thumbs [--page <id>] [--board <name>] [--force]
                                              queue the board thumbnails on the running canvas
   init [--design-dir <path>] [--refresh-block]
@@ -1019,6 +1022,7 @@ const uninstall = async (args) => {
       return
     }
   }
+  removeLoginService(prefix)
   for (const target of targets) rmSync(target, { recursive: true, force: true })
   console.log('irsim removed')
 }
@@ -1031,13 +1035,41 @@ const link = async (args) => {
     '--host': 'value',
     '--public-host': 'value',
     '--forget': 'bool',
+    '--watch': 'value',
+    '--at-login': 'value',
+    '--start': 'bool',
+    '--item-status': 'value',
+    '--from': 'value',
     '--gateway': 'bool',
   })
-  const { forgetLink, linkFor, runGateway, setLinkHost } = await import('./lib/item-links.mjs')
+  const links = await import('./lib/item-links.mjs')
+  const { forgetLink, linkFor, runGateway, setLinkHost } = links
+  for (const name of ['watch', 'at-login'])
+    if (opts[name] && opts[name] !== 'on' && opts[name] !== 'off') fail(`--${name} needs on or off`, 2)
   if (opts['public-host'] && !opts.host) fail('--public-host needs --host', 2)
   if (opts.board && !opts.page) fail('--board needs --page', 2)
   try {
     if (opts.gateway) return await runGateway()
+    if (opts.start) return await ensureGateway()
+    if (opts['item-status']) {
+      if (!(await links.noteItemStatus(opts['item-status'], opts.from))) process.exitCode = links.UNKNOWN_LINK
+      return
+    }
+    if (opts.watch) {
+      await links.setWatch(opts.watch === 'on')
+      console.log(`irsim: reporting the status of Orca items to paired computers is ${opts.watch}`)
+      return
+    }
+    if (opts['at-login'] === 'off') {
+      console.log(links.removeLoginService() ? 'irsim: removed the login service' : 'irsim: there is no login service')
+      return
+    }
+    if (opts['at-login']) {
+      const { file, needsLogin } = links.installLoginService()
+      console.log(`irsim: links start at login (${file})`)
+      if (needsLogin) console.log('irsim: to start them with the computer, before a login, run loginctl enable-linger')
+      return
+    }
     if (opts.host) {
       const saved = await setLinkHost(opts.host, opts['public-host'])
       console.log(`irsim: links use http://${saved.publicHost}:${saved.port} (listening on ${saved.host})`)

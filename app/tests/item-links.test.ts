@@ -100,7 +100,7 @@ console.log(JSON.stringify({ ok: true, result }))
   })
 
   afterEach(async () => {
-    rmSync(join(dir, 'state', 'links'), { recursive: true, force: true })
+    for (const state of ['state', 'bot-state']) rmSync(join(dir, state), { recursive: true, force: true })
     const pids = join(dir, 'prefix', '1.0.0', '.pids')
     for (const pid of existsSync(pids) ? readdirSync(pids) : []) {
       try {
@@ -181,4 +181,104 @@ console.log(JSON.stringify({ ok: true, result }))
     expect(child.exitCode).toBe(null)
     child.kill('SIGTERM')
   }, 60_000)
+
+  describe('with the bot on another computer', () => {
+    let bot: NodeJS.ProcessEnv
+    let down: string
+    let sent: string
+    const onBot = (...args: string[]) =>
+      spawnSync('node', [launcher, ...args], { cwd: dir, env: bot, encoding: 'utf8', timeout: 40_000 })
+    const received = () => (existsSync(sent) ? readFileSync(sent, 'utf8').trim().split('\n') : [])
+
+    beforeEach(() => {
+      down = join(dir, 'down')
+      sent = join(dir, 'sent')
+      const shims = join(dir, 'shims')
+      mkdirSync(shims)
+      writeFileSync(join(shims, 'irsim'), `#!/bin/sh\necho "$3" >> '${sent}'\nexec node '${launcher}' "$@"\n`)
+      chmodSync(join(shims, 'irsim'), 0o755)
+      const alone = join(dir, 'orca-alone')
+      writeFileSync(alone, '#!/bin/sh\necho \'{"ok":true,"result":{"bots":[]}}\'\n')
+      chmodSync(alone, 0o755)
+      env.ORCA_CLI_COMMAND = alone
+      const server = JSON.stringify({ ...env, PATH: `${shims}:${process.env.PATH}` })
+      const paired = join(dir, 'orca-paired')
+      writeFileSync(
+        paired,
+        `#!/usr/bin/env node
+const { existsSync, readFileSync } = require('node:fs')
+const { spawnSync } = require('node:child_process')
+const argv = process.argv.slice(2)
+const args = argv.join(' ')
+const done = (result) => { console.log(JSON.stringify({ ok: true, result })); process.exit(0) }
+if (args.startsWith('bot ')) {
+  const out = spawnSync(${JSON.stringify(join(dir, 'orca'))}, argv, { encoding: 'utf8' })
+  process.stdout.write(out.stdout)
+  process.exit(out.status)
+}
+if (args.startsWith('environment list')) done({ environments: [{ id: 'srv', name: 'box', endpoints: [] }] })
+if (existsSync(${JSON.stringify(down)})) process.exit(1)
+if (args.startsWith('worktree list')) done({ worktrees: [{ id: 'w1', isMainWorktree: true }] })
+if (args.startsWith('terminal create')) {
+  const command = argv[argv.indexOf('--command') + 1]
+  const ran = spawnSync('sh', ['-c', command], { env: ${server}, stdio: 'ignore' })
+  done({ terminal: { handle: 'exit-' + ran.status } })
+}
+if (args.startsWith('terminal wait'))
+  done({ wait: { satisfied: true, exitCode: Number(argv[argv.indexOf('--terminal') + 1].slice(5)) } })
+done({})
+`,
+      )
+      chmodSync(paired, 0o755)
+      bot = { ...env, IRSIM_STATE_DIR: join(dir, 'bot-state'), ORCA_CLI_COMMAND: paired }
+    })
+
+    it('keeps the canvas up and stops it by the item, and stops nothing while the computer is unreachable', async () => {
+      const url = irsim('link').stdout.trim()
+      const id = new URL(url).pathname.split('/')[2]
+      expect(onBot('link', '--watch', 'on').status).toBe(0)
+      setItem('working', [url])
+      expect(await until(() => existsSync(serverNote()))).toBe(true)
+      expect(received()).toEqual([`${id}:open`])
+
+      writeFileSync(down, '')
+      setItem('done', [url])
+      const reports = () => JSON.parse(readFileSync(join(dir, 'bot-state', 'item-reports.json'), 'utf8'))
+      expect(await until(() => reports()[id]?.tried === 'closed')).toBe(true)
+      await new Promise((done) => setTimeout(done, 1000))
+      expect(existsSync(serverNote())).toBe(true)
+
+      rmSync(down)
+      expect(await until(() => !existsSync(serverNote()))).toBe(true)
+      expect(received()).toEqual([`${id}:open`, `${id}:closed`])
+    }, 60_000)
+
+    it('refuses a report for a link that it did not make, or with other text in it', () => {
+      irsim('link')
+      expect(irsim('link', '--item-status', `${'a'.repeat(20)}:open`, '--from', 'b'.repeat(16)).status).toBe(3)
+      expect(irsim('link', '--item-status', '../x:open', '--from', 'b'.repeat(16)).status).toBe(1)
+      expect(irsim('link', '--item-status', `${'a'.repeat(20)}:open`, '--from', '../x').status).toBe(1)
+    }, 30_000)
+  })
+
+  it.skipIf(process.platform === 'linux' && !existsSync('/run/systemd/system'))(
+    'writes the login service only when asked, and removes it',
+    () => {
+      env.HOME = join(dir, 'home')
+      env.XDG_CONFIG_HOME = join(dir, 'home', '.config')
+      const service = () =>
+        spawnSync('find', [env.HOME as string, '-name', '*irsim*'], { encoding: 'utf8' }).stdout.trim()
+      mkdirSync(env.HOME)
+      irsim('link')
+      expect(service()).toBe('')
+      const on = irsim('link', '--at-login', 'on')
+      expect(on.status, on.stderr).toBe(0)
+      expect(service()).not.toBe('')
+      const file = service().split('\n').find((one) => !one.includes('.wants')) as string
+      expect(readFileSync(file, 'utf8')).toContain(join(dir, 'prefix', 'current', 'bin', 'irsim'))
+      expect(irsim('link', '--at-login', 'off').status).toBe(0)
+      expect(service()).toBe('')
+    },
+    30_000,
+  )
 })
