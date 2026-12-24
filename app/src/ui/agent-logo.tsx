@@ -1,93 +1,76 @@
-import { useId } from 'react'
 import type { AgentId } from '../lib/agents'
 
-// Brand colors are the one place the app uses a literal color: a logo keeps its own color in both themes.
-const CLAUDE_PATH =
-  'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z'
+// Claude Code and Codex show letters: their logos need a permission irsim does not have. The other three are the logos
+// their projects publish, drawn unchanged, so they keep their own literal colors in both themes.
+const LETTERS: Partial<Record<AgentId, string>> = { 'claude-code': 'CC', codex: 'Cx', antigravity: 'Ag' }
 
-const Tile = ({ children }: { children: React.ReactNode }) => (
-  <>
-    <rect x="0.5" y="0.5" width="23" height="23" rx="6" fill="#000" stroke="var(--border)" />
-    {children}
-  </>
-)
+const COMMAND_CODE_BACK =
+  'm0 66.7959c0-31.4879 0-47.2318 9.78204-57.01386 9.78206-9.78204 25.52596-9.78204 57.01396-9.78204h2.5357c31.4883 0 47.2323 0 57.0143 9.78204 9.782 9.78206 9.782 25.52596 9.782 57.01396v2.5357c0 31.4883 0 47.2323-9.782 57.0143s-25.526 9.782-57.0144 9.782h-2.5357c-31.4879 0-47.2318 0-57.01386-9.782-9.78204-9.782-9.78204-25.526-9.78204-57.0144z'
+const COMMAND_CODE_EDGE =
+  'm69.3317 5.56633h-2.5357c-15.9014 0-27.2674.01182-35.905 1.17312-8.4775 1.13977-13.4886 3.29415-17.173 6.97855s-5.83878 8.6955-6.97855 17.173c-1.1613 8.6376-1.17312 20.0036-1.17312 35.9049v2.5357c0 15.9014.01182 27.2674 1.17312 35.9054 1.13977 8.477 3.29415 13.488 6.97855 17.173 3.6844 3.684 8.6955 5.838 17.173 6.978 8.6376 1.161 20.0036 1.173 35.9049 1.173h2.5357c15.9014 0 27.2674-.012 35.9054-1.173 8.477-1.14 13.488-3.294 17.173-6.978 3.684-3.685 5.838-8.696 6.978-17.173 1.161-8.638 1.173-20.004 1.173-35.9053v-2.5357c0-15.9014-.012-27.2674-1.173-35.905-1.14-8.4775-3.294-13.4886-6.978-17.173-3.685-3.6844-8.696-5.83878-17.173-6.97855-8.638-1.1613-20.004-1.17312-35.9053-1.17312zm-59.54966 4.21571c-9.78204 9.78206-9.78204 25.52596-9.78204 57.01386v2.5357c0 31.4884 0 47.2324 9.78204 57.0144 9.78206 9.782 25.52596 9.782 57.01386 9.782h2.5357c31.4884 0 47.2324 0 57.0144-9.782s9.782-25.526 9.782-57.0143v-2.5357c0-31.488 0-47.2319-9.782-57.01396-9.782-9.78204-25.526-9.78204-57.0143-9.78204h-2.5357c-31.488 0-47.2319 0-57.01396 9.78204z'
+const COMMAND_CODE_MARK =
+  'm93.6604 26.1784c-8.982 0-16.2887 7.3067-16.2887 16.2888v6.9809h-18.6158v-6.9809c0-8.9821-7.3067-16.2888-16.2887-16.2888-8.9821 0-16.2888 7.3067-16.2888 16.2888s7.3067 16.2887 16.2888 16.2887h6.9809v18.6158h-6.9809c-8.9821 0-16.2888 7.3067-16.2888 16.2888 0 8.9825 7.3067 16.2885 16.2888 16.2885 8.982 0 16.2887-7.306 16.2887-16.2885v-6.981h18.6158v6.981c0 8.9825 7.3067 16.2885 16.2887 16.2885 8.9826 0 16.2886-7.306 16.2886-16.2885 0-8.9821-7.306-16.2888-16.2886-16.2888h-6.9809v-18.6158h6.9809c8.9826 0 16.2886-7.3066 16.2886-16.2887s-7.306-16.2888-16.2886-16.2888zm-6.9809 23.2697v-6.9809c0-3.8628 3.1182-6.9809 6.9809-6.9809 3.8628 0 6.9806 3.1181 6.9806 6.9809 0 3.8627-3.1178 6.9809-6.9806 6.9809zm-44.2123 0c-3.8628 0-6.9809-3.1182-6.9809-6.9809 0-3.8628 3.1181-6.9809 6.9809-6.9809 3.8627 0 6.9809 3.1181 6.9809 6.9809v6.9809zm16.2887 27.9236v-18.6158h18.6158v18.6158zm34.9045 23.2693c-3.8627 0-6.9809-3.1178-6.9809-6.9805v-6.981h6.9809c3.8628 0 6.9806 3.1182 6.9806 6.981 0 3.8627-3.1178 6.9805-6.9806 6.9805zm-51.1932 0c-3.8628 0-6.9809-3.1178-6.9809-6.9805 0-3.8628 3.1181-6.981 6.9809-6.981h6.9809v6.981c0 3.8627-3.1182 6.9805-6.9809 6.9805z'
 
-/** The colored mark of a coding agent, 16 px by default. `other` is a terminal icon. */
+/** The mark of a coding agent, 16 px by default. `other` is a terminal icon. */
 export function AgentLogo({ agent, size = 16 }: { agent: AgentId | undefined; size?: number }) {
-  const gradient = useId()
   const kind = agent ?? 'claude-code'
-  const common = { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': true, className: 'shrink-0' } as const
-  if (kind === 'claude-code') {
+  const common = { width: size, height: size, 'aria-hidden': true, className: 'shrink-0' } as const
+  const letters = LETTERS[kind]
+  if (letters) {
     return (
-      <svg {...common}>
-        <path fill="#D97757" d={CLAUDE_PATH} />
-      </svg>
-    )
-  }
-  if (kind === 'codex') {
-    return (
-      <svg {...common}>
-        <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#A78BFA" />
-            <stop offset="1" stopColor="#4F6BFF" />
-          </linearGradient>
-        </defs>
-        <path
-          fill={`url(#${gradient})`}
-          d="M12 1.5c1.6 0 2.9.9 3.6 2.2 1.4-.4 3 0 4 1.1 1 1 1.4 2.6 1.1 4 1.3.7 2.2 2 2.2 3.6s-.9 2.9-2.2 3.6c.4 1.4 0 3-1.1 4-1 1-2.6 1.4-4 1.1-.7 1.3-2 2.2-3.6 2.2s-2.9-.9-3.6-2.2c-1.4.4-3 0-4-1.1-1-1-1.4-2.6-1.1-4C2 15.9 1.1 14.6 1.1 13s.9-2.9 2.2-3.6c-.4-1.4 0-3 1.1-4 1-1 2.6-1.4 4-1.1C9.1 2.4 10.4 1.5 12 1.5Z"
-        />
-        <path
-          d="M7.5 9l3 3-3 3M12.5 15.5h4"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <span
+        aria-hidden="true"
+        className="inline-flex shrink-0 items-center justify-center font-bold tracking-[-0.02em] text-foreground"
+        style={{ width: size, height: size, fontSize: size * 0.625, lineHeight: `${size}px` }}
+      >
+        {letters}
+      </span>
     )
   }
   if (kind === 'opencode') {
+    // The OpenCode logo scales in steps of 4 by 5 px and is never smaller than 16 by 20 px. The margin keeps the row height.
+    const step = Math.max(4, Math.floor(size / 5))
     return (
-      <svg {...common}>
-        <Tile>
-          <g transform="translate(5 5) scale(0.5833)">
-            <path fill="#fff" d="M22 24H2V0h20zM17 4.8H7v14.4h10z" />
-          </g>
-        </Tile>
+      <svg
+        width={step * 4}
+        height={step * 5}
+        viewBox="0 0 240 300"
+        fill="none"
+        aria-hidden="true"
+        className="block shrink-0 text-[#1f1f1f] dark:text-[#eeeeee]"
+        style={{ marginBlock: Math.min(0, (size - step * 5) / 2) }}
+      >
+        <path
+          d="M180 240H60V120H180V240Z"
+          fill="currentColor"
+          className="[fill-opacity:0.2] dark:[fill-opacity:0.28]"
+        />
+        <path d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z" fill="currentColor" />
       </svg>
     )
   }
   if (kind === 'pi') {
     return (
-      <svg {...common}>
-        <Tile>
-          <g transform="translate(5 5) scale(0.5833)">
-            <path fill="#fff" d="M0 0v24h6v-6h6v-6H6V6h6v6h6V0Zm18 12v12h6V12Z" />
-          </g>
-        </Tile>
+      <svg {...common} viewBox="0 0 560 560">
+        <path fill="#f1be58" d="M560 560H420V280H560V560Z" />
+        <path fill="#f08f88" d="M420 0V280H280V140H0V0H420Z" />
+        <path fill="#4d9abf" d="M140 560H0V140H140V280H280V420H140V560Z" />
       </svg>
     )
   }
   if (kind === 'command-code') {
     return (
-      <svg {...common}>
-        <Tile>
-          <rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="#fff" strokeWidth="1.6" />
-          <path
-            d="M10 10V8.5A1.5 1.5 0 1 0 8.5 10H15.5A1.5 1.5 0 1 0 14 8.5V15.5A1.5 1.5 0 1 0 15.5 14H8.5A1.5 1.5 0 1 0 10 15.5Z"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="1.4"
-          />
-        </Tile>
+      <svg {...common} viewBox="0 0 137 137" fill="none">
+        <path fill="#000" d={COMMAND_CODE_BACK} />
+        <path fill="#fff" fillRule="evenodd" clipRule="evenodd" d={COMMAND_CODE_EDGE} />
+        <path fill="#fff" d={COMMAND_CODE_MARK} />
       </svg>
     )
   }
   return (
     <svg
       {...common}
+      viewBox="0 0 24 24"
       fill="none"
       stroke="var(--muted-foreground)"
       strokeWidth="2"
