@@ -265,7 +265,7 @@ export const Frame = memo(function Frame({
           <span
             role="img"
             aria-label={approval === 'changed' ? 'Changed' : 'New'}
-            className={`absolute end-0 bottom-0 hidden size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border border-card frame-name-cramped:block ${
+            className={`absolute end-0 bottom-0 hidden size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border border-card frame-name-cramped:block @max-[40px]:hidden! ${
               approval === 'changed' ? 'bg-highlight' : 'bg-info-foreground'
             }`}
           />

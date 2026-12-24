@@ -1,4 +1,4 @@
-import type { Size, View } from './geometry'
+import { LABELS_MIN_SCALE, type Size, type View } from './geometry'
 import {
   easeInOutCubic,
   gridOf,
@@ -33,6 +33,7 @@ export class Camera {
   private destination: View | null = null
   private settleTimer = 0
   private coolTimer = 0
+  private labels = true
   private gridLayer: HTMLElement | null = null
   private written = new Map<string, string>()
   private zoomedOut = false
@@ -50,6 +51,7 @@ export class Camera {
 
   setWorld(element: HTMLElement | null) {
     this.world = element
+    this.labels = true
     this.written.clear()
     this.zoomedOut = false
     this.draw()
@@ -195,6 +197,11 @@ export class Camera {
       this.write(style, '--k', String(k))
       this.write(style, '--inv', String(1 / k))
       this.write(style, '--label-scale', String(Math.min(1.25, Math.max(0.8, k ** 0.2))))
+      const labels = k >= LABELS_MIN_SCALE
+      if (labels !== this.labels) {
+        this.labels = labels
+        this.world.toggleAttribute('data-labels-off', !labels)
+      }
       const zoomedOut = k < SECTION_COUNT_MIN_SCALE
       if (zoomedOut !== this.zoomedOut) {
         this.zoomedOut = zoomedOut

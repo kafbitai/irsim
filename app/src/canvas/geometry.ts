@@ -4,7 +4,7 @@ import type { PageManifest } from './types'
 export const MIN_SCALE = 0.02
 export const MAX_SCALE = 2
 export const TITLE_BAR = 48
-/** Frame names are hidden below this scale. */
+/** Frame names and the labels of sub-sections are hidden below this scale. */
 export const LABELS_MIN_SCALE = 0.05
 export const PAGE_LABEL_ROOM = 160
 
