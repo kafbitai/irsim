@@ -126,7 +126,8 @@ irsim export --out dist/preview --pictures --cache .irsim-pictures
 
 - **Browser.** It uses an installed Chrome, Chromium, Brave or Edge, found as the canvas finds one:
   `IRSIM_BROWSER`, then `PATH`, then the macOS application folders. Without one the command stops. It
-  installs nothing.
+  installs nothing. When the pictures are done the browser gets 3 seconds to close. Then all its processes
+  are killed, so the command always ends.
 - **At once.** `--jobs` boards render at the same time. The default is two for each CPU, at most one
   for each 600 MB of free memory after 1 GB is left alone, and at most 16. The limits of a container
   count.

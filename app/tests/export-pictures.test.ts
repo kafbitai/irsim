@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -54,6 +54,43 @@ it('says what is missing when the browser is not there', () => {
 
 /** Set on each test: bun, which runs them in CI, does not read it from `describe`. */
 const TIMEOUT = 120_000
+
+const isRunning = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+it('ends, with a valid site and no browser left, when the browser does not close', () => {
+  // A script that starts the browser as its child, as the launcher of Brave does.
+  const browser = join(root, 'browser')
+  const pids = join(root, 'pids')
+  writeFileSync(
+    browser,
+    `#!/bin/sh\nif [ "$1" = --version ]; then echo 'Stubborn 1.2.3.4'; exit; fi\n'${process.execPath}' '${resolve(__dirname, 'fixtures/stubborn-browser.mjs')}' "$@"\ntrue\n`,
+  )
+  chmodSync(browser, 0o755)
+  const result = spawnSync(
+    'node',
+    [LAUNCHER, 'export', '--design-dir', join(root, 'design'), '--out', join(root, 'out'), '--pictures', '--cache', join(root, 'cache')],
+    { encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL', env: { ...process.env, IRSIM_BROWSER: browser, STUBBORN_PIDS: pids, TMPDIR: root } },
+  )
+  const started = readFileSync(pids, 'utf8').trim().split('\n').map(Number)
+  const left = started.filter(isRunning)
+  for (const pid of left) process.kill(pid, 'SIGKILL')
+  expect(result.signal).toBeNull()
+  expect(result.status).toBe(0)
+  expect(result.stdout).toContain('pictures: 3 rendered')
+  for (const path of Object.values(pictures())) {
+    expect(readFileSync(join(root, 'out', path ?? '')).subarray(8, 12).toString()).toBe('WEBP')
+  }
+  expect(started).toHaveLength(2)
+  expect(left).toEqual([])
+  expect(readdirSync(root).filter((name) => name.startsWith('irsim-pictures-'))).toEqual([])
+}, TIMEOUT)
 
 describe.skipIf(!findBrowser())('irsim export --pictures', () => {
   it('renders only the boards whose content changed since the last run', () => {

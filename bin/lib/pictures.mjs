@@ -13,6 +13,9 @@ const MAX_HEIGHT = 2400
 const QUALITY = 75
 const READY_TIMEOUT_MS = 15_000
 const START_TIMEOUT_MS = 30_000
+const CALL_TIMEOUT_MS = 30_000
+/** How long the browser gets to close by itself, and then to be gone after it is killed. */
+const CLOSE_TIMEOUT_MS = 3_000
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000
 const MB = 1024 * 1024
 const RESERVED = 1024 * MB
@@ -110,6 +113,36 @@ const keysOf = (out, runtimeDir, frames, browserVersion) => {
   )
 }
 
+const waitAtMost = (work, ms) => {
+  let timer
+  return Promise.race([work, new Promise((resolve) => { timer = setTimeout(resolve, ms) })]).finally(() => clearTimeout(timer))
+}
+
+const kill = (pid) => {
+  try {
+    process.kill(pid, 'SIGKILL')
+  } catch {
+    // It is gone already.
+  }
+}
+
+/**
+ * Kills every process of the browser. The one we start can be a script that starts the browser as its
+ * child, as the one of Brave does, so killing only that one leaves the browser running. A process can
+ * also leave the group or lose its parent, so the list has the group, the descendants, and each
+ * command line with our profile folder.
+ */
+const killTree = (root, profile) => {
+  const { stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,ppid=,command='], { encoding: 'utf8', timeout: 5000, maxBuffer: 64 * MB })
+  const rows = [...(stdout ?? '').matchAll(/^\s*(\d+)\s+(\d+)\s(.*)$/gm)].map(([, pid, parent, command]) => ({ pid: Number(pid), parent: Number(parent), command }))
+  const found = new Set([root])
+  for (const pid of found) for (const row of rows) if (row.parent === pid) found.add(row.pid)
+  for (const { pid, command } of rows) if (command.includes(profile)) found.add(pid)
+  found.delete(process.pid)
+  kill(-root)
+  for (const pid of found) if (pid !== root) kill(pid)
+}
+
 /** A browser over the DevTools protocol. It needs nothing but Node, so CI has no package to install. */
 const openBrowser = async (path) => {
   const profile = mkdtempSync(join(tmpdir(), 'irsim-pictures-'))
@@ -135,15 +168,43 @@ const openBrowser = async (path) => {
     '--hide-scrollbars',
     '--mute-audio',
     'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'pipe'] })
+    // A group of its own, which `killTree` can kill as a whole.
+  ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true })
   const gone = new Promise((resolve) => {
     child.once('exit', resolve)
     child.once('error', resolve)
   })
+  let socket
+  const removeProfile = () => {
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    } catch {
+      // A file that is still in use stays in the temporary folder of the system. The site is complete.
+    }
+  }
+  // In a group of its own, the browser does not get the Ctrl+C of the terminal.
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
+  const onSignal = (signal) => {
+    if (child.pid) killTree(child.pid, profile)
+    removeProfile()
+    for (const name of signals) process.off(name, onSignal)
+    process.kill(process.pid, signal)
+  }
+  for (const name of signals) process.on(name, onSignal)
+  /** Always ends, whatever the browser does, and leaves nothing that keeps Node running. */
   const close = async () => {
-    child.kill('SIGKILL')
-    await gone
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ id: 0, method: 'Browser.close' }))
+      await waitAtMost(gone, CLOSE_TIMEOUT_MS)
+    }
+    if (child.pid) killTree(child.pid, profile)
+    await waitAtMost(gone, CLOSE_TIMEOUT_MS)
+    // A process that lived on would hold the pipe open, and with it this one.
+    child.stderr.destroy()
+    child.unref()
+    socket?.close()
+    for (const name of signals) process.off(name, onSignal)
+    removeProfile()
   }
   try {
     const address = await new Promise((resolve, reject) => {
@@ -163,10 +224,18 @@ const openBrowser = async (path) => {
         fail()
       })
     })
-    const socket = new WebSocket(address)
+    socket = new WebSocket(address)
     await new Promise((resolve, reject) => {
-      socket.onopen = resolve
-      socket.onerror = () => reject(new Error(`no connection to the browser ${path}`))
+      const refuse = () => reject(new Error(`no connection to the browser ${path}`))
+      const timer = setTimeout(refuse, START_TIMEOUT_MS)
+      socket.onopen = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      socket.onerror = () => {
+        clearTimeout(timer)
+        refuse()
+      }
     })
     const calls = new Map()
     const listeners = new Map()
@@ -174,7 +243,10 @@ const openBrowser = async (path) => {
     let closed = false
     socket.onclose = () => {
       closed = true
-      for (const { reject } of calls.values()) reject(new Error('the browser stopped'))
+      for (const { reject, timer } of calls.values()) {
+        clearTimeout(timer)
+        reject(new Error('the browser stopped'))
+      }
       calls.clear()
     }
     socket.onmessage = ({ data }) => {
@@ -185,6 +257,7 @@ const openBrowser = async (path) => {
       }
       const call = calls.get(message.id)
       calls.delete(message.id)
+      clearTimeout(call?.timer)
       if (message.error) call?.reject(new Error(message.error.message))
       else call?.resolve(message.result)
     }
@@ -195,8 +268,13 @@ const openBrowser = async (path) => {
           return
         }
         last += 1
-        calls.set(last, { resolve, reject })
-        socket.send(JSON.stringify({ id: last, method, params, ...(sessionId ? { sessionId } : {}) }))
+        const id = last
+        const timer = setTimeout(() => {
+          calls.delete(id)
+          reject(new Error(`the browser did not answer ${method}`))
+        }, CALL_TIMEOUT_MS)
+        calls.set(id, { resolve, reject, timer })
+        socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }))
       })
     return { send, listeners, close }
   } catch (error) {
