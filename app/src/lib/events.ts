@@ -24,6 +24,8 @@ type State = {
   listeners: Set<Listener>
   timers: Map<string, ReturnType<typeof setTimeout>>
   watching: boolean
+  streams?: Set<() => void>
+  stopping?: boolean
 }
 
 const DEBOUNCE_MS = 100
@@ -35,6 +37,29 @@ export const isWatched = (file: string): boolean => file === CANVAS_FILE || BOAR
 
 const holder = globalThis as typeof globalThis & { __canvasEvents?: State }
 const state = (holder.__canvasEvents ??= { listeners: new Set(), timers: new Map(), watching: false })
+
+/**
+ * Runs `close` when the server is told to stop. Next waits for open responses then, and an events
+ * response never ends by itself, so the process stayed alive and the canvas did not see it stop.
+ */
+export const closeOnStop = (close: () => void): (() => void) => {
+  if (!state.streams) {
+    state.streams = new Set()
+    const stop = () => {
+      state.stopping = true
+      for (const end of state.streams ?? []) end()
+    }
+    process.once('SIGINT', stop)
+    process.once('SIGTERM', stop)
+  }
+  const { streams } = state
+  streams.add(close)
+  return () => void streams.delete(close)
+}
+
+/** A browser sends its next requests on a connection it still has, and each answer would keep the server alive. */
+export const stoppingResponse = (): Response | null =>
+  state.stopping ? new Response(null, { status: 503, headers: { Connection: 'close' } }) : null
 
 export const emit = (event: CanvasEvent): void => {
   for (const listener of state.listeners) listener(event)
@@ -86,3 +111,17 @@ export const subscribe = (listener: Listener): (() => void) => {
     state.listeners.delete(listener)
   }
 }
+
+const viewerHolder = globalThis as typeof globalThis & { __canvasViewers?: Set<symbol> }
+const viewers = (viewerHolder.__canvasViewers ??= new Set())
+
+/** Counts one open canvas tab until the returned function runs. The canvas sync also listens, and is no tab. */
+export const addViewer = (): (() => void) => {
+  const viewer = Symbol('viewer')
+  viewers.add(viewer)
+  return () => {
+    viewers.delete(viewer)
+  }
+}
+
+export const viewerCount = (): number => viewers.size

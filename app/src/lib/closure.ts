@@ -40,7 +40,7 @@ const canvasCache = new Map<string, CanvasIndex>()
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const stableJson = (value: unknown): string => {
+export const stableJson = (value: unknown): string => {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
   const entries = Object.entries(value as Record<string, unknown>)

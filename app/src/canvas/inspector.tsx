@@ -21,6 +21,7 @@ import { playHref } from './use-play-links'
 import { VariantsBox } from './variants/variants-box'
 import { copyPlainText } from './clipboard'
 import type { RightDrawerTab } from './use-layout-mode'
+import { useServerDown } from './use-server-status'
 
 type SectionColor = NonNullable<CanvasSection['color']>
 
@@ -106,6 +107,7 @@ export function InspectorColumn({
   children: React.ReactNode
 }) {
   const tabRefs = useRef<Partial<Record<RightDrawerTab, HTMLButtonElement | null>>>({})
+  const serverDown = useServerDown()
   if (collapsed) {
     return (
       <aside
@@ -205,7 +207,9 @@ export function InspectorColumn({
             </p>
           </header>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-            {children}
+            <fieldset disabled={serverDown} className="contents">
+              {children}
+            </fieldset>
           </div>
           <div className="shrink-0 border-t border-border px-4 py-3">{composer}</div>
         </div>

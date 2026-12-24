@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { UpdateProgress } from '../lib/update-progress'
 import { identityOf, type Notice, noticeOf, type VersionInfo } from '../lib/version-info'
 import { hasUnsentImages } from './comments/use-pasted-images'
+import { hasKeptDrafts } from './kept-drafts'
 import { useMountEffect } from './use-mount-effect'
 
 export type UpdatePhase = 'idle' | 'updating' | 'restarting' | 'failed'
@@ -29,15 +30,17 @@ export const shouldReload = (
 
 const COMPOSER = '[role="dialog"][aria-label="New comment"]'
 
+const hasHiddenDraft = () => hasUnsentImages() || hasKeptDrafts()
+
 type Doc = { querySelectorAll: (selector: string) => ArrayLike<object> }
 
-export const hasUnsent = (doc: Doc, unsentImages: () => boolean = hasUnsentImages) =>
+export const hasUnsent = (doc: Doc, unsentImages: () => boolean = hasHiddenDraft) =>
   unsentImages() ||
   Array.from(doc.querySelectorAll('textarea')).some(
     (field) => ((field as { value?: string }).value ?? '').trim() !== '',
   )
 
-export const hasDraft = (doc: Doc, unsentImages: () => boolean = hasUnsentImages) =>
+export const hasDraft = (doc: Doc, unsentImages: () => boolean = hasHiddenDraft) =>
   hasUnsent(doc, unsentImages) || doc.querySelectorAll(COMPOSER).length > 0
 
 type Watcher = { fns: Set<() => void>; timer: ReturnType<typeof setInterval> | null }

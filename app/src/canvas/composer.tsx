@@ -20,6 +20,8 @@ import {
   scopeNames,
   SEND_HINT,
 } from './composer-model'
+import { useServerDown } from './use-server-status'
+import { useKept } from './kept-drafts'
 import { ScopeChip } from './scope-names'
 import { sendAsk } from './page-requests'
 import { generateLabel, togglePreset } from './variants/variants-model'
@@ -164,14 +166,15 @@ export const AgentComposer = memo(function AgentComposer({
 }) {
   const { loaded, sessionId, sessions } = useSession()
   const limit = sessions.find((session) => session.id === sessionId)?.limit
-  const pasted = usePastedImages()
+  const pasted = usePastedImages([], 'prompt')
+  const serverDown = useServerDown()
   const picker = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useKept('prompt', '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [variants, setVariants] = useState(false)
-  const [chosen, setChosen] = useState<string[]>([])
+  const [variants, setVariants] = useKept('prompt:variants', { on: false, chosen: [] as string[] })
+  const { chosen } = variants
 
   const field = useRef<HTMLTextAreaElement>(null)
   const focused = useRef(focusSignal)
@@ -184,16 +187,18 @@ export const AgentComposer = memo(function AgentComposer({
   useEffect(() => {
     if (optionsSignal === opened.current) return
     opened.current = optionsSignal
-    setVariants(true)
+    setVariants((now) => ({ ...now, on: true }))
     setMenuOpen(true)
-  }, [optionsSignal])
+  }, [optionsSignal, setVariants])
   const slim = size === 'slim'
   const names = scopeNames(scope)
   const board = scope.kind === 'board' ? scope.name : null
-  const generating = variants && board !== null
-  const ready = generating
-    ? canGenerate({ sessionId, presets: chosen.length, pending })
-    : canSend({ text, sessionId, uploading: pasted.uploading, pending })
+  const generating = variants.on && board !== null
+  const ready =
+    !serverDown &&
+    (generating
+      ? canGenerate({ sessionId, presets: chosen.length, pending })
+      : canSend({ text, sessionId, uploading: pasted.uploading, pending }))
 
   const submit = async () => {
     if (!ready || sessionId === null) return
@@ -211,8 +216,7 @@ export const AgentComposer = memo(function AgentComposer({
           sessionId,
         })
         pasted.reset([])
-        setVariants(false)
-        setChosen([])
+        setVariants({ on: false, chosen: [] })
       } else {
         threadId = await sendAsk({
           sessionId,
@@ -277,9 +281,9 @@ export const AgentComposer = memo(function AgentComposer({
         open={menuOpen}
         onOpenChange={setMenuOpen}
         enabled={generating}
-        onToggle={() => setVariants((on) => !on)}
+        onToggle={() => setVariants((now) => ({ ...now, on: !now.on }))}
         chosen={chosen}
-        onChoose={(preset) => setChosen((list) => togglePreset(list, preset))}
+        onChoose={(preset) => setVariants((now) => ({ ...now, chosen: togglePreset(now.chosen, preset) }))}
       />
     ) : null
   const sendLabel = generating ? generateLabel(chosen.length) : 'Send'
@@ -366,12 +370,17 @@ export const AgentComposer = memo(function AgentComposer({
         )}
       </section>
       {slim && hasStrip ? strip : null}
-      {noSession && sessionNote && !slim ? (
+      {serverDown && !slim && text.trim() !== '' ? (
+        <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
+          Your text stays here. You can send it when irsim runs again.
+        </p>
+      ) : null}
+      {noSession && sessionNote && !slim && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
           {NO_SESSION_HINT}
         </p>
       ) : null}
-      {limit && !slim ? (
+      {limit && !slim && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-warning-foreground">
           {composerLimitText(limit)}
         </p>

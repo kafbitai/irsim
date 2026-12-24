@@ -16,6 +16,7 @@ import { useSession } from './comments/use-session'
 import { sendPageRequest } from './page-requests'
 import { SEARCH_LABEL, SearchTrigger } from './search-trigger'
 import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
+import { useServerDown } from './use-server-status'
 import { useTheme } from './use-theme'
 
 const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border p-0'
@@ -68,10 +69,11 @@ export const TopBar = memo(function TopBar({
 }) {
   const { theme, toggle: toggleTheme } = useTheme()
   const session = useSession()
+  const serverDown = useServerDown()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const total = pending.changed.length + pending.added.length
-  const ready = Boolean(session.sessionId) && !busy
+  const ready = Boolean(session.sessionId) && !busy && !serverDown
   const phone = layoutMode === 'phone'
   const narrow = isNarrowLayout(layoutMode)
 
@@ -117,7 +119,7 @@ export const TopBar = memo(function TopBar({
       <nav aria-label="Breadcrumb" className="flex min-w-0 shrink items-center gap-1.5 text-[13px]">
         {!phone ? (
           <>
-            <Link href="/" className="shrink-0 text-muted-foreground hover:text-foreground">
+            <Link href="/" inert={serverDown} className="shrink-0 text-muted-foreground hover:text-foreground inert:opacity-50">
               All pages
             </Link>
             <span aria-hidden="true" className="text-muted-foreground">
@@ -229,20 +231,20 @@ export const TopBar = memo(function TopBar({
             {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!canUndo} onSelect={onUndo}>
+          <DropdownMenuItem disabled={!canUndo || serverDown} onSelect={onUndo}>
             Undo
             <span className="ms-auto text-xs text-muted-foreground">Ctrl Z</span>
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canRedo} onSelect={onRedo}>
+          <DropdownMenuItem disabled={!canRedo || serverDown} onSelect={onRedo}>
             Redo
             <span className="ms-auto text-xs text-muted-foreground">Shift Ctrl Z</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={boards.length === 0} onSelect={onArrange}>
+          <DropdownMenuItem disabled={boards.length === 0 || serverDown} onSelect={onArrange}>
             Arrange page
             <span className="ms-auto text-xs text-muted-foreground">Shift A</span>
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!session.sessionId} onSelect={() => void reorganize()}>
+          <DropdownMenuItem disabled={!session.sessionId || serverDown} onSelect={() => void reorganize()}>
             Reorganize frames with agent
           </DropdownMenuItem>
           {onShortcuts ? (

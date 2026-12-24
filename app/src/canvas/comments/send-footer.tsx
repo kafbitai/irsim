@@ -3,6 +3,7 @@
 import { Button } from '../../ui'
 import { Send } from '../../ui/icons'
 import { type ReactNode, useState } from 'react'
+import { useServerDown } from '../use-server-status'
 import { sendLabel } from './model'
 import { SessionRow } from './session-row'
 import type { Session } from './types'
@@ -26,6 +27,7 @@ export function SendFooter({
   onSend: (sessionId: string) => Promise<void>
 }) {
   const [pending, setPending] = useState(false)
+  const serverDown = useServerDown()
   const send = async () => {
     if (!sessionId) return
     setPending(true)
@@ -40,7 +42,7 @@ export function SendFooter({
       {draftCount > 0 ? (
         <Button
           icon={<Send className="size-4" />}
-          disabled={!sessionId}
+          disabled={!sessionId || serverDown}
           pending={pending}
           onClick={send}
         >

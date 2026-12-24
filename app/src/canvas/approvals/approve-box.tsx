@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Badge, Button, Textarea } from '../../ui'
 import { Check } from '../../ui/icons'
 import { useState } from 'react'
@@ -16,11 +17,14 @@ export function ApproveBox({
   board,
   state,
   approval,
+  changesHref,
   onApprove,
 }: {
   board: string
   state: ApprovalState | undefined
   approval: BoardApproval | undefined
+  /** The address that shows what changed in a Changed board. */
+  changesHref: string
   onApprove: (input: ApproveInput) => Promise<void>
 }) {
   const { sessions, loaded, sessionId, pick } = useSession()
@@ -53,9 +57,17 @@ export function ApproveBox({
             New
           </Badge>
         ) : state === 'changed' ? (
-          <Badge tone="warning" size="sm">
-            Changed
-          </Badge>
+          <span className="inline-flex items-center gap-2">
+            <Link
+              href={changesHref}
+              className="text-xs font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              Show changes
+            </Link>
+            <Badge tone="warning" size="sm">
+              Changed
+            </Badge>
+          </span>
         ) : null}
       </div>
       <Textarea
