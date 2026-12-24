@@ -299,6 +299,22 @@ Each verdict has a sentence, a whole score from 0 to 10 for each criterion and o
 - **Where.** Only a browser on the machine that runs irsim can start or stop a council. Everyone who can open the canvas can read it.
 - **Files.** `.irsim/council/<id>/` holds the pictures, the verdicts and the output of each agent. Delete the folder to remove a council.
 
+### Full climb
+
+In the setup, Full climb lets an open agent session improve a copy of the board in 1 to 4 rounds. The copy is a variant on the canvas, and your board stays as it is until you choose a round.
+
+1. Each seat scores the board twice. The largest movement between the two scores is what a score may fall later, at least 1.
+2. The session gets the findings as a prompt, changes the copy and answers with its changes. irsim takes new pictures.
+3. Each seat scores the new version, then sees it and the last kept version as A and B in random order and picks one, or neither.
+4. The round is kept when more than half of all seats pick the new version and no score of any seat falls by more than step 1 allows. Otherwise irsim puts the last kept version back into the copy.
+
+The climb ends when every seat gives 9 or more overall with no high finding, or when the rounds are used. It pauses after 2 rounds in a row that keep nothing. A seat without an answer holds the round open and does not count as lost.
+At the end, Use round N replaces your board and Keep the original leaves it. Both remove the copy. If the board changed in the meantime, irsim replaces nothing and says so.
+
+- **Cost.** With 3 seats, 6 runs for the baseline and 6 for each round, so at most 30 for 4 rounds, and one turn of the session for each round. A run you repeat is extra. A seat that you give another agent or model scores the kept version twice again.
+- **What it can change.** Only the file of the copy goes back after a lost round. The prompt tells the session to change nothing else, but irsim does not undo a change to another file.
+- **Who judges.** Give no seat the model of the session that makes the changes. irsim does not know the model of a session, so it can only warn when both use the same agent.
+
 ## Review boards in pull requests
 
 A board is accepted by looking at it in irsim, with the Approve button or a reply to the agent. A code review then has one job for the boards: check that the boards and the app in the pull request show the same thing. It does not review the markup of board files.

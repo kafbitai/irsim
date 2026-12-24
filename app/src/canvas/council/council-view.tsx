@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
-import type { Council, SeatSetup } from '../../lib/council/council-types'
+import { AgentLogo } from '../../ui/agent-logo'
+import type { Climb, Council, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import { Badge, cn } from '../../ui'
 import { Check, ChevronLeft } from '../../ui/icons'
@@ -11,6 +12,7 @@ import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
 import { sendAsk } from '../page-requests'
 import { postCouncil } from './api'
+import { builderName, type ClimbAction, climbSteps, climbSummary, climbTone, limitUntil, mostRuns, roundOf, rulesOf, runsText } from './climb-model'
 import { allFindings, findingsPrompt, openSeat, plural, type SeatFinding, SEVERITY, toneOf } from './model'
 import { Action, actionClass, HEADING } from './parts'
 import { RoundTable } from './round-table'
@@ -18,12 +20,12 @@ import { FINDING, FindingText, SeatPanel, SECTION } from './seat-panel'
 
 function Steps({ council }: { council: Council }) {
   const captured = council.images.length > 0
-  const steps = [
+  const steps = council.climb ? climbSteps(council, council.climb) : [
     { label: 'Capture', done: captured, current: council.state === 'capturing' },
     { label: 'Score', done: council.state === 'done', current: council.state === 'running' || council.state === 'waiting' },
   ]
   return (
-    <ol aria-label="Steps of this review" className="m-0 flex list-none items-center gap-2 px-4 pt-4 text-[13px] text-muted-foreground max-lg:hidden">
+    <ol aria-label={council.climb ? 'Steps of this round' : 'Steps of this review'} className="m-0 flex list-none items-center gap-2 px-4 pt-4 text-[13px] text-muted-foreground max-lg:hidden">
       {steps.map(({ label, done, current }) => (
         <li
           key={label}
@@ -67,12 +69,55 @@ function Findings({ findings, dropped, onDrop }: { findings: SeatFinding[]; drop
   )
 }
 
-function summaryOf(council: Council): { title: string; text: string } {
+const RULE_TONE = { Open: 'neutral', Yes: 'success', No: 'danger' } as const
+
+/** What a round needs to be kept, and what the agent says it changed. */
+function RoundFacts({ council, climb }: { council: Council; climb: Climb }) {
+  const rules = rulesOf(council, climb)
+  const changes = climb.versions.at(-1)?.changes ?? []
+  return (
+    <>
+      {rules.length > 0 ? (
+        <section className={SECTION}>
+          <h2 className={HEADING}>To keep the new version</h2>
+          {rules.map(({ state, text }) => (
+            <div key={text} className="flex items-start gap-2.5 text-[13px] leading-5">
+              <Badge size="sm" tone={RULE_TONE[state]} className="w-16 justify-center">
+                {state}
+              </Badge>
+              <span className="flex-1">{text}</span>
+            </div>
+          ))}
+        </section>
+      ) : null}
+      {changes.length > 0 ? (
+        <section className={SECTION}>
+          <h2 className={HEADING}>Changes in round {roundOf(climb)}</h2>
+          <ol className="m-0 flex list-none flex-col gap-1 p-0">
+            {changes.map((change, index) => (
+              <li key={index} className="flex gap-2 text-[13px] leading-5">
+                <span aria-hidden="true" className="text-muted-foreground">
+                  {index + 1}.
+                </span>
+                <span dir="auto" className="min-w-0 break-words">
+                  {change}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+    </>
+  )
+}
+
+function summaryOf(council: Council): { title: string; text: string; actions?: ClimbAction[] } {
+  if (council.climb) return climbSummary(council, council.climb)
   if (council.state === 'capturing' || council.state === 'running') {
     return { title: 'Council review', text: 'Each seat scores the page once. No seat sees the scores of another, and nothing changes.' }
   }
   if (council.state === 'done') {
-    return { title: 'The council is done', text: 'The page did not change. Send the findings you agree with to an agent session.' }
+    return { title: 'The council is done', text: 'The page did not change. Send the findings you agree with to an agent session, or start a climb.' }
   }
   if (council.state === 'stopped') return { title: 'The review is stopped', text: 'Nothing runs. The verdicts that are in stay.' }
   if (council.state === 'failed') return { title: 'The board gave no pictures', text: council.problem ?? 'The board did not render.' }
@@ -119,12 +164,30 @@ export function CouncilView({
   const run = (seat: number, setup?: SeatSetup) =>
     act(() => postCouncil(`/api/council/${council.id}`, { action: 'run', seat, ...(setup ? { setup } : {}) }))
 
-  const tone = toneOf(council)
+  const post = (body: unknown) => act(() => postCouncil(`/api/council/${council.id}`, body))
+  const { climb } = council
+  const builder = climb && sessions.find(({ id }) => id === climb.builder.sessionId)
+  const builderNote =
+    !climb || climb.step !== 'build' || council.state !== 'running' || !loaded
+      ? null
+      : !builder
+        ? `The session "${climb.builder.title}" is closed. Open it again, or move the prompt to another session in Threads on the canvas.`
+        : builder.limit
+          ? `${builderName(climb)} reached its usage limit${limitUntil(builder.limit)}. The prompt waits.`
+          : null
+  const decide = ({ does }: ClimbAction) =>
+    does === 'run'
+      ? run(waitsFor)
+      : does === 'seat'
+        ? setOpen(waitsFor)
+        : post(typeof does === 'string' ? { action: does } : { action: 'use', round: does.use })
+
+  const tone = climb ? climbTone(council, climb) : toneOf(council)
   const summary = summaryOf(council)
   const findings = allFindings(council)
   const chosen = findings.filter(({ id }) => !dropped.has(id))
-  const done = council.state === 'done'
-  const canStop = council.state === 'capturing' || council.state === 'running' || council.state === 'waiting'
+  const done = council.state === 'done' && !climb
+  const canStop = council.state === 'paused' || council.state === 'capturing' || council.state === 'running' || council.state === 'waiting'
   const waitsFor = council.state === 'waiting' ? openSeat(council) : -1
   const drop = (id: string) =>
     setDropped((old) => {
@@ -142,7 +205,7 @@ export function CouncilView({
         </Link>
         <h1 className="m-0 truncate text-base leading-6 font-semibold">
           <span dir="auto">{council.title}</span>
-          <span className="max-lg:hidden">, council review</span>
+          <span className="max-lg:hidden">{climb ? ', full climb' : ', council review'}</span>
         </h1>
         <span role="status" className="flex">
           <Badge size="sm" tone={tone.tone}>
@@ -156,7 +219,7 @@ export function CouncilView({
           </Action>
         ) : (
           <Link href={newHref} className={actionClass()}>
-            New review
+            {climb ? 'New council' : 'New review'}
           </Link>
         )}
       </header>
@@ -172,18 +235,27 @@ export function CouncilView({
             <RoundTable council={council} theme={theme} open={open} onOpen={setOpen} />
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 self-stretch border-t border-border bg-card p-3 lg:min-h-16 lg:flex-nowrap lg:px-4">
-            <span className="flex flex-1 flex-col gap-0.5 max-lg:basis-full">
-              <span className="text-[13px] font-semibold">A review changes nothing</span>
-              <span className="text-xs text-muted-foreground">You choose which findings to send</span>
+            <span className="flex min-w-0 flex-1 items-center gap-2.5 max-lg:basis-full">
+              {climb ? (
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-border">
+                  <AgentLogo agent={climb.builder.agent} size={16} />
+                </span>
+              ) : null}
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[13px] font-semibold">{climb ? `${builderName(climb)} makes the changes` : 'A review changes nothing'}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {climb ? `Session "${climb.builder.title}". It has no seat.` : 'You choose which findings to send'}
+                </span>
+              </span>
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-[13px] font-semibold tabular-nums">{plural(council.runs, 'judge run')}</span>
+              <span className="text-[13px] font-semibold tabular-nums">{climb ? runsText(council.runs, mostRuns(council.seats.length, climb.budget)) : plural(council.runs, 'judge run')}</span>
               <span className="text-xs text-muted-foreground">Each seat uses the plan of its own agent</span>
             </span>
           </div>
         </div>
         <aside
-          aria-label={open === null ? 'This review' : 'Seat'}
+          aria-label={open !== null ? 'Seat' : climb ? 'This round' : 'This review'}
           className="flex flex-col gap-[18px] border-border bg-card px-3 py-4 max-lg:flex-1 max-lg:border-t lg:w-[372px] lg:shrink-0 lg:overflow-auto lg:border-s lg:p-[18px]"
         >
           {open !== null ? (
@@ -193,7 +265,21 @@ export function CouncilView({
               <section className={SECTION}>
                 <h2 className="m-0 text-base font-semibold">{summary.title}</h2>
                 <p className="m-0 text-[13px] leading-5 break-words text-muted-foreground">{summary.text}</p>
-                {waitsFor >= 0 ? (
+                {builderNote ? (
+                  <p role="status" className="m-0 rounded-[10px] bg-warning px-3 py-2.5 text-[13px] leading-5 text-warning-foreground">
+                    {builderNote}
+                  </p>
+                ) : null}
+                {summary.actions && summary.actions.length > 0 ? (
+                  <span className="mt-1 flex flex-wrap gap-2">
+                    {summary.actions.map((action) => (
+                      <Action key={action.label} main={action.main ?? false} disabled={busy} onClick={() => void decide(action)}>
+                        {action.label}
+                      </Action>
+                    ))}
+                  </span>
+                ) : null}
+                {waitsFor >= 0 && !climb ? (
                   <span className="mt-1 flex flex-wrap gap-2">
                     <Action main disabled={busy} onClick={() => void run(waitsFor)}>
                       {council.seats[waitsFor]?.run.state === 'limit' ? 'Try now' : 'Run this seat again'}
@@ -201,11 +287,15 @@ export function CouncilView({
                     <Action onClick={() => setOpen(waitsFor)}>Change this seat</Action>
                   </span>
                 ) : null}
+                {done ? (
+                  <Link href={`${newHref}=climb`} className={cn(actionClass(true), 'mt-1 self-start')}>
+                    Start a climb
+                  </Link>
+                ) : null}
                 {done && findings.length > 0 ? (
                   <>
                     <Action
-                      main
-                      className="mt-1 self-start"
+                      className="self-start"
                       disabled={busy || !session || chosen.length === 0}
                       onClick={() =>
                         void act(async () => {
@@ -226,7 +316,8 @@ export function CouncilView({
                   </>
                 ) : null}
               </section>
-              {findings.length > 0 ? <Findings findings={findings} dropped={dropped} {...(done ? { onDrop: drop } : {})} /> : null}
+              {climb ? <RoundFacts council={council} climb={climb} /> : null}
+              {findings.length > 0 && !climb ? <Findings findings={findings} dropped={dropped} {...(done ? { onDrop: drop } : {})} /> : null}
               <section className={SECTION}>
                 <h2 className={HEADING}>Criteria</h2>
                 <p dir="auto" className="m-0 text-[13px] leading-5">

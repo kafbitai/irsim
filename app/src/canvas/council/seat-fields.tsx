@@ -11,7 +11,7 @@ import { agentNote } from './model'
 
 export const FIELD =
   'h-11 w-full min-w-0 rounded-[10px] border border-border-strong bg-card px-2.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring lg:h-9 lg:text-[13px]'
-const MENU_BUTTON = cn(
+export const MENU_BUTTON = cn(
   FIELD,
   'flex cursor-pointer items-center justify-between gap-1.5 text-start text-sm disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground',
 )

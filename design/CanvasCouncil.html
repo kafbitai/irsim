@@ -71,9 +71,8 @@ body{margin:0}
 <span class="co-chip" role="status" style="background:{{tone.bg}};color:{{tone.fg}}">{{tone.label}}</span>
 <span style="flex:1"></span>
 <sc-if value="{{wideTabs}}"><div class="co-seg" role="group" aria-label="View"><button type="button" aria-pressed="{{tableOn}}" onClick="{{showTable}}">Round table</button><button type="button" aria-pressed="{{climbOn}}" onClick="{{showClimb}}">Climb</button></div><span style="flex:1"></span></sc-if>
-<sc-if value="{{canSetup}}"><a class="co-btn" href="CanvasCouncilSetup.html">Change setup</a></sc-if>
 <sc-if value="{{newReview}}"><a class="co-btn" href="CanvasCouncilSetupReview.html">New review</a></sc-if>
-<sc-if value="{{canStart}}"><button type="button" class="co-btn co-main">Start</button></sc-if>
+<sc-if value="{{newCouncil}}"><a class="co-btn" href="CanvasCouncilSetup.html">New council</a></sc-if>
 <sc-if value="{{canStop}}"><button type="button" class="co-btn" style="color:var(--destructive)">Stop</button></sc-if>
 </header>
 <div class="co-body">
@@ -133,7 +132,7 @@ body{margin:0}
 </sc-if>
 </sc-if>
 <sc-if value="{{noSeat}}">
-<section class="co-sec"><h2 style="margin:0;font-size:16px;font-weight:600">{{sum.title}}</h2><p style="margin:0;font-size:13px;line-height:20px;color:var(--muted-foreground)">{{sum.text}}</p><sc-if value="{{sum.actions}}"><span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"><sc-for list="{{sum.actions}}" as="a"><button type="button" class="{{a.cls}}">{{a.label}}</button></sc-for></span></sc-if><sc-if value="{{picks}}"><div style="--cv-h:0;--cv-pad:0;--cv-bg:transparent"><import name="CanvasSession" state="one" size="compact" theme="{{theme}}"></import></div></sc-if></section>
+<section class="co-sec"><h2 style="margin:0;font-size:16px;font-weight:600">{{sum.title}}</h2><p style="margin:0;font-size:13px;line-height:20px;color:var(--muted-foreground)">{{sum.text}}</p><sc-if value="{{builderNote}}"><p role="status" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--warning);color:var(--warning-foreground);font-size:13px;line-height:20px">{{builderNote}}</p></sc-if><sc-if value="{{sum.actions}}"><span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"><sc-for list="{{sum.actions}}" as="a"><button type="button" class="{{a.cls}}">{{a.label}}</button></sc-for></span></sc-if><sc-if value="{{picks}}"><div style="--cv-h:0;--cv-pad:0;--cv-bg:transparent"><import name="CanvasSession" state="one" size="compact" theme="{{theme}}"></import></div></sc-if></section>
 <sc-if value="{{hasRules}}"><section class="co-sec"><h2 class="co-h">To keep the new version</h2><sc-for list="{{rules}}" as="r"><div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px"><span class="co-chip" style="justify-content:center;width:64px;background:{{r.bg}};color:{{r.fg}}">{{r.state}}</span><span style="flex:1">{{r.text}}</span></div></sc-for></section></sc-if>
 <sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a class="co-btn" href="CanvasChanges.html" style="align-self:flex-start">Show the change</a></section></sc-if>
 <sc-if value="{{hasFindings}}"><section class="co-sec"><h2 class="co-h">Findings, most severe first</h2><sc-for list="{{shared}}" as="f"><label class="co-find"><span style="display:flex;align-items:center;gap:8px"><sc-if value="{{picks}}"><input type="checkbox" checked aria-label="Send this finding" style="width:16px;height:16px;margin:0;accent-color:var(--primary)"></sc-if><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.by}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></label></sc-for></section></sc-if>
@@ -144,14 +143,19 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"running","options":["idle","running","picking","limited","failed","paused","finished","review","reviewing","review-limited","review-failed","review-stopped"]},"tab":{"editor":"enum","default":"table","options":["table","climb"]},"seat":{"editor":"enum","default":"0","options":["0","1","2","3"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"running","options":["baseline","building","builder-limited","running","picking","limited","failed","paused","unchanged","stopped","finished","used","review","reviewing","review-limited","review-failed","review-stopped"]},"tab":{"editor":"enum","default":"table","options":["table","climb"]},"seat":{"editor":"enum","default":"0","options":["0","1","2","3"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 const SEATS = [
   { agent: 'codex', label: 'Codex', model: 'Model set in Codex, high effort', angle: -90 },
   { agent: 'opencode', label: 'OpenCode', model: 'Model set in OpenCode', angle: 30 },
   { agent: 'pi', label: 'Pi', model: 'Model set in Pi, high thinking', angle: 150 },
 ]
 const TONES = {
-  idle: ['Ready', 'var(--secondary)', 'var(--foreground)'],
+  baseline: ['Baseline', 'var(--info)', 'var(--info-foreground)'],
+  building: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
+  'builder-limited': ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
+  unchanged: ['Paused', 'var(--warning)', 'var(--warning-foreground)'],
+  stopped: ['Stopped', 'var(--secondary)', 'var(--foreground)'],
+  used: ['Finished', 'var(--success)', 'var(--success-foreground)'],
   running: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
   picking: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
   limited: ['Waiting for a seat', 'var(--warning)', 'var(--warning-foreground)'],
@@ -188,7 +192,9 @@ class Component extends BoardLogic {
     const done = (score, was) => ({ kind: 'done', dash: 100, color: 'var(--success-foreground)', badge: String(score), badgeBg: 'var(--success)', badgeFg: 'var(--success-foreground)', text: was === undefined ? 'Verdict is in' : `Overall ${score}, was ${was}` })
     const reading = { kind: 'reading', dash: 50, color: 'var(--play-solid)', text: 'Opened 2 of 4 images' }
     const writing = { kind: 'writing', dash: 25, spin: true, color: 'var(--play-solid)', text: 'Working' }
-    if (state === 'idle') return { kind: 'idle', dash: 0, color: 'var(--border-strong)', text: 'Ready' }
+    if (state === 'building' || state === 'builder-limited' || state === 'unchanged') return { kind: 'idle', dash: 0, color: 'var(--border-strong)', text: 'Waiting' }
+    if (state === 'baseline') return [writing, reading, done(6)][index]
+    if (state === 'stopped') return [done(8, 7), { kind: 'stopped', dash: 0, color: 'var(--border-strong)', text: 'Stopped' }, done(8, 7)][index]
     if (state === 'running') return [writing, reading, done(8, 7)][index]
     if (state === 'picking') return [{ ...done(8, 7), vote: 'New' }, { ...done(8, 8), vote: 'Same' }, { ...done(8, 7), text: 'Comparing A and B', color: 'var(--play-solid)', dash: 25, spin: true }][index]
     if (state === 'reviewing') return [writing, reading, done(6)][index]
@@ -208,7 +214,7 @@ class Component extends BoardLogic {
     const review = state.startsWith('review')
     const g = phone
       ? { w: 366, h: 384, cx: 183, cy: 232, td: 164, r: 128, top: 160, sd: 52, sw: 124, mark: 32, iw: 72, ih: 52, is: 0.1, f1: 13, cw: 130 }
-      : { w: 820, h: 620, cx: 410, cy: 350, td: 310, r: 250, top: 250, sd: 76, sw: 190, mark: 48, iw: 180, ih: 130, is: 0.25, f1: 16, cw: 210 }
+      : { w: 820, h: 620, cx: 410, cy: 350, td: 310, r: 250, top: 250, sd: 76, sw: 190, mark: 48, iw: 180, ih: 130, is: 0.25, f1: 16, cw: review ? 210 : 186 }
     g.tx = g.cx - g.td / 2
     g.ty = g.cy - g.td / 2
     const seats = SEATS.map((item, index) => {
@@ -228,19 +234,24 @@ class Component extends BoardLogic {
         open: seat === index + 1 ? 'true' : 'false',
         aria: `${item.label}: ${now.text}${now.vote ? `, picked ${now.vote}` : ''}`,
         pick: () => this.setState({ seat: seat === index + 1 ? 0 : index + 1 }),
-        vx: g.cx + Math.cos(rad) * edge - 30,
-        vy: g.cy + Math.sin(rad) * edge - 12,
+        vx: phone && index > 0 ? x - 30 : g.cx + Math.cos(rad) * edge - 30,
+        vy: phone && index > 0 ? y - g.sd / 2 - 28 : g.cy + Math.sin(rad) * edge - 12,
         voteBg: colors.bg,
         voteFg: colors.fg,
       }
     })
     const order = ['Build', 'Capture', 'Score', 'Blind pick', 'Decide']
-    const at = { running: 2, picking: 3, limited: 2, failed: 2, paused: 5, finished: 5 }[state]
+    const at = { baseline: 1, building: 0, 'builder-limited': 0, unchanged: 0, running: 2, picking: 3, limited: 2, failed: 2, stopped: 2, paused: 5, finished: 5, used: 5 }[state]
     const steps = review
       ? ['Capture', 'Score'].map((label) => ({ label, done: label === 'Capture' || state === 'review', current: label === 'Score' && state !== 'review' && state !== 'review-stopped' ? 'step' : 'false' }))
-      : (state === 'idle' ? ['Baseline, twice', ...order] : order).map((label, index) => ({ label, done: at > index, current: at === index ? 'step' : 'false' }))
+      : (state === 'baseline' ? ['Capture', 'Baseline, twice'] : order).map((label, index) => ({ label, done: at > index, current: at === index && state !== 'stopped' ? 'step' : 'false' }))
     const center = {
-      idle: ['Baseline', 'Each seat scores the page twice before round 1'],
+      baseline: ['Baseline', 'Each seat scores the board twice before round 1'],
+      building: ['Building round 2', 'Claude Code changes the copy'],
+      'builder-limited': ['Building round 2', 'Claude Code changes the copy'],
+      unchanged: ['Round 2 waits', 'No seat was started for it'],
+      stopped: ['Stopped', '2 of 3 verdicts are in and stay'],
+      used: ['Round 3 used', 'It is on your board now'],
       running: ['Scoring round 2', '1 of 3 seats is done'],
       picking: ['Blind pick, round 2', 'Judges do not know which version is new'],
       limited: ['Round 2 waits', '2 of 3 verdicts are in and stay'],
@@ -254,7 +265,12 @@ class Component extends BoardLogic {
       'review-stopped': ['Stopped', '2 of 3 verdicts are in and stay'],
     }[state]
     const sums = {
-      idle: ['Ready to start', 'First each seat scores the page twice, to see how much its scores move on their own. Then Claude Code changes a copy of the board, and the seats judge each round.'],
+      baseline: ['Baseline', 'Each seat scores the board twice, to see how much its scores move on their own. Then Claude Code changes a copy of the board, and the seats judge each round.'],
+      building: ['Round 2', 'Claude Code has the findings and changes the copy of the board. The seats start when it answers that it is done.'],
+      'builder-limited': ['Round 2', 'Claude Code has the findings and changes the copy of the board. The seats start when it answers that it is done.'],
+      unchanged: ['Claude Code changed nothing', 'It answered: "Which of the two buttons do you mean?" No seat was started, and the round is not counted as lost.', [['Ask again', 1], ['Finish here', 0]]],
+      stopped: ['The climb is stopped', 'Nothing runs, and your board has not changed. Round 1 is the last version that was kept.', [['Use round 1', 1], ['Keep the original', 0]]],
+      used: ['Round 3 is on your board', 'irsim replaced the board with round 3 and removed the copy from the canvas.'],
       running: ['Round 2', 'Claude Code made 2 changes. The seats score the new version now. No seat sees the scores of another.'],
       picking: ['Round 2', 'Each seat sees the last kept version and the new one as A and B, in random order.'],
       limited: ['Pi reached its usage limit', 'The round waits. It is not counted as lost, and the other 2 verdicts stay.', [['Try now', 1], ['Change this seat', 0]]],
@@ -269,6 +285,8 @@ class Component extends BoardLogic {
     }[state]
     const rule = (value, text) => ({ text, state: value, ...(value === 'Yes' ? OK : value === 'No' ? BAD : WAIT) })
     const rules = {
+      stopped: [rule('Open', 'At least 2 of 3 seats pick the new version.'), rule('Open', 'No score drops by more than 1.')],
+      used: [rule('Yes', 'At least 2 of 3 seats pick the new version. All 3 did.'), rule('Yes', 'No score drops by more than 1.')],
       running: [rule('Open', 'At least 2 of 3 seats pick the new version.'), rule('Open', 'No score drops by more than 1.')],
       picking: [rule('Open', 'At least 2 of 3 seats pick the new version. 1 did so far.'), rule('Yes', 'No score drops by more than 1.')],
       limited: [rule('Open', 'At least 2 of 3 seats pick the new version.'), rule('Open', 'No score drops by more than 1.')],
@@ -305,10 +323,12 @@ class Component extends BoardLogic {
     }
     // Climb: a kept version is one step up, a reverted one drops below the last kept version.
     const list = {
-      idle: [['Baseline', 'next']],
+      baseline: [['Baseline', 'next']],
+      building: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'now']],
       running: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'now']],
       paused: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'reverted']],
       finished: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'kept']],
+      used: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'kept']],
     }
     const path = list[state] || list.running
     const RESULT = { start: ['Start', WAIT], next: ['Next', WAIT], kept: ['Kept', OK], reverted: ['Reverted', BAD], now: ['Judging', { bg: 'var(--info)', fg: 'var(--info-foreground)' }] }
@@ -338,12 +358,13 @@ class Component extends BoardLogic {
     const one = row('Round 1', [['7', '+1'], ['8', '+1'], ['7', '+1']], '3 of 3 new', 'Kept')
     const two = row('Round 2', [['7', '='], ['8', '='], ['5', '-2']], '1 of 3 new', 'Reverted: most seats did not pick it, and Pi fell by 2')
     const rows = {
-      idle: [row('Baseline', [['', ''], ['', ''], ['', '']], '', 'Not started')],
+      baseline: [row('Baseline', [['...', ''], ['...', ''], ['6', '']], '', 'The seats are scoring')],
+      building: [base, one, row('Round 2', [['', ''], ['', ''], ['', '']], '', 'Claude Code changes the copy')],
       running: [base, one, row('Round 2', [['...', ''], ['...', ''], ['8', '+1']], '', 'The seats are scoring')],
       paused: [base, one, two, row('Round 3', [['7', '='], ['6', '-2'], ['7', '=']], '1 of 3 new', 'Reverted: most seats did not pick it, and OpenCode fell by 2')],
       finished: [base, one, two, row('Round 3', [['9', '+2'], ['9', '+1'], ['9', '+2']], '3 of 3 new', 'Kept')],
     }
-    const spent = { idle: 0, running: 13, picking: 17, limited: 14, failed: 14, paused: 24, finished: 24, review: 3, reviewing: 3, 'review-limited': 3, 'review-failed': 3, 'review-stopped': 3 }[state]
+    const spent = { baseline: 3, building: 12, 'builder-limited': 12, unchanged: 12, stopped: 15, used: 24, running: 13, picking: 17, limited: 14, failed: 14, paused: 24, finished: 24, review: 3, reviewing: 3, 'review-limited': 3, 'review-failed': 3, 'review-stopped': 3 }[state]
     const tone = TONES[state]
     const table = tab !== 'climb' || review
     return {
@@ -361,16 +382,14 @@ class Component extends BoardLogic {
       climbOn: table ? 'false' : 'true',
       showTable: () => this.setState({ tab: 'table' }),
       showClimb: () => this.setState({ tab: 'climb', seat: 0 }),
-      canSetup: state === 'idle' && !phone,
-      canStart: state === 'idle',
-      canStop: ['running', 'picking', 'limited', 'failed', 'paused', 'reviewing', 'review-limited', 'review-failed'].includes(state),
+      canStop: ['baseline', 'building', 'builder-limited', 'unchanged', 'running', 'picking', 'limited', 'failed', 'paused', 'reviewing', 'review-limited', 'review-failed'].includes(state),
       steps: phone ? steps.map((item, index) => ({ ...item, label: `Step ${index + 1} of ${steps.length}: ${item.label}` })).filter((item) => item.current === 'step') : steps,
       g,
-      thumbVersion: state === 'idle' || review ? 'before' : 'after',
+      thumbVersion: state === 'baseline' || review ? 'before' : 'after',
       center: { title: center[0], text: center[1] },
       seats,
       builder: { mark: !review, title: review ? 'A review changes nothing' : 'Claude Code makes the changes', text: review ? 'You choose which findings to send' : 'Session "Team page". It has no seat.' },
-      cost: { title: review ? '3 judge runs' : `${spent} of 30 judge runs`, text: phone ? 'From your own plans' : 'Each seat uses the plan of its own agent' },
+      cost: { title: review ? '3 judge runs' : `${spent} of 30 judge runs`, text: 'Each seat uses the plan of its own agent' },
       c: { w: path.length * stepX - (stepX - 160), h, pad: phone ? 12 : 24, tw: phone ? 640 : 0, tm: phone ? '0 12px' : '0 24px', nm: phone ? '10px 12px 16px' : '10px 24px 20px' },
       links,
       versions,
@@ -385,10 +404,12 @@ class Component extends BoardLogic {
       rules: rules || [],
       hasFindings: review,
       newReview: state === 'review',
+      builderNote: state === 'builder-limited' ? 'Claude Code reached its usage limit until 15:45. The prompt waits.' : '',
+      newCouncil: ['stopped', 'finished', 'used'].includes(state),
       picks: state === 'review',
       shared: [{ ...HIGH, by: 'Codex' }, { ...HIGH, by: 'Pi', defect: 'The main action does not stand out from the text next to it.' }, { ...MEDIUM, by: 'OpenCode' }, { ...LOW, by: 'Codex' }, { ...LOW, by: 'OpenCode', defect: 'The gap under the title is smaller than the gap above it.', fix: 'Fix: use the same gap.' }, { ...LOW, by: 'Pi', defect: 'The dates have low contrast.', fix: 'Fix: use the normal text color.' }].filter((item) => seats.some((one) => one.label === item.by && one.kind === 'done')),
-      hasFixes: !review && state !== 'idle',
-      fixTitle: ['paused', 'finished'].includes(state) ? 'Changes in round 3' : 'Changes in round 2',
+      hasFixes: !review && !['baseline', 'building', 'builder-limited', 'unchanged'].includes(state),
+      fixTitle: ['paused', 'finished', 'used'].includes(state) ? 'Changes in round 3' : 'Changes in round 2',
       fixes: [{ n: 1, text: 'Made Invite people the main button.' }, { n: 2, text: 'Added a notice for invites that wait for an answer.' }],
     }
   }
