@@ -16,6 +16,7 @@ export {
   FileCode,
   FolderInput,
   GitBranch,
+  GitCompare,
   Trash as DeleteIcon,
   Pencil as EditIcon,
   Grid3x3,

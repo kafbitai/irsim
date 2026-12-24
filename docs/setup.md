@@ -210,6 +210,8 @@ In the canvas, a board with working controls or links between boards gets a Play
 
 A selected board has an Approve button (in the inspector). It sends the chosen Claude session a turn that confirms the board, with an optional note. The board's label then shows Approved, or Changed once the content of the board or of a board it imports changes. Approve needs a running Claude session, and it is refused when the board changed while you were looking at it.
 
+**Show changes** in the right click menu of a board opens it at `/p/<page>/changes/<Board>`, where the old and the new version lie in the same place. Before / After switches between them (press `B`), and Fade blends them with a slider or blinks between the two. The old version is the commit where the branch left `main` (or `master`, or the default branch of the remote), with the imports and the shared files of that commit. On `main` itself it is the last commit. The list on the left holds the other changed, renamed, new and removed boards of the page. It needs git and at least one commit that holds boards.
+
 `irsim serve` prints `irsim: http://localhost:<port>`. The port is stable per project, in 3200 to 3299. `irsim port` prints it without starting the server.
 
 - `IRSIM_HOST`: the address the canvas server binds (`127.0.0.1` by default). Opt in to LAN sharing with `--host 0.0.0.0`, `IRSIM_HOST=0.0.0.0`, or `"host": "0.0.0.0"` in `.irsim.json` (which also applies when the canvas is auto-started). Internal calls (health checks, the plugin and the bridge talking to the canvas) use `http://localhost:<port>`, so the value must include loopback: `0.0.0.0`, `::` or `127.0.0.1`.
