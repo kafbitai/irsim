@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pairChanges, pairHref, type PairBoard, withBoard } from '../src/canvas/changes/pairs'
+import { approvalHref, pairChanges, pairHref, type PairBoard, sourceIn } from '../src/canvas/changes/pairs'
 
 const board = (name: string, extra: Partial<PairBoard> = {}): PairBoard => ({
   name,
@@ -27,8 +27,9 @@ describe('two chosen boards', () => {
 
   it('reads the address it writes', () => {
     const { searchParams } = new URL(pairHref('app', home, compact), 'http://localhost')
-    expect(withBoard(searchParams)).toBe('Home')
-    expect(withBoard(new URLSearchParams())).toBeNull()
+    expect(sourceIn(searchParams)).toEqual({ kind: 'board', board: 'Home' })
+    expect(sourceIn(new URL(approvalHref('app', 'Home'), 'http://localhost').searchParams)).toEqual({ kind: 'approval' })
+    expect(sourceIn(new URLSearchParams())).toEqual({ kind: 'branch' })
   })
 
   it('lists every variant against the original', () => {

@@ -875,7 +875,7 @@
         {
           "name": "CanvasThread",
           "title": "Canvas comments panel",
-          "x": 128,
+          "x": -5800,
           "y": 18268,
           "width": 320,
           "height": 820,
@@ -884,7 +884,7 @@
         {
           "name": "CanvasThreadResolved",
           "title": "Comments panel: resolved",
-          "x": 528,
+          "x": -5400,
           "y": 18268,
           "width": 320,
           "height": 820,
@@ -893,7 +893,7 @@
         {
           "name": "CanvasThreadEmpty",
           "title": "Comments panel: empty",
-          "x": 928,
+          "x": -5000,
           "y": 18268,
           "width": 320,
           "height": 820,
@@ -902,7 +902,7 @@
         {
           "name": "CanvasThreadViewing",
           "title": "Thread: viewing a comment at its viewport",
-          "x": 1328,
+          "x": -4600,
           "y": 18268,
           "width": 320,
           "height": 820,
@@ -911,7 +911,7 @@
         {
           "name": "CanvasThreadResolveMenu",
           "title": "Comments panel: resolve menu",
-          "x": 1728,
+          "x": -4200,
           "y": 18268,
           "width": 320,
           "height": 820,
@@ -920,7 +920,7 @@
         {
           "name": "CanvasThreadReplyImages",
           "title": "Comments panel: reply with images",
-          "x": 2128,
+          "x": -3800,
           "y": 18268,
           "width": 320,
           "height": 820,
@@ -929,7 +929,7 @@
         {
           "name": "CanvasSession",
           "title": "Canvas session",
-          "x": 2696,
+          "x": -3232,
           "y": 19424,
           "width": 288,
           "height": 260,
@@ -938,7 +938,7 @@
         {
           "name": "CanvasSessionSeveral",
           "title": "Session: two sessions, menu open",
-          "x": 3064,
+          "x": -2864,
           "y": 19424,
           "width": 288,
           "height": 260,
@@ -947,7 +947,7 @@
         {
           "name": "CanvasSessionOneOpen",
           "title": "Session: one session, menu open",
-          "x": 5368,
+          "x": -560,
           "y": 19424,
           "width": 288,
           "height": 160,
@@ -956,7 +956,7 @@
         {
           "name": "CanvasSessionPick",
           "title": "Session: pick one of several",
-          "x": 3432,
+          "x": -2496,
           "y": 19424,
           "width": 288,
           "height": 90,
@@ -965,7 +965,7 @@
         {
           "name": "CanvasSessionNone",
           "title": "Session: none listening",
-          "x": 3800,
+          "x": -2128,
           "y": 19424,
           "width": 288,
           "height": 90,
@@ -974,7 +974,7 @@
         {
           "name": "CanvasThreadSessions",
           "title": "Thread: two sessions, replies name their session",
-          "x": 4168,
+          "x": -1760,
           "y": 19424,
           "width": 320,
           "height": 900,
@@ -983,7 +983,7 @@
         {
           "name": "CanvasThreadNoSession",
           "title": "Comments panel: no session",
-          "x": 4568,
+          "x": -1360,
           "y": 19424,
           "width": 320,
           "height": 820,
@@ -992,7 +992,7 @@
         {
           "name": "CanvasThreadNoTarget",
           "title": "Comments panel: comment without a session",
-          "x": 4968,
+          "x": -960,
           "y": 19424,
           "width": 320,
           "height": 820,
@@ -1001,7 +1001,7 @@
         {
           "name": "CanvasCommentForm",
           "title": "Canvas comment form",
-          "x": 128,
+          "x": -5800,
           "y": 19464,
           "width": 368,
           "height": 400,
@@ -1010,7 +1010,7 @@
         {
           "name": "CanvasCommentFormVariants",
           "title": "Comment form: generating variants",
-          "x": 576,
+          "x": -5352,
           "y": 19464,
           "width": 368,
           "height": 460,
@@ -1019,7 +1019,7 @@
         {
           "name": "CanvasCommentFormAutoSend",
           "title": "Comment form: send to the agent",
-          "x": 1024,
+          "x": -4904,
           "y": 19464,
           "width": 368,
           "height": 400,
@@ -1028,7 +1028,7 @@
         {
           "name": "CanvasCommentFormAutoSendNone",
           "title": "Comment form: send to the agent, no session",
-          "x": 1472,
+          "x": -4456,
           "y": 19464,
           "width": 368,
           "height": 400,
@@ -1721,7 +1721,7 @@
         {
           "name": "CanvasCommentFormNarrow",
           "title": "Comment form: narrow, the footer wraps",
-          "x": 1920,
+          "x": -4008,
           "y": 19464,
           "width": 260,
           "height": 420,
@@ -2432,7 +2432,7 @@
         {
           "name": "CanvasThreadPromptQueued",
           "title": "Threads panel: prompt queued",
-          "x": -2000,
+          "x": -7928,
           "y": 18316,
           "width": 320,
           "height": 820,
@@ -2441,7 +2441,7 @@
         {
           "name": "CanvasThreadPromptDelivered",
           "title": "Threads panel: prompt delivered",
-          "x": -1600,
+          "x": -7528,
           "y": 18316,
           "width": 320,
           "height": 820,
@@ -2450,7 +2450,7 @@
         {
           "name": "CanvasThreadPromptReplied",
           "title": "Threads panel: the agent replied to a prompt",
-          "x": -1200,
+          "x": -7128,
           "y": 18316,
           "width": 320,
           "height": 820,
@@ -2459,7 +2459,7 @@
         {
           "name": "CanvasThreadPromptRepliedDark",
           "title": "Threads panel: the agent replied to a prompt, dark",
-          "x": -800,
+          "x": -6728,
           "y": 18316,
           "width": 320,
           "height": 820,
@@ -2468,7 +2468,7 @@
         {
           "name": "CanvasThreadPromptFailed",
           "title": "Threads panel: prompt not sent",
-          "x": -400,
+          "x": -6328,
           "y": 18316,
           "width": 320,
           "height": 820,
@@ -2477,7 +2477,7 @@
         {
           "name": "CanvasThreadPromptFailedDark",
           "title": "Threads panel: prompt not sent, dark",
-          "x": -2000,
+          "x": -7928,
           "y": 19216,
           "width": 320,
           "height": 820,
@@ -2486,7 +2486,7 @@
         {
           "name": "CanvasThreadPromptResolved",
           "title": "Threads panel: resolved prompt and comment",
-          "x": -1600,
+          "x": -7528,
           "y": 19216,
           "width": 320,
           "height": 820,
@@ -2495,7 +2495,7 @@
         {
           "name": "CanvasThreadPromptResolvedDark",
           "title": "Threads panel: resolved prompt and comment, dark",
-          "x": -1200,
+          "x": -7128,
           "y": 19216,
           "width": 320,
           "height": 820,
@@ -2504,7 +2504,7 @@
         {
           "name": "CanvasPromptThread",
           "title": "Prompt thread",
-          "x": -800,
+          "x": -6728,
           "y": 19216,
           "width": 320,
           "height": 230,
@@ -2513,7 +2513,7 @@
         {
           "name": "CanvasThreadPromptLimit",
           "title": "Threads panel: prompts wait, usage limit",
-          "x": -400,
+          "x": -6328,
           "y": 19216,
           "width": 320,
           "height": 820,
@@ -2522,7 +2522,7 @@
         {
           "name": "CanvasThreadPromptLimitDark",
           "title": "Threads panel: prompts wait, usage limit, dark",
-          "x": -2000,
+          "x": -7928,
           "y": 20116,
           "width": 320,
           "height": 820,
@@ -2531,7 +2531,7 @@
         {
           "name": "CanvasThreadPromptLimitMove",
           "title": "Threads panel: move a waiting prompt",
-          "x": -1600,
+          "x": -7528,
           "y": 20116,
           "width": 320,
           "height": 820,
@@ -2540,7 +2540,7 @@
         {
           "name": "CanvasThreadPromptLimitMoveDark",
           "title": "Threads panel: move a waiting prompt, dark",
-          "x": -1200,
+          "x": -7128,
           "y": 20116,
           "width": 320,
           "height": 820,
@@ -2621,7 +2621,7 @@
         {
           "name": "CanvasSessionLimit",
           "title": "Session: usage limit, reset time known",
-          "x": 3432,
+          "x": -2496,
           "y": 19594,
           "width": 288,
           "height": 90,
@@ -2630,7 +2630,7 @@
         {
           "name": "CanvasSessionLimitUnknown",
           "title": "Session: usage limit, reset time unknown",
-          "x": 3800,
+          "x": -2128,
           "y": 19594,
           "width": 288,
           "height": 90,
@@ -2639,7 +2639,7 @@
         {
           "name": "CanvasSessionLimitSeveral",
           "title": "Session: usage limit in the open menu",
-          "x": 5368,
+          "x": -560,
           "y": 19664,
           "width": 288,
           "height": 260,
@@ -2648,7 +2648,7 @@
         {
           "name": "CanvasSessionLimitCompact",
           "title": "Session: usage limit in the top bar row",
-          "x": 2696,
+          "x": -3232,
           "y": 19764,
           "width": 260,
           "height": 90,
@@ -2657,7 +2657,7 @@
         {
           "name": "CanvasSessionLimitNarrow",
           "title": "Session: usage limit in a narrow row",
-          "x": 3404,
+          "x": -2524,
           "y": 19764,
           "width": 208,
           "height": 90,
@@ -2666,7 +2666,7 @@
         {
           "name": "CanvasSessionLimitDark",
           "title": "Session: usage limit, dark",
-          "x": 3036,
+          "x": -2892,
           "y": 19764,
           "width": 288,
           "height": 260,
@@ -2675,7 +2675,7 @@
         {
           "name": "CanvasThreadLimit",
           "title": "Comments panel: agent at its usage limit",
-          "x": 2528,
+          "x": -3400,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -2684,7 +2684,7 @@
         {
           "name": "CanvasThreadLimitUnknown",
           "title": "Comments panel: usage limit, reset time unknown",
-          "x": 2928,
+          "x": -3000,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -2693,7 +2693,7 @@
         {
           "name": "CanvasThreadLimitDark",
           "title": "Comments panel: agent at its usage limit, dark",
-          "x": 3328,
+          "x": -2600,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -2702,7 +2702,7 @@
         {
           "name": "CanvasThreadLimitTrying",
           "title": "Comments panel: Try now pressed",
-          "x": 3728,
+          "x": -2200,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -2711,7 +2711,7 @@
         {
           "name": "CanvasThreadLimitTryingPrompt",
           "title": "Comments panel: Try now pressed, Codex needs a prompt",
-          "x": 4128,
+          "x": -1800,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -2720,7 +2720,7 @@
         {
           "name": "CanvasThreadLimitTryingHeld",
           "title": "Comments panel: Try now pressed, agent has the comment",
-          "x": 4528,
+          "x": -1400,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -2729,7 +2729,7 @@
         {
           "name": "CanvasThreadLimitTryingDark",
           "title": "Comments panel: Try now pressed, Codex needs a prompt, dark",
-          "x": 4928,
+          "x": -1000,
           "y": 18268,
           "width": 320,
           "height": 900,
@@ -3197,7 +3197,7 @@
         {
           "name": "CanvasChangesPhone",
           "title": "Changes: before / after, phone",
-          "x": -1584,
+          "x": -64,
           "y": 44450,
           "width": 390,
           "height": 844,
@@ -3206,7 +3206,7 @@
         {
           "name": "CanvasChangesPhoneFade",
           "title": "Changes: fade, phone",
-          "x": -1114,
+          "x": 406,
           "y": 44450,
           "width": 390,
           "height": 844,
@@ -3215,7 +3215,7 @@
         {
           "name": "CanvasChangesPhoneList",
           "title": "Changes: the list on a phone",
-          "x": -1584,
+          "x": -64,
           "y": 45374,
           "width": 390,
           "height": 844,
@@ -3224,7 +3224,7 @@
         {
           "name": "CanvasChangesPhoneDark",
           "title": "Changes: before / after, phone, dark",
-          "x": -1114,
+          "x": 406,
           "y": 45374,
           "width": 390,
           "height": 844,
@@ -3269,7 +3269,7 @@
         {
           "name": "CanvasChangesArea",
           "title": "Changes: one area selected",
-          "x": -1648,
+          "x": -128,
           "y": 46410,
           "width": 1440,
           "height": 900,
@@ -3296,7 +3296,7 @@
         {
           "name": "CanvasChangesPhoneHeat",
           "title": "Changes: heat map, phone",
-          "x": -644,
+          "x": 876,
           "y": 44450,
           "width": 390,
           "height": 844,
@@ -3305,7 +3305,7 @@
         {
           "name": "CanvasChangesPhoneHeatDark",
           "title": "Changes: heat map, phone, dark",
-          "x": -644,
+          "x": 876,
           "y": 45374,
           "width": 390,
           "height": 844,
@@ -3314,7 +3314,7 @@
         {
           "name": "CanvasChangesMenu",
           "title": "Changes: the Compare with menu",
-          "x": -1648,
+          "x": -128,
           "y": 47390,
           "width": 1440,
           "height": 900,
@@ -3359,7 +3359,7 @@
         {
           "name": "CanvasChangesPhoneMenu",
           "title": "Changes: the Compare with menu, phone",
-          "x": -174,
+          "x": 1346,
           "y": 44450,
           "width": 390,
           "height": 844,
@@ -3368,11 +3368,56 @@
         {
           "name": "CanvasChangesPhoneVariants",
           "title": "Changes: two variants, phone",
-          "x": -174,
+          "x": 1346,
           "y": 45374,
           "width": 390,
           "height": 844,
           "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesApproval",
+          "title": "Changes: since the last approval",
+          "x": -6336,
+          "y": 48482,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesApprovalMenu",
+          "title": "Changes: since the last approval, the menu, dark",
+          "x": -4816,
+          "y": 48482,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesNoApproval",
+          "title": "Changes: no approved version",
+          "x": -1712,
+          "y": 44450,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesPhoneApproval",
+          "title": "Changes: since the last approval, phone",
+          "x": 1816,
+          "y": 44450,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasInspectorChanged",
+          "title": "Inspector: a board changed since its approval",
+          "x": 4664,
+          "y": 17844,
+          "width": 288,
+          "height": 900,
+          "section": "inspector-variants"
         }
       ]
     },

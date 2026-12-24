@@ -217,3 +217,24 @@ export const frameIn = (
     fileOf: (board) => boardFileIn(files, board)?.file ?? `${board}${BOARD_SUFFIX}`,
   }
 }
+
+/**
+ * The part of a design that one board needs: its file, the boards it imports, the shared files, and
+ * a `canvas.json` with this frame only. Null when the version has no such board.
+ */
+export const boardVersion = (files: DesignFiles, name: string): DesignFiles | null => {
+  const frame = frameIn(files, name)
+  if (frame === null) return null
+  const part = new Map<string, string | Uint8Array>()
+  const entry = framesIn(files).get(name)
+  if (entry) part.set('canvas.json', Buffer.from(JSON.stringify({ pages: [{ id: 'page', title: '', boards: [entry] }] })))
+  const paths = [
+    ...Object.keys(frame.boards).map((board) => frame.fileOf(board === name ? frame.source : board)),
+    ...[...files.keys()].filter((path) => path.startsWith('shared/')),
+  ]
+  for (const path of paths) {
+    const content = files.get(path)
+    if (content !== undefined) part.set(path, content)
+  }
+  return part
+}

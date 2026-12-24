@@ -33,8 +33,11 @@ export const groupsOf = (boards: ChangedBoard[]): { status: ChangeStatus; label:
     (group) => group.boards.length > 0,
   )
 
-export const hiddenText = (count: number): string =>
-  count === 0 ? '' : count === 1 ? '1 unchanged board is hidden.' : `${count} unchanged boards are hidden.`
+export const hiddenText = ({ unchanged, without = [] }: Pick<Changes, 'unchanged' | 'without'>): string =>
+  [
+    ...(unchanged.length === 0 ? [] : [unchanged.length === 1 ? '1 unchanged board is hidden.' : `${unchanged.length} unchanged boards are hidden.`]),
+    ...(without.length === 0 ? [] : [without.length === 1 ? '1 board has no approved version.' : `${without.length} boards have no approved version.`]),
+  ].join(' ')
 
 export const baseText = (base: NonNullable<Changes['base']>): string =>
   base.detail ? `${base.label}, ${base.detail}` : base.label

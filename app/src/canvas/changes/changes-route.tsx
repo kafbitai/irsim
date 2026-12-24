@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
-import type { Changes } from '../../lib/changes-types'
+import type { ApprovalChanges, Changes } from '../../lib/changes-types'
 import { Shell, Status } from '../canvas'
 import { useEvents } from '../comments/use-events'
 import { useApi } from '../use-api'
@@ -11,46 +11,54 @@ import { useTheme } from '../use-theme'
 import { canvasHref } from '../variants/variants-model'
 import { ChangesView } from './changes-view'
 import { CompareMenu } from './compare-menu'
-import { changesHref } from './model'
-import { pairChanges, pairHref, withBoard } from './pairs'
+import { baseText, changesHref } from './model'
+import { approvalHref, pairChanges, pairHref, sourceIn } from './pairs'
 import { loadHeat } from './use-heat'
 
 const noop = () => {}
+const DAY = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 
 function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
   const branch = useApi<Changes>(`/api/changes?page=${encodeURIComponent(pageId)}`)
+  const approval = useApi<ApprovalChanges>(`/api/changes?page=${encodeURIComponent(pageId)}&with=approval`)
   const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
   const { refetch: refetchBranch, catchUp: catchUpBranch } = branch
+  const { refetch: refetchApproval, catchUp: catchUpApproval } = approval
   const { refetch: refetchManifest, catchUp: catchUpManifest } = manifest
   const refresh = useCallback(() => {
     refetchBranch()
+    refetchApproval()
     refetchManifest()
-  }, [refetchBranch, refetchManifest])
+  }, [refetchBranch, refetchApproval, refetchManifest])
   const onRevision = useCallback(
     (revision: string) => {
-      const caughtUp = [catchUpBranch(revision), catchUpManifest(revision)]
+      const caughtUp = [catchUpBranch(revision), catchUpApproval(revision), catchUpManifest(revision)]
       return caughtUp.includes(true)
     },
-    [catchUpBranch, catchUpManifest],
+    [catchUpBranch, catchUpApproval, catchUpManifest],
   )
-  useEvents({ onBoard: refresh, onComments: noop, onShared: refresh, onCanvas: refresh, onRevision })
+  useEvents({ onBoard: refresh, onComments: noop, onApprovals: refetchApproval, onShared: refresh, onCanvas: refresh, onRevision })
   const { theme } = useTheme()
   // Another board or source changes only the address, so the loaded comparisons stay.
   const path = usePathname()
-  const chosen = withBoard(useSearchParams())
+  const source = sourceIn(useSearchParams())
+  const chosen = source.kind === 'board' ? source.board : null
   const current = path.startsWith(changesHref(pageId, '')) ? decodeURIComponent(path.split('/').at(-1) ?? first) : first
-  // The two sources load on their own: two boards do not wait for the history, and the reverse.
-  const source = chosen === null ? branch : manifest
-  if (source.status !== 'ready') return <Status state={source} missing={`No page named ${pageId}.`} onRetry={refresh} />
+  // Each source loads on its own: two boards do not wait for the history, and the reverse.
+  const state = { branch, approval, board: manifest }[source.kind]
+  if (state.status !== 'ready') return <Status state={state} missing={`No page named ${pageId}.`} onRetry={refresh} />
   const boards = manifest.status === 'ready' ? manifest.data.boards : []
-  const changes = chosen === null ? (branch.status === 'ready' ? branch.data : null) : pairChanges(boards, chosen, current)
+  const version = source.kind === 'approval' ? approval : branch
+  const changes = chosen !== null ? pairChanges(boards, chosen, current) : version.status === 'ready' ? version.data : null
   if (changes === null) {
     return <Status state={{ status: 'missing' }} missing={`${chosen} and ${current} are not two boards of ${pageId}.`} onRetry={refresh} />
   }
-  const known = [...changes.boards, ...changes.unchanged].find(({ name }) => name === current)
+  const known = [...changes.boards, ...changes.unchanged, ...(changes.without ?? [])].find(({ name }) => name === current)
   if (!known) return <Status state={{ status: 'missing' }} missing={`No board named ${current} on ${pageId}.`} onRetry={refresh} />
   const removed = changes.boards.some(({ name, status }) => name === current && status === 'removed')
   const go = (href: string) => window.history.pushState(null, '', href)
+  const base = branch.status === 'ready' ? branch.data.base : undefined
+  const approvedAt = approval.status === 'ready' ? approval.data.approvedAt[current] : undefined
   const openBoard = boards.find(({ name }) => name === current)
   return (
     <ChangesView
@@ -63,22 +71,39 @@ function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
       sourceMenu={
         <CompareMenu
           shown={changes.base}
-          branch={branch.status === 'ready' ? branch.data.base : undefined}
+          versions={[
+            {
+              id: 'branch',
+              label: base ? baseText(base) : base === null ? 'No version yet' : 'The start of this branch',
+              note: base === null ? 'No commit holds boards' : base?.label === 'last commit' ? 'The boards as you committed them' : 'Where this branch started',
+              on: source.kind === 'branch' && base !== null,
+              disabled: base === null,
+              onPick: () => go(changesHref(pageId, current)),
+            },
+            {
+              id: 'approval',
+              label: 'Last approval',
+              note: approvedAt ? `Approved on ${DAY.format(new Date(approvedAt))}` : 'No approved version',
+              on: source.kind === 'approval',
+              disabled: !approvedAt && source.kind !== 'approval',
+              onPick: () => go(approvalHref(pageId, current)),
+            },
+          ]}
           boards={boards}
           current={current}
           chosen={chosen}
-          onBranch={() => go(changesHref(pageId, current))}
           onBoard={(board) => openBoard && go(pairHref(pageId, board, openBoard))}
         />
       }
-      onPick={(name) => go(`${changesHref(pageId, name)}${chosen === null ? '' : window.location.search}`)}
+      onPick={(name) => go(`${changesHref(pageId, name)}${window.location.search}`)}
     />
   )
 }
 
 /**
  * `/p/<page>/changes/<Board>`: what changed in a board since the branch left the main branch, or with
- * `?with=board:<Name>` how it differs from another board of the page.
+ * `?with=approval` since the user approved it, or with `?with=board:<Name>` how it differs from
+ * another board of the page.
  */
 export function ChangesRoute({ pageId, board }: { pageId: string; board: string }) {
   return (

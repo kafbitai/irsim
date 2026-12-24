@@ -30,9 +30,14 @@ export type ChangedBoard = {
  * where a pair comes from.
  */
 export type Changes = {
-  base: { label: string; detail?: string } | null
+  base: { label: string; detail?: string; /** How a sentence names it, when not by its label. */ text?: string } | null
   /** The heading above the boards of status `pair`. */
   heading?: string
   boards: ChangedBoard[]
   unchanged: { name: string; title: string }[]
+  /** The boards this source has no old version of. */
+  without?: { name: string; title: string }[]
 }
+
+/** The changes since the last approval, with the time of the approval of each board that has a kept version. */
+export type ApprovalChanges = Changes & { approvedAt: Record<string, string> }

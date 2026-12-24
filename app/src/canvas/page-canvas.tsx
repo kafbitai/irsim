@@ -13,7 +13,7 @@ import { CommentLayer } from './comments/comment-layer'
 import { Composer } from './comments/composer'
 import { ContextMenu } from './context-menu'
 import { changesHref } from './changes/model'
-import { pairHref } from './changes/pairs'
+import { approvalHref, pairHref } from './changes/pairs'
 import { canvasMenuGroups, menuGroups, type MenuItemId } from './context-menu-model'
 import { boardPick, buildNote, numberComments, placedRect } from './comments/model'
 import { RecoveryNotice } from './comments/recovery-notice'
@@ -1531,6 +1531,8 @@ export function PageCanvas({
                     board={selectedBoard.name}
                     state={approvals.stateOf(selectedBoard.name)}
                     approval={approvals.approvals.get(selectedBoard.name)}
+                    // Without an approval, Changed means since the first look at the page, so the branch is the closest version.
+                    changesHref={(approvals.approvals.has(selectedBoard.name) ? approvalHref : changesHref)(manifest.id, selectedBoard.name)}
                     onApprove={approvals.approve}
                   />
                 ) : null}

@@ -1,5 +1,6 @@
+import { filesAt } from '../../../../../lib/approved-versions'
 import { BOARD_NAME, boardNameOf } from '../../../../../lib/board-name'
-import { designAt, frameIn } from '../../../../../lib/design-versions'
+import { frameIn } from '../../../../../lib/design-versions'
 import { etagMatches } from '../../../../../lib/etag'
 import { frameDocument } from '../../../../../lib/frame-document'
 import { assetSegments, typeOfAsset } from '../../../../../lib/shared-asset'
@@ -12,7 +13,8 @@ const FORMAT = 'v1'
 
 /**
  * `/b/at/<commit>/<Board>` is the board as it was at that commit, with the imports and the shared
- * files of the same commit. The commit is in the path, so `./shared/<file>` in the board reaches
+ * files of the same commit. `<commit>` can also be `approval-<Board>-<hash>`, the approved version of a
+ * board. The commit is in the path, so `./shared/<file>` in the board reaches
  * `/b/at/<commit>/shared/<file>`.
  */
 export async function GET(
@@ -20,8 +22,8 @@ export async function GET(
   { params }: { params: Promise<{ commit: string; path: string[] }> },
 ): Promise<Response> {
   const { commit, path } = await params
-  const files = await designAt(commit)
-  if (files === null) return new Response('no such commit', { status: 404 })
+  const files = await filesAt(commit)
+  if (files === null) return new Response('no such version', { status: 404 })
   if (path[0] === 'shared' && path.length > 1) {
     const segments = assetSegments(path.slice(1))
     if (segments === null) return new Response('invalid path', { status: 400 })
