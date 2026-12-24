@@ -1,12 +1,14 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera } from './camera'
 import {
   boardRegion,
+  fitPage,
   fitRect,
   focusRect,
   type Layout,
+  ORIGIN,
   type Rect,
   type Size,
   type View,
@@ -15,13 +17,13 @@ import {
 import { stepZoom } from './navigation'
 import { readStoredView, writeStoredView } from './view-storage'
 
-const ORIGIN: View = { x: 0, y: 0, k: 1 }
 export const FOCUS_PADDING = 80
 
 type Options = {
   layout: Layout
   pageId: string
   focus: string | null
+  phone: boolean
   onCommit: (view: View, size: Size) => void
 }
 
@@ -29,19 +31,19 @@ type Options = {
  * Owns the `Camera`, the committed view React renders from, and the first fit: the focused board,
  * else the view stored for this page, else the whole page. Every action animates.
  */
-export function useCamera({ layout, pageId, focus, onCommit }: Options) {
+export function useCamera({ layout, pageId, focus, phone, onCommit }: Options) {
   const [view, setView] = useState<View>(ORIGIN)
   const [camera] = useState(
     () =>
       new Camera((next, size) => {
         setView(next)
-        writeStoredView(pageId, next)
+        if (first.current.layout.boards.length > 0) writeStoredView(pageId, next)
         onCommit(next, size)
       }),
   )
   const fitted = useRef(false)
-  const first = useRef({ layout, focus, pageId })
-  first.current = { layout, focus, pageId }
+  const first = useRef({ layout, focus, pageId, phone })
+  first.current = { layout, focus, pageId, phone }
 
   const viewportRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -52,12 +54,12 @@ export function useCamera({ layout, pageId, focus, onCommit }: Options) {
         if (camera.size.width === 0 || camera.size.height === 0) return
         if (fitted.current) return camera.resized()
         fitted.current = true
-        const { layout, focus, pageId } = first.current
+        const { layout, focus, pageId, phone } = first.current
         const board = layout.boards.find((candidate) => candidate.name === focus)
         camera.jump(
           (board && fitRect(boardRegion(board), camera.size, FOCUS_PADDING)) ||
-            readStoredView(pageId) ||
-            fitRect(layout.all, camera.size),
+            (layout.boards.length > 0 && readStoredView(pageId)) ||
+            fitPage(layout, camera.size, phone),
         )
       }
       measure()
@@ -70,6 +72,14 @@ export function useCamera({ layout, pageId, focus, onCommit }: Options) {
     },
     [camera],
   )
+
+  // An empty page has no view of its own, so the first boards are shown whole.
+  const empty = layout.boards.length === 0
+  const wasEmpty = useRef(empty)
+  useEffect(() => {
+    if (wasEmpty.current && !empty) camera.jump(fitPage(layout, camera.size, phone))
+    wasEmpty.current = empty
+  }, [camera, empty, layout, phone])
 
   const worldRef = useCallback(
     (element: HTMLDivElement | null) => camera.setWorld(element),
@@ -86,11 +96,11 @@ export function useCamera({ layout, pageId, focus, onCommit }: Options) {
       zoomTo,
       zoomStep: (direction: 1 | -1) => zoomTo(stepZoom(camera.target.k, direction)),
       actualSize: () => zoomTo(1),
-      fit: () => camera.go(fitRect(layout.all, camera.size)),
+      fit: () => camera.go(fitPage(layout, camera.size, phone)),
       focusBoard,
       focusRect: (rect: Rect) => camera.go(focusRect(rect, camera.size, camera.target.k)),
     }
-  }, [camera, layout])
+  }, [camera, layout, phone])
 
   return { camera, view, viewportRef, worldRef, actions }
 }

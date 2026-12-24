@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { type FocusEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { BEZEL } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
 import { FramePlay } from './frame-play'
@@ -41,6 +41,8 @@ function Status({
 
 export const Frame = memo(function Frame({
   board,
+  room,
+  named,
   mounted,
   hidden,
   report,
@@ -59,6 +61,10 @@ export const Frame = memo(function Frame({
   onStop,
 }: {
   board: PlacedBoard & { unchanged?: boolean | undefined }
+  /** The free height above the frame, in world units. The name is hidden while it does not fit. */
+  room: number
+  /** Shows a name that does not fit, as a label over the canvas. */
+  named: boolean
   mounted: boolean
   hidden: boolean
   report: Report | undefined
@@ -81,6 +87,7 @@ export const Frame = memo(function Frame({
   // Interacting is Play on the canvas: the frame is live, outlined in blue, and has a Stop chip.
   const playing = interacting
   const frame = useRef<HTMLIFrameElement>(null)
+  const [focused, setFocused] = useState(false)
   const [staleRev, setStaleRev] = useState<number | null>(null)
   const onStale = useCallback(
     (rev: number, stale: boolean) => setStaleRev(stale ? rev : null),
@@ -157,6 +164,17 @@ export const Frame = memo(function Frame({
       ) : null}
     </div>
   )
+  const pressName = (event: { shiftKey: boolean }) =>
+    commenting ? onComment(board.name) : onSelect(board.name, event.shiftKey)
+  const onNameBlur = (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+  }
+  const nameBox = {
+    bottom: bezel ? `calc(100% + ${bezel.top + 1}px)` : '100%',
+    blockSize: `calc(var(--k, 1) * ${bezel ? Math.max(0, room - bezel.top - 1) : room}px)`,
+    inlineSize: 'calc(var(--k, 1) * 100%)',
+    transform: 'scale(var(--inv, 1))',
+  }
   return (
     <div
       data-board={board.name}
@@ -164,24 +182,18 @@ export const Frame = memo(function Frame({
       className="absolute [&[data-culled]:not([data-keep])]:[content-visibility:hidden]"
       style={{ left: board.x, top: board.y, width: board.width, height: board.height }}
     >
+      {/* The menu of the Play button is a portal, and its focus events reach this element. */}
+      <div className="contents peer" onFocus={() => setFocused(true)} onBlur={onNameBlur}>
       <div
-        className="peer pointer-events-none absolute start-0 flex origin-bottom-left items-end @container"
-        style={{
-          bottom: bezel ? `calc(100% + ${bezel.top + 1}px)` : '100%',
-          inlineSize: 'calc(var(--k, 1) * 100%)',
-          transform: 'scale(var(--inv, 1))',
-        }}
+        className="frame-name pointer-events-none absolute start-0 flex origin-bottom-left items-end"
+        style={nameBox}
       >
         <button
           type="button"
           data-frame-title=""
-          onClick={(event) =>
-            commenting ? onComment(board.name) : onSelect(board.name, event.shiftKey)
-          }
-          className={`pointer-events-auto flex min-w-0 items-baseline gap-2 overflow-hidden pb-1.5 text-start text-xs whitespace-nowrap text-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring ${
-            commenting
-              ? 'cursor-crosshair in-data-labels-off:invisible'
-              : 'cursor-pointer in-data-labels-off:invisible'
+          onClick={pressName}
+          className={`pointer-events-auto flex min-w-0 items-baseline gap-2 overflow-hidden pb-1.5 text-start text-xs whitespace-nowrap text-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring frame-name-cramped:pointer-events-none frame-name-cramped:opacity-0 ${
+            commenting ? 'cursor-crosshair' : 'cursor-pointer'
           } ${board.interactive && !playing ? '@max-[200px]:max-w-[calc(100%-32px)]! @max-[119.99px]:max-w-full!' : ''}`}
           style={{ maxInlineSize: labelMaxInline(board.width) }}
         >
@@ -246,8 +258,52 @@ export const Frame = memo(function Frame({
             playing={playing}
             onPlay={onPlay}
             onStop={onStop}
+            className="pb-1 frame-name-cramped:invisible"
           />
         ) : null}
+        {approval === 'changed' || approval === 'new' ? (
+          <span
+            role="img"
+            aria-label={approval === 'changed' ? 'Changed' : 'New'}
+            className={`absolute end-0 bottom-0 hidden size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border border-card frame-name-cramped:block ${
+              approval === 'changed' ? 'bg-highlight' : 'bg-info-foreground'
+            }`}
+          />
+        ) : null}
+      </div>
+      {named || focused ? (
+        <div
+          className="frame-name pointer-events-none absolute start-0 z-60 flex w-100 origin-bottom-left items-end"
+          style={{ ...nameBox, inlineSize: undefined }}
+        >
+          <div className="pointer-events-auto hidden shrink-0 pb-1.5 frame-name-cramped:block">
+            <div className="flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-xs whitespace-nowrap text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]">
+              <button
+                type="button"
+                tabIndex={-1}
+                data-frame-title=""
+                onClick={pressName}
+                className={`flex items-center gap-2 border-0 bg-transparent p-0 ${commenting ? 'cursor-crosshair' : 'cursor-pointer'}`}
+              >
+                <span dir="auto" className="max-w-60 truncate font-medium">
+                  {board.title}
+                </span>
+                <span className="max-w-40 truncate text-muted-foreground">{board.name}</span>
+              </button>
+              {board.interactive || playing ? (
+                <FramePlay
+                  name={board.name}
+                  title={board.title}
+                  playing={playing}
+                  onPlay={onPlay}
+                  onStop={onStop}
+                  className="-me-1.5"
+                />
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
       </div>
       {bezel ? (
         <div

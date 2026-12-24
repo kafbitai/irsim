@@ -4,10 +4,14 @@ import type { PageManifest } from './types'
 export const MIN_SCALE = 0.02
 export const MAX_SCALE = 2
 export const TITLE_BAR = 48
+/** Frame names are hidden below this scale. */
+export const LABELS_MIN_SCALE = 0.05
 export const PAGE_LABEL_ROOM = 160
 
 export type View = { x: number; y: number; k: number }
 export type Size = { width: number; height: number }
+/** Screen pixels kept free around a rect. */
+export type Insets = { top: number; bottom: number; side: number }
 export type Rect = { x: number; y: number; width: number; height: number }
 
 export type PlacedBoard = Rect & {
@@ -68,20 +72,83 @@ export function buildPageLayout(manifest: PageManifest): Layout {
  * The view that shows `rect` centred, with `padding` screen pixels around it. At the minimum zoom a
  * rect can still be larger than the viewport; it is then aligned to the start edge, not centred.
  */
-export function fitRect(rect: Rect, size: Size, padding = 48): View {
+export function fitRect(rect: Rect, size: Size, padding: number | Insets = 48): View {
+  const inset =
+    typeof padding === 'number' ? { top: padding, bottom: padding, side: padding } : padding
+  const width = size.width - inset.side * 2
+  const height = size.height - inset.top - inset.bottom
   const k = clampScale(
-    Math.min(
-      (size.width - padding * 2) / Math.max(rect.width, 1),
-      (size.height - padding * 2) / Math.max(rect.height, 1),
-    ),
+    Math.min(width / Math.max(rect.width, 1), height / Math.max(rect.height, 1)),
   )
-  const align = (space: number, content: number) =>
-    content > space - padding * 2 ? padding : (space - content) / 2
+  const align = (start: number, space: number, content: number) =>
+    start + Math.max(0, (space - content) / 2)
   return {
     k,
-    x: align(size.width, rect.width * k) - rect.x * k,
-    y: align(size.height, rect.height * k) - rect.y * k,
+    x: align(inset.side, width, rect.width * k) - rect.x * k,
+    y: align(inset.top, height, rect.height * k) - rect.y * k,
   }
+}
+
+/** The view of an empty page, and of a page at 100% that starts at the top left. */
+export const ORIGIN: View = { x: 0, y: 0, k: 1 }
+
+/** The bars over the canvas: the toolbar at the top, or on a phone at the bottom, and the zoom controls. */
+const PAGE_INSETS: Insets = { top: 100, bottom: 72, side: 48 }
+const PHONE_PAGE_INSETS: Insets = { top: 64, bottom: 92, side: 24 }
+
+/** The whole page, clear of the bars over the canvas. An empty page is shown at 100%. */
+export const fitPage = ({ boards, all }: Layout, size: Size, phone: boolean): View =>
+  boards.length === 0 ? ORIGIN : fitRect(all, size, phone ? PHONE_PAGE_INSETS : PAGE_INSETS)
+
+const PAGE_VIEW_MARGIN = 24
+
+/**
+ * Whether the viewport shows every board. Once it does, a board has to leave by more than a margin,
+ * so what depends on it does not flicker at the edge.
+ */
+export function pageInView(boards: Rect[], view: View, size: Size, before: boolean): boolean {
+  const all = boundsOf(boards)
+  if (!all || size.width === 0) return true
+  const margin = (before ? PAGE_VIEW_MARGIN : 0) / view.k
+  const world = visibleWorld(view, size)
+  return (
+    all.x >= world.x - margin &&
+    all.y >= world.y - margin &&
+    all.x + all.width <= world.x + world.width + margin &&
+    all.y + all.height <= world.y + world.height + margin
+  )
+}
+
+/** The screen height a frame name needs above the frame. */
+export const NAME_HEIGHT = 20
+/** At this room a name fits down to the smallest scale that shows names. */
+const MAX_NAME_ROOM = NAME_HEIGHT / LABELS_MIN_SCALE
+
+/**
+ * The free height above each board, in world units: up to the board or section above it, or to the
+ * top edge of the section it is in. A name that needs more would cover them.
+ */
+export function nameRooms(
+  boards: (Rect & { name: string })[],
+  sections: Rect[],
+): Map<string, number> {
+  const rooms = new Map<string, number>()
+  for (const board of boards) {
+    let room = MAX_NAME_ROOM
+    const beside = (other: Rect) =>
+      other.x < board.x + board.width && other.x + other.width > board.x && other.y < board.y
+    for (const other of boards) {
+      if (other !== board && beside(other))
+        room = Math.min(room, Math.max(0, board.y - other.y - other.height))
+    }
+    for (const section of sections) {
+      if (!beside(section)) continue
+      const bottom = section.y + section.height
+      room = Math.min(room, board.y - (bottom <= board.y ? bottom : section.y))
+    }
+    rooms.set(board.name, room)
+  }
+  return rooms
 }
 
 /**

@@ -69,12 +69,17 @@ describe('countLabel', () => {
 
 describe('emptyText', () => {
   it('says there is nothing to review without a search', () => {
-    expect(emptyText('changed', '')).toBe('No boards to review.')
-    expect(emptyText('changed', '  ')).toBe('No boards to review.')
+    expect(emptyText('changed', '', 4)).toBe('No boards to review.')
+    expect(emptyText('changed', '  ', 4)).toBe('No boards to review.')
   })
 
   it('says nothing matched when a search or the All filter is on', () => {
-    expect(emptyText('changed', 'cart')).toBe('No boards match')
-    expect(emptyText('all', '')).toBe('No boards match')
+    expect(emptyText('changed', 'cart', 4)).toBe('No boards match')
+    expect(emptyText('all', 'cart', 0)).toBe('No boards match')
+  })
+
+  it('says that the page has no boards', () => {
+    expect(emptyText('all', '', 0)).toBe('No boards yet')
+    expect(emptyText('changed', '', 0)).toBe('No boards yet')
   })
 })
