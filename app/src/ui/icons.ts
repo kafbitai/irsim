@@ -55,4 +55,5 @@ export {
   WrapText,
   Ungroup,
   X,
+  Unplug,
 } from 'lucide-react'

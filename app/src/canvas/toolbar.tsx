@@ -13,6 +13,7 @@ import {
 import { Hand, MessageSquare, MousePointer2, Play } from '../ui/icons'
 import type { PlacedBoard } from './geometry'
 import type { LayoutMode } from './use-layout-mode'
+import { useServerDown } from './use-server-status'
 
 export type Tool = 'move' | 'hand' | 'comment'
 
@@ -106,6 +107,7 @@ export const Toolbar = memo(function Toolbar({
   layoutMode?: LayoutMode
 }) {
   const active = 'bg-secondary text-foreground'
+  const serverDown = useServerDown()
   const position =
     layoutMode === 'phone' ? 'bottom-4 start-4' : 'start-1/2 top-4 -translate-x-1/2'
   return (
@@ -131,6 +133,7 @@ export const Toolbar = memo(function Toolbar({
         label="Comment (C)"
         icon={<MessageSquare className="size-4" />}
         aria-pressed={tool === 'comment'}
+        disabled={serverDown}
         className={tool === 'comment' ? active : ''}
         onClick={() => onTool(tool === 'comment' ? 'move' : 'comment')}
       />

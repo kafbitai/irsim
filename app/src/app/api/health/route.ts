@@ -1,5 +1,5 @@
 import { projectRoot } from '../../../lib/design-dir'
-import { viewerCount } from '../../../lib/events'
+import { stoppingResponse, viewerCount } from '../../../lib/events'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -12,12 +12,15 @@ const publicHost = () => {
 const bindHost = () => process.env.HOSTNAME?.trim() || '127.0.0.1'
 
 export async function GET(): Promise<Response> {
-  return Response.json({
-    ok: true,
-    version: 1,
-    root: projectRoot(),
-    host: bindHost(),
-    publicHost: publicHost(),
-    viewers: viewerCount(),
-  })
+  return (
+    stoppingResponse() ??
+    Response.json({
+      ok: true,
+      version: 1,
+      root: projectRoot(),
+      host: bindHost(),
+      publicHost: publicHost(),
+      viewers: viewerCount(),
+    })
+  )
 }
