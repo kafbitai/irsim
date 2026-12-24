@@ -174,7 +174,7 @@
   /** From this zoom on, a board in view is live. Below it, its picture is enough, when it has one. */
   const LIVE_SCALE = 0.5
 
-  /** The width and height that a thumbnail has at most, as in `SIZES` of `pictures.mjs`. */
+  /** The width and height that a thumbnail has at most, as in `SIZES` of `draw-picture.mjs`. */
   const THUMB = { width: 240, height: 800 }
 
   /**

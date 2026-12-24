@@ -1,19 +1,13 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
 import { availableParallelism, freemem, homedir, tmpdir } from 'node:os'
-import { extname, join, normalize, sep } from 'node:path'
+import { join } from 'node:path'
 import { browserOf } from './doctor.mjs'
+import { BROWSER_FLAGS, openTab, serve, SIZES } from './draw-picture.mjs'
 
-/** Bump when a picture of the same board would look different, so no cached one is used again. */
-const FORMAT = 'p2'
-/** The thumbnail is for a page that is zoomed out, and the picture for a closer look. */
-const SIZES = {
-  thumb: { suffix: '-s', width: 240, height: 800, quality: 40 },
-  picture: { suffix: '', width: 720, height: 2400, quality: 75 },
-}
-const READY_TIMEOUT_MS = 15_000
+/** Part of each picture name, so a version that draws in another way never uses a picture of an older one. */
+const DRAWING_CODE = readFileSync(new URL('draw-picture.mjs', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const START_TIMEOUT_MS = 30_000
 const CALL_TIMEOUT_MS = 30_000
 /** How long the browser gets to close by itself, and then to be gone after it is killed. */
@@ -36,54 +30,6 @@ export const jobsFor = ({ cpus, memory }) =>
 /** The limits of a container count too, where Node can read them. */
 const resources = () => ({ cpus: availableParallelism(), memory: process.availableMemory?.() ?? freemem() })
 
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-}
-
-/** Serves the exported folder to the browser on this machine, because modules do not load from file://. */
-const serve = async (root) => {
-  const server = createServer((request, response) => {
-    let content
-    try {
-      const file = normalize(join(root, decodeURIComponent(new URL(request.url, 'http://localhost').pathname)))
-      if (file.startsWith(root + sep)) content = readFileSync(file)
-      if (content) {
-        response.setHeader('content-type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream')
-        // The site does not change while its pictures are made, and every board loads the same runtime.
-        response.setHeader('cache-control', 'max-age=3600')
-      }
-    } catch {
-      content = undefined
-    }
-    if (content === undefined) response.statusCode = 404
-    response.end(content)
-  })
-  await new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
-  })
-  return {
-    url: `http://127.0.0.1:${server.address().port}`,
-    close: () => {
-      server.close()
-      server.closeAllConnections()
-    },
-  }
-}
-
 const filesBelow = (root, prefix = '') =>
   readdirSync(join(root, prefix), { withFileTypes: true }).flatMap((entry) => {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name
@@ -93,10 +39,11 @@ const filesBelow = (root, prefix = '') =>
 /**
  * The name of the picture of a frame: a hash of everything the frame loads from the site. The frame
  * names each imported board by its content. The shared files and the runtime reach every frame. The
- * main version of the browser is part of it, because browsers draw text differently.
+ * main version of the browser is part of it, because browsers draw text differently, and so is the
+ * code that draws.
  */
 const keysOf = (out, runtimeDir, frames, browserVersion) => {
-  const common = createHash('sha256').update(JSON.stringify([FORMAT, SIZES, browserVersion]))
+  const common = createHash('sha256').update(JSON.stringify([DRAWING_CODE, browserVersion]))
   const add = (root) => {
     if (!existsSync(root)) return
     for (const path of filesBelow(root).sort()) common.update(`\0${path}\0`).update(readFileSync(join(root, path)))
@@ -150,25 +97,12 @@ const openBrowser = async (path) => {
   const profile = mkdtempSync(join(tmpdir(), 'irsim-pictures-'))
   // The same choice as the canvas makes for its thumbnails: the sandbox does not start in many containers.
   const child = spawn(path, [
-    '--headless',
     '--no-sandbox',
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     '--no-first-run',
     '--no-default-browser-check',
-    '--disable-extensions',
-    '--disable-background-networking',
-    '--disable-component-update',
-    '--disable-sync',
-    '--disable-dev-shm-usage',
-    '--disable-background-timer-throttling',
-    '--disable-backgrounding-occluded-windows',
-    '--disable-renderer-backgrounding',
-    // Pages that nobody goes back to would stay in memory.
-    '--disable-features=BackForwardCache',
-    '--force-color-profile=srgb',
-    '--hide-scrollbars',
-    '--mute-audio',
+    ...BROWSER_FLAGS,
     'about:blank',
     // A group of its own, which `killTree` can kill as a whole.
   ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true })
@@ -282,86 +216,6 @@ const openBrowser = async (path) => {
   } catch (error) {
     await close()
     throw error
-  }
-}
-
-/**
- * Runs in the frame before its own scripts. It waits for the board, its fonts and images, puts
- * animations at their end, clears what the board before it stored, and then calls `irsimDone` with an empty text or the error.
- */
-const WAIT = `if (parent === window) try { localStorage.clear(); sessionStorage.clear() } catch {}
-addEventListener('message', async ({ source, data }) => {
-  if (source !== window || (data?.type !== 'ready' && data?.type !== 'error') || window.irsimSettled) return
-  window.irsimSettled = true
-  if (data.type === 'error') return irsimDone(String(data.details?.message || 'board error'))
-  const pause = (ms) => new Promise((done) => setTimeout(done, ms))
-  const loaded = [document.fonts.ready, ...[...document.images].map((image) => image.decode().catch(() => {}))]
-  await Promise.race([Promise.all(loaded), pause(2000)])
-  await pause(300)
-  for (const animation of document.getAnimations()) {
-    // One that never ends, such as a spinner, throws. It stays at its start, so each run gives the same picture.
-    try { animation.finish() } catch { animation.pause(); animation.currentTime = 0 }
-  }
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-  irsimDone('')
-})`
-
-/**
- * A tab in a browser context of its own, so boards that render together share no storage. One tab
- * takes many boards, because a new one starts a process, which costs more than most boards.
- */
-const openTab = async ({ send, listeners }, origin) => {
-  const { browserContextId } = await send('Target.createBrowserContext')
-  const close = () => send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
-  let onDone = () => {}
-  let session
-  try {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
-    session = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId
-    listeners.set(session, ({ method, params }) => {
-      if (method === 'Page.javascriptDialogOpening') void send('Page.handleJavaScriptDialog', { accept: true }, session).catch(() => {})
-      else if (method === 'Inspector.targetCrashed') onDone('the page crashed')
-      else if (method === 'Runtime.bindingCalled' && params.name === 'irsimDone') onDone(params.payload)
-    })
-    await send('Page.enable', {}, session)
-    await send('Runtime.enable', {}, session)
-    await send('Inspector.enable', {}, session)
-    await send('Runtime.addBinding', { name: 'irsimDone' }, session)
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: WAIT }, session)
-  } catch (error) {
-    await close()
-    throw error
-  }
-  const inTime = (work, message) => {
-    let timer
-    const late = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), READY_TIMEOUT_MS)
-    })
-    return Promise.race([work, late]).finally(() => clearTimeout(timer))
-  }
-  const render = async (path, width, height) => {
-    await send('Storage.clearDataForOrigin', { origin, storageTypes: 'cookies,indexeddb,service_workers,cache_storage' }, session)
-    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, session)
-    const done = new Promise((resolve) => { onDone = resolve })
-    const { errorText } = await send('Page.navigate', { url: `${origin}/${path}` }, session)
-    const problem = errorText || (await done)
-    if (problem) throw new Error(problem)
-  }
-  return {
-    close: async () => {
-      listeners.delete(session)
-      await close()
-    },
-    picture: async (path, { width, height }) => {
-      await inTime(render(path, width, height), `not ready after ${READY_TIMEOUT_MS / 1000} s`)
-      const files = {}
-      for (const [size, { suffix, quality, ...most }] of Object.entries(SIZES)) {
-        const clip = { x: 0, y: 0, width, height, scale: Math.min(1, most.width / width, most.height / height) }
-        const shot = send('Page.captureScreenshot', { format: 'webp', quality, clip }, session)
-        files[size] = { suffix, content: Buffer.from((await inTime(shot, 'the browser did not return a picture')).data, 'base64') }
-      }
-      return files
-    },
   }
 }
 

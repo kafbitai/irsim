@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -64,15 +64,19 @@ const isRunning = (pid: number) => {
   }
 }
 
-it('ends, with a valid site and no browser left, when the browser does not close', () => {
-  // A script that starts the browser as its child, as the launcher of Brave does.
+/** A script that starts the stand-in browser as its child, as the launcher of Brave does. */
+const addStubbornBrowser = () => {
   const browser = join(root, 'browser')
-  const pids = join(root, 'pids')
   writeFileSync(
     browser,
     `#!/bin/sh\nif [ "$1" = --version ]; then echo 'Stubborn 1.2.3.4'; exit; fi\n'${process.execPath}' '${resolve(__dirname, 'fixtures/stubborn-browser.mjs')}' "$@"\ntrue\n`,
   )
   chmodSync(browser, 0o755)
+  return { browser, pids: join(root, 'pids') }
+}
+
+it('ends, with a valid site and no browser left, when the browser does not close', () => {
+  const { browser, pids } = addStubbornBrowser()
   const result = spawnSync(
     'node',
     [LAUNCHER, 'export', '--design-dir', join(root, 'design'), '--out', join(root, 'out'), '--pictures', '--cache', join(root, 'cache')],
@@ -90,6 +94,28 @@ it('ends, with a valid site and no browser left, when the browser does not close
   expect(started).toHaveLength(2)
   expect(left).toEqual([])
   expect(readdirSync(root).filter((name) => name.startsWith('irsim-pictures-'))).toEqual([])
+}, TIMEOUT)
+
+it('renders again after a change of the code that draws, and not after another change of irsim', () => {
+  const { browser, pids } = addStubbornBrowser()
+  const repo = resolve(__dirname, '../..')
+  const copy = join(root, 'irsim')
+  cpSync(join(repo, 'bin'), join(copy, 'bin'), { recursive: true })
+  cpSync(join(repo, 'app/public/runtime'), join(copy, 'app/public/runtime'), { recursive: true })
+  const exported = () =>
+    spawnSync(
+      'node',
+      [join(copy, 'bin/irsim'), 'export', '--design-dir', join(root, 'design'), '--out', join(root, 'out'), '--pictures', '--cache', join(root, 'cache')],
+      { encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL', env: { ...process.env, IRSIM_BROWSER: browser, STUBBORN_PIDS: pids, TMPDIR: root } },
+    ).stdout
+  expect(exported()).toContain('pictures: 3 rendered')
+  for (const file of ['bin/irsim', 'bin/lib/pictures.mjs', 'bin/lib/export-site.mjs', 'bin/lib/preview/preview.js']) {
+    appendFileSync(join(copy, file), '\n// changed\n')
+  }
+  expect(exported()).toContain('pictures: 0 rendered, 3 reused')
+  const drawing = join(copy, 'bin/lib/draw-picture.mjs')
+  writeFileSync(drawing, readFileSync(drawing, 'utf8').replace('await pause(300)', 'await pause(301)'))
+  expect(exported()).toContain('pictures: 3 rendered')
 }, TIMEOUT)
 
 describe.skipIf(!findBrowser())('irsim export --pictures', () => {

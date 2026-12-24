@@ -132,8 +132,9 @@ irsim export --out dist/preview --pictures --cache .irsim-pictures
   for each 600 MB of free memory after 1 GB is left alone, and at most 16. The limits of a container
   count.
 - **Cache.** A picture is named by everything its frame loads: the board, the boards it imports, its
-  props and size, all files of `shared/`, the runtime of irsim and the main version of the browser. The
-  same name is never rendered again, so only changed boards render, and the ones that import them.
+  props and size, all files of `shared/`, the runtime of irsim, the code of irsim that draws pictures and
+  the main version of the browser. The same name is never rendered again, so only changed boards render,
+  and the ones that import them. A cache from another version of irsim is safe to use.
   `--cache` is the folder that a CI job must keep between runs. Its default is
   `~/.cache/irsim/pictures`. A picture that no run used for 30 days is deleted.
 - **What is not part of the name:** the date, and files the board loads from the network. A board that
@@ -146,7 +147,8 @@ irsim export --out dist/preview --pictures --cache .irsim-pictures
 - A picture uses the fonts of the machine that builds the site, so a board that does not bring its own
   font can look different when it is open.
 
-A change in `shared/` or of the irsim version renders every board again.
+A change in `shared/` renders every board again. So does an irsim version that changes the board runtime,
+the page around a board or the code that draws pictures. Another irsim version reuses the pictures.
 
 ## What stays out
 
