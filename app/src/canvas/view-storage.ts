@@ -27,11 +27,13 @@ export function writeStoredView(pageId: string, view: View) {
 
 const MINIMAP_KEY = 'canvas:minimap'
 
-export function readMinimap(): boolean {
+/** What the person chose; `null` while they have not shown or hidden the minimap. */
+export function readMinimap(): boolean | null {
   try {
-    return sessionStorage.getItem(MINIMAP_KEY) !== 'off'
+    const stored = sessionStorage.getItem(MINIMAP_KEY)
+    return stored === null ? null : stored === 'on'
   } catch {
-    return true
+    return null
   }
 }
 
