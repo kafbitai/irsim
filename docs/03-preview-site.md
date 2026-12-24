@@ -128,7 +128,7 @@ irsim export --out dist/preview --pictures --cache .irsim-pictures
   `IRSIM_BROWSER`, then `PATH`, then the macOS application folders. Without one the command stops. It
   installs nothing.
 - **At once.** `--jobs` boards render at the same time. The default is two for each CPU, at most one
-  for each 300 MB of free memory after 1 GB is left alone, and at most 16. The limits of a container
+  for each 600 MB of free memory after 1 GB is left alone, and at most 16. The limits of a container
   count.
 - **Cache.** A picture is named by everything its frame loads: the board, the boards it imports, its
   props and size, all files of `shared/`, the runtime of irsim and the main version of the browser. The

@@ -16,7 +16,7 @@ const START_TIMEOUT_MS = 30_000
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000
 const MB = 1024 * 1024
 const RESERVED = 1024 * MB
-const PER_BOARD = 300 * MB
+const PER_BOARD = 600 * MB
 const MOST_JOBS = 16
 /** A new tab after this many boards, so its memory does not grow with the design folder. */
 const BOARDS_PER_TAB = 50
