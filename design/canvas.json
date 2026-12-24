@@ -36,6 +36,16 @@
           "parent": "app-screens"
         },
         {
+          "id": "app-screens-whole-page",
+          "title": "Whole page in view",
+          "parent": "app-screens"
+        },
+        {
+          "id": "app-screens-empty-page",
+          "title": "Empty page",
+          "parent": "app-screens"
+        },
+        {
           "id": "frames",
           "title": "Frames",
           "color": "blue"
@@ -263,15 +273,6 @@
           "title": "Canvas app: thumbnails loading",
           "x": 4744,
           "y": 112,
-          "width": 1440,
-          "height": 948,
-          "section": "app-screens"
-        },
-        {
-          "name": "CanvasAppEmptyPage",
-          "title": "Canvas app: empty page",
-          "x": 64,
-          "y": 1228,
           "width": 1440,
           "height": 948,
           "section": "app-screens"
@@ -1017,7 +1018,7 @@
         {
           "name": "CanvasTopBar",
           "title": "Canvas top bar",
-          "x": 9696,
+          "x": 12864,
           "y": 20428,
           "width": 1440,
           "height": 48,
@@ -1026,7 +1027,7 @@
         {
           "name": "CanvasTopBarIdle",
           "title": "Top bar: no session, nothing to approve",
-          "x": 11216,
+          "x": 14384,
           "y": 20428,
           "width": 1440,
           "height": 48,
@@ -1035,7 +1036,7 @@
         {
           "name": "CanvasToolbar",
           "title": "Canvas toolbar",
-          "x": 15944,
+          "x": 19112,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -1044,7 +1045,7 @@
         {
           "name": "CanvasToolbarComment",
           "title": "Toolbar: comment tool",
-          "x": 16244,
+          "x": 19412,
           "y": 20428,
           "width": 220,
           "height": 48,
@@ -1053,7 +1054,7 @@
         {
           "name": "CanvasFocusBar",
           "title": "Canvas focus bar",
-          "x": 16544,
+          "x": 19712,
           "y": 20428,
           "width": 380,
           "height": 40,
@@ -1062,7 +1063,7 @@
         {
           "name": "CanvasZoomBar",
           "title": "Canvas zoom bar",
-          "x": 9696,
+          "x": 12864,
           "y": 21064,
           "width": 260,
           "height": 200,
@@ -1071,7 +1072,7 @@
         {
           "name": "CanvasZoomBarMenu",
           "title": "Zoom bar: menu open",
-          "x": 10036,
+          "x": 13204,
           "y": 21064,
           "width": 260,
           "height": 540,
@@ -1080,7 +1081,7 @@
         {
           "name": "CanvasSearch",
           "title": "Canvas search",
-          "x": 10544,
+          "x": 13712,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1089,7 +1090,7 @@
         {
           "name": "CanvasSearchRecent",
           "title": "Canvas search: recent",
-          "x": 11264,
+          "x": 14432,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1098,7 +1099,7 @@
         {
           "name": "CanvasSearchEmpty",
           "title": "Canvas search: no results",
-          "x": 11984,
+          "x": 15152,
           "y": 21064,
           "width": 640,
           "height": 520,
@@ -1107,7 +1108,7 @@
         {
           "name": "CanvasToast",
           "title": "Canvas toast",
-          "x": 12872,
+          "x": 16040,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1116,7 +1117,7 @@
         {
           "name": "CanvasToastArranged",
           "title": "Toast: page arranged",
-          "x": 13372,
+          "x": 16540,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1125,7 +1126,7 @@
         {
           "name": "CanvasToastArrangedHand",
           "title": "Toast: hand-placed boards arranged",
-          "x": 13872,
+          "x": 17040,
           "y": 21064,
           "width": 460,
           "height": 44,
@@ -1134,7 +1135,7 @@
         {
           "name": "CanvasToastArrangedSection",
           "title": "Toast: one section arranged",
-          "x": 14412,
+          "x": 17580,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1143,7 +1144,7 @@
         {
           "name": "CanvasToastArrangedNeighbours",
           "title": "Toast: one section arranged, neighbours moved",
-          "x": 15412,
+          "x": 18580,
           "y": 21064,
           "width": 500,
           "height": 44,
@@ -1152,7 +1153,7 @@
         {
           "name": "CanvasToastArrangeNone",
           "title": "Toast: nothing to arrange",
-          "x": 14912,
+          "x": 18080,
           "y": 21064,
           "width": 420,
           "height": 44,
@@ -1161,7 +1162,7 @@
         {
           "name": "CanvasToastWorksAgain",
           "title": "Toast: agent works again, queued comments sent",
-          "x": 15412,
+          "x": 18580,
           "y": 21188,
           "width": 460,
           "height": 44,
@@ -1170,7 +1171,7 @@
         {
           "name": "CanvasToastWorksAgainNone",
           "title": "Toast: agent works again, nothing queued",
-          "x": 15412,
+          "x": 18580,
           "y": 21312,
           "width": 420,
           "height": 44,
@@ -1179,7 +1180,7 @@
         {
           "name": "CanvasToastWorksAgainSeveral",
           "title": "Toast: two agents work again",
-          "x": 15412,
+          "x": 18580,
           "y": 21436,
           "width": 460,
           "height": 64,
@@ -1188,7 +1189,7 @@
         {
           "name": "CanvasToastWorksAgainReset",
           "title": "Toast: usage limit of Codex has reset",
-          "x": 15412,
+          "x": 18580,
           "y": 21580,
           "width": 460,
           "height": 64,
@@ -1197,7 +1198,7 @@
         {
           "name": "CanvasToastWorksAgainPhone",
           "title": "Toast: agent works again, on a phone",
-          "x": 15952,
+          "x": 19120,
           "y": 21188,
           "width": 366,
           "height": 64,
@@ -1206,7 +1207,7 @@
         {
           "name": "CanvasToastWorksAgainDark",
           "title": "Toast: agent works again, dark",
-          "x": 15952,
+          "x": 19120,
           "y": 21332,
           "width": 460,
           "height": 44,
@@ -1539,7 +1540,7 @@
         {
           "name": "CanvasTopBarMore",
           "title": "Canvas top bar: more menu",
-          "x": 12736,
+          "x": 15904,
           "y": 20428,
           "width": 1440,
           "height": 340,
@@ -1548,7 +1549,7 @@
         {
           "name": "CanvasTopBarMoreNoSession",
           "title": "Canvas top bar: more menu, no agent session",
-          "x": 14256,
+          "x": 17424,
           "y": 20428,
           "width": 1440,
           "height": 340,
@@ -1764,7 +1765,7 @@
         {
           "name": "CanvasZoomBarQueued",
           "title": "Zoom bar: thumbnails rendering",
-          "x": 9696,
+          "x": 12864,
           "y": 21304,
           "width": 260,
           "height": 200,
@@ -2250,7 +2251,7 @@
         {
           "name": "CanvasToastKept",
           "title": "Toast: one board kept",
-          "x": 12936,
+          "x": 16104,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2259,7 +2260,7 @@
         {
           "name": "CanvasToastKeptSeveral",
           "title": "Toast: several boards kept",
-          "x": 13476,
+          "x": 16644,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2268,7 +2269,7 @@
         {
           "name": "CanvasToastKeptRepeat",
           "title": "Toast: the same move tried again",
-          "x": 14016,
+          "x": 17184,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2277,7 +2278,7 @@
         {
           "name": "CanvasToastKeptResized",
           "title": "Toast: a size kept",
-          "x": 14556,
+          "x": 17724,
           "y": 21300,
           "width": 460,
           "height": 80,
@@ -2286,7 +2287,7 @@
         {
           "name": "CanvasToastKeptLong",
           "title": "Toast: board with a long title kept",
-          "x": 12936,
+          "x": 16104,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2295,7 +2296,7 @@
         {
           "name": "CanvasToastKeptAccepted",
           "title": "Toast: after Move back",
-          "x": 13476,
+          "x": 16644,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2304,7 +2305,7 @@
         {
           "name": "CanvasToastKeptDark",
           "title": "Toast: one board kept, dark",
-          "x": 14016,
+          "x": 17184,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2358,7 +2359,7 @@
         {
           "name": "CanvasToastKeptArranged",
           "title": "Toast: an arrange kept",
-          "x": 14556,
+          "x": 17724,
           "y": 21460,
           "width": 460,
           "height": 80,
@@ -2367,7 +2368,7 @@
         {
           "name": "CanvasToastKeptChanges",
           "title": "Toast: place and size kept",
-          "x": 12936,
+          "x": 16104,
           "y": 21620,
           "width": 460,
           "height": 80,
@@ -2376,7 +2377,7 @@
         {
           "name": "CanvasToastKeptStays",
           "title": "Toast: Move back on a board that changed since",
-          "x": 13476,
+          "x": 16644,
           "y": 21620,
           "width": 460,
           "height": 80,
@@ -2835,7 +2836,7 @@
         {
           "name": "CanvasSearchLoading",
           "title": "search, loading",
-          "x": 10544,
+          "x": 13712,
           "y": 21664,
           "width": 640,
           "height": 340,
@@ -2844,7 +2845,7 @@
         {
           "name": "CanvasSearchFirstUse",
           "title": "search, no recent items",
-          "x": 11264,
+          "x": 14432,
           "y": 21664,
           "width": 640,
           "height": 430,
@@ -2853,7 +2854,7 @@
         {
           "name": "CanvasSearchError",
           "title": "search, could not load",
-          "x": 11984,
+          "x": 15152,
           "y": 21664,
           "width": 640,
           "height": 340,
@@ -2862,7 +2863,7 @@
         {
           "name": "CanvasSearchErrorDark",
           "title": "search, could not load, dark",
-          "x": 10544,
+          "x": 13712,
           "y": 22084,
           "width": 640,
           "height": 340,
@@ -2871,7 +2872,7 @@
         {
           "name": "CanvasSearchFirstUsePhone",
           "title": "search on a phone, no recent items",
-          "x": 11984,
+          "x": 15152,
           "y": 22084,
           "width": 390,
           "height": 400,
@@ -2880,7 +2881,7 @@
         {
           "name": "CanvasSearchErrorPhone",
           "title": "search on a phone, could not load",
-          "x": 11264,
+          "x": 14432,
           "y": 22174,
           "width": 390,
           "height": 360,
@@ -2921,6 +2922,87 @@
           "width": 1440,
           "height": 900,
           "section": "sidebar-and-pages-load-error"
+        },
+        {
+          "name": "CanvasAppFitPage",
+          "title": "the whole page in view",
+          "x": 9568,
+          "y": 2456,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-whole-page"
+        },
+        {
+          "name": "CanvasAppFitPageDark",
+          "title": "the whole page in view, dark",
+          "x": 9568,
+          "y": 3484,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-whole-page"
+        },
+        {
+          "name": "CanvasAppFitPageDense",
+          "title": "the whole page in view, 277 boards",
+          "x": 9568,
+          "y": 4512,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-whole-page"
+        },
+        {
+          "name": "CanvasAppMobileFitPage",
+          "title": "the whole page in view, phone",
+          "x": 11088,
+          "y": 4512,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-whole-page"
+        },
+        {
+          "name": "CanvasAppEmptyStart",
+          "title": "an empty page",
+          "x": 9568,
+          "y": 5764,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-empty-page"
+        },
+        {
+          "name": "CanvasAppEmptyStartDark",
+          "title": "an empty page, dark",
+          "x": 11088,
+          "y": 5764,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-empty-page"
+        },
+        {
+          "name": "CanvasAppEmptyStartNoSession",
+          "title": "an empty page with no agent",
+          "x": 9568,
+          "y": 6792,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-empty-page"
+        },
+        {
+          "name": "CanvasAppMobileEmptyStart",
+          "title": "an empty page, phone",
+          "x": 11088,
+          "y": 6792,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-empty-page"
+        },
+        {
+          "name": "CanvasAppMobileEmptyStartNoSession",
+          "title": "an empty page with no agent, phone",
+          "x": 11558,
+          "y": 6792,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-empty-page"
         }
       ]
     },

@@ -60,7 +60,7 @@ class Component extends BoardLogic {
     const rtl = scope === 'boards-rtl'
     const names = {
       none: ['All pages'],
-      page: ['Checkout page'],
+      page: [target && target !== 'Dialog' ? target : 'Checkout page'],
       section: ['Payment'],
       board: [target || 'Dialog'],
       boards: ['Button', 'Dialog', 'Table'],

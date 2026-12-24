@@ -4,7 +4,7 @@
 /* oxlint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from 'react'
 import { ApproveBox } from './approvals/approve-box'
 import { useApprovals } from './approvals/use-approvals'
 import { copyImage, copyPlainText } from './clipboard'
@@ -24,7 +24,8 @@ import { useEvents } from './comments/use-events'
 import { Frame } from './frame'
 import { GlobalSearch } from './global-search'
 import { editsOf, type Move } from './frame-edit'
-import { boardsInRect, buildPageLayout, type Rect } from './geometry'
+import { EmptyPage } from './empty-page'
+import { boardsInRect, buildPageLayout, nameRooms, pageInView, type Rect } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
 import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
@@ -168,8 +169,19 @@ export function PageCanvas({
   )
   const [hovered, setHovered] = useState<string | null>(null)
   const [pick, setPick] = useState<PickedElement | null>(null)
-  const [rightOpen, setRightOpen] = useState(
+  const empty = manifest.boards.length === 0
+  const emptyNow = useRef(empty)
+  emptyNow.current = empty
+  // An empty page has the prompt box in the middle, so its inspector starts closed. The first board brings back the state of before.
+  const [emptyRightOpen, setEmptyRightOpen] = useState(false)
+  const [filledRightOpen, setFilledRightOpen] = useState(
     () => !(typeof window !== 'undefined' && window.innerWidth <= TABLET_MAX_WIDTH),
+  )
+  const rightOpen = empty ? emptyRightOpen : filledRightOpen
+  const setRightOpen = useCallback(
+    (next: SetStateAction<boolean>) =>
+      emptyNow.current ? setEmptyRightOpen(next) : setFilledRightOpen(next),
+    [],
   )
   const [rightTab, setRightTab] = useState<RightDrawerTab>('inspector')
   const [activeComment, setActiveComment] = useState<string | null>(null)
@@ -191,7 +203,7 @@ export function PageCanvas({
       setMinimap(false)
     } else if (!isNarrowLayout(layoutMode) && isNarrowLayout(prev)) {
       setSidebarShown(readSidebar())
-      setRightOpen(true)
+      setFilledRightOpen(true)
       setMinimap(readMinimap())
     }
     if (layoutMode === 'phone') {
@@ -255,6 +267,7 @@ export function PageCanvas({
     layout,
     pageId: manifest.id,
     focus,
+    phone: layoutMode === 'phone',
     hand: tool === 'hand',
     marquee: tool === 'move',
     marqueeRef,
@@ -403,6 +416,7 @@ export function PageCanvas({
     edit,
     selection,
     moving,
+    phone: layoutMode === 'phone',
     onSelect: select,
     dropAreas,
     onTarget: setDropTarget,
@@ -419,6 +433,10 @@ export function PageCanvas({
   const placedSectionList = useMemo(
     () => placedSections(sections, boards),
     [sections, boards],
+  )
+  const rooms = useMemo(
+    () => nameRooms(boards, placedSectionList.map((placed) => placed.bounds)),
+    [boards, placedSectionList],
   )
   const placedRef = useRef(placedSectionList)
   useEffect(() => {
@@ -753,9 +771,13 @@ export function PageCanvas({
     [manifest.boards, sectionOf],
   )
   const playingOnCanvas = selection.interacting ? only : null
+  const [wholePage, setWholePage] = useState(true)
+  const nowWhole = pageInView(boards, view, camera.size, wholePage)
+  if (nowWhole !== wholePage) setWholePage(nowWhole)
+  const minimapShown = minimap ?? !nowWhole
   const toggleMinimap = () => {
-    writeMinimap(!minimap)
-    setMinimap(!minimap)
+    writeMinimap(!minimapShown)
+    setMinimap(!minimapShown)
   }
 
   const commands = useMemo<CommandHandlers>(() => {
@@ -1014,6 +1036,7 @@ export function PageCanvas({
   )
   // A composer mounts with the current signal value, so a bump for one that is not on screen yet has to run after the render that mounts it.
   const showComposer = (bump: () => void) => {
+    if (empty && !rightOpen) return bump()
     const mounted = rightOpen && rightTab === 'inspector'
     openRightDrawer('inspector')
     if (mounted) bump()
@@ -1283,6 +1306,8 @@ export function PageCanvas({
               <Frame
                 key={board.name}
                 board={board}
+                room={rooms.get(board.name) ?? 0}
+                named={hovered === board.name || only === board.name}
                 mounted={Boolean(entry?.mounted)}
                 hidden={!isVisible(mounts.state, board.name)}
                 report={entry?.report}
@@ -1342,6 +1367,9 @@ export function PageCanvas({
             onCancel={() => setPick(null)}
           />
         ) : null}
+        {empty ? (
+          <EmptyPage page={manifest.id} title={manifest.title} scope={composerScope} phone={layoutMode === 'phone'} focusSignal={askFocus} />
+        ) : null}
         <Toolbar
           tool={tool}
           onTool={pickTool}
@@ -1398,7 +1426,7 @@ export function PageCanvas({
           actions={actions}
           selected={selection.names}
           onFitSelection={fitSelected}
-          minimap={minimap}
+          minimap={minimapShown}
           onToggleMinimap={switchMinimap}
           queued={visibleQueuedThumbs(thumbs.queued, server.serverDown)}
           offline={server.serverDown}
