@@ -9,6 +9,8 @@ The boards and the app in `app/src/canvas/` must show the same thing.
 A change to one updates the other in the same pull request.
 The page `cloud` (`/p/cloud`) holds the `Cloud*` boards, the design of the hosted cloud workspace.
 That product has no app code in this repository yet, so those boards have no row in the table below and no app file to match.
+The page `council` (`/p/council`) holds proposals that are not built: the change views (`CanvasChanges*`) and the council of judges (`CanvasCouncil*`), with their parts `CanvasAgentMark` and `CanvasChangeSample*`.
+They have no row in the table below until their app code exists. A slice that builds one adds its row. The plan is `.agents/plans/2026-12-23-council-change-views/`.
 
 | App source | Board |
 |---|---|

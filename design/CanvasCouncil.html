@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Council: running</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--popover:#ffffff;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa;--play-solid:#2563eb}
+.co{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;background:var(--shell);font-family:system-ui,sans-serif;color:var(--foreground);font-size:14px}
+.co *{box-sizing:border-box}
+.co button{font:inherit;color:inherit;cursor:pointer}
+.co button:focus-visible,.co a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.co-head{display:flex;align-items:center;gap:12px;flex-shrink:0;height:56px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.co-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;margin:0;padding:0 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);color:var(--foreground);font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none}
+.co .co-main{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.co .co-back{border-color:transparent;background:transparent;padding:0 10px 0 6px}
+.co-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.co-seg button{display:inline-flex;align-items:center;justify-content:center;height:30px;margin:0;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:var(--muted-foreground)}
+.co-seg button[aria-pressed="true"]{background:var(--secondary);font-weight:600;color:var(--foreground)}
+.co-body{display:flex;flex:1;min-height:0}
+.co-stage{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0;min-height:0}
+.co-steps{display:flex;align-items:center;gap:8px;margin:0;padding:16px 16px 0;list-style:none;font-size:13px;color:var(--muted-foreground)}
+.co-steps li{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9999px;white-space:nowrap}
+.co-steps li[aria-current="step"]{background:var(--info);color:var(--info-foreground);font-weight:600}
+.co-panel{display:flex;flex-direction:column;gap:18px;width:372px;flex-shrink:0;overflow:auto;padding:18px;border-left:1px solid var(--border);background:var(--card)}
+.co-h{margin:0;font-size:12px;font-weight:500;color:var(--muted-foreground)}
+.co-sec{display:flex;flex-direction:column;gap:8px}
+.co-seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:6px;border:0;border-radius:14px;background:transparent;text-align:center}
+.co-seat[aria-pressed="true"]{background:var(--card);box-shadow:0 0 0 1px var(--border-strong)}
+.co-disc{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:4px;border-radius:50%;background:var(--card)}
+.co-disc svg.co-ring{position:absolute;inset:0;transform:rotate(-90deg)}
+.co-badge{position:absolute;right:-4px;bottom:-4px;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border:2px solid var(--shell);border-radius:9999px;font-size:13px;font-weight:700}
+.co-table{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:50%;border:1px solid var(--border-strong);background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,0.14);text-align:center}
+.co-pick{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:60px;height:24px;border-radius:9999px;font-size:12px;font-weight:600}
+.co-foot{display:flex;align-items:center;gap:16px;align-self:stretch;flex-shrink:0;min-height:64px;padding:12px 16px;border-top:1px solid var(--border);background:var(--card)}
+.co-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:9999px;font-size:11px;font-weight:600;white-space:nowrap}
+.co-bar{position:relative;flex:1;height:6px;border-radius:3px;background:var(--muted);overflow:hidden}
+.co-bar span{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--foreground)}
+.co-find{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;line-height:18px}
+.co-grid{width:100%;border-collapse:collapse;font-size:13px}
+.co-grid th{padding:8px 12px;font-size:12px;font-weight:500;text-align:left;color:var(--muted-foreground);border-bottom:1px solid var(--border);white-space:nowrap}
+.co-grid td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.co-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.co-ver{position:absolute;display:flex;flex-direction:column;gap:6px;margin:0;padding:6px;border-radius:12px;background:var(--card);text-align:left}
+.co-note{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;font-size:13px;line-height:18px}
+.co-phone .co-head{gap:4px;padding:0 8px}
+.co-phone .co-body{flex-direction:column;overflow:auto}
+.co-phone .co-stage{flex:0 0 auto}
+.co-phone .co-panel{width:auto;flex:0 0 auto;overflow:visible;border-left:0;border-top:1px solid var(--border);padding:16px 12px}
+.co-phone .co-btn{height:44px}
+.co-phone .co-seg{align-self:stretch;margin:12px 12px 0}
+.co-phone .co-seg button{flex:1;height:44px}
+.co-phone .co-foot{flex-wrap:wrap;gap:8px 16px;padding:12px}
+.co-phone .co-steps{padding:12px 12px 0}
+@keyframes co-spin{to{transform:rotate(270deg)}}
+.co-disc svg.co-spin{animation:co-spin 1.8s linear infinite}
+@media (prefers-reduced-motion:reduce){.co-disc svg.co-spin{animation:none}}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div class="{{rootClass}}">
+<header class="co-head">
+<a class="co-btn co-back" href="CanvasApp.html" aria-label="Back to canvas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>Back to canvas</span></sc-if></a>
+<h1 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600">{{heading}}</h1>
+<span class="co-chip" role="status" style="background:{{tone.bg}};color:{{tone.fg}}">{{tone.label}}</span>
+<span style="flex:1"></span>
+<sc-if value="{{wideTabs}}"><div class="co-seg" role="group" aria-label="View"><button type="button" aria-pressed="{{tableOn}}" onClick="{{showTable}}">Round table</button><button type="button" aria-pressed="{{climbOn}}" onClick="{{showClimb}}">Climb</button></div><span style="flex:1"></span></sc-if>
+<sc-if value="{{canSetup}}"><a class="co-btn" href="CanvasCouncilSetup.html">Change setup</a></sc-if>
+<sc-if value="{{canStart}}"><button type="button" class="co-btn co-main">Start</button></sc-if>
+<sc-if value="{{canStop}}"><button type="button" class="co-btn" style="color:var(--destructive)">Stop</button></sc-if>
+</header>
+<div class="co-body">
+<sc-if value="{{phoneTabs}}"><div class="co-seg" role="group" aria-label="View"><button type="button" aria-pressed="{{tableOn}}" onClick="{{showTable}}">Round table</button><button type="button" aria-pressed="{{climbOn}}" onClick="{{showClimb}}">Climb</button></div></sc-if>
+<sc-if value="{{isTable}}">
+<main class="co-stage">
+<ol class="co-steps" aria-label="Steps of this round"><sc-for list="{{steps}}" as="s"><li aria-current="{{s.current}}"><sc-if value="{{s.done}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>{{s.label}}</li></sc-for></ol>
+<div style="display:flex;align-items:center;justify-content:center;flex:1;min-height:0">
+<div style="position:relative;width:{{g.w}}px;height:{{g.h}}px;flex-shrink:0">
+<div class="co-table" style="left:{{g.tx}}px;top:{{g.ty}}px;width:{{g.td}}px;height:{{g.td}}px">
+<div style="position:relative;width:{{g.iw}}px;height:{{g.ih}}px;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px var(--border)"><div style="position:absolute;left:0;top:0;transform:scale({{g.is}});transform-origin:0 0"><import name="CanvasChangeSample" version="{{thumbVersion}}" theme="{{theme}}"></import></div></div>
+<span style="font-size:{{g.f1}}px;font-weight:600">{{center.title}}</span>
+<span style="max-width:{{g.cw}}px;font-size:12px;line-height:16px;color:var(--muted-foreground)">{{center.text}}</span>
+</div>
+<sc-for list="{{seats}}" as="s">
+<button type="button" class="co-seat" aria-pressed="{{s.open}}" aria-label="{{s.aria}}" onClick="{{s.pick}}" style="left:{{s.x}}px;top:{{s.y}}px;width:{{g.sw}}px">
+<span class="co-disc" style="width:{{g.sd}}px;height:{{g.sd}}px">
+<svg class="{{s.ringClass}}" width="{{g.sd}}" height="{{g.sd}}" viewBox="0 0 72 72" fill="none" aria-hidden="true"><circle cx="36" cy="36" r="33.5" stroke="var(--border-strong)" stroke-width="2"></circle><circle cx="36" cy="36" r="33.5" stroke="{{s.color}}" stroke-width="5" pathLength="100" stroke-dasharray="{{s.dash}} 100"></circle></svg>
+<import name="CanvasAgentMark" agent="{{s.agent}}" size="{{g.mark}}" theme="{{theme}}"></import>
+<sc-if value="{{s.badge}}"><span class="co-badge" style="background:{{s.badgeBg}};color:{{s.badgeFg}}">{{s.badge}}</span></sc-if>
+</span>
+<span style="font-size:14px;font-weight:600">{{s.label}}</span>
+<span style="font-size:12px;line-height:16px;color:{{s.textColor}}">{{s.text}}</span>
+</button>
+<sc-if value="{{s.vote}}"><span class="co-pick" style="left:{{s.vx}}px;top:{{s.vy}}px;background:{{s.voteBg}};color:{{s.voteFg}}">{{s.vote}}</span></sc-if>
+</sc-for>
+</div>
+</div>
+<div class="co-foot">
+<span style="display:inline-flex;align-items:center;gap:10px"><span style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:10px"><import name="CanvasAgentMark" agent="claude-code" size="32" theme="{{theme}}"></import></span><span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600">{{builder.title}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{builder.text}}</span></span></span>
+<span style="flex:1"></span>
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600" class="co-num">{{cost.title}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{cost.text}}</span></span>
+</div>
+</main>
+</sc-if>
+<sc-if value="{{isClimb}}">
+<main class="co-stage" style="align-items:stretch;overflow:auto">
+<div style="flex-shrink:0;overflow-x:auto;padding:{{c.pad}}px"><div style="position:relative;width:{{c.w}}px;height:{{c.h}}px;margin:0 auto">
+<svg width="{{c.w}}" height="{{c.h}}" fill="none" aria-hidden="true" style="position:absolute;left:0;top:0"><sc-for list="{{links}}" as="l"><path d="{{l.d}}" stroke="{{l.color}}" stroke-width="3" stroke-dasharray="{{l.dash}}"></path></sc-for></svg>
+<sc-for list="{{versions}}" as="v"><a class="co-ver" href="CanvasChanges.html" aria-label="{{v.aria}}" style="left:{{v.x}}px;top:{{v.y}}px;width:156px;border:{{v.border}};opacity:{{v.fade}};color:var(--foreground);text-decoration:none"><span style="position:relative;display:block;width:144px;height:104px;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px var(--border)"><span style="position:absolute;left:0;top:0;transform:scale(0.2);transform-origin:0 0"><import name="CanvasChangeSample" version="{{v.version}}" theme="{{theme}}"></import></span></span><span style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:13px;font-weight:600">{{v.label}}</span><span class="co-chip" style="background:{{v.bg}};color:{{v.fg}}">{{v.result}}</span></span></a></sc-for>
+</div></div>
+<div style="flex-shrink:0;overflow-x:auto;margin:{{c.tm}};border:1px solid var(--border);border-radius:12px;background:var(--card)"><table class="co-grid" style="min-width:{{c.tw}}px"><thead><tr><th scope="col">Version</th><th scope="col">Codex</th><th scope="col">OpenCode</th><th scope="col">Pi</th><th scope="col">Blind pick</th><th scope="col">Result</th></tr></thead><tbody><sc-for list="{{rows}}" as="r"><tr><td style="font-weight:600;white-space:nowrap">{{r.label}}</td><sc-for list="{{r.scores}}" as="x"><td class="co-num"><span style="font-weight:600">{{x.now}}</span> <span style="font-size:12px;color:var(--muted-foreground)">{{x.delta}}</span></td></sc-for><td class="co-num">{{r.pick}}</td><td style="min-width:240px">{{r.why}}</td></tr></sc-for></tbody></table></div>
+<p style="margin:{{c.nm}};font-size:12px;line-height:18px;color:var(--muted-foreground)">Numbers are each judge's overall score, 0 to 10, and the change from the last kept version. The baseline was scored twice, and scores moved by at most 1. A smaller or equal drop does not count.</p>
+</main>
+</sc-if>
+<aside class="co-panel" aria-label="{{panelLabel}}">
+<sc-if value="{{seatOpen}}">
+<div style="display:flex;align-items:center;gap:12px"><span style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0;border:1px solid var(--border);border-radius:50%"><import name="CanvasAgentMark" agent="{{seat.agent}}" size="32" theme="{{theme}}"></import></span><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span style="font-size:16px;font-weight:600">{{seat.label}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{seat.model}}</span></span><button type="button" class="co-btn" aria-label="Close seat" onClick="{{closeSeat}}" style="width:34px;padding:0;border-color:transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<sc-if value="{{seat.problem}}"><div class="co-note" style="background:{{seat.noteBg}};color:{{seat.noteFg}}"><span style="font-weight:600">{{seat.problem}}</span><span>{{seat.problemText}}</span><span style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{seat.actions}}" as="a"><button type="button" class="co-btn">{{a}}</button></sc-for></span></div></sc-if>
+<sc-if value="{{seat.waiting}}"><div class="co-note" style="background:var(--secondary)"><span style="font-weight:600">{{seat.waiting}}</span><span style="color:var(--muted-foreground)">{{seat.waitingText}}</span></div></sc-if>
+<sc-if value="{{seat.done}}">
+<p style="margin:0;font-size:15px;line-height:22px;font-weight:500">"{{seat.verdict}}"</p>
+<section class="co-sec"><h2 class="co-h">{{seat.scoreTitle}}</h2><sc-for list="{{seat.scores}}" as="x"><div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="width:64px;font-weight:{{x.weight}}">{{x.label}}</span><span class="co-bar"><span style="width:{{x.w}}%"></span></span><span class="co-num" style="width:18px;text-align:right;font-weight:600">{{x.now}}</span><span class="co-num" style="width:24px;font-size:12px;color:var(--muted-foreground)">{{x.delta}}</span></div></sc-for></section>
+<sc-if value="{{seat.vote}}"><section class="co-sec"><h2 class="co-h">Blind pick</h2><p style="margin:0;font-size:13px;line-height:20px">{{seat.vote}}</p></section></sc-if>
+<section class="co-sec"><h2 class="co-h">{{seat.findTitle}}</h2><sc-for list="{{seat.findings}}" as="f"><div class="co-find"><span style="display:flex;align-items:center;gap:8px"><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.where}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></div></sc-for></section>
+<section class="co-sec"><h2 class="co-h">Keep</h2><p style="margin:0;font-size:13px;line-height:20px">The table is easy to scan.</p></section>
+</sc-if>
+</sc-if>
+<sc-if value="{{noSeat}}">
+<section class="co-sec"><h2 style="margin:0;font-size:16px;font-weight:600">{{sum.title}}</h2><p style="margin:0;font-size:13px;line-height:20px;color:var(--muted-foreground)">{{sum.text}}</p><sc-if value="{{sum.actions}}"><span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"><sc-for list="{{sum.actions}}" as="a"><button type="button" class="{{a.cls}}">{{a.label}}</button></sc-for></span></sc-if></section>
+<sc-if value="{{hasRules}}"><section class="co-sec"><h2 class="co-h">To keep the new version</h2><sc-for list="{{rules}}" as="r"><div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px"><span class="co-chip" style="justify-content:center;width:64px;background:{{r.bg}};color:{{r.fg}}">{{r.state}}</span><span style="flex:1">{{r.text}}</span></div></sc-for></section></sc-if>
+<sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a class="co-btn" href="CanvasChanges.html" style="align-self:flex-start">Show the change</a></section></sc-if>
+<sc-if value="{{hasFindings}}"><section class="co-sec"><h2 class="co-h">Findings, most severe first</h2><sc-for list="{{shared}}" as="f"><div class="co-find"><span style="display:flex;align-items:center;gap:8px"><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.by}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></div></sc-for></section></sc-if>
+<section class="co-sec"><h2 class="co-h">Criteria</h2><p style="margin:0;font-size:13px;line-height:20px">Clarity, Layout and Trust, each 0 to 10, and one overall score. They do not change after the start.</p></section>
+</sc-if>
+</aside>
+</div>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"running","options":["idle","running","picking","limited","failed","paused","finished","review"]},"tab":{"editor":"enum","default":"table","options":["table","climb"]},"seat":{"editor":"enum","default":"0","options":["0","1","2","3"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+const SEATS = [
+  { agent: 'codex', label: 'Codex', model: 'Model set in Codex, high effort', angle: -90 },
+  { agent: 'opencode', label: 'OpenCode', model: 'Model set in OpenCode', angle: 30 },
+  { agent: 'pi', label: 'Pi', model: 'Model set in Pi, high thinking', angle: 150 },
+]
+const TONES = {
+  idle: ['Ready', 'var(--secondary)', 'var(--foreground)'],
+  running: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
+  picking: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
+  limited: ['Waiting for a seat', 'var(--warning)', 'var(--warning-foreground)'],
+  failed: ['A seat failed', 'var(--destructive-tint)', 'var(--destructive)'],
+  paused: ['Paused', 'var(--warning)', 'var(--warning-foreground)'],
+  finished: ['Finished', 'var(--success)', 'var(--success-foreground)'],
+  review: ['Review done', 'var(--success)', 'var(--success-foreground)'],
+}
+const OK = { bg: 'var(--success)', fg: 'var(--success-foreground)' }
+const BAD = { bg: 'var(--destructive-tint)', fg: 'var(--destructive)' }
+const WAIT = { bg: 'var(--secondary)', fg: 'var(--foreground)' }
+const WARN = { bg: 'var(--warning)', fg: 'var(--warning-foreground)' }
+const LOW = { level: 'Low', where: 'Layout, dark, 390 px', defect: 'The role pills do not line up with the header button.', fix: 'Fix: align both to the right edge.', ...WAIT }
+const HIGH = { level: 'High', where: 'Clarity, light, 1440 px', defect: 'Invite people looks like a minor action.', fix: 'Fix: make it the filled button.', ...BAD }
+const MEDIUM = { level: 'Medium', where: 'Clarity, light, 1440 px', defect: 'Billing does not say that plans are there too.', fix: 'Fix: name it "Plans and billing".', ...WARN }
+const VERDICTS = {
+  codex: 'The main action is clear now, but the notice below the table is easy to miss.',
+  opencode: 'A calm page that says who has access. The new count helps.',
+  pi: 'Better than before, and the owner now stands out.',
+}
+class Component extends BoardLogic {
+  constructor(props) {
+    super(props)
+    this.state = { tab: props.tab, seat: Number(props.seat) }
+  }
+  seatState(index) {
+    const { state } = this.props
+    const done = (score, was) => ({ kind: 'done', dash: 100, color: 'var(--success-foreground)', badge: String(score), badgeBg: 'var(--success)', badgeFg: 'var(--success-foreground)', text: was === undefined ? 'Verdict is in' : `Overall ${score}, was ${was}` })
+    const reading = { kind: 'reading', dash: 50, color: 'var(--play)', text: 'Opened 2 of 4 images' }
+    const writing = { kind: 'writing', dash: 25, spin: true, color: 'var(--play)', text: 'Working' }
+    if (state === 'idle') return { kind: 'idle', dash: 0, color: 'var(--border-strong)', text: 'Ready' }
+    if (state === 'running') return [writing, reading, done(8, 7)][index]
+    if (state === 'picking') return [{ ...done(8, 7), vote: 'New' }, { ...done(8, 8), vote: 'Same' }, { ...done(8, 7), text: 'Comparing A and B', color: 'var(--play)', dash: 25, spin: true }][index]
+    if (state === 'limited') return [done(8, 7), done(8, 8), { kind: 'limited', dash: 100, color: 'var(--warning-foreground)', badge: '!', badgeBg: 'var(--warning)', badgeFg: 'var(--warning-foreground)', text: 'Usage limit until 15:45' }][index]
+    if (state === 'failed') return [done(8, 7), { kind: 'failed', dash: 100, color: 'var(--destructive)', badge: '!', badgeBg: 'var(--destructive-tint)', badgeFg: 'var(--destructive)', text: 'No verdict' }, done(8, 7)][index]
+    if (state === 'paused') return [{ ...done(7, 7), vote: 'Kept' }, { ...done(6, 8), vote: 'Kept' }, { ...done(7, 7), vote: 'New' }][index]
+    if (state === 'review') return [done(6), done(7), done(6)][index]
+    return [{ ...done(9, 7), vote: 'New' }, { ...done(9, 8), vote: 'New' }, { ...done(9, 7), vote: 'New' }][index]
+  }
+  renderVals() {
+    const { theme, state, size } = this.props
+    const { tab, seat } = this.state
+    const phone = size === 'phone'
+    const review = state === 'review'
+    const g = phone
+      ? { w: 366, h: 384, cx: 183, cy: 232, td: 164, r: 128, top: 160, sd: 52, sw: 124, mark: 32, iw: 72, ih: 52, is: 0.1, f1: 13, cw: 130 }
+      : { w: 820, h: 620, cx: 410, cy: 350, td: 310, r: 250, top: 250, sd: 76, sw: 190, mark: 48, iw: 180, ih: 130, is: 0.25, f1: 16, cw: 210 }
+    g.tx = g.cx - g.td / 2
+    g.ty = g.cy - g.td / 2
+    const seats = SEATS.map((item, index) => {
+      const now = this.seatState(index)
+      const rad = (item.angle * Math.PI) / 180
+      const x = g.cx + Math.cos(rad) * g.r * (phone ? 0.95 : 1.12)
+      const y = g.cy + Math.sin(rad) * (index === 0 ? g.top : g.r)
+      const edge = g.td / 2
+      const colors = { New: OK, Kept: WARN, Same: WAIT }[now.vote] || WAIT
+      return {
+        ...item,
+        ...now,
+        x: x - g.sw / 2,
+        y: y - g.sd / 2 - 6,
+        ringClass: now.spin ? 'co-ring co-spin' : 'co-ring',
+        textColor: { limited: 'var(--warning-foreground)', failed: 'var(--destructive)' }[now.kind] || 'var(--muted-foreground)',
+        open: seat === index + 1 ? 'true' : 'false',
+        aria: `${item.label}: ${now.text}${now.vote ? `, picked ${now.vote}` : ''}`,
+        pick: () => this.setState({ seat: seat === index + 1 ? 0 : index + 1 }),
+        vx: g.cx + Math.cos(rad) * edge - 30,
+        vy: g.cy + Math.sin(rad) * edge - 12,
+        voteBg: colors.bg,
+        voteFg: colors.fg,
+      }
+    })
+    const order = ['Build', 'Capture', 'Score', 'Blind pick', 'Decide']
+    const at = { running: 2, picking: 3, limited: 2, failed: 2, paused: 5, finished: 5 }[state]
+    const steps = review
+      ? ['Capture', 'Score'].map((label) => ({ label, done: true, current: 'false' }))
+      : (state === 'idle' ? ['Baseline, twice', ...order] : order).map((label, index) => ({ label, done: at > index, current: at === index ? 'step' : 'false' }))
+    const center = {
+      idle: ['Baseline', 'Each seat scores the page twice before round 1'],
+      running: ['Scoring round 2', '1 of 3 seats is done'],
+      picking: ['Blind pick, round 2', 'Judges do not know which version is new'],
+      limited: ['Round 2 waits', '2 of 3 verdicts are in and stay'],
+      failed: ['Round 2 waits', '2 of 3 verdicts are in and stay'],
+      paused: ['Round 3 reverted', 'Two rounds in a row kept nothing'],
+      finished: ['Round 3 kept', 'Every seat gives 9 or more'],
+      review: ['3 verdicts', '6 findings, 2 high'],
+    }[state]
+    const sums = {
+      idle: ['Ready to start', 'First each seat scores the page twice, to see how much its scores move on their own. Then Claude Code changes a copy of the board, and the seats judge each round.'],
+      running: ['Round 2', 'Claude Code made 2 changes. The seats score the new version now. No seat sees the scores of another.'],
+      picking: ['Round 2', 'Each seat sees the last kept version and the new one as A and B, in random order.'],
+      limited: ['Pi reached its usage limit', 'The round waits. It is not counted as lost, and the other 2 verdicts stay.', [['Try now', 1], ['Change this seat', 0]]],
+      failed: ['OpenCode gave no verdict', 'Its answer had no scores. The round waits, and the other 2 verdicts stay.', [['Run this seat again', 1], ['Change this seat', 0]]],
+      paused: ['Two rounds kept nothing', 'The copy is back at round 1. Read why both rounds lost, then decide. 1 round is left.', [['Try a different fix', 1], ['Finish here', 0]]],
+      finished: ['The climb is finished', 'Every seat gives 9 or more, and no finding is high. The climb worked on a copy, so your board has not changed yet.', [['Use round 3', 1], ['Keep the original', 0]]],
+      review: ['The council is done', 'The page did not change. Send the findings you agree with to an agent session, or start a climb.', [['Start a climb', 1], ['Send findings', 0]]],
+    }[state]
+    const rule = (value, text) => ({ text, state: value, ...(value === 'Yes' ? OK : value === 'No' ? BAD : WAIT) })
+    const rules = {
+      running: [rule('Open', 'At least 2 of 3 seats pick the new version.'), rule('Open', 'No score drops by more than 1.')],
+      picking: [rule('Open', 'At least 2 of 3 seats pick the new version. 1 did so far.'), rule('Yes', 'No score drops by more than 1.')],
+      limited: [rule('Open', 'At least 2 of 3 seats pick the new version.'), rule('Open', 'No score drops by more than 1.')],
+      failed: [rule('Open', 'At least 2 of 3 seats pick the new version.'), rule('Open', 'No score drops by more than 1.')],
+      paused: [rule('No', 'At least 2 of 3 seats pick the new version. 1 did.'), rule('No', 'No score drops by more than 1. OpenCode went from 8 to 6.')],
+      finished: [rule('Yes', 'At least 2 of 3 seats pick the new version. All 3 did.'), rule('Yes', 'No score drops by more than 1.')],
+    }[state]
+    const now = seat > 0 ? seats[seat - 1] : null
+    const doneSeat = Boolean(now) && now.kind === 'done'
+    const score = doneSeat ? Number(now.badge) : 0
+    const before = { codex: 7, opencode: 8, pi: 7 }[now ? now.agent : 'codex']
+    const signed = (value) => (value > 0 ? `+${value}` : value < 0 ? String(value) : '=')
+    const detail = now && {
+      agent: now.agent,
+      label: now.label,
+      model: now.model,
+      done: doneSeat,
+      problem: { limited: 'Usage limit until 15:45', failed: 'No verdict' }[now.kind],
+      problemText: { limited: 'Pi stopped before it wrote a verdict. irsim runs this seat again at 15:46.', failed: 'The answer had no scores. The log is in the council folder.' }[now.kind],
+      actions: { limited: ['Try now', 'Change seat', 'Stop the climb'], failed: ['Run again', 'Change seat', 'Open the log'] }[now.kind] || [],
+      noteBg: now.kind === 'failed' ? BAD.bg : WARN.bg,
+      noteFg: now.kind === 'failed' ? BAD.fg : WARN.fg,
+      waiting: { idle: 'Not started', reading: 'Opened 2 of 4 images', writing: 'Working' }[now.kind],
+      waitingText: { idle: 'Scores and findings show here.', reading: 'Started 40 seconds ago. Scores show when the seat is done.', writing: 'This agent does not report its steps. Started 40 seconds ago.' }[now.kind],
+      verdict: review ? 'The page is easy to read, but the main action does not stand out.' : VERDICTS[now.agent],
+      vote: now.vote && { New: 'Picked the new version. "The main button is easier to find."', Same: 'No difference that matters to a person who uses this page.', Kept: 'Picked the last kept version. "The new notice takes attention from the table."' }[now.vote],
+      scores: doneSeat ? [['Clarity', score - 1, before - 1], ['Layout', score, before], ['Trust', score, before], ['Overall', score, before]].map(([label, value, old]) => ({ label, now: value, w: value * 10, delta: review ? '' : signed(value - old), weight: label === 'Overall' ? 600 : 400 })) : [],
+      scoreTitle: review ? 'Scores' : 'Scores, and the change from round 1',
+      findTitle: '2 findings',
+      findings: review ? [now.agent === 'opencode' ? MEDIUM : HIGH, LOW] : [
+        { level: 'Medium', where: 'Clarity, light, 1440 px', defect: 'The invites notice sits below the table, where few people look.', fix: 'Fix: move it above the table.', ...WARN },
+        LOW,
+      ],
+    }
+    // Climb: a kept version is one step up, a reverted one drops below the last kept version.
+    const list = {
+      idle: [['Baseline', 'next']],
+      running: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'now']],
+      paused: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'reverted']],
+      finished: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'kept']],
+    }
+    const path = list[state] || list.running
+    const RESULT = { start: ['Start', WAIT], next: ['Next', WAIT], kept: ['Kept', OK], reverted: ['Reverted', BAD], now: ['Judging', { bg: 'var(--info)', fg: 'var(--info-foreground)' }] }
+    const stepX = phone ? 184 : 220
+    const h = 350
+    let level = 0
+    let last = null
+    const links = []
+    const versions = path.map(([label, kind], index) => {
+      const lift = kind === 'kept' || kind === 'now' ? level + 1 : kind === 'reverted' ? level - 1.15 : level
+      const y = h - 150 - 12 - 40 - lift * 62
+      const x = index * stepX + 2
+      if (last) {
+        const lost = kind === 'reverted'
+        links.push({ d: `M${last.x + 156} ${last.y + (lost ? 100 : 60)} H${x - 14} V${y + 70} H${x}`, color: lost ? 'var(--destructive)' : kind === 'now' ? 'var(--play)' : 'var(--success-foreground)', dash: kind === 'kept' ? 'none' : '6 5' })
+      }
+      const point = { x, y }
+      if (kind !== 'reverted' && kind !== 'now') {
+        last = point
+        level = lift
+      }
+      const [result, colors] = RESULT[kind]
+      return { x, y, label, result, ...colors, aria: `${label}: ${result}. Show the change`, version: kind === 'start' || kind === 'next' ? 'before' : 'after', fade: 1, border: kind === 'kept' ? '2px solid var(--success-foreground)' : kind === 'reverted' ? '2px dashed var(--destructive)' : '2px solid var(--border-strong)' }
+    })
+    const row = (label, scores, pick, why) => ({ label, pick, why, scores: scores.map(([value, delta]) => ({ now: value, delta })) })
+    const base = row('Baseline', [['6', ''], ['7', ''], ['6', '']], '', 'Scored twice')
+    const one = row('Round 1', [['7', '+1'], ['8', '+1'], ['7', '+1']], '3 of 3 new', 'Kept')
+    const two = row('Round 2', [['7', '='], ['8', '='], ['5', '-2']], '1 of 3 new', 'Reverted: most seats did not pick it, and Pi fell by 2')
+    const rows = {
+      idle: [row('Baseline', [['', ''], ['', ''], ['', '']], '', 'Not started')],
+      running: [base, one, row('Round 2', [['...', ''], ['...', ''], ['8', '+1']], '', 'The seats are scoring')],
+      paused: [base, one, two, row('Round 3', [['7', '='], ['6', '-2'], ['7', '=']], '1 of 3 new', 'Reverted: most seats did not pick it, and OpenCode fell by 2')],
+      finished: [base, one, two, row('Round 3', [['9', '+2'], ['9', '+1'], ['9', '+2']], '3 of 3 new', 'Kept')],
+    }
+    const spent = { idle: 0, running: 13, picking: 17, limited: 14, failed: 14, paused: 24, finished: 24, review: 3 }[state]
+    const tone = TONES[state]
+    const table = tab !== 'climb' || review
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme,
+      rootClass: phone ? 'co co-phone' : 'co',
+      wide: !phone,
+      heading: phone ? 'Team' : review ? 'Team, council review' : 'Team, full climb',
+      tone: { label: tone[0], bg: tone[1], fg: tone[2] },
+      wideTabs: !phone && !review,
+      phoneTabs: phone && !review,
+      isTable: table,
+      isClimb: !table,
+      tableOn: table ? 'true' : 'false',
+      climbOn: table ? 'false' : 'true',
+      showTable: () => this.setState({ tab: 'table' }),
+      showClimb: () => this.setState({ tab: 'climb', seat: 0 }),
+      canSetup: state === 'idle' && !phone,
+      canStart: state === 'idle',
+      canStop: ['running', 'picking', 'limited', 'failed', 'paused'].includes(state),
+      steps: phone ? steps.map((item, index) => ({ ...item, label: `Step ${index + 1} of ${steps.length}: ${item.label}` })).filter((item) => item.current === 'step') : steps,
+      g,
+      thumbVersion: state === 'idle' || review ? 'before' : 'after',
+      center: { title: center[0], text: center[1] },
+      seats,
+      builder: { title: review ? 'Claude Code asked for this review' : 'Claude Code makes the changes', text: 'Session "Team page". It has no seat.' },
+      cost: { title: review ? '3 judge runs' : `${spent} of 30 judge runs`, text: phone ? 'From your own plans' : 'Each seat uses the plan of its own agent' },
+      c: { w: path.length * stepX - (stepX - 160), h, pad: phone ? 12 : 24, tw: phone ? 640 : 0, tm: phone ? '0 12px' : '0 24px', nm: phone ? '10px 12px 16px' : '10px 24px 20px' },
+      links,
+      versions,
+      rows: rows[state] || rows.running,
+      seatOpen: Boolean(now),
+      noSeat: !now,
+      panelLabel: now ? `${now.label} verdict` : 'This round',
+      seat: detail || { scores: [], findings: [], actions: [] },
+      closeSeat: () => this.setState({ seat: 0 }),
+      sum: { title: sums[0], text: sums[1], actions: sums[2] && sums[2].map(([label, main]) => ({ label, cls: main ? 'co-btn co-main' : 'co-btn' })) },
+      hasRules: Boolean(rules),
+      rules: rules || [],
+      hasFindings: review,
+      shared: [{ ...HIGH, by: 'Codex' }, { ...HIGH, by: 'Pi', defect: 'The main action does not stand out from the text next to it.' }, { ...MEDIUM, by: 'OpenCode' }, { ...LOW, by: 'Codex' }, { ...LOW, by: 'OpenCode', defect: 'The gap under the title is smaller than the gap above it.', fix: 'Fix: use the same gap.' }, { ...LOW, by: 'Pi', defect: 'The dates have low contrast.', fix: 'Fix: use the normal text color.' }],
+      hasFixes: !review && state !== 'idle',
+      fixTitle: ['paused', 'finished'].includes(state) ? 'Changes in round 3' : 'Changes in round 2',
+      fixes: [{ n: 1, text: 'Made Invite people the main button.' }, { n: 2, text: 'Added a notice for invites that wait for an answer.' }],
+    }
+  }
+}
+</script>
+</body>
+</html>
