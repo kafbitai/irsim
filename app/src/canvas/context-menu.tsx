@@ -31,6 +31,7 @@ import {
   Scan,
   SmilePlus,
   Sparkles,
+  Users,
   SquareSquare,
 } from '../ui/icons'
 import { SplitIcon } from '../ui/icons-custom'
@@ -50,6 +51,7 @@ const ICONS: Record<MenuItemId, React.ReactNode> = {
   play: <Play className={ICON} />,
   comment: <MessageSquare className={ICON} />,
   variants: <SplitIcon size={16} className={ICON} />,
+  council: <Users className={ICON} />,
   section: <PanelTop className={ICON} />,
   'create-section': <PanelTop className={ICON} />,
   'create-sub-section': <SquareSquare className={ICON} />,

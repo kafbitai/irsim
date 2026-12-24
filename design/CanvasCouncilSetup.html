@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Council setup: full climb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--popover:#ffffff;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa;--play-solid:#2563eb}
+.su{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100vh;box-sizing:border-box;overflow:hidden;background:var(--shell);font-family:system-ui,sans-serif;color:var(--foreground);font-size:14px}
+.su *{box-sizing:border-box}
+.su button,.su input{font:inherit;color:inherit}
+.su button{cursor:pointer}
+.su button:focus-visible,.su a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.su-dlg{position:relative;display:flex;flex-direction:column;width:760px;max-height:calc(100vh - 32px);border:1px solid var(--border);border-radius:16px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,0.14)}
+.su-body{display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto;padding:4px 24px 20px}
+.su-sec{display:flex;flex-direction:column;gap:8px}
+.su-h{margin:0;font-size:13px;font-weight:600}
+.su-m{margin:0;font-size:12px;line-height:18px;color:var(--muted-foreground)}
+.su-row{position:relative;display:grid;grid-template-columns:40px 1.2fr 1.3fr 1fr 34px;align-items:center;gap:10px}
+.su-sel{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;height:36px;margin:0;padding:0 10px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);font-size:13px;text-align:left}
+.su-sel::placeholder{color:var(--muted-foreground);opacity:1}
+.su-field{height:36px;margin:0;padding:0 10px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);font-size:13px;min-width:0}
+.su-critrow{display:grid;grid-template-columns:120px 1fr 34px;gap:10px;align-items:center}
+.su-phone .su-critrow{grid-template-columns:1fr 44px}
+.su-phone .su-critrow .su-text{grid-column:1/3;grid-row:2}
+.su-phone .su-field{height:44px;font-size:16px}
+.su-sel span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.su-sel:disabled{color:var(--muted-foreground);background:var(--secondary);cursor:not-allowed}
+.su-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:8px;background:transparent}
+.su-disc{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--border);border-radius:50%}
+.su-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;margin:0;padding:0 14px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);color:var(--foreground);font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none}
+.su .su-main{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.su .su-off{opacity:0.5;pointer-events:none}
+.su-mode{display:flex;flex-direction:column;gap:4px;flex:1;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:transparent;text-align:left}
+.su-mode[aria-pressed="true"]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.su-crit{display:flex;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;line-height:20px}
+.su-menu{position:absolute;left:50px;top:42px;z-index:10;display:flex;flex-direction:column;width:340px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--popover);box-shadow:0 14px 36px rgba(20,22,26,0.14)}
+.su-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:4px 8px;border:0;border-radius:8px;background:transparent;text-align:left}
+.su-opt[aria-selected="true"]{background:var(--accent)}
+.su-opt:disabled{cursor:not-allowed;color:var(--muted-foreground)}
+.su-foot{display:flex;align-items:center;gap:12px;flex-shrink:0;padding:14px 24px;border-top:1px solid var(--border)}
+.su-phone{align-items:stretch}
+.su-phone .su-dlg{width:100%;max-height:none;border:0;border-radius:0}
+.su-phone .su-body{flex:1;padding:4px 12px 16px;gap:18px}
+.su-phone .su-row{grid-template-columns:40px minmax(0,1.4fr) minmax(0,1fr) 44px;padding:10px 0;border-top:1px solid var(--border)}
+.su-phone .su-agent{grid-column:2/4}
+.su-phone .su-x{grid-column:4;grid-row:1}
+.su-phone .su-model{grid-column:2;grid-row:2}
+.su-phone .su-effort{grid-column:3;grid-row:2}
+.su-phone .su-sel,.su-phone .su-btn,.su-phone .su-icon{height:44px;font-size:14px}
+.su-phone .su-icon{width:44px}
+.su-phone .su-foot{flex-wrap:wrap;padding:12px}
+.su-phone .su-foot>span{flex:1 0 100% !important}
+.su-phone .su-foot .su-btn{flex:1}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div class="{{rootClass}}">
+<div class="su-dlg" role="dialog" aria-label="Set up a council">
+<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;padding:{{headPad}}"><h1 style="flex:1;margin:0;font-size:18px;line-height:26px;font-weight:600">Council for Team</h1><a class="su-icon" href="CanvasApp.html" aria-label="Close" style="color:var(--foreground)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a></div>
+<div class="su-body">
+<sc-if value="{{blocked}}"><div role="alert" style="padding:12px;border-radius:12px;background:var(--warning);color:var(--warning-foreground);font-size:13px;line-height:20px"><span style="font-weight:600">There is no agent for a seat.</span> {{blockedWhy}}</div></sc-if>
+<div style="display:flex;gap:10px" role="group" aria-label="What the council does"><sc-for list="{{modes}}" as="m"><button type="button" class="su-mode" aria-pressed="{{m.on}}" onClick="{{m.pick}}"><span style="font-weight:600">{{m.label}}</span><span class="su-m">{{m.text}}</span></button></sc-for></div>
+<section class="su-sec"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><h2 class="su-h">Seats</h2><span class="su-m">Best with models from 3 different makers</span></div>
+<sc-for list="{{seats}}" as="s"><div class="su-row">
+<span class="su-disc"><import name="CanvasAgentMark" agent="{{s.agent}}" size="32" theme="{{theme}}"></import></span>
+<button type="button" class="su-sel su-agent" aria-haspopup="listbox" aria-expanded="{{s.open}}" aria-label="Agent of seat {{s.n}}" onClick="{{s.toggle}}"><span style="font-weight:600">{{s.label}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button>
+<input class="su-sel su-model" aria-label="Model of seat {{s.n}}" placeholder="{{s.model}}" title="{{s.model}}">
+<button type="button" class="su-sel su-effort" aria-haspopup="listbox" aria-label="Effort of seat {{s.n}}" disabled="{{s.noEffort}}"><span>{{s.effort}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button>
+<button type="button" class="su-icon su-x" aria-label="Remove seat {{s.n}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+<sc-if value="{{s.isOpen}}"><div class="su-menu" role="listbox" aria-label="Agents"><sc-for list="{{agents}}" as="a"><button type="button" class="su-opt" role="option" aria-selected="{{a.on}}" disabled="{{a.off}}" onClick="{{a.pick}}"><import name="CanvasAgentMark" agent="{{a.agent}}" size="32" theme="{{theme}}"></import><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="font-size:13px;font-weight:600">{{a.label}}</span><span class="su-m">{{a.note}}</span></span></button></sc-for></div></sc-if>
+</div></sc-for>
+<sc-if value="{{hasSeats}}"><button type="button" class="su-btn" style="align-self:flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add a seat</button></sc-if>
+</section>
+<section class="su-sec"><h2 class="su-h">Criteria</h2><p class="su-m">3 to 5. They cannot change after the start.</p>
+<sc-for list="{{criteria}}" as="c"><div class="su-critrow"><input class="su-field" style="font-weight:600" aria-label="Name of criterion {{c.n}}" value="{{c.label}}"><input class="su-field su-text" aria-label="What criterion {{c.n}} means" value="{{c.text}}"><button type="button" class="su-icon" aria-label="Remove criterion {{c.n}}" disabled="{{few}}" style="opacity:0.4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></sc-for>
+<button type="button" class="su-btn" style="align-self:flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add a criterion</button>
+</section>
+<section class="su-sec"><h2 class="su-h">Already decided</h2><p class="su-m">Judges take no points off for these.</p><input class="su-field" aria-label="Already decided" placeholder="For example: The sidebar stays on the left." value="The sidebar stays on the left."></section>
+<div style="display:flex;flex-wrap:wrap;gap:20px"><section class="su-sec" style="flex:1;min-width:220px"><h2 class="su-h">What the judges see</h2><p class="su-m">Up to 4 images: 1440 px and 390 px, light and dark. The images go to the model provider of each seat.</p></section>
+<sc-if value="{{climb}}"><section class="su-sec" style="flex:1;min-width:220px"><h2 class="su-h">Who makes the changes</h2><p class="su-m">Claude Code, session "Team page". At most 4 rounds. It pauses after 2 rounds in a row that keep nothing.</p></section></sc-if></div>
+</div>
+<div class="su-foot"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px"><span style="font-size:13px;font-weight:600">{{cost}}</span><span class="su-m">{{costText}}</span></span><a class="su-btn" href="CanvasApp.html">Cancel</a><a class="{{startClass}}" aria-disabled="{{blockedText}}" href="CanvasCouncil.html">{{startLabel}}</a></div>
+</div>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+const AGENTS = {
+  codex: { label: 'Codex', model: 'Model set in Codex', effort: 'High', note: 'Installed' },
+  opencode: { label: 'OpenCode', model: 'Model set in OpenCode', effort: 'Set by the model', noEffort: true, note: 'Installed. Effort is part of the model name' },
+  pi: { label: 'Pi', model: 'Model set in Pi', effort: 'High', note: 'Installed' },
+  antigravity: { label: 'Antigravity', model: 'Model set in Antigravity', effort: 'High', note: 'Installed, not signed in', off: true },
+  'command-code': { label: 'Command Code', model: 'Model set in Command Code', effort: 'High', note: 'Not installed', off: true },
+  'claude-code': { label: 'Claude Code', model: 'Pick another model', effort: 'High', note: 'Makes the changes. Needs another model for a seat' },
+}
+class Component extends BoardLogic {
+  constructor(props) {
+    super(props)
+    this.state = { mode: props.mode, menu: Number(props.menu), seats: props.state === 'blocked' ? [] : ['codex', 'opencode', 'pi'] }
+  }
+  renderVals() {
+    const { theme, state, size } = this.props
+    const { mode, menu, seats } = this.state
+    const phone = size === 'phone'
+    const climb = mode === 'climb'
+    const blocked = state === 'blocked'
+    const count = seats.length
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme,
+      rootClass: phone ? 'su su-phone' : 'su',
+      headPad: phone ? '10px 8px 10px 12px' : '18px 16px 14px 24px',
+      blocked,
+      few: 'true',
+      blockedWhy: climb ? 'Only Claude Code is installed, and it makes the changes here. A judge must run another model. Install and sign in to another agent, or pick another model for the seats.' : 'Install and sign in to Codex, OpenCode, Pi or Command Code on this machine, then open this page again.',
+      blockedText: blocked ? 'true' : 'false',
+      climb,
+      hasSeats: true,
+      modes: [
+        ['review', 'Council review', 'Each seat scores the board once. Nothing changes.'],
+        ['climb', 'Full climb', 'An agent improves a copy of the board in rounds. Only better versions stay.'],
+      ].map(([id, label, text]) => ({ label, text, on: mode === id ? 'true' : 'false', pick: () => this.setState({ mode: id }) })),
+      seats: seats.map((agent, index) => ({
+        ...AGENTS[agent],
+        noEffort: Boolean(AGENTS[agent].noEffort),
+        agent,
+        n: index + 1,
+        isOpen: menu === index + 1,
+        open: menu === index + 1 ? 'true' : 'false',
+        toggle: () => this.setState({ menu: menu === index + 1 ? 0 : index + 1 }),
+      })),
+      agents: Object.entries(AGENTS).map(([agent, item]) => ({
+        agent,
+        label: item.label,
+        note: item.note,
+        off: Boolean(item.off),
+        on: seats[menu - 1] === agent ? 'true' : 'false',
+        pick: () => this.setState({ menu: 0, seats: seats.map((old, index) => (index === menu - 1 ? agent : old)) }),
+      })),
+      criteria: [
+        { n: 1, label: 'Clarity', text: 'The purpose is clear and each control says what it does.' },
+        { n: 2, label: 'Layout', text: 'Spacing and alignment are even, and nothing is cut off.' },
+        { n: 3, label: 'Trust', text: 'A person can see what a control will change and what happened after.' },
+      ],
+      cost: blocked ? 'No judge runs yet' : climb ? `At most ${count * 10} judge runs and 4 build turns` : `${count} judge runs`,
+      costText: blocked ? 'Add a seat to start' : climb ? `${count * 2} for the baseline, then ${count * 2} each round. Retries are extra` : 'One for each seat, from the plan of its agent',
+      startLabel: climb ? 'Start climb' : 'Start review',
+      startClass: blocked ? 'su-btn su-main su-off' : 'su-btn su-main',
+    }
+  }
+}
+</script>
+</body>
+</html>

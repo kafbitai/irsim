@@ -284,6 +284,19 @@ Open Compare on the section or in the inspector, at `/p/<page>/compare/<Board>`.
 Choose on a column writes that content to `<Board>.html`, keeps the original title, deletes every variant file and removes the section. Keep original and Discard variants delete the variants only.
 Choose is refused, and nothing changes, when a board outside the variants imports one of them. Change that board first. Choosing does not notify Claude, and you approve the result as any other change.
 
+## Council review
+
+A council is a few coding agents that look at pictures of a board and score it. Right-click a frame and choose Council review…, or open `/p/<page>/council/<Board>`.
+Pick an agent for each seat, a model and an effort if you want another one than the agent uses by default, and 3 to 5 criteria. Three agents from different makers work best.
+irsim takes up to 4 pictures of the board, at its own width and at 390 px, light and dark. It then starts each agent once, with only the pictures and the criteria. No judge sees the code or the verdict of another judge, and none may change a file.
+Each verdict has a sentence, a whole score from 0 to 10 for each criterion and overall, and findings with a fix. Click a seat to read it. Send the findings you agree with to an agent session.
+
+- **Agents.** Codex, OpenCode, Pi and Command Code, installed and signed in on the machine that runs irsim.
+- **Cost.** One run for each seat, from the plan or key you have for that agent. The pictures go to its model provider. A seat you run again is one more run.
+- **Limits.** A seat at its usage limit runs again by itself after the reset time, while irsim runs. Try now runs it at once. The other verdicts stay.
+- **Where.** Only a browser on the machine that runs irsim can start or stop a council. Everyone who can open the canvas can read it.
+- **Files.** `.irsim/council/<id>/` holds the pictures, the verdicts and the output of each agent. Delete the folder to remove a council.
+
 ## Review boards in pull requests
 
 A board is accepted by looking at it in irsim, with the Approve button or a reply to the agent. A code review then has one job for the boards: check that the boards and the app in the pull request show the same thing. It does not review the markup of board files.

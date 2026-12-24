@@ -3243,6 +3243,182 @@
           "section": "cloud-workspace-add-key"
         }
       ]
+    },
+    {
+      "id": "council",
+      "title": "Council",
+      "icon": "users",
+      "sections": [
+        {
+          "id": "council",
+          "title": "Council round table"
+        },
+        {
+          "id": "council-seat",
+          "title": "A seat",
+          "parent": "council"
+        },
+        {
+          "id": "council-phone",
+          "title": "Phone",
+          "parent": "council"
+        },
+        {
+          "id": "council-setup",
+          "title": "Setup",
+          "parent": "council"
+        },
+        {
+          "id": "parts",
+          "title": "Parts"
+        }
+      ],
+      "boards": [
+        {
+          "name": "CanvasCouncil",
+          "title": "Council: running",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewing",
+          "title": "Council: review running",
+          "x": 0,
+          "y": 2136,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReview",
+          "title": "Council: council review, no climb",
+          "x": 1520,
+          "y": 2136,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewLimited",
+          "title": "Council: review, a seat at its usage limit",
+          "x": 3040,
+          "y": 2136,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewFailed",
+          "title": "Council: review, a seat with no verdict",
+          "x": 0,
+          "y": 3116,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewStopped",
+          "title": "Council: review stopped",
+          "x": 1520,
+          "y": 3116,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewDark",
+          "title": "Council: review done, dark",
+          "x": 3040,
+          "y": 3116,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewSeat",
+          "title": "Council: review, a verdict",
+          "x": 64,
+          "y": 4208,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilReviewPhone",
+          "title": "Council: review done, phone",
+          "x": 1712,
+          "y": 4208,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilSetup",
+          "title": "Council setup: full climb",
+          "x": 1584,
+          "y": 112,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupReview",
+          "title": "Council setup: council review",
+          "x": 3104,
+          "y": 112,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupAgents",
+          "title": "Council setup: pick an agent",
+          "x": 1584,
+          "y": 1092,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupBlocked",
+          "title": "Council setup: no agent for a seat",
+          "x": 3104,
+          "y": 1092,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupReviewPhone",
+          "title": "Council setup: review, phone",
+          "x": 2182,
+          "y": 4208,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasAgentMark",
+          "title": "Agent marks",
+          "x": 4816,
+          "y": 0,
+          "width": 900,
+          "height": 180,
+          "section": "parts"
+        },
+        {
+          "name": "CanvasChangeSample",
+          "title": "Change sample: a team screen",
+          "x": 4816,
+          "y": 260,
+          "width": 720,
+          "height": 520,
+          "section": "parts"
+        }
+      ]
     }
   ],
   "overrides": {
