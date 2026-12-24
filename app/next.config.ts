@@ -32,6 +32,7 @@ const config: NextConfig = {
   // The board check loads playwright-core with a dynamic import, which the tracer does not follow.
   outputFileTracingIncludes: {
     '/api/**/check': ['./node_modules/playwright-core/**'],
+    '/api/changes/heat': ['./node_modules/playwright-core/**'],
     '/api/thumbs/**': ['./node_modules/playwright-core/**'],
     '/api/thumbs': ['./node_modules/playwright-core/**'],
   },

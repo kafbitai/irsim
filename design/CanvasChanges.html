@@ -32,7 +32,9 @@ body{margin:0}
 .ch-frame{position:relative;flex-shrink:0;overflow:hidden;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px var(--border-strong)}
 .ch-layer{position:absolute;left:0;top:0;width:720px;height:520px;transform-origin:0 0}
 .ch-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;flex-shrink:0;min-height:52px;padding:8px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.ch-area{position:absolute;border:2px solid var(--play);border-radius:6px;background:transparent}
 .ch-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:9999px;background:var(--warning);color:var(--warning-foreground);font-size:11px;font-weight:600;white-space:nowrap}
+.ch-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;border-radius:50%;background:var(--secondary);font-size:11px;font-weight:600}
 .ch-msg{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;text-align:center}
 .ch-phone .ch-head{gap:4px;padding:0 8px}
 .ch-phone .ch-stage{justify-content:flex-start;padding:12px;gap:12px}
@@ -59,7 +61,7 @@ body{margin:0}
 <sc-if value="{{hasTag}}"><span class="ch-tag" style="background:{{tagBg}};color:{{tagColor}}">{{tag}}</span></sc-if>
 <span style="flex:1"></span>
 <sc-if value="{{wide}}">
-<sc-if value="{{ready}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{showViews}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
 <span style="flex:1"></span>
 </sc-if>
 <span style="flex-shrink:0;padding-right:4px;font-size:13px;font-weight:500;white-space:nowrap"><sc-if value="{{wide}}"><span style="color:var(--muted-foreground);font-weight:400">Compared with </span></sc-if>{{base}}</span>
@@ -76,8 +78,10 @@ body{margin:0}
 <sc-if value="{{showFrame}}">
 <div class="ch-frame" style="width:{{fw}}px;height:{{fh}}px">
 <sc-if value="{{resized}}"><div style="position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;border-top:1px dashed var(--border-strong);background:repeating-linear-gradient(135deg,var(--secondary) 0 8px,var(--card) 8px 16px);font-size:12px;font-weight:500">Only in the new version: 56 px at the bottom</div></sc-if>
-<div class="ch-layer" aria-hidden="{{beforeHidden}}" style="transform:scale({{scale}});opacity:{{beforeOpacity}}"><import name="CanvasChangeSample" version="before" theme="{{theme}}"></import></div>
-<div class="ch-layer ch-after" aria-hidden="{{afterHidden}}" style="transform:scale({{scale}});opacity:{{afterOpacity}}"><import name="CanvasChangeSample" version="after" theme="{{theme}}"></import></div>
+<div class="ch-layer" aria-hidden="{{beforeHidden}}" style="transform:scale({{scale}});opacity:{{beforeOpacity}};filter:{{dim}}"><import name="CanvasChangeSample" version="before" theme="{{theme}}"></import></div>
+<div class="ch-layer ch-after" aria-hidden="{{afterHidden}}" style="transform:scale({{scale}});opacity:{{afterOpacity}};filter:{{dim}}"><import name="CanvasChangeSample" version="after" theme="{{theme}}"></import></div>
+<sc-if value="{{isHeat}}"><div class="ch-layer" role="img" aria-label="Heat map: 5 changed areas" style="transform:scale({{scale}})"><sc-for list="{{cells}}" as="c"><span style="position:absolute;left:{{c.x}}px;top:{{c.y}}px;width:16px;height:16px;background:var(--highlight);opacity:{{c.o}}"></span></sc-for></div></sc-if>
+<sc-if value="{{hasArea}}"><div class="ch-layer" style="transform:scale({{scale}});pointer-events:none"><span class="ch-area" style="left:{{area.x}}px;top:{{area.y}}px;width:{{area.w}}px;height:{{area.h}}px"></span></div></sc-if>
 <sc-if value="{{isToggle}}"><span style="position:absolute;left:12px;bottom:12px;padding:3px 8px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:12px;font-weight:600">{{shown}}</span></sc-if>
 </div>
 </sc-if>
@@ -86,23 +90,38 @@ body{margin:0}
 <sc-if value="{{ready}}">
 <sc-if value="{{isToggle}}"><div class="ch-tools"><div class="ch-seg" role="group" aria-label="Version"><button type="button" aria-pressed="{{beforeOn}}" onClick="{{showBefore}}">Before</button><button type="button" aria-pressed="{{afterOn}}" onClick="{{showAfter}}">After</button></div><sc-if value="{{wide}}"><span style="font-size:12px;color:var(--muted-foreground)">Press B to switch</span></sc-if></div></sc-if>
 <sc-if value="{{isFade}}"><div class="ch-tools"><span style="font-size:13px;font-weight:500">Before</span><input type="range" min="0" max="100" value="{{fade}}" aria-label="Fade from before to after" aria-valuetext="{{fade}}% after" onInput="{{setFade}}" style="flex:1;min-width:150px;width:{{sliderW}};height:28px;margin:0;accent-color:var(--primary)"><span style="font-size:13px;font-weight:500">After</span><span class="ch-pct" style="width:40px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)">{{fade}}%</span><button type="button" class="ch-btn" aria-pressed="{{blinking}}" onClick="{{toggleBlink}}">{{blinkLabel}}</button></div></sc-if>
+<sc-if value="{{isHeat}}"><div class="ch-tools"><span style="font-size:12px;color:var(--muted-foreground)">Pixels changed in each square</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><span>Few</span><sc-for list="{{legend}}" as="l"><span style="width:18px;height:14px;border-radius:3px;background:var(--highlight);opacity:{{l}}"></span></sc-for><span>All</span></span><div class="ch-seg" role="group" aria-label="Version under the heat map"><button type="button" aria-pressed="{{beforeOn}}" onClick="{{showBefore}}">On before</button><button type="button" aria-pressed="{{afterOn}}" onClick="{{showAfter}}">On after</button></div></div></sc-if>
 </sc-if>
 </main>
 <sc-if value="{{showSide}}">
 <aside class="ch-side" aria-label="What changed">
 <section style="display:flex;flex-direction:column;gap:6px"><h2 class="ch-h">Why it changed</h2><p style="margin:0;font-size:13px;line-height:20px">{{why}}</p></section>
+<sc-if value="{{hasAreas}}"><section style="display:flex;flex-direction:column;gap:4px"><h2 class="ch-h" style="display:flex;justify-content:space-between"><span>{{areasTitle}}</span><span>{{pct}}</span></h2>
+<sc-for list="{{areas}}" as="a"><button type="button" class="ch-item" style="padding:6px" aria-current="{{a.on}}" aria-pressed="{{a.on}}" onClick="{{a.pick}}"><span class="ch-num">{{a.n}}</span><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="font-weight:500">{{a.what}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground)">{{a.how}}</span></span></button></sc-for>
+</section></sc-if>
 </aside>
 </sc-if>
 </div>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","failed","resized","new","removed","unchanged"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","noHeat","failed","resized","new","removed","unchanged"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":900}}'>
+// Squares of 16 px that differ between the two renders of CanvasChangeSample, as column.row.level.
+// Level 1 to 4 is the share of changed pixels in the square, in quarters.
+const CELLS = '35.1.1 36.1.2 37.1.2 38.1.2 39.1.2 40.1.2 41.1.2 42.1.2 43.1.1 35.2.2 36.2.4 37.2.4 38.2.4 39.2.4 40.2.4 41.2.4 42.2.4 43.2.2 35.3.1 36.3.3 37.3.3 38.3.3 39.3.3 40.3.3 41.3.3 42.3.3 43.3.2 37.7.3 38.7.4 39.7.4 40.7.4 41.7.1 37.8.1 38.8.2 39.8.2 40.8.2 9.9.1 1.11.1 2.11.2 3.11.2 4.11.2 5.11.2 6.11.2 7.11.2 1.12.1 2.12.1 3.12.1 4.12.1 5.12.1 6.12.1 7.12.1 13.19.2 14.19.3 15.19.3 16.19.3 17.19.3 18.19.3 19.19.3 20.19.3 21.19.3 22.19.3 23.19.3 24.19.3 25.19.3 26.19.3 27.19.3 28.19.3 29.19.3 30.19.3 31.19.3 32.19.3 33.19.3 34.19.3 35.19.3 36.19.3 37.19.3 38.19.3 39.19.3 40.19.3 41.19.3 42.19.3 43.19.1 13.20.3 14.20.4 15.20.4 16.20.4 17.20.4 18.20.4 19.20.4 20.20.4 21.20.4 22.20.4 23.20.4 24.20.4 25.20.4 26.20.4 27.20.4 28.20.4 29.20.4 30.20.4 31.20.4 32.20.4 33.20.4 34.20.4 35.20.4 36.20.4 37.20.4 38.20.4 39.20.4 40.20.4 41.20.4 42.20.4 43.20.2 13.21.3 14.21.4 15.21.4 16.21.4 17.21.4 18.21.4 19.21.4 20.21.4 21.21.4 22.21.4 23.21.4 24.21.4 25.21.4 26.21.4 27.21.4 28.21.4 29.21.4 30.21.4 31.21.4 32.21.4 33.21.4 34.21.4 35.21.4 36.21.4 37.21.4 38.21.4 39.21.4 40.21.4 41.21.4 42.21.4 43.21.2 13.22.1 14.22.1 15.22.1 16.22.1 17.22.1 18.22.1 19.22.1 20.22.1 21.22.1 22.22.1 23.22.1 24.22.1 25.22.1 26.22.1 27.22.1 28.22.1 29.22.1 30.22.1 31.22.1 32.22.1 33.22.1 34.22.1 35.22.1 36.22.1 37.22.1 38.22.1 39.22.1 40.22.1 41.22.1 42.22.1'
+const OPACITY = [0.22, 0.38, 0.54, 0.7]
+const AREAS = [
+  { x: 566, y: 21, w: 134, h: 42 },
+  { x: 593, y: 109, w: 68, h: 30 },
+  { x: 146, y: 144, w: 16, h: 16 },
+  { x: 19, y: 179, w: 113, h: 21 },
+  { x: 208, y: 305, w: 492, h: 52 },
+].map((area) => ({ ...area, what: `${area.w} x ${area.h} px`, how: `At ${area.x}, ${area.y}` }))
 class Component extends BoardLogic {
   constructor(props) {
     super(props)
     this.fade = Number(props.fade)
-    this.state = { view: props.view, side: props.side, blinking: false, list: props.list === 'open' }
+    this.state = { view: props.view, side: props.side, area: Number(props.area), blinking: false, list: props.list === 'open' }
   }
   componentWillUnmount() {
     clearInterval(this.timer)
@@ -124,24 +143,29 @@ class Component extends BoardLogic {
   }
   renderVals() {
     const { theme, state, size } = this.props
-    const { view, side, blinking, list } = this.state
+    const { view, side, area, blinking, list } = this.state
     const fade = this.fade
     const phone = size === 'phone'
     const single = state === 'new' || state === 'removed'
     const ready = state === 'ready' || state === 'resized'
+    const same = state === 'same'
     const scale = phone ? 0.5 : 1
     const go = (next) => () => {
       this.stopBlink()
       this.setState({ blinking: false, ...next })
     }
     const toggle = view === 'toggle'
+    const heat = view === 'heat'
     const isFade = view === 'fade'
     const messages = {
       noBaseline: { title: 'Nothing to compare with yet', text: 'This project has no commit with boards. Commit the design folder. Later changes then show here.', action: '' },
+      same: { title: 'The picture is the same', text: 'The file changed, but both versions look the same at 720 x 520 in the light theme.', action: 'Show the dark theme' },
+      noHeat: { title: 'The heat map could not be made', text: 'No Chromium-based browser found: install Chrome, Chromium, Brave or Edge, or set IRSIM_BROWSER to its executable', action: 'Try again' },
       failed: { title: 'The old version did not render', text: 'TeamSidebar, which it imports, is missing in the version you compare with. The new version renders.', action: 'Try again' },
     }
     messages.unchanged = { title: 'This board did not change', text: 'Team is the same as in main, 3159acc. Pick a changed board in the list.', action: '' }
     const hasBase = state !== 'noBaseline'
+    const pct = '7.3% of pixels'
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       theme,
@@ -149,7 +173,8 @@ class Component extends BoardLogic {
       wide: !phone,
       phone,
       ready,
-      phoneReady: phone && ready,
+      showViews: ready || same || state === 'noHeat',
+      phoneReady: phone && (ready || same || state === 'noHeat'),
       rendering: state === 'rendering',
       showFrame: ready || single,
       listOpen: list,
@@ -160,10 +185,10 @@ class Component extends BoardLogic {
       msg: messages[state] || {},
       hasBase,
       base: hasBase ? (phone ? 'main' : 'main, 3159acc') : 'nothing',
-      views: [['toggle', 'Before / After'], ['fade', 'Fade']].map(([id, label]) => ({ label, on: view === id ? 'true' : 'false', pick: go({ view: id }) })),
+      views: [['toggle', 'Before / After'], ['fade', 'Fade'], ['heat', 'Heat map']].map(([id, label]) => ({ label, on: view === id ? 'true' : 'false', pick: go({ view: id }) })),
       groups: hasBase
         ? [
-            { label: 'Changed', items: [{ label: 'Team', note: '', on: state in { new: 1, removed: 1, unchanged: 1 } ? 'false' : 'true' }, { label: 'Projects', note: '' }, { label: 'TeamSidebar', note: '' }] },
+            { label: 'Changed', items: [{ label: 'Team', note: same ? '0%' : '7.3%', on: state in { new: 1, removed: 1, unchanged: 1 } ? 'false' : 'true' }, { label: 'Projects', note: '1.1%' }, { label: 'TeamSidebar', note: '4.0%' }] },
             { label: 'Renamed', items: [{ label: 'Plans', note: 'was Billing' }] },
             { label: 'New', items: [{ label: 'TeamInvite', note: '', on: state === 'new' ? 'true' : 'false' }] },
             { label: 'Removed', items: [{ label: 'TeamOld', note: '', on: state === 'removed' ? 'true' : 'false' }] },
@@ -172,12 +197,14 @@ class Component extends BoardLogic {
       fw: phone ? 360 : 720,
       fh: Math.round(520 * scale) + (state === 'resized' ? 56 : 0),
       scale,
+      dim: heat ? 'grayscale(1)' : 'none',
       afterOpacity: single ? (state === 'new' ? 1 : 0) : isFade ? fade / 100 : side === 'after' ? 1 : 0,
       beforeOpacity: single ? (state === 'new' ? 0 : 1) : isFade || side === 'before' ? 1 : 0,
       beforeHidden: !isFade && side === 'after' ? 'true' : 'false',
       afterHidden: !isFade && side === 'before' ? 'true' : 'false',
       isToggle: toggle && ready,
       isFade,
+      isHeat: heat,
       shown: side === 'after' ? 'After' : 'Before',
       beforeOn: side === 'before' ? 'true' : 'false',
       afterOn: side === 'after' ? 'true' : 'false',
@@ -203,12 +230,23 @@ class Component extends BoardLogic {
         this.fade = start ? 0 : 100
         this.setState({ blinking: start })
       },
-      showSide: ready || single,
+      cells: CELLS.split(' ').map((cell) => {
+        const [x, y, level] = cell.split('.').map(Number)
+        return { x: x * 16, y: y * 16, o: OPACITY[level - 1] }
+      }),
+      legend: OPACITY,
+      showSide: ready || single || same || state === 'noHeat',
+      hasAreas: ready,
       why: { new: 'It is new, so there is no old version.', removed: 'It was removed, so there is no new version.', resized: 'Its own file, and its size, from 720 x 520 to 720 x 576.' }[state] || 'Its own file, and the imported board TeamSidebar.',
       hasTag: hasBase && state !== 'unchanged',
       tag: { new: 'New', removed: 'Removed' }[state] || 'Changed',
       tagBg: { new: 'var(--info)', removed: 'var(--destructive-tint)' }[state] || 'var(--warning)',
       tagColor: { new: 'var(--info-foreground)', removed: 'var(--destructive)' }[state] || 'var(--warning-foreground)',
+      areasTitle: '5 changed areas',
+      pct,
+      areas: AREAS.map((item, index) => ({ ...item, n: index + 1, on: area === index + 1 ? 'true' : 'false', pick: () => this.setState({ area: area === index + 1 ? 0 : index + 1 }) })),
+      hasArea: ready && area > 0,
+      area: AREAS[area - 1] || AREAS[0],
     }
   }
 }

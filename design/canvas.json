@@ -2925,6 +2925,69 @@
           "width": 720,
           "height": 520,
           "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesHeat",
+          "title": "Changes: heat map",
+          "x": -3216,
+          "y": 43358,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesHeatDark",
+          "title": "Changes: heat map, dark",
+          "x": -1696,
+          "y": 43358,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesArea",
+          "title": "Changes: one area selected",
+          "x": -1648,
+          "y": 46410,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesSame",
+          "title": "Changes: the picture is the same",
+          "x": -4752,
+          "y": 46410,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesNoHeat",
+          "title": "Changes: the heat map could not be made",
+          "x": -3232,
+          "y": 46410,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesPhoneHeat",
+          "title": "Changes: heat map, phone",
+          "x": -644,
+          "y": 44450,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneHeatDark",
+          "title": "Changes: heat map, phone, dark",
+          "x": -644,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
         }
       ]
     },

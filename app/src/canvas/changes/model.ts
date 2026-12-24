@@ -1,12 +1,13 @@
 import type { ChangedBoard, Changes, ChangeSide, ChangeStatus } from '../../lib/changes-types'
 import type { BoardChange } from '../../lib/compare-designs'
 
-export type View = 'toggle' | 'fade'
+export type View = 'toggle' | 'fade' | 'heat'
 export type Side = 'before' | 'after'
 
 export const VIEWS: { id: View; label: string }[] = [
   { id: 'toggle', label: 'Before / After' },
   { id: 'fade', label: 'Fade' },
+  { id: 'heat', label: 'Heat map' },
 ]
 
 /** Blink shows each version this long, far below three flashes in a second. */
@@ -36,6 +37,10 @@ export const hiddenText = (count: number): string =>
 
 export const baseText = (base: NonNullable<Changes['base']>): string =>
   base.detail ? `${base.label}, ${base.detail}` : base.label
+
+/** A share of pixels as the list shows it. A change that rounds to nothing still shows as one. */
+export const shareText = (share: number): string =>
+  share === 0 ? '0%' : share < 0.001 ? '<0.1%' : share > 0.999 && share < 1 ? '>99.9%' : `${Number((share * 100).toFixed(1))}%`
 
 const NAMED = 4
 

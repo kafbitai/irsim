@@ -2,12 +2,14 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
-import type { Changes, ChangeStatus } from '../../lib/changes-types'
+import type { ChangedBoard, Changes, ChangeStatus } from '../../lib/changes-types'
 import { Badge, type BadgeTone, cn } from '../../ui'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/components/ui/popover'
 import { ChevronDown, ChevronLeft } from '../../ui/icons'
-import { baseText, BLINK_MS, groupsOf, hiddenText, type Side, statusLabel, type View, VIEWS, whyText } from './model'
+import { AreaOutline, HeatLayer, LEVELS } from './heat-layer'
+import { baseText, BLINK_MS, groupsOf, hiddenText, shareText, type Side, statusLabel, type View, VIEWS, whyText } from './model'
 import { ACTION, Message, Stage } from './stage'
+import { type HeatResult, type LoadHeat, useHeat } from './use-heat'
 
 const TONES: Record<ChangeStatus, BadgeTone> = { changed: 'warning', renamed: 'neutral', new: 'info', removed: 'danger' }
 const HEADING = 'm-0 text-xs font-medium text-muted-foreground'
@@ -48,7 +50,18 @@ function Segments<T extends string>({
   )
 }
 
-function BoardList({ changes, current, onPick }: { changes: Changes; current: string; onPick: (name: string) => void }) {
+function BoardList({
+  changes,
+  current,
+  noteOf,
+  onPick,
+}: {
+  changes: Changes
+  current: string
+  /** A short text after the title, or null. */
+  noteOf: (board: ChangedBoard) => string | null
+  onPick: (name: string) => void
+}) {
   const showCurrent = useCallback((element: HTMLButtonElement | null) => element?.scrollIntoView({ block: 'nearest' }), [])
   const hidden = hiddenText(changes.unchanged.length)
   return (
@@ -68,9 +81,7 @@ function BoardList({ changes, current, onPick }: { changes: Changes; current: st
               <span dir="auto" className="min-w-0 flex-1 truncate">
                 {board.title}
               </span>
-              {board.status === 'renamed' ? (
-                <span className="max-w-[50%] truncate text-xs font-normal text-muted-foreground">was {board.before?.name}</span>
-              ) : null}
+              <span className="max-w-[50%] truncate text-xs font-normal text-muted-foreground tabular-nums">{noteOf(board)}</span>
             </button>
           ))}
         </section>
@@ -89,8 +100,9 @@ export function ChangesView({
   changes,
   current,
   title,
-  theme,
+  theme: canvasTheme,
   back,
+  loadHeat,
   onPick,
 }: {
   changes: Changes
@@ -99,6 +111,8 @@ export function ChangesView({
   title: string
   theme: string
   back: { href: string; label: string }
+  /** Without it there is no heat map, and the views show the two versions only. */
+  loadHeat?: LoadHeat | undefined
   onPick: (name: string) => void
 }) {
   const [view, setView] = useState<View>('toggle')
@@ -107,8 +121,20 @@ export function ChangesView({
   const [blinking, setBlinking] = useState(false)
   const [ready, setReady] = useState(false)
   const [listOpen, setListOpen] = useState(false)
+  /** The number of the outlined area, or null. */
+  const [area, setArea] = useState<number | null>(null)
+  /** Looking at the other theme lasts for one board. */
+  const [flipped, setFlipped] = useState(false)
+  const theme = flipped ? (canvasTheme === 'dark' ? 'light' : 'dark') : canvasTheme
   const board = changes.boards.find(({ name }) => name === current)
   const pair = board?.before && board.after ? board : null
+  // The open board comes first. The others follow only in the heat map, because each one is rendered twice.
+  const { resultOf, retry } = useHeat(loadHeat, pair ? [pair, ...(view === 'heat' ? changes.boards : [])] : [], theme)
+  const result: HeatResult | undefined = pair ? resultOf(pair) : undefined
+  const heat = result && 'heat' in result ? result.heat : null
+  const heatFailure = view === 'heat' && result && 'error' in result ? result.error : null
+  const samePicture = view === 'heat' && heat !== null && heat.cells.length === 0
+  const heating = pair !== null && ready && view === 'heat' && heat !== null && !samePicture
   const toggling = pair !== null && ready && view === 'toggle'
   const fading = pair !== null && ready && view === 'fade'
 
@@ -121,7 +147,7 @@ export function ChangesView({
 
   // Syncs with the keyboard, an external system.
   useEffect(() => {
-    if (!toggling) return
+    if (!toggling && !heating) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'b' || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return
@@ -129,7 +155,7 @@ export function ChangesView({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggling])
+  }, [toggling, heating])
 
   const pickView = (next: View) => {
     setBlinking(false)
@@ -138,6 +164,8 @@ export function ChangesView({
   const pickBoard = (name: string) => {
     setBlinking(false)
     setListOpen(false)
+    setArea(null)
+    setFlipped(false)
     onPick(name)
   }
   const toggleBlink = () => {
@@ -150,8 +178,15 @@ export function ChangesView({
       ? { before: fade === 100 ? 0 : 1, after: fade / 100 }
       : { before: !pair || side === 'before' ? 1 : 0, after: !pair || side === 'after' ? 1 : 0 }
   const labels = { before: 'Before', after: 'After' }
-  const views = pair && ready ? <Segments label="View" options={VIEWS} value={view} onPick={pickView} /> : null
+  const views = pair && ready ? <Segments label="View" options={VIEWS.filter(({ id }) => id !== 'heat' || loadHeat)} value={view} onPick={pickView} /> : null
   const base = changes.base
+  const noteOf = (item: ChangedBoard): string | null => {
+    if (item.status === 'renamed') return `was ${item.before?.name}`
+    const known = item.before && item.after ? resultOf(item) : undefined
+    return known && 'heat' in known ? shareText(known.heat.share) : null
+  }
+  const outlined = area === null ? undefined : heat?.areas[area]
+  const areaCount = heat ? heat.areas.length + heat.more : 0
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-shell text-sm">
@@ -175,7 +210,7 @@ export function ChangesView({
               <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent align="start" lang="en" dir="ltr" aria-label="Changed boards" className="max-h-[70dvh] w-[min(320px,calc(100vw-16px))] overflow-y-auto">
-              <BoardList changes={changes} current={current} onPick={pickBoard} />
+              <BoardList changes={changes} current={current} noteOf={noteOf} onPick={pickBoard} />
             </PopoverContent>
           </Popover>
         </h1>
@@ -201,11 +236,26 @@ export function ChangesView({
       </header>
       <div className="flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
         <nav aria-label="Changed boards" className="w-62 shrink-0 overflow-y-auto border-e border-border bg-card px-2 py-3 max-lg:hidden">
-          <BoardList changes={changes} current={current} onPick={pickBoard} />
+          <BoardList changes={changes} current={current} noteOf={noteOf} onPick={pickBoard} />
         </nav>
         <main className="flex min-w-0 flex-col items-center gap-3 p-3 lg:min-h-0 lg:flex-1 lg:justify-center lg:gap-5 lg:p-5">
           {views ? <div className="w-full lg:hidden">{views}</div> : null}
-          {board ? (
+          {pair && samePicture ? (
+            <Message
+              title="The picture is the same"
+              text={`The file changed, but both versions look the same at ${heat.width} x ${heat.height} in the ${theme} theme.`}
+            >
+              <button type="button" className={`${ACTION} mt-2`} onClick={() => setFlipped(!flipped)}>
+                Show the {theme === 'dark' ? 'light' : 'dark'} theme
+              </button>
+            </Message>
+          ) : pair && heatFailure !== null ? (
+            <Message title="The heat map could not be made" text={heatFailure}>
+              <button type="button" className={`${ACTION} mt-2`} onClick={() => retry(pair)}>
+                Try again
+              </button>
+            </Message>
+          ) : board ? (
             <Stage
               before={board.before}
               after={board.after}
@@ -213,8 +263,13 @@ export function ChangesView({
               theme={theme}
               opacity={opacity}
               corner={!pair ? null : view === 'toggle' ? labels[side] : null}
+              grey={pair !== null && view === 'heat'}
+              waiting={pair !== null && view === 'heat' && heat === null}
               onReady={setReady}
-            />
+            >
+              {heat && view === 'heat' ? <HeatLayer heat={heat} /> : null}
+              {outlined ? <AreaOutline area={outlined} /> : null}
+            </Stage>
           ) : base === null ? (
             <Message
               title="Nothing to compare with yet"
@@ -238,6 +293,27 @@ export function ChangesView({
                 onPick={setSide}
               />
               <span className="text-xs text-muted-foreground max-lg:hidden">Press B to switch</span>
+            </div>
+          ) : null}
+          {heating ? (
+            <div className={TOOLS}>
+              <span className="text-xs text-muted-foreground">Pixels changed in each square</span>
+              <span className="inline-flex items-center gap-1.5 text-xs">
+                Few
+                {LEVELS.map((opacity) => (
+                  <span key={opacity} className="h-3.5 w-[18px] rounded-[3px] bg-highlight" style={{ opacity }} />
+                ))}
+                All
+              </span>
+              <Segments
+                label="Version under the heat map"
+                options={[
+                  { id: 'before', label: `On ${labels.before.toLowerCase()}` },
+                  { id: 'after', label: `On ${labels.after.toLowerCase()}` },
+                ]}
+                value={side}
+                onPick={setSide}
+              />
             </div>
           ) : null}
           {fading ? (
@@ -273,6 +349,42 @@ export function ChangesView({
               <h2 className={HEADING}>Why it changed</h2>
               <p className="m-0 text-[13px] leading-5 [overflow-wrap:anywhere]">{whyText(board)}</p>
             </section>
+            {heat && areaCount > 0 ? (
+              <section className="flex flex-col gap-1">
+                <h2 className={cn(HEADING, 'flex justify-between')}>
+                  <span>
+                    {areaCount} changed {areaCount === 1 ? 'area' : 'areas'}
+                  </span>
+                  <span>{shareText(heat.share)} of pixels</span>
+                </h2>
+                {heat.areas.map((item, index) => (
+                  <button
+                    key={`${item.x},${item.y},${item.width},${item.height}`}
+                    type="button"
+                    aria-pressed={area === index}
+                    onClick={() => setArea(area === index ? null : index)}
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent p-1.5 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:font-semibold"
+                  >
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold">
+                      {index + 1}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-sm font-medium">
+                        {item.width} x {item.height} px
+                      </span>
+                      <span className="text-xs font-normal text-muted-foreground">
+                        At {item.x}, {item.y}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+                {heat.more > 0 ? (
+                  <p className="mx-1.5 my-1 text-xs text-muted-foreground">
+                    {heat.more} smaller {heat.more === 1 ? 'area is' : 'areas are'} not listed.
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
           </aside>
         ) : null}
       </div>

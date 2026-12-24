@@ -10,6 +10,7 @@ import { useTheme } from '../use-theme'
 import { canvasHref } from '../variants/variants-model'
 import { ChangesView } from './changes-view'
 import { changesHref } from './model'
+import { loadHeat } from './use-heat'
 
 const noop = () => {}
 
@@ -34,6 +35,7 @@ function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
       current={current}
       title={known.title}
       theme={theme}
+      loadHeat={loadHeat}
       back={{ href: removed ? `/p/${encodeURIComponent(pageId)}` : canvasHref(pageId, current), label: 'Back to canvas' }}
       onPick={(name) => window.history.pushState(null, '', changesHref(pageId, name))}
     />

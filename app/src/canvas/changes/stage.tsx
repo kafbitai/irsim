@@ -14,6 +14,7 @@ function Layer({
   label,
   opacity,
   scale,
+  grey,
   onFrame,
 }: {
   side: ChangeSide
@@ -21,6 +22,7 @@ function Layer({
   label: string
   opacity: number
   scale: number
+  grey: boolean
   onFrame: (src: string, element: HTMLIFrameElement | null) => void
 }) {
   const keep = useCallback((element: HTMLIFrameElement | null) => onFrame(src, element), [onFrame, src])
@@ -33,7 +35,7 @@ function Layer({
       tabIndex={-1}
       sandbox="allow-scripts allow-same-origin"
       className="pointer-events-none absolute top-0 left-0 block origin-top-left border-0 bg-white"
-      style={{ width: side.width, height: side.height, transform: `scale(${scale})`, opacity }}
+      style={{ width: side.width, height: side.height, transform: `scale(${scale})`, opacity, filter: grey ? 'grayscale(1)' : undefined }}
     />
   )
 }
@@ -50,6 +52,8 @@ export function Stage({
   theme,
   opacity,
   corner,
+  grey = false,
+  waiting = false,
   onReady,
   children,
 }: {
@@ -59,6 +63,10 @@ export function Stage({
   theme: string
   opacity: { before: number; after: number }
   corner: string | null
+  /** Draws the versions without color, so what lies on top stands out. */
+  grey?: boolean
+  /** What lies on top is not there yet. */
+  waiting?: boolean
   onReady: (ready: boolean) => void
   children?: ReactNode
 }) {
@@ -148,12 +156,12 @@ export function Stage({
             </div>
           ))}
           {scale > 0 && before && oldSrc ? (
-            <Layer key={oldSrc} side={before} src={oldSrc} label={labels.before} opacity={opacity.before} scale={scale} onFrame={onFrame} />
+            <Layer key={oldSrc} side={before} src={oldSrc} label={labels.before} opacity={opacity.before} scale={scale} grey={grey} onFrame={onFrame} />
           ) : null}
           {scale > 0 && after && newSrc ? (
-            <Layer key={newSrc} side={after} src={newSrc} label={labels.after} opacity={opacity.after} scale={scale} onFrame={onFrame} />
+            <Layer key={newSrc} side={after} src={newSrc} label={labels.after} opacity={opacity.after} scale={scale} grey={grey} onFrame={onFrame} />
           ) : null}
-          {ready ? (
+          {ready && !waiting ? (
             <div
               className="pointer-events-none absolute top-0 left-0 origin-top-left"
               style={{ width: stage.width, height: stage.height, transform: `scale(${scale})` }}
@@ -167,7 +175,7 @@ export function Stage({
               </span>
             </div>
           )}
-          {ready && corner ? (
+          {ready && !waiting && corner ? (
             <span className="absolute bottom-3 left-3 rounded-lg bg-primary px-2 py-[3px] text-xs font-semibold text-primary-foreground">
               {corner}
             </span>
