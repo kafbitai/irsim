@@ -442,7 +442,7 @@ export const addPictures = async ({ outDir, data }, options) => {
   const boards = data.pages.flatMap((page) => page.boards)
   const frames = [...new Map(boards.map(({ name, width, height }) => [name, { name, ...sizeOf(width, height) }])).values()]
   const made = await makePictures({ ...options, outDir, frames })
-  for (const board of boards) board.picture = made.pictures.get(board.name)
+  for (const board of boards) Object.assign(board, made.pictures.get(board.name))
   writeData(outDir, data)
   return made
 }

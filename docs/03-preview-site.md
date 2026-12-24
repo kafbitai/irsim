@@ -26,7 +26,7 @@ b/<Board>.html    one frame per board on disk
 b/shared.css      the CSS of <design>/shared, in one file
 b/shared/*        the files of <design>/shared, without hidden files and links
 src/<hash>.txt    the source of each imported board, stored once for all frames
-pictures/*.webp   only with --pictures: an image of each board, named by its content
+pictures/*.webp   only with --pictures: a picture and a thumbnail (-s) of each board, named by its content
 runtime/*.js      the board runtime from app/public/runtime
 _headers          noindex, and a long cache for src/ and pictures/, read by Cloudflare Workers static assets and Pages
 changes.json      only with --base: the added, changed, renamed and removed boards
@@ -140,8 +140,11 @@ irsim export --out dist/preview --pictures --cache .irsim-pictures
   shows today's date keeps the date of its picture in the overview, and is right when it is open.
 - **A board that fails** to become ready in 15 seconds gets a warning and no picture. Its live frame
   shows in the overview, and the site is still written.
-- A picture is at most 720 px wide and 2,400 px high. It uses the fonts of the machine that builds the
-  site, so a board that does not bring its own font can look different when it is open.
+- **Traffic.** Each board has a thumbnail of at most 240 x 800 px and a picture of at most 720 x 2,400 px.
+  The viewer loads the thumbnails of the boards in view, and a picture only where the zoom is too close for
+  the thumbnail and the page has stopped moving.
+- A picture uses the fonts of the machine that builds the site, so a board that does not bring its own
+  font can look different when it is open.
 
 A change in `shared/` or of the irsim version renders every board again.
 

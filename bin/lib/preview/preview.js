@@ -174,7 +174,57 @@
   /** From this zoom on, a board in view is live. Below it, its picture is enough, when it has one. */
   const LIVE_SCALE = 0.5
 
-  const boardCard = (board, bounds, page, queue, pictured) => {
+  /** The width and height that a thumbnail has at most, as in `SIZES` of `pictures.mjs`. */
+  const THUMB = { width: 240, height: 800 }
+
+  /**
+   * Loads the images of the boards in view: the thumbnail first, and the sharp picture when the zoom
+   * needs it and the view has been still for a moment, so moving over a page loads only thumbnails.
+   */
+  const createPictures = (scaleOf) => {
+    const images = new Map()
+    const seen = new Set()
+    let timer = 0
+    const load = (image, path) => {
+      if (image.getAttribute('src') !== path) image.setAttribute('src', path)
+    }
+    const sharpen = () => {
+      const scale = scaleOf() * (window.devicePixelRatio || 1)
+      for (const image of seen) {
+        const { picture, width, height } = images.get(image)
+        // A little over its size a thumbnail still looks right.
+        if (scale > 1.25 * Math.min(1, THUMB.width / width, THUMB.height / height)) load(image, picture)
+      }
+    }
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(sharpen, 200)
+    }
+    let watcher = null
+    return {
+      later,
+      add: (image, board) => images.set(image, board),
+      start(root) {
+        watcher = new IntersectionObserver((changes) => {
+          for (const { target, isIntersecting } of changes) {
+            if (!isIntersecting) seen.delete(target)
+            else {
+              seen.add(target)
+              if (!target.hasAttribute('src')) load(target, images.get(target).thumb)
+            }
+          }
+          later()
+        }, { root, rootMargin: '200px' })
+        for (const image of images.keys()) watcher.observe(image)
+      },
+      cancel() {
+        watcher?.disconnect()
+        clearTimeout(timer)
+      },
+    }
+  }
+
+  const boardCard = (board, bounds, page, queue, pictured, pictures) => {
     const width = number(board.width, 1440)
     const height = number(board.height, 900)
     const title = board.title || board.name
@@ -184,9 +234,7 @@
     const usePicture = typeof board.picture === 'string'
     const picture = usePicture && el('img', {
       class: 'pv-picture',
-      src: board.picture,
       alt: `Open ${title}`,
-      loading: 'lazy',
       decoding: 'async',
       onclick: openBoard,
     })
@@ -231,6 +279,7 @@
     track(frame, entry)
     const target = usePicture ? pictured : queue
     if (picture) {
+      pictures.add(picture, { ...board, width, height })
       picture.addEventListener('error', () => {
         picture.remove()
         card.classList.remove('has-picture')
@@ -265,7 +314,8 @@
     const queue = createMountQueue(6)
     // The boards with a picture. This queue runs only while the page is zoomed in.
     const pictured = createMountQueue(6)
-    for (const board of boards) world.append(boardCard(board, bounds, page, queue, pictured))
+    const pictures = createPictures(() => scale)
+    for (const board of boards) world.append(boardCard(board, bounds, page, queue, pictured, pictures))
     sizer.append(world)
     stage.append(sizer)
 
@@ -278,6 +328,7 @@
       sizer.style.width = `${bounds.width * scale}px`
       sizer.style.height = `${bounds.height * scale}px`
       zoom.set(scale)
+      pictures.later()
       const next = scale >= LIVE_SCALE
       if (next === live) return
       live = next
@@ -322,12 +373,14 @@
       cancel() {
         queue.cancel()
         pictured.cancel()
+        pictures.cancel()
       },
     }
     requestAnimationFrame(() => {
       zoom.set(1)
       fit()
       queue.start(stage)
+      pictures.start(stage)
     })
     resizeHandlers.push(() => fitted && fit())
   }

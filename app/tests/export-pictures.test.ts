@@ -110,7 +110,8 @@ describe.skipIf(!findBrowser())('irsim export --pictures', () => {
     const after = pictures()
     expect(after.Other).toBe(before.Other)
     expect(after.Home).not.toBe(before.Home)
-    expect(readdirSync(join(root, 'out', 'pictures'))).toHaveLength(3)
+    // A picture and a thumbnail for each board.
+    expect(readdirSync(join(root, 'out', 'pictures'))).toHaveLength(6)
 
     // Every frame loads the shared stylesheet.
     writeFileSync(join(root, 'design', 'shared', 'look.css'), 'body{color:#222}')
@@ -138,6 +139,6 @@ describe.skipIf(!findBrowser())('irsim export --pictures', () => {
     expect(result.stdout).toContain('pictures: 3 rendered')
     expect(result.stderr).toContain('no picture of Broken: not ready after 15 s')
     expect(pictures().Broken).toBeUndefined()
-    expect(readdirSync(join(root, 'cache'))).toHaveLength(3)
+    expect(readdirSync(join(root, 'cache'))).toHaveLength(6)
   }, TIMEOUT)
 })

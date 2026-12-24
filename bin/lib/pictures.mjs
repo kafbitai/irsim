@@ -7,10 +7,12 @@ import { extname, join, normalize, sep } from 'node:path'
 import { browserOf } from './doctor.mjs'
 
 /** Bump when a picture of the same board would look different, so no cached one is used again. */
-const FORMAT = 'p1'
-const MAX_WIDTH = 720
-const MAX_HEIGHT = 2400
-const QUALITY = 75
+const FORMAT = 'p2'
+/** The thumbnail is for a page that is zoomed out, and the picture for a closer look. */
+const SIZES = {
+  thumb: { suffix: '-s', width: 240, height: 800, quality: 40 },
+  picture: { suffix: '', width: 720, height: 2400, quality: 75 },
+}
 const READY_TIMEOUT_MS = 15_000
 const START_TIMEOUT_MS = 30_000
 const CALL_TIMEOUT_MS = 30_000
@@ -94,7 +96,7 @@ const filesBelow = (root, prefix = '') =>
  * main version of the browser is part of it, because browsers draw text differently.
  */
 const keysOf = (out, runtimeDir, frames, browserVersion) => {
-  const common = createHash('sha256').update(JSON.stringify([FORMAT, MAX_WIDTH, MAX_HEIGHT, QUALITY, browserVersion]))
+  const common = createHash('sha256').update(JSON.stringify([FORMAT, SIZES, browserVersion]))
   const add = (root) => {
     if (!existsSync(root)) return
     for (const path of filesBelow(root).sort()) common.update(`\0${path}\0`).update(readFileSync(join(root, path)))
@@ -352,10 +354,13 @@ const openTab = async ({ send, listeners }, origin) => {
     },
     picture: async (path, { width, height }) => {
       await inTime(render(path, width, height), `not ready after ${READY_TIMEOUT_MS / 1000} s`)
-      const scale = Math.min(1, MAX_WIDTH / width, MAX_HEIGHT / height)
-      const clip = { x: 0, y: 0, width, height, scale }
-      const shot = send('Page.captureScreenshot', { format: 'webp', quality: QUALITY, clip }, session)
-      return Buffer.from((await inTime(shot, 'the browser did not return a picture')).data, 'base64')
+      const files = {}
+      for (const [size, { suffix, quality, ...most }] of Object.entries(SIZES)) {
+        const clip = { x: 0, y: 0, width, height, scale: Math.min(1, most.width / width, most.height / height) }
+        const shot = send('Page.captureScreenshot', { format: 'webp', quality, clip }, session)
+        files[size] = { suffix, content: Buffer.from((await inTime(shot, 'the browser did not return a picture')).data, 'base64') }
+      }
+      return files
     },
   }
 }
@@ -370,12 +375,12 @@ const writeWhole = (path, content) => {
 const dropUnused = (dir, now) => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name)
-    if (/^[0-9a-f]{24}\.webp(\.\d+)?$/.test(name) && now - statSync(path).mtimeMs > KEEP_MS) rmSync(path, { force: true })
+    if (/^[0-9a-f]{24}(-s)?\.webp(\.\d+)?$/.test(name) && now - statSync(path).mtimeMs > KEEP_MS) rmSync(path, { force: true })
   }
 }
 
 /**
- * Puts a picture of every frame of an exported site in `pictures/`. A frame whose content did not
+ * Puts a picture and a thumbnail of every frame of an exported site in `pictures/`. A frame whose content did not
  * change since an earlier run takes its picture from `cacheDir`. A board that does not render gets no
  * picture and is in `failed`; the viewer shows its live frame.
  */
@@ -399,13 +404,19 @@ export const makePictures = async ({ outDir, runtimeDir, frames, cacheDir = pict
   mkdirSync(cacheDir, { recursive: true })
   mkdirSync(join(outDir, 'pictures'), { recursive: true })
   const use = (name) => {
-    const file = `${keys.get(name)}.webp`
-    copyFileSync(join(cacheDir, file), join(outDir, 'pictures', file))
-    // The time says when it was last used, for `dropUnused`.
-    utimesSync(join(cacheDir, file), now / 1000, now / 1000)
-    pictures.set(name, `pictures/${file}`)
+    const paths = {}
+    for (const [size, { suffix }] of Object.entries(SIZES)) {
+      const file = `${keys.get(name)}${suffix}.webp`
+      copyFileSync(join(cacheDir, file), join(outDir, 'pictures', file))
+      // The time says when it was last used, for `dropUnused`.
+      utimesSync(join(cacheDir, file), now / 1000, now / 1000)
+      paths[size] = `pictures/${file}`
+    }
+    pictures.set(name, paths)
   }
-  const cached = frames.filter(({ name }) => existsSync(join(cacheDir, `${keys.get(name)}.webp`)))
+  const cached = frames.filter(({ name }) =>
+    Object.values(SIZES).every(({ suffix }) => existsSync(join(cacheDir, `${keys.get(name)}${suffix}.webp`))),
+  )
   for (const { name } of cached) use(name)
 
   const waiting = frames.filter(({ name }) => !pictures.has(name))
@@ -427,8 +438,8 @@ export const makePictures = async ({ outDir, runtimeDir, frames, cacheDir = pict
         for (let frame = waiting.shift(); frame; frame = waiting.shift()) {
           try {
             tab ??= await openTab(browser, server.url)
-            const picture = await tab.picture(`b/${frame.name}.html`, frame)
-            writeWhole(join(cacheDir, `${keys.get(frame.name)}.webp`), picture)
+            const files = await tab.picture(`b/${frame.name}.html`, frame)
+            for (const { suffix, content } of Object.values(files)) writeWhole(join(cacheDir, `${keys.get(frame.name)}${suffix}.webp`), content)
             use(frame.name)
           } catch (error) {
             failed.push({ name: frame.name, message: error.message.split('\n')[0] })
