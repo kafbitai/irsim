@@ -77,7 +77,12 @@ export function useCamera({ layout, pageId, focus, phone, onCommit }: Options) {
   const empty = layout.boards.length === 0
   const wasEmpty = useRef(empty)
   useEffect(() => {
-    if (wasEmpty.current && !empty) camera.jump(fitPage(layout, camera.size, phone))
+    const viewport = camera.viewportElement()
+    if (wasEmpty.current && !empty && viewport) {
+      // The inspector comes back with the first board, and the observer has not measured that yet.
+      camera.size = { width: viewport.clientWidth, height: viewport.clientHeight }
+      camera.jump(fitPage(layout, camera.size, phone))
+    }
     wasEmpty.current = empty
   }, [camera, empty, layout, phone])
 
