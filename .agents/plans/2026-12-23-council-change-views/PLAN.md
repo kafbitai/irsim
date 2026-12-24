@@ -8,7 +8,7 @@
 
 ## Decisions for the owner
 
-Decided on 2026-12-24: 1a, 2a, 4a and 5a. The change view boards are approved. Decision 3 (logos) and the council boards are still open.
+Decided on 2026-12-24: 1a, 2a, 3a, 4a and 5a. The change view boards and the council boards are approved.
 The owner also asked for three sources for the change views: the start of the branch (the default), the last approved version, and two boards the user picks, in particular two variants.
 
 1. **Who runs a judge?**
@@ -154,7 +154,11 @@ Common gaps: a check of "installed and signed in" per agent, one parser per even
 | Command Code | [Public files for projects that refer to it, unchanged](https://commandcode.ai/brand) | Published logo |
 | Antigravity | [Press files exist](https://antigravity.google/press), no clear terms found | Letters |
 
-The app already shows a Claude mark and redrawn Codex and Command Code marks in the session row (`app/src/ui/agent-logo.tsx`). That use has the same problem and is not changed here. Decision 3 should cover both places.
+The app already shows a Claude mark and redrawn Codex and Command Code marks in the session row (`app/src/ui/agent-logo.tsx`). That use has the same problem. Decision 3 covers both places, and #141 changes the session row.
+
+## The first real trial
+
+Not run: it uses the plans of the owner. First one Council review with Codex, OpenCode and Pi, which is 3 judge runs. Then a Full climb of 1 round with the same seats, which is at most 12 judge runs and 1 turn of the session that makes the changes. A climb of 4 rounds is at most 30 judge runs and 4 turns.
 
 ## Build slices
 
@@ -167,12 +171,12 @@ Each is one pull request. Time is the working time of a coding agent, without re
 | B3 | **Two boards.** The Compare with menu, variants, two selected frames | Built in #136 | | B2 |
 | B4 | **Last approval.** Keep the files of an approved board and compare with them | Built in #137 | | B3 |
 | B5 | **Names of the changed areas** | Built in #138 | | B4 |
-| A1 | **Judge runner, no screen.** Find agents, start one run per agent, parse verdict, limit, failure, stop | One real run per installed agent, by hand, with the owner's yes to spend it. Tests with recorded output | 40 to 60 min | Decisions 1 and 3 |
-| A2 | **Council review.** Setup, round table, seat detail, send findings to a session, license notice | A real review of one board with 2 agents. Stop leaves no process. A request from another machine is refused | 45 to 70 min | A1, answer on terms |
-| A3 | **Climb.** Baseline twice, builder turn on a copy, blind pick, keep or revert, pause, use the result | Tests for the rule: majority, tie, a drop equal to the noise, missing verdict, two lost rounds. One real climb of 1 round | 45 to 75 min | A2, decision 2 |
-| A4 | **Climb history** with links to the change views | Compare with the boards. Restart the server during a round | 15 to 25 min | A3, B1 |
+| A1 | **Judge runner, no screen.** Find agents, start one run per agent, parse verdict, limit, failure, stop | Built in #142. A run with a real agent is not done | | Decisions 1 and 3 |
+| A2 | **Council review.** Setup, round table, seat detail, send findings to a session, license notice | Built in #144. A real review is not done | | A1, answer on terms |
+| A3 | **Climb.** Baseline twice, builder turn on a copy, blind pick, keep or revert, pause, use the result | Built in #145. A real climb is not done | | A2, decision 2 |
+| A4 | **Climb history** with links to the change views | Built in #146 | | A3, B1 |
 
-B1 to B5 are a stack: each pull request has the one before it as its base, so merge them in order.
+B1 to B5 are merged. #144 to #146 are a stack that starts from #142, and each branch holds the commits of the one before it: merge #142, #144, #145 and #146 in order. #141 (letters in the session row) stands alone. #143 (the Claude Code seat) is a draft that waits for the answer of Anthropic, and nothing else needs it.
 
 ## Risks
 

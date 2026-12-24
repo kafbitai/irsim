@@ -27,3 +27,14 @@ https://github.com/kafbitai/irsim/pull/125
 - #137, On a phone, light and dark: https://github.com/user-attachments/assets/b1e67fbb-3fa9-4843-a101-219e2d7fea5e
 - #138, Named areas, light, dark and a variant: https://github.com/user-attachments/assets/32f6c8d7-92da-4b54-8fc4-13c9d01ae0cf
 - #138, Named areas on a phone: https://github.com/user-attachments/assets/355c852a-ff67-4cca-ae85-84ca1e099bcd
+- #141, Boards and app, light and dark: https://github.com/user-attachments/assets/db0d8f99-f7c8-4b79-9202-52f4291bf44a
+- #141, App on a phone, light and dark: https://github.com/user-attachments/assets/c63def25-e305-4ea8-a4ed-b2e0f782e9a8
+- #144, Working, done, and a seat at its limit: https://github.com/user-attachments/assets/0002a0c6-7d15-4288-9d46-d50413ce7c7d
+- #144, Setup, a verdict, and dark: https://github.com/user-attachments/assets/29494a24-956f-4160-9e04-94b0ef069df8
+- #144, Phone: https://github.com/user-attachments/assets/da4b2aa7-4377-4696-a11f-43198426b86d
+- #144, The menu entry: https://github.com/user-attachments/assets/84d64622-88a8-477e-93a5-933d06384b67
+- #145, Blind pick, two lost rounds, and an answer without a change: https://github.com/user-attachments/assets/ff5fd583-a9c9-40ca-bcbb-037d8af4bfb8
+- #145, A used round, a stopped climb, dark, and a verdict: https://github.com/user-attachments/assets/bd4274f2-b57c-459f-8b23-d7ee07dff40d
+- #145, Phone: https://github.com/user-attachments/assets/266d7869-2b83-42d5-9414-89a01577e05e
+- #146, The climb and a round, light and dark: https://github.com/user-attachments/assets/4d8dbd39-bd01-4cd5-add0-8691952c4e1b
+- #146, Phone: https://github.com/user-attachments/assets/8757beeb-4149-4836-8ed7-18e2233af0dc
