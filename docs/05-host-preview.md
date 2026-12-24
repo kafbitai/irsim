@@ -130,9 +130,8 @@ concurrency:
   group: design-preview-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The Cloudflare secrets are only on the steps that call wrangler, because the build runs the scripts of the boards.
 env:
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   WRANGLER: npx --yes wrangler@4.177.0
   PREVIEW: pr-${{ github.event.pull_request.number }}
 
@@ -160,6 +159,8 @@ jobs:
       - name: Stop when the links do not ask for a login
         working-directory: .github/irsim-preview
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SITE: ${{ vars.IRSIM_PREVIEW_URL }}
           PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
         run: |
@@ -207,12 +208,18 @@ jobs:
       - name: Deploy the stable link
         if: github.event_name == 'push'
         working-directory: .github/irsim-preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: $WRANGLER deploy
 
       - name: Deploy the preview
         if: github.event_name == 'pull_request'
         id: preview
         working-directory: .github/irsim-preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           result="$($WRANGLER preview --name "$PREVIEW" --json)"
           . "$RUNNER_TEMP/login.sh"
@@ -277,6 +284,9 @@ jobs:
         with:
           node-version: 24
       - working-directory: .github/irsim-preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: $WRANGLER preview delete --name "$PREVIEW" --skip-confirmation
 ```
 
