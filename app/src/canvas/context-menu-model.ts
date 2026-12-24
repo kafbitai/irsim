@@ -9,6 +9,7 @@ export type MenuItemId =
   | 'copy-html'
   | 'play'
   | 'comment'
+  | 'changes'
   | 'variants'
   | 'section'
   | 'create-section'
@@ -130,7 +131,7 @@ export function menuGroups(input: {
   const frameItems: MenuItem[] = []
   if (target === 'frame') {
     if (board?.interactive) frameItems.push({ id: 'play', label: 'Play' })
-    frameItems.push({ id: 'comment', label: 'Comment' })
+    frameItems.push({ id: 'comment', label: 'Comment' }, { id: 'changes', label: 'Show changes' })
   }
 
   const direct =

@@ -24,7 +24,7 @@ const run = (over: Partial<Parameters<typeof menuGroups>[0]>) =>
 describe('menuGroups', () => {
   it('lists the items of one frame', () => {
     const groups = run({})
-    expect(ids(groups)).toEqual([['ask-agent', 'variants'], ['play', 'comment'], ['section', 'copy']])
+    expect(ids(groups)).toEqual([['ask-agent', 'variants'], ['play', 'comment', 'changes'], ['section', 'copy']])
     expect(groups[2]?.[1]?.children?.map((item) => item.label)).toEqual([
       'Copy frame name',
       'Copy as PNG',
@@ -42,13 +42,13 @@ describe('menuGroups', () => {
 
   it('keeps Ask the agent disabled and hides Generate variants with no session', () => {
     const groups = run({ connected: false })
-    expect(ids(groups)).toEqual([['ask-agent'], ['play', 'comment'], ['section', 'copy']])
+    expect(ids(groups)).toEqual([['ask-agent'], ['play', 'comment', 'changes'], ['section', 'copy']])
     expect(groups[0]?.[0]?.disabled).toBe(true)
     expect(run({})[0]?.[0]?.disabled).toBe(false)
   })
 
   it('hides Play for a board that is not interactive', () => {
-    expect(ids(run({ names: ['C'] }))[1]).toEqual(['comment'])
+    expect(ids(run({ names: ['C'] }))[1]).toEqual(['comment', 'changes'])
   })
 
   it('hides Generate variants on a variant board', () => {

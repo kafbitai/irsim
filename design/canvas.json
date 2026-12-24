@@ -243,6 +243,20 @@
           "title": "Dark",
           "parent": "design-system",
           "color": "gray"
+        },
+        {
+          "id": "change-views",
+          "title": "Change views"
+        },
+        {
+          "id": "change-views-states",
+          "title": "States",
+          "parent": "change-views"
+        },
+        {
+          "id": "change-views-phone",
+          "title": "Phone",
+          "parent": "change-views"
         }
       ],
       "boards": [
@@ -567,7 +581,7 @@
           "x": 128,
           "y": 9284,
           "width": 400,
-          "height": 344,
+          "height": 382,
           "section": "frames-right-click-menu"
         },
         {
@@ -576,7 +590,7 @@
           "x": 608,
           "y": 9284,
           "width": 400,
-          "height": 308,
+          "height": 346,
           "section": "frames-right-click-menu"
         },
         {
@@ -621,7 +635,7 @@
           "x": 2068,
           "y": 9284,
           "width": 240,
-          "height": 300,
+          "height": 338,
           "section": "frames-right-click-menu"
         },
         {
@@ -1566,7 +1580,7 @@
           "x": 3156,
           "y": 9284,
           "width": 640,
-          "height": 424,
+          "height": 462,
           "section": "frames-right-click-menu"
         },
         {
@@ -1575,7 +1589,7 @@
           "x": 3876,
           "y": 9284,
           "width": 500,
-          "height": 360,
+          "height": 398,
           "section": "frames-right-click-menu"
         },
         {
@@ -3071,6 +3085,168 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasChanges",
+          "title": "Changes: before / after",
+          "x": -6336,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesToggle",
+          "title": "Changes: before / after, old version",
+          "x": -4816,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesFade",
+          "title": "Changes: fade",
+          "x": -3296,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesDark",
+          "title": "Changes: before / after, dark",
+          "x": -1776,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesFadeDark",
+          "title": "Changes: fade, dark",
+          "x": -6336,
+          "y": 43358,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesRendering",
+          "title": "Changes: rendering",
+          "x": -6272,
+          "y": 44450,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesNoBaseline",
+          "title": "Changes: nothing to compare with",
+          "x": -4752,
+          "y": 44450,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesUnchanged",
+          "title": "Changes: a board that did not change",
+          "x": -3232,
+          "y": 44450,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesFailed",
+          "title": "Changes: the old version did not render",
+          "x": -6272,
+          "y": 45430,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesResized",
+          "title": "Changes: the size changed",
+          "x": -4752,
+          "y": 45430,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesNew",
+          "title": "Changes: a new board",
+          "x": -3232,
+          "y": 45430,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesRemoved",
+          "title": "Changes: a removed board",
+          "x": -6272,
+          "y": 46410,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views-states"
+        },
+        {
+          "name": "CanvasChangesPhone",
+          "title": "Changes: before / after, phone",
+          "x": -1584,
+          "y": 44450,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneFade",
+          "title": "Changes: fade, phone",
+          "x": -1114,
+          "y": 44450,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneList",
+          "title": "Changes: the list on a phone",
+          "x": -1584,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneDark",
+          "title": "Changes: before / after, phone, dark",
+          "x": -1114,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangeSample",
+          "title": "Change sample: a team screen",
+          "x": -4816,
+          "y": 43358,
+          "width": 720,
+          "height": 520,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangeSampleBefore",
+          "title": "Change sample: before",
+          "x": -4016,
+          "y": 43358,
+          "width": 720,
+          "height": 520,
+          "section": "change-views"
         }
       ]
     },
