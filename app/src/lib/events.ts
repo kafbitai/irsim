@@ -47,7 +47,7 @@ export const closeOnStop = (close: () => void): (() => void) => {
     state.streams = new Set()
     const stop = () => {
       state.stopping = true
-      for (const end of [...(state.streams ?? [])]) end()
+      for (const end of state.streams ?? []) end()
     }
     process.once('SIGINT', stop)
     process.once('SIGTERM', stop)
@@ -111,3 +111,17 @@ export const subscribe = (listener: Listener): (() => void) => {
     state.listeners.delete(listener)
   }
 }
+
+const viewerHolder = globalThis as typeof globalThis & { __canvasViewers?: Set<symbol> }
+const viewers = (viewerHolder.__canvasViewers ??= new Set())
+
+/** Counts one open canvas tab until the returned function runs. The canvas sync also listens, and is no tab. */
+export const addViewer = (): (() => void) => {
+  const viewer = Symbol('viewer')
+  viewers.add(viewer)
+  return () => {
+    viewers.delete(viewer)
+  }
+}
+
+export const viewerCount = (): number => viewers.size

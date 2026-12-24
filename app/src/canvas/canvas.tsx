@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { type ReactNode, Suspense, useCallback } from 'react'
 import { useEvents } from './comments/use-events'
 import { KeepDrafts } from './kept-drafts'
+import { LoadError } from './load-error'
 import { PageCanvas } from './page-canvas'
 import { usePagesChanged } from './page-menu'
 import { useMountEffect } from './use-mount-effect'
@@ -84,7 +85,7 @@ function PageData({ pageId }: { pageId: string }) {
   return (
     <>
       {manifest.status === 'loading' ? null : <PageReturn onChange={onCanvasChange} onRevision={onRevision} />}
-      <Status state={manifest} missing={`No page named ${pageId}.`} />
+      <Status state={manifest} missing={`No page named ${pageId}.`} onRetry={onCanvasChange} />
     </>
   )
 }
@@ -97,10 +98,18 @@ function PageReturn({ onChange, onRevision }: { onChange: () => void; onRevision
   return null
 }
 
-export function Status({ state, missing }: { state: ApiState<unknown>; missing: string }) {
+export function Status({
+  state,
+  missing,
+  onRetry,
+}: {
+  state: ApiState<unknown>
+  missing: string
+  onRetry: () => void
+}) {
   if (state.status === 'loading') return <div className={STATUS_TEXT}>Loading</div>
   if (state.status === 'failed') {
-    return <div className={`${STATUS_TEXT} text-destructive`}>Could not load: {state.message}</div>
+    return <LoadError message={state.message} url={state.url} problem={state.problem} onRetry={onRetry} />
   }
   return (
     <div className={STATUS_TEXT}>

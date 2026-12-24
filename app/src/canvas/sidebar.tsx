@@ -626,7 +626,7 @@ export const Sidebar = memo(function Sidebar({
         {roots.map((section) => renderSection(section, 0, []))}
         {shown.length === 0 ? (
           <li className="px-2 py-6 text-center text-sm text-muted-foreground">
-            {emptyText(filter, query)}
+            {emptyText(filter, query, boards.length)}
           </li>
         ) : null}
       </ul>

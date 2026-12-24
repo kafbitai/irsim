@@ -1,6 +1,6 @@
 import { startCanvasSync } from '../../../lib/canvas-sync'
 import { designRevision } from '../../../lib/design-revision'
-import { closeOnStop, stoppingResponse, subscribe } from '../../../lib/events'
+import { addViewer, closeOnStop, stoppingResponse, subscribe } from '../../../lib/events'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -19,11 +19,13 @@ export async function GET(request: Request): Promise<Response> {
       const unsubscribe = subscribe(({ event, data }) =>
         send(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
       )
+      const removeViewer = addViewer()
       const timer = setInterval(() => send('event: ping\ndata: {}\n\n'), PING_MS)
       stop = () => {
         clearInterval(timer)
         unsubscribe()
         forget()
+        removeViewer()
         request.signal.removeEventListener('abort', stop)
         try {
           controller.close()
