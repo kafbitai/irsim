@@ -25,6 +25,14 @@ It does not apply to a change that alters nothing a person sees (a refactor, a s
 6. Compare by looking. Screenshot the board in irsim and the running screen at the same width with Playwright, list every difference (layout, spacing, alignment, icons, cell content, header, footer), fix them, and screenshot again. Reading the markup or the component code is not a comparison.
 7. Keep them in step. Any later change to a screen in the app updates its board in the same change. Add, rename or remove a board and update the project's board index.
 
+## The canvas link on an Orca work item
+
+When the work is tracked as an Orca work item, the item carries a link to its canvas, next to the pull request and issue links. Do this once, as soon as the first board is ready to look at:
+
+- Run `irsim link --page <page>` (add `--board <Board>` for one board) in the project. It prints an address that stays the same when the canvas restarts, and that starts the canvas when it is down. Do not put a `http://localhost:<port>/p/...` address on an item, because it stops working when the server stops.
+- In the bot's own chat, run `orca bot item link <n> '<address>'`. A worker that has no item of its own gives the address to its coordinator in its final report, and the coordinator attaches it.
+- When the command says that the link opens only on this computer and the person or the coordinator is on another computer, say so in place of attaching it. Only a person chooses `irsim link --host`, because it opens the canvas to the network.
+
 ## Sections
 
 - `design/canvas.json` groups a page's boards in sections: `"sections": [{ "id": "leads", "title": "Leads" }, { "id": "leads-incoming", "title": "Incoming", "parent": "leads", "color": "red" }]`. A board joins one with `"section": "leads-incoming"`.

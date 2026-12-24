@@ -69,6 +69,17 @@ Starts the canvas for this project, after adding the boards that `canvas.json` d
 
 Prints the port `serve` uses for this project. Each project root gets its own port, recorded in `.irsim/port`.
 
+### `irsim link [--page <id> [--board <name>]] [--design-dir <path>]`
+
+Prints an address of this canvas that stays the same across restarts, for an Orca work item. [Canvas links on Orca work items](setup.md#canvas-links-on-orca-work-items) describes what answers it.
+
+| Option | Meaning |
+|---|---|
+| `--page <id>`, `--board <name>` | Open this page, and this board on it |
+| `--host <addr>` | Save the address links listen on: `127.0.0.1` (the default), `0.0.0.0` or `::`. A canvas with no host of its own uses it too |
+| `--public-host <name>` | With `--host`, the name or IPv4 address in the links. Without it irsim takes `IRSIM_PUBLIC_HOST`, or detects the host |
+| `--forget` | Drop the link of this project. Its canvas is then no longer started or stopped for an item |
+
 ### `irsim build [--design-dir <path>]`
 
 Creates or updates `canvas.json` from the board files. It keeps pages, sections, positions, overrides and bindings. It takes `title`, `width` and `height` from each board file, adds unlisted boards to the `unsorted` page, and drops boards whose file is gone. It computes `x` and `y` for boards that lack them. A new board in a section with a `row`, `column`, `grid`, `wrap` or `flow` layout goes where that layout puts it, in the order of `boards`, when the section holds no hand-placed board. A `grid` without `columns` keeps its number of columns until it has more than twice as many rows as columns, and then takes the number `irsim arrange` picks. This moves most of its boards, in the same order. When boards are added one at a time it happens at 9, 19 and 51 boards. Otherwise it goes to the best free spot beside the boards of the section. A board whose `section` changed while its `x` and `y` did not moves into the new section the same way. `build` finds that change in `.irsim/sections.json`, which records the section of each board at the last write. It does not move a board that git has committed in that section at that position, so a checkout keeps the committed layout, and without that file it moves no board to its new section. A board that has `x` and `y` otherwise moves only when a new or resized board, or the section it grows, runs into it, when a new board comes before it in the layout of its section, or when the grid of its section adds columns. A board with `"placed": "hand"`, which the canvas writes when a person moves it, is never moved. A running canvas does the same when `canvas.json` changes.
@@ -207,7 +218,7 @@ The tool an agent uses from its session. `action` is required.
 
 | Action | Arguments | Effect |
 | --- | --- | --- |
-| `open` | `page`, `board` (optional) | Opens the canvas in a browser, starts the server when needed, and registers the session for comments |
+| `open` | `page`, `board`, `open` (optional) | Returns the canvas URL, starts the server when needed, and registers the session for comments. It opens no browser, unless `open` is `true` or `IRSIM_OPEN=1` is set |
 | `page` | `page` | Lists the sections and boards of a page, with sizes, imports and variants |
 | `comments` | `status`, `page` (optional) | Lists comments. Without `status` it leaves out resolved ones. `status` is `draft`, `queued`, `delivered` or `resolved` |
 | `reply` | `id`, `body` | Replies to a comment |
