@@ -170,7 +170,7 @@ export const startCouncil = async (base: string, { seats, size, ...input }: NewC
   const entry: Live = { council, stops: new Map(), retries: new Map(), queue: [], saving: Promise.resolve() }
   live.set(council.id, entry)
   await save(entry)
-  void captureBoard(base, { name: council.board, ...size }, evidenceDir(council.id)).then(
+  void captureBoard(base, { name: council.board, ...size }, evidenceDir(council.id), Date.parse(council.createdAt)).then(
     (images) => {
       if (council.state === 'stopped') return
       council.images = images

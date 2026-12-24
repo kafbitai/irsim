@@ -3233,10 +3233,11 @@
         {
           "name": "CanvasChangeSample",
           "title": "Change sample: a team screen",
-          "x": 4816,
-          "y": 260,
+          "x": -4816,
+          "y": 43358,
           "width": 720,
-          "height": 520
+          "height": 520,
+          "section": "change-views"
         },
         {
           "name": "CanvasChangeSampleBefore",
@@ -4075,15 +4076,6 @@
           "y": 0,
           "width": 900,
           "height": 180,
-          "section": "parts"
-        },
-        {
-          "name": "CanvasChangeSample",
-          "title": "Change sample: a team screen",
-          "x": 4816,
-          "y": 260,
-          "width": 720,
-          "height": 520,
           "section": "parts"
         }
       ]
