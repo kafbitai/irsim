@@ -63,7 +63,7 @@ function BoardList({
   onPick: (name: string) => void
 }) {
   const showCurrent = useCallback((element: HTMLButtonElement | null) => element?.scrollIntoView({ block: 'nearest' }), [])
-  const hidden = hiddenText(changes.unchanged.length)
+  const hidden = hiddenText(changes)
   return (
     <>
       {groupsOf(changes.boards).map((group) => (
@@ -283,10 +283,15 @@ export function ChangesView({
               title="Nothing to compare with yet"
               text="This project has no commit with boards. Commit the design folder. Later changes then show here."
             />
+          ) : changes.without?.some(({ name }) => name === current) ? (
+            <Message
+              title="No approved version"
+              text={`Nobody approved ${title} yet, or its approval is from before irsim kept approved versions. Approve the board. Later changes then show here.`}
+            />
           ) : (
             <Message
               title={changes.boards.length === 0 ? 'No board of this page changed' : 'This board did not change'}
-              text={`${title} is the same as in ${baseText(base)}.${changes.boards.length === 0 ? '' : ' Pick a changed board in the list.'}`}
+              text={`${title} is the same as in ${base.text ?? baseText(base)}.${changes.boards.length === 0 ? '' : ' Pick a changed board in the list.'}`}
             />
           )}
           {toggling ? (

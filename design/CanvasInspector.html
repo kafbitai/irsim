@@ -57,9 +57,10 @@ body{margin:0}
 <section aria-label="Approve" style="display: flex; flex-direction: column; gap: 8px;">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
 <h3 style="margin: 0; font-size: 12px; font-weight: 400; color: var(--muted-foreground);">Approval</h3>
+<div style="display: flex; align-items: center; gap: 8px;"><sc-if value="{{canShowChanges}}"><a href="CanvasChangesApproval.html" style="font-size: 12px; font-weight: 500; color: var(--foreground);">Show changes</a></sc-if>
 <sc-if value="{{hasBadge}}" hint-placeholder-val="{{true}}">
 <span style="display: inline-flex; align-items: center; height: 20px; box-sizing: border-box; padding: 0 8px; border-radius: 9999px; background: {{badgeBg}}; color: {{badgeFg}}; font-size: 11px; font-weight: 600; white-space: nowrap;">{{badgeText}}</span>
-</sc-if>
+</sc-if></div>
 </div>
 <sc-if value="{{showApprovalForm}}" hint-placeholder-val="{{true}}">
 <div style="box-sizing: border-box; min-height: 64px; padding: 8px 10px; border: 1px solid var(--input); border-radius: 10px; font-size: 14px; color: var(--muted-foreground);">Note for the agent (optional)</div>
@@ -149,7 +150,7 @@ class Component extends BoardLogic {
     const badge = {
       new: { text: 'New', bg: 'var(--info)', fg: 'var(--info-foreground)' },
       approved: { text: 'Approved', bg: 'var(--success)', fg: 'var(--success-foreground)' },
-      changed: { text: 'Changed since approval', bg: 'var(--warning)', fg: 'var(--warning-foreground)' },
+      changed: { text: 'Changed', bg: 'var(--warning)', fg: 'var(--warning-foreground)' },
     }[approval]
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -181,6 +182,7 @@ class Component extends BoardLogic {
       moreExpanded: expanded ? 'true' : 'false',
       moreRotate: expanded ? '180deg' : '0deg',
       moreLabel: expanded ? 'Show fewer' : `Show ${hidden} more imports`,
+      canShowChanges: approval === 'changed',
       hasBadge: Boolean(badge),
       badgeText: badge ? badge.text : '',
       badgeBg: badge ? badge.bg : 'transparent',

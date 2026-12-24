@@ -43,25 +43,24 @@ function Choice({
   )
 }
 
+export type VersionChoice = { id: string; label: string; note: string; on: boolean; disabled: boolean; onPick: () => void }
+
 /** Picks what the open board is compared with: a version, a variant, or another board of the page. */
 export function CompareMenu({
   shown,
-  branch,
+  versions,
   boards,
   current,
   chosen,
-  onBranch,
   onBoard,
 }: {
   /** What the views show now. */
   shown: Changes['base']
-  /** The start of the branch: null without a commit, undefined while it is not known. */
-  branch: Changes['base'] | undefined
+  versions: VersionChoice[]
   boards: PairBoard[]
   current: string
-  /** The board it is compared with, or null for the branch. */
+  /** The board it is compared with, or null for a version. */
   chosen: string | null
-  onBranch: () => void
   onBoard: (board: PairBoard) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -92,13 +91,9 @@ export function CompareMenu({
       </PopoverTrigger>
       <PopoverContent lang="en" dir="ltr" aria-label="Compare with" className="max-h-[70dvh] w-75 overflow-y-auto">
         <h2 className={HEADING}>Version</h2>
-        <Choice
-          label={branch ? baseText(branch) : branch === null ? 'No version yet' : 'The start of this branch'}
-          note={branch === null ? 'No commit holds boards' : branch?.label === 'last commit' ? 'The boards as you committed them' : 'Where this branch started'}
-          on={chosen === null && branch !== null}
-          disabled={branch === null && chosen === null}
-          onPick={close(onBranch)}
-        />
+        {versions.map(({ id, onPick, ...choice }) => (
+          <Choice key={id} {...choice} onPick={close(onPick)} />
+        ))}
         {variants.length > 0 ? (
           <>
             <h2 className={HEADING}>Variants</h2>

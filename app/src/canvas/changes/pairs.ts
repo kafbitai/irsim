@@ -7,11 +7,17 @@ export type PairBoard = Pick<ManifestBoard, 'name' | 'title' | 'hash' | 'width' 
 
 const KIND = 'board:'
 
-/** The board that `?with=board:<Name>` names, or null for the default source. */
-export const withBoard = (search: { get: (name: string) => string | null }): string | null => {
+/** What the open board is compared with: the start of the branch, its last approval, or another board. */
+export type Source = { kind: 'branch' } | { kind: 'approval' } | { kind: 'board'; board: string }
+
+/** Reads `?with=`. Anything it does not know is the default source, the branch. */
+export const sourceIn = (search: { get: (name: string) => string | null }): Source => {
   const source = search.get('with')
-  return source?.startsWith(KIND) ? source.slice(KIND.length) : null
+  if (source === 'approval') return { kind: 'approval' }
+  return source?.startsWith(KIND) ? { kind: 'board', board: source.slice(KIND.length) } : { kind: 'branch' }
 }
+
+export const approvalHref = (page: string, board: string): string => `${changesHref(page, board)}?with=approval`
 
 const titleOf = ({ title, name }: PairBoard): string => title || name
 

@@ -1,12 +1,12 @@
 import type { Browser } from 'playwright-core'
 import sharp from 'sharp'
+import { isVersionRef } from './approved-versions'
 import { inspectBoard, withBrowser } from './board-check'
 import { closureOf } from './closure'
 import { designDir } from './design-dir'
-import { FULL_COMMIT } from './design-versions'
 import { type HeatMap, heatMap, type Pixels } from './heat-map'
 
-/** One version to render: a board of the design folder, or of a commit. */
+/** One version to render: a board of the design folder, or of an older version, as `/b/at/<ref>/` names it. */
 export type HeatSide = { board: string; at: string | null; width: number; height: number }
 
 const ADDRESS = /^\/b\/(?:at\/([^/?]+)\/)?([A-Za-z][A-Za-z0-9]*)(?:\?.*)?$/
@@ -15,7 +15,7 @@ const MOST_PIXELS = 40_000_000
 /** Reads the address of a frame, as `ChangeSide.src` holds it. Only the frames of this server are accepted. */
 export const heatSideOf = (src: string | null, width: number, height: number): HeatSide | null => {
   const [, at, board] = ADDRESS.exec(src ?? '') ?? []
-  if (!board || (at !== undefined && !FULL_COMMIT.test(at))) return null
+  if (!board || (at !== undefined && !isVersionRef(at))) return null
   if (![width, height].every((side) => Number.isInteger(side) && side > 0) || width * height > MOST_PIXELS) return null
   return { board, at: at ?? null, width, height }
 }
