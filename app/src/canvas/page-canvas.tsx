@@ -4,7 +4,7 @@
 /* oxlint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from 'react'
 import { ApproveBox } from './approvals/approve-box'
 import { useApprovals } from './approvals/use-approvals'
 import { copyImage, copyPlainText } from './clipboard'
@@ -12,6 +12,8 @@ import { fetchBoard, useBoardSource } from './use-board-source'
 import { CommentLayer } from './comments/comment-layer'
 import { Composer } from './comments/composer'
 import { ContextMenu } from './context-menu'
+import { changesHref } from './changes/model'
+import { approvalHref, pairHref } from './changes/pairs'
 import { councilHref } from './council/model'
 import { canvasMenuGroups, menuGroups, type MenuItemId } from './context-menu-model'
 import { boardPick, buildNote, numberComments, placedRect } from './comments/model'
@@ -25,7 +27,8 @@ import { useEvents } from './comments/use-events'
 import { Frame } from './frame'
 import { GlobalSearch } from './global-search'
 import { editsOf, type Move } from './frame-edit'
-import { boardsInRect, buildPageLayout, type Rect } from './geometry'
+import { EmptyPage } from './empty-page'
+import { boardsInRect, buildPageLayout, nameRooms, pageInView, type Rect } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
 import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
@@ -72,8 +75,9 @@ import { FocusBar } from './focus-bar'
 import { keptText, takenMessage } from './kept-message'
 import { KeptAnnouncer, KeptToast, Toast, useNotice } from './toast'
 import { useKept } from './use-kept'
-import { resolveToast, visibleQueuedThumbs } from './server-status'
-import { useServerStatus } from './use-server-status'
+import { serverConnection, visibleQueuedThumbs } from './server-status'
+import { ServerStrip } from './server-strip'
+import { useServerDown } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
 import type { Device } from '../lib/device-frame'
 import type { PageManifest, PageSummary } from './types'
@@ -169,8 +173,19 @@ export function PageCanvas({
   )
   const [hovered, setHovered] = useState<string | null>(null)
   const [pick, setPick] = useState<PickedElement | null>(null)
-  const [rightOpen, setRightOpen] = useState(
+  const empty = manifest.boards.length === 0
+  const emptyNow = useRef(empty)
+  emptyNow.current = empty
+  // An empty page has the prompt box in the middle, so its inspector starts closed. The first board brings back the state of before.
+  const [emptyRightOpen, setEmptyRightOpen] = useState(false)
+  const [filledRightOpen, setFilledRightOpen] = useState(
     () => !(typeof window !== 'undefined' && window.innerWidth <= TABLET_MAX_WIDTH),
+  )
+  const rightOpen = empty ? emptyRightOpen : filledRightOpen
+  const setRightOpen = useCallback(
+    (next: SetStateAction<boolean>) =>
+      emptyNow.current ? setEmptyRightOpen(next) : setFilledRightOpen(next),
+    [],
   )
   const [rightTab, setRightTab] = useState<RightDrawerTab>('inspector')
   const [activeComment, setActiveComment] = useState<string | null>(null)
@@ -192,7 +207,7 @@ export function PageCanvas({
       setMinimap(false)
     } else if (!isNarrowLayout(layoutMode) && isNarrowLayout(prev)) {
       setSidebarShown(readSidebar())
-      setRightOpen(true)
+      setFilledRightOpen(true)
       setMinimap(readMinimap())
     }
     if (layoutMode === 'phone') {
@@ -256,6 +271,7 @@ export function PageCanvas({
     layout,
     pageId: manifest.id,
     focus,
+    phone: layoutMode === 'phone',
     hand: tool === 'hand',
     marquee: tool === 'move',
     marqueeRef,
@@ -294,11 +310,7 @@ export function PageCanvas({
     [onRevision, reloadAllBoards],
   )
   const thumbs = useThumbs()
-  const server = useServerStatus()
-  const onEventsOpen = useCallback(() => {
-    server.onOpen()
-    thumbs.onOpen()
-  }, [server.onOpen, thumbs.onOpen])
+  const serverDown = useServerDown()
   const copyThumbError = useCallback(
     (name: string, reason: string) => {
       const prompt = thumbPrompt({
@@ -320,7 +332,7 @@ export function PageCanvas({
     page: manifest.id,
     titleOf,
     settled: edit.settled,
-    hidden: server.serverDown || edit.error !== null || notice !== null,
+    hidden: serverDown || edit.error !== null || notice !== null,
   })
   useEvents({
     onKept: kept.onKept,
@@ -330,8 +342,7 @@ export function PageCanvas({
     onComments: comments.refetch,
     onApprovals: refetchApprovals,
     onThumb: thumbs.onThumb,
-    onOpen: onEventsOpen,
-    onError: server.onError,
+    onOpen: thumbs.onOpen,
     onRevision: onConnectionRevision,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
   })
@@ -360,6 +371,7 @@ export function PageCanvas({
   )
   const changeTool = useCallback(
     (next: Tool) => {
+      if (next === 'comment' && serverConnection.isDown()) return
       setTool(next)
       setPick(null)
       if (next === 'comment') openRightDrawer('comments')
@@ -404,6 +416,7 @@ export function PageCanvas({
     edit,
     selection,
     moving,
+    phone: layoutMode === 'phone',
     onSelect: select,
     dropAreas,
     onTarget: setDropTarget,
@@ -420,6 +433,10 @@ export function PageCanvas({
   const placedSectionList = useMemo(
     () => placedSections(sections, boards),
     [sections, boards],
+  )
+  const rooms = useMemo(
+    () => nameRooms(boards, placedSectionList.map((placed) => placed.bounds)),
+    [boards, placedSectionList],
   )
   const placedRef = useRef(placedSectionList)
   useEffect(() => {
@@ -457,6 +474,9 @@ export function PageCanvas({
     },
     [editSections],
   )
+  const startRename = useCallback((id: string) => {
+    if (!serverConnection.isDown()) setRenaming(id)
+  }, [])
   const renameSection = useCallback(
     (id: string, title: string | null) => {
       setRenaming(null)
@@ -754,9 +774,13 @@ export function PageCanvas({
     [manifest.boards, sectionOf],
   )
   const playingOnCanvas = selection.interacting ? only : null
+  const [wholePage, setWholePage] = useState(true)
+  const nowWhole = pageInView(boards, view, camera.size, wholePage)
+  if (nowWhole !== wholePage) setWholePage(nowWhole)
+  const minimapShown = minimap ?? !nowWhole
   const toggleMinimap = () => {
-    writeMinimap(!minimap)
-    setMinimap(!minimap)
+    writeMinimap(!minimapShown)
+    setMinimap(!minimapShown)
   }
 
   const commands = useMemo<CommandHandlers>(() => {
@@ -862,6 +886,7 @@ export function PageCanvas({
     latestByName.current = byName
   })
   const commentOnBoard = useCallback((name: string) => {
+    if (serverConnection.isDown()) return
     const board = latestByName.current.get(name)
     if (board) setPick(boardPick(board))
   }, [])
@@ -1015,6 +1040,7 @@ export function PageCanvas({
   )
   // A composer mounts with the current signal value, so a bump for one that is not on screen yet has to run after the render that mounts it.
   const showComposer = (bump: () => void) => {
+    if (empty && !rightOpen) return bump()
     const mounted = rightOpen && rightTab === 'inspector'
     openRightDrawer('inspector')
     if (mounted) bump()
@@ -1090,6 +1116,11 @@ export function PageCanvas({
     } else if (id === 'copy-png' && first) copyAsPng(first)
     else if (id === 'copy-html' && first) copyAsHtml(first)
     else if (id === 'play' && first) playBoard(first, 'canvas')
+    else if (id === 'changes' && first) router.push(changesHref(manifest.id, first))
+    else if (id === 'compare-boards') {
+      const [one, two] = names.map((name) => byName.get(name))
+      if (one && two) router.push(pairHref(manifest.id, one, two))
+    }
     else if (id === 'comment' && first) {
       changeTool('comment')
       commentOnBoard(first)
@@ -1186,6 +1217,7 @@ export function PageCanvas({
         onRedo={redo}
         onArrange={arrangePage}
       />
+      <ServerStrip />
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
         narrow ? (
@@ -1270,7 +1302,7 @@ export function PageCanvas({
             renaming={renaming}
             movable={tool === 'move'}
             onSelect={selectBoards}
-            onRenameStart={setRenaming}
+            onRenameStart={startRename}
             onRename={renameSection}
             onPreview={edit.preview}
             selectedSection={sectionSelected}
@@ -1285,6 +1317,8 @@ export function PageCanvas({
               <Frame
                 key={board.name}
                 board={board}
+                room={rooms.get(board.name) ?? 0}
+                named={hovered === board.name || only === board.name}
                 mounted={Boolean(entry?.mounted)}
                 hidden={!isVisible(mounts.state, board.name)}
                 report={entry?.report}
@@ -1344,6 +1378,9 @@ export function PageCanvas({
             onCancel={() => setPick(null)}
           />
         ) : null}
+        {empty ? (
+          <EmptyPage page={manifest.id} title={manifest.title} scope={composerScope} phone={layoutMode === 'phone'} focusSignal={askFocus} />
+        ) : null}
         <Toolbar
           tool={tool}
           onTool={pickTool}
@@ -1358,11 +1395,7 @@ export function PageCanvas({
           />
         ) : null}
         {(() => {
-          const toast = resolveToast({
-            serverDown: server.serverDown,
-            editError: edit.error,
-            notice,
-          })
+          const toast: typeof notice = edit.error ? { message: edit.error, tone: 'error' } : notice
           const entry = toast?.entry && toast.entry === edit.history.latest() ? toast.entry : null
           if (!toast && kept.open) {
             const { titleOf: heldTitle } = kept.open
@@ -1388,7 +1421,7 @@ export function PageCanvas({
         })()}
         <KeptAnnouncer text={kept.spoken} />
         <RecoveryNotice
-          isBusy={server.serverDown || edit.error !== null || notice !== null}
+          isBusy={serverDown || edit.error !== null || notice !== null}
           onRecovered={showRecovery}
         />
         <ViewControls
@@ -1400,10 +1433,10 @@ export function PageCanvas({
           actions={actions}
           selected={selection.names}
           onFitSelection={fitSelected}
-          minimap={minimap}
+          minimap={minimapShown}
           onToggleMinimap={switchMinimap}
-          queued={visibleQueuedThumbs(thumbs.queued, server.serverDown)}
-          offline={server.serverDown}
+          queued={visibleQueuedThumbs(thumbs.queued, serverDown)}
+          offline={serverDown}
           layoutMode={layoutMode}
         />
       </div>
@@ -1500,6 +1533,8 @@ export function PageCanvas({
                     board={selectedBoard.name}
                     state={approvals.stateOf(selectedBoard.name)}
                     approval={approvals.approvals.get(selectedBoard.name)}
+                    // Without an approval, Changed means since the first look at the page, so the branch is the closest version.
+                    changesHref={(approvals.approvals.has(selectedBoard.name) ? approvalHref : changesHref)(manifest.id, selectedBoard.name)}
                     onApprove={approvals.approve}
                   />
                 ) : null}

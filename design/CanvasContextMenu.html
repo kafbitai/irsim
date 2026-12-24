@@ -26,13 +26,14 @@ body{margin:0}
 <sc-if value="{{showSub}}" hint-placeholder-val="{{false}}"><div role="menu" aria-label="{{subLabel}}" style="position: absolute; left: 100%; top: {{subTop}}px; margin-left: 4px; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);"><sc-for list="{{subItems}}" as="si"><div role="menuitem" style="display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-radius: 6px; font-size: 14px; color: {{si.color}}; background: {{si.bg}}; opacity: {{si.op}};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: {{si.iconColor}};"><path d="{{si.d1}}"></path><path d="{{si.d2}}"></path><path d="{{si.d3}}"></path></svg><span style="flex: 1; white-space: nowrap;">{{si.label}}</span><sc-if value="{{si.key}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: var(--muted-foreground);">{{si.key}}</span></sc-if><sc-if value="{{si.busy}}" hint-placeholder-val="{{false}}"><svg class="cm-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2.5" opacity="0.25"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke-width="2.5" stroke-linecap="round"></path></svg></sc-if></div></sc-for></div></sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"target":{"editor":"enum","default":"frame","options":["frame","frames","section","part","mixed","page","canvas"]},"submenu":{"editor":"enum","default":"none","options":["none","agent","section","copy","page","view"]},"sidebar":{"editor":"enum","default":"no","options":["no","yes"]},"count":{"editor":"number","default":2},"session":{"editor":"enum","default":"one","options":["one","none"]},"play":{"editor":"enum","default":"yes","options":["yes","no"]},"variant":{"editor":"enum","default":"no","options":["no","yes"]},"pending":{"editor":"number","default":1},"nestable":{"editor":"enum","default":"yes","options":["yes","no"]},"member":{"editor":"enum","default":"no","options":["no","yes"]},"source":{"editor":"enum","default":"ready","options":["ready","loading"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"$preview":{"width":240,"height":340}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"target":{"editor":"enum","default":"frame","options":["frame","frames","section","part","mixed","page","canvas"]},"submenu":{"editor":"enum","default":"none","options":["none","agent","section","copy","page","view"]},"sidebar":{"editor":"enum","default":"no","options":["no","yes"]},"count":{"editor":"number","default":2},"session":{"editor":"enum","default":"one","options":["one","none"]},"play":{"editor":"enum","default":"yes","options":["yes","no"]},"variant":{"editor":"enum","default":"no","options":["no","yes"]},"pending":{"editor":"number","default":1},"nestable":{"editor":"enum","default":"yes","options":["yes","no"]},"member":{"editor":"enum","default":"no","options":["no","yes"]},"source":{"editor":"enum","default":"ready","options":["ready","loading"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"$preview":{"width":240,"height":376}}'>
 const ICONS = {
   copy: ['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z', 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2', ''],
   image: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'],
   code: ['m16 18 6-6-6-6', 'm8 6-6 6 6 6', ''],
   play: ['M6 3l14 9-14 9z', '', ''],
   comment: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', '', ''],
+  changes: 'M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M13 6h3a2 2 0 0 1 2 2v7M11 18H8a2 2 0 0 1-2-2V9',
   council: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   variants: ['M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3', 'M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3', 'M12 2v20'],
   approve: ['M20 6 9 17l-5-5', '', ''],
@@ -96,15 +97,17 @@ class Component extends BoardLogic {
       ]
     }
     const locate = sidebar === 'yes' && (target === 'frame' || target === 'section') ? [item('locate', 'Show on canvas')] : []
+    // Two frames can lie in the same place, so the views show how they differ.
+    const two = count === 2 ? [item('changes', 'Compare the two boards')] : []
     const body = {
       frame: [
         [ask, connected && variant === 'no' ? item('variants', 'Generate variants…') : null, item('council', 'Council review…')],
-        [play === 'yes' ? item('play', 'Play') : null, item('comment', 'Comment')],
+        [play === 'yes' ? item('play', 'Play') : null, item('comment', 'Comment'), item('changes', 'Show changes')],
         [sectionParent, copyParent],
       ],
-      frames: [[ask], [sectionParent, copyParent]],
-      part: [[ask], [sectionParent, copyParent]],
-      mixed: [[ask], [sectionParent, copyParent]],
+      frames: [[ask], two, [sectionParent, copyParent]],
+      part: [[ask], two, [sectionParent, copyParent]],
+      mixed: [[ask], two, [sectionParent, copyParent]],
       section: [
         [ask, item('sparkles', 'Reorganize with agent', { off: !connected })],
         [item('tidy', 'Arrange section'), item('column', 'Arrange as…'), sectionParent, copyParent],

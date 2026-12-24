@@ -22,17 +22,23 @@ function CouncilPage({ pageId, board }: { pageId: string; board: string }) {
   const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
   const { refetch } = latest
   const { refetch: refetchManifest, catchUp } = manifest
+  const { refetch: refetchAgents } = found
+  const retry = useCallback(() => {
+    refetch()
+    refetchManifest()
+    refetchAgents()
+  }, [refetch, refetchManifest, refetchAgents])
   const onRevision = useCallback((revision: string) => catchUp(revision), [catchUp])
   useEvents({ onBoard: noop, onComments: noop, onCanvas: refetchManifest, onCouncil: refetch, onRevision })
   const { theme } = useTheme()
   const router = useRouter()
   const wantsNew = useSearchParams().has('new')
   for (const state of [manifest, latest, found]) {
-    if (state.status !== 'ready') return <Status state={state} missing={`No page named ${pageId}.`} />
+    if (state.status !== 'ready') return <Status state={state} missing={`No page named ${pageId}.`} onRetry={retry} />
   }
   if (manifest.status !== 'ready' || latest.status !== 'ready' || found.status !== 'ready') return null
   const placed = manifest.data.boards.find(({ name }) => name === board)
-  if (!placed) return <Status state={{ status: 'missing' }} missing={`No board named ${board} on ${pageId}.`} />
+  if (!placed) return <Status state={{ status: 'missing' }} missing={`No board named ${board} on ${pageId}.`} onRetry={retry} />
   const { council } = latest.data
   const here = councilHref(pageId, board)
   const backHref = canvasHref(pageId, board)

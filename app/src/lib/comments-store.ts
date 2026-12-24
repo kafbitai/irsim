@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { keepApproved } from './approved-versions'
 import { imagePath, removeImages } from './comment-images'
 import type {
   Approval,
@@ -505,6 +506,7 @@ export const createApprovals = (
       createdAt: new Date(now).toISOString(),
     }))
     await writeList('approvals.json', [...(await readList<Approval>('approvals.json')), ...made])
+    await keepApproved(made.map(({ board, hash, createdAt }) => ({ board, hash, at: createdAt })))
     approvalsChanged(made.map((approval) => approval.id))
     return made
   })
@@ -535,6 +537,7 @@ export const createApproval = (
       createdAt: new Date(now).toISOString(),
     }
     await writeList('approvals.json', [...(await readList<Approval>('approvals.json')), approval])
+    await keepApproved([{ board: approval.board, hash: approval.hash, at: approval.createdAt }])
     approvalsChanged([approval.id])
     return approval
   })
@@ -566,6 +569,7 @@ export const recordApprovals = (
     }
     if (made.length > 0) {
       await writeList('approvals.json', [...(await readList<Approval>('approvals.json')), ...made])
+      await keepApproved(made.map(({ board, hash, createdAt }) => ({ board, hash, at: createdAt })))
       approvalsChanged(made.map((approval) => approval.id))
     }
     return made

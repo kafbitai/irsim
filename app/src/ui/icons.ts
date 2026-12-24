@@ -16,6 +16,7 @@ export {
   FileCode,
   FolderInput,
   GitBranch,
+  GitCompare,
   Trash as DeleteIcon,
   Pencil as EditIcon,
   Grid3x3,
@@ -55,4 +56,5 @@ export {
   Ungroup,
   Users,
   X,
+  Unplug,
 } from 'lucide-react'
