@@ -62,9 +62,9 @@ describe('menuGroups', () => {
 
   it('lists several frames with no section', () => {
     const groups = run({ names: ['A', 'B'] })
-    expect(ids(groups)).toEqual([['ask-agent'], ['section', 'copy']])
-    expect(groups[1]?.[1]?.children?.map((item) => item.label)).toEqual(['Copy 2 frame names'])
-    expect(groups[1]?.[0]?.children?.[0]?.shortcut).toBe('Shift+S')
+    expect(ids(groups)).toEqual([['ask-agent'], ['compare-boards'], ['section', 'copy']])
+    expect(groups[2]?.[1]?.children?.map((item) => item.label)).toEqual(['Copy 2 frame names'])
+    expect(groups[2]?.[0]?.children?.[0]?.shortcut).toBe('Shift+S')
   })
 
   it('lists a whole section', () => {

@@ -7,6 +7,7 @@ import { Button } from '../ui'
 import { ChevronLeft } from '../ui/icons'
 import { Shell, Status } from './canvas'
 import type { ManifestBoard, PageManifest } from './types'
+import { pairHref } from './changes/pairs'
 import { useEvents } from './comments/use-events'
 import { useApi } from './use-api'
 import { useTheme } from './use-theme'
@@ -75,6 +76,7 @@ function Pills<T extends string>({
 
 function Column({
   board,
+  differencesHref,
   base,
   width,
   narrow,
@@ -87,6 +89,8 @@ function Column({
   onChoose,
 }: {
   board: ManifestBoard
+  /** The address that shows how a variant differs from its original, or null for the original. */
+  differencesHref: string | null
   base: boolean
   width: number
   narrow: boolean
@@ -175,7 +179,17 @@ function Column({
             </span>
           ) : null}
         </div>
-        <span className="max-w-full truncate text-xs text-muted-foreground">{board.name}</span>
+        <div className="flex max-w-full items-center justify-center gap-2 text-xs">
+          <span className="min-w-0 truncate text-muted-foreground">{board.name}</span>
+          {differencesHref ? (
+            <Link
+              href={differencesHref}
+              className="shrink-0 font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              Show differences
+            </Link>
+          ) : null}
+        </div>
       </div>
       <div ref={measure} className="min-h-0 flex-1">
         <div
@@ -362,6 +376,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
           <Column
             key={board.name}
             board={board}
+            differencesHref={index === 0 ? null : pairHref(manifest.id, base, board)}
             base={index === 0}
             width={width}
             narrow={narrow}

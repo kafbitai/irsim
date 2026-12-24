@@ -13,6 +13,7 @@ import { CommentLayer } from './comments/comment-layer'
 import { Composer } from './comments/composer'
 import { ContextMenu } from './context-menu'
 import { changesHref } from './changes/model'
+import { pairHref } from './changes/pairs'
 import { canvasMenuGroups, menuGroups, type MenuItemId } from './context-menu-model'
 import { boardPick, buildNote, numberComments, placedRect } from './comments/model'
 import { RecoveryNotice } from './comments/recovery-notice'
@@ -1115,6 +1116,10 @@ export function PageCanvas({
     else if (id === 'copy-html' && first) copyAsHtml(first)
     else if (id === 'play' && first) playBoard(first, 'canvas')
     else if (id === 'changes' && first) router.push(changesHref(manifest.id, first))
+    else if (id === 'compare-boards') {
+      const [one, two] = names.map((name) => byName.get(name))
+      if (one && two) router.push(pairHref(manifest.id, one, two))
+    }
     else if (id === 'comment' && first) {
       changeTool('comment')
       commentOnBoard(first)
