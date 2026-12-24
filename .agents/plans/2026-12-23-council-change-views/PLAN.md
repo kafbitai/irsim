@@ -176,7 +176,7 @@ Each is one pull request. Time is the working time of a coding agent, without re
 | A3 | **Climb.** Baseline twice, builder turn on a copy, blind pick, keep or revert, pause, use the result | Built in #145. A real climb is not done | | A2, decision 2 |
 | A4 | **Climb history** with links to the change views | Built in #146 | | A3, B1 |
 
-B1 to B5 are merged. #144 to #146 are a stack that starts from #142, and each branch holds the commits of the one before it: merge #142, #144, #145 and #146 in order. #141 (letters in the session row) stands alone. #143 (the Claude Code seat) is a draft that waits for the answer of Anthropic, and nothing else needs it.
+B1 to B5 are merged. Merge #141 (letters in the session row), #142, #144, #145 and #146 in this order. #144 holds the commits of #141 and #142, and #145 and #146 each hold those of the one before. #143 (the Claude Code seat) is a draft that waits for the answer of Anthropic, and nothing else needs it.
 
 ## Risks
 
