@@ -14,14 +14,25 @@ body{margin:0}
 .cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: 20px; background: var(--cv-bg, var(--shell)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<div role="dialog" aria-label="Search" style="display: flex; flex-direction: column; width: 600px; max-height: 480px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: {{rootPad}}; background: var(--cv-bg, var(--shell)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div role="dialog" aria-label="Search" style="display: flex; flex-direction: column; width: 600px; max-width: 100%; max-height: 480px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
 <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: 52px; box-sizing: border-box; padding: 0 16px; border-bottom: 1px solid var(--border);">
 <span style="display: inline-flex; flex-shrink: 0; color: var(--muted-foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></span>
 <span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: {{queryColor}};">{{queryText}}</span>
-<span style="flex-shrink: 0; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--muted-foreground);">Esc</span>
+<sc-if value="{{desktop}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--muted-foreground);">Esc</span></sc-if>
+<sc-if value="{{phone}}" hint-placeholder-val="{{false}}"><button type="button" style="flex-shrink: 0; height: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 500;">Close</button></sc-if>
 </div>
 <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 8px; overflow: hidden;">
+<sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--destructive-tint);">
+<div style="flex: 1; min-width: 200px;"><div style="font-size: 14px; font-weight: 500; color: var(--destructive);">Could not load the boards</div><div style="font-size: 12px; line-height: 18px; color: var(--foreground);">“orders” was not searched. Your text stays here.</div></div>
+<button type="button" style="flex-shrink: 0; height: {{retryH}}px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500;">Try again</button>
+</div>
+</sc-if>
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
+<div role="status" style="display: flex; align-items: center; height: 28px; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Loading boards</div>
+<sc-for list="{{skeleton}}" as="bar"><div aria-hidden="true" style="display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px;"><span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; background: var(--muted);"></span><span style="width: {{bar.w}}%; height: 10px; border-radius: 6px; background: var(--muted);"></span></div></sc-for>
+</sc-if>
 <sc-for list="{{items}}" as="item">
 <sc-if value="{{item.isHeader}}" hint-placeholder-val="{{false}}">
 <div style="display: flex; align-items: center; height: 28px; box-sizing: border-box; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">{{item.label}}</div>
@@ -42,13 +53,15 @@ body{margin:0}
 </div>
 </sc-if>
 </div>
+<sc-if value="{{desktop}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; align-items: center; gap: 16px; flex-shrink: 0; height: 40px; box-sizing: border-box; padding: 0 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground);">
-<span>↑↓ move</span><span>Enter open</span><span>Shift+Enter play</span><span>Esc close</span>
+<sc-for list="{{hints}}" as="hint"><span>{{hint.text}}</span></sc-for>
 </div>
+</sc-if>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"results","options":["results","recent","empty"]},"$preview":{"width":640,"height":520}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"results","options":["results","recent","empty","loading","firstUse","error"]},"phone":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":640,"height":520}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { state, theme } = this.props
@@ -86,11 +99,36 @@ class Component extends BoardLogic {
       ])
       items[1].bg = 'var(--secondary)'
     }
-    const query = { results: 'sec', recent: '', empty: 'zzq' }[state] || ''
+    const actions = group('Actions', [
+      { kind: 'action', title: 'Arrange page', meta: 'Shift+A' },
+      { kind: 'action', title: 'Settings' },
+    ])
+    if (state === 'firstUse') {
+      items = [
+        ...group('Pages', [
+          { kind: 'page', title: 'Components', meta: '12 boards' },
+          { kind: 'page', title: 'Checkout', meta: '7 boards' },
+          { kind: 'page', title: 'Emails', meta: '2 boards' },
+        ]),
+        ...actions,
+      ]
+    }
+    if (state === 'firstUse') items[1].bg = 'var(--secondary)'
+    const phone = this.props.phone === 'yes'
+    if (phone) items = items.map((item) => ({ ...item, meta: item.icon === icons.action ? '' : item.meta }))
+    const query = { results: 'sec', recent: '', empty: 'zzq', error: 'orders' }[state] || ''
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       items,
-      queryText: query || 'Search boards, components, sections, pages, actions',
+      queryText: query || (phone ? 'Search' : 'Search boards, components, sections, pages, actions'),
+      phone,
+      desktop: !phone,
+      rootPad: phone ? '12px' : '20px',
+      retryH: phone ? 44 : 32,
+      hints: (state === 'error' ? ['Tab try again', 'Esc close'] : state === 'loading' ? ['Esc close'] : ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close']).map((text) => ({ text })),
+      failed: state === 'error',
+      loading: state === 'loading',
+      skeleton: [{ w: 46 }, { w: 32 }, { w: 54 }, { w: 38 }],
       queryColor: query ? 'var(--foreground)' : 'var(--muted-foreground)',
       empty: state === 'empty',
       emptyTitle: `No results for “${query}”`,

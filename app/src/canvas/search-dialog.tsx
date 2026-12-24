@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../ui'
 import { rank } from '../lib/search-match'
+import { useLayoutMode } from './use-layout-mode'
 import { useMountEffect } from './use-mount-effect'
 
 export type SearchBoard = {
@@ -153,6 +154,26 @@ const recentGroups = (data: SearchData, handlers: Handlers): Group[] => {
   return rows.length > 0 ? [{ label: 'Recent', rows }] : []
 }
 
+/** Before the first search there is nothing recent, so the dialog lists where the person can go. */
+const firstUseGroups = (data: SearchData, handlers: Handlers): Group[] =>
+  [
+    { label: 'Pages', rows: data.pages.slice(0, GROUP_MAX).map((page) => pageRow(page, boardsLabel(page.boardCount), handlers)) },
+    { label: 'Actions', rows: handlers.actions.slice(0, GROUP_MAX).map((action) => actionRow(action, action.hint ?? '')) },
+  ].filter((group) => group.rows.length > 0)
+
+/**
+ * The rows of the dialog. There are none until the boards are loaded, so Enter cannot run an action
+ * in place of the board the person is typing.
+ */
+export const searchGroups = (query: string, data: SearchData | null, handlers: Handlers): Group[] => {
+  if (!data) return []
+  if (query) return resultGroups(query, data, handlers)
+  const recent = recentGroups(data, handlers)
+  return recent.length > 0 ? recent : firstUseGroups(data, handlers)
+}
+
+const SKELETON = ['46%', '32%', '54%', '38%']
+
 export type SearchDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -183,30 +204,37 @@ function SearchPanel({
   const [failed, setFailed] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const retryRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const request = useRef<AbortController>(undefined)
+  const phone = useLayoutMode() === 'phone'
 
-  useMountEffect(() => {
-    const previous = document.activeElement
-    inputRef.current?.focus()
+  const load = () => {
+    request.current?.abort()
     const controller = new AbortController()
+    request.current = controller
+    setFailed(false)
     fetch('/api/search', { signal: controller.signal, cache: 'no-store' })
       .then((response) => (response.ok ? (response.json() as Promise<SearchData>) : Promise.reject(new Error('search'))))
       .then(onData)
       .catch((error: unknown) => {
         if (!(error instanceof DOMException && error.name === 'AbortError')) setFailed(true)
       })
+  }
+
+  useMountEffect(() => {
+    const previous = document.activeElement
+    inputRef.current?.focus()
+    load()
     return () => {
-      controller.abort()
+      request.current?.abort()
       if (previous instanceof HTMLElement) previous.focus()
     }
   })
 
   const trimmed = query.trim()
   const handlers: Handlers = { actions, onOpenBoard, onOpenSection, onOpenPage }
-  const groups = trimmed
-    ? resultGroups(trimmed, data ?? { boards: [], sections: [], pages: [] }, handlers)
-    : data
-      ? recentGroups(data, handlers)
-      : []
+  const groups = searchGroups(trimmed, data, handlers)
   const rows = groups.flatMap((group) => group.rows)
   const current = Math.min(active, Math.max(rows.length - 1, 0))
 
@@ -226,6 +254,13 @@ function SearchPanel({
       event.preventDefault()
       event.stopPropagation()
       onOpenChange(false)
+    } else if (event.key === 'Tab') {
+      event.preventDefault()
+      const stops = [inputRef.current, retryRef.current, closeRef.current].filter((stop) => stop !== null)
+      const at = stops.findIndex((stop) => stop === document.activeElement)
+      stops[(at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus()
+    } else if (event.target !== inputRef.current) {
+      return
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (rows.length === 0) return
@@ -235,17 +270,21 @@ function SearchPanel({
       event.preventDefault()
       const row = rows[current]
       choose(row, event.shiftKey && (row?.kind === 'board' || row?.kind === 'component'))
-    } else if (event.key === 'Tab') {
-      event.preventDefault()
     }
   }
 
   let index = -1
-  const empty = trimmed !== '' && rows.length === 0 && (data !== null || failed)
+  const status = data ? 'ready' : failed ? 'failed' : 'loading'
+  const empty = status === 'ready' && trimmed !== '' && rows.length === 0
+  const hints = {
+    ready: ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close'],
+    failed: ['Tab try again', 'Esc close'],
+    loading: ['Esc close'],
+  }[status]
 
   return (
     <div
-      className="fixed inset-0 z-dialog flex items-start justify-center px-4 pt-24"
+      className="fixed inset-0 z-dialog flex items-start justify-center px-4 pt-24 max-sm:p-3"
       style={{ background: 'color-mix(in srgb, var(--foreground) 32%, transparent)' }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onOpenChange(false)
@@ -256,7 +295,7 @@ function SearchPanel({
         aria-modal="true"
         aria-label="Search"
         onKeyDown={onKeyDown}
-        className="flex max-h-[480px] w-[600px] max-w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-sm text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+        className="flex max-h-[min(480px,100%)] w-[600px] max-w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-sm text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
       >
         <div className="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-border px-4">
           <span className="inline-flex shrink-0 text-muted-foreground">
@@ -276,16 +315,56 @@ function SearchPanel({
             autoComplete="off"
             spellCheck={false}
             value={query}
-            placeholder="Search boards, components, sections, pages, actions"
+            placeholder={phone ? 'Search' : 'Search boards, components, sections, pages, actions'}
             onChange={(event) => {
               setQuery(event.target.value)
               setActive(0)
             }}
-            className="min-w-0 flex-1 truncate bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 truncate bg-transparent text-[15px] text-foreground outline-none max-sm:text-base placeholder:text-muted-foreground"
           />
-          <span className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">Esc</span>
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label="Close"
+            onClick={() => onOpenChange(false)}
+            className="shrink-0 cursor-pointer rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-sm:-me-3 max-sm:h-11 max-sm:border-0 max-sm:px-3 max-sm:text-sm max-sm:font-medium max-sm:text-foreground"
+          >
+            {phone ? 'Close' : 'Esc'}
+          </button>
         </div>
         <div ref={listRef} id="search-results" role="listbox" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1">
+          {status === 'failed' ? (
+            <div role="alert" className="my-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-border bg-destructive-tint p-3">
+              <div className="min-w-50 flex-1">
+                <p className="m-0 text-sm font-medium text-destructive">Could not load the boards</p>
+                {trimmed ? (
+                  <p className="m-0 text-xs leading-4.5 [overflow-wrap:anywhere] text-foreground">“{trimmed}” was not searched. Your text stays here.</p>
+                ) : null}
+              </div>
+              <button
+                ref={retryRef}
+                type="button"
+                onClick={() => {
+                  inputRef.current?.focus()
+                  load()
+                }}
+                className="h-8 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:h-11"
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+          {status === 'loading' ? (
+            <>
+              <div role="status" className="flex h-7 shrink-0 items-center px-2 text-xs font-semibold text-muted-foreground">Loading boards</div>
+              {SKELETON.map((width) => (
+                <div key={width} aria-hidden="true" className="flex h-10 shrink-0 items-center gap-2.5 px-2">
+                  <span className="size-6 shrink-0 rounded-md bg-muted" />
+                  <span className="h-2.5 rounded-md bg-muted" style={{ width }} />
+                </div>
+              ))}
+            </>
+          ) : null}
           {groups.map((group) => (
             <div key={group.label} role="group" aria-label={group.label} className="flex flex-col">
               <div className="flex h-7 items-center px-2 text-xs font-semibold text-muted-foreground">{group.label}</div>
@@ -312,7 +391,7 @@ function SearchPanel({
                     </span>
                     <span className="min-w-0 truncate text-sm text-foreground">{row.title}</span>
                     <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{row.sub}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{row.meta}</span>
+                    <span className={cn('shrink-0 text-xs text-muted-foreground', row.kind === 'action' && 'max-sm:hidden')}>{row.meta}</span>
                   </div>
                 )
               })}
@@ -325,12 +404,13 @@ function SearchPanel({
             </div>
           )}
         </div>
-        <div className="flex h-10 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
-          <span>↑↓ move</span>
-          <span>Enter open</span>
-          <span>Shift+Enter play</span>
-          <span>Esc close</span>
-        </div>
+        {phone ? null : (
+          <div className="flex h-10 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
+            {hints.map((hint) => (
+              <span key={hint}>{hint}</span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
