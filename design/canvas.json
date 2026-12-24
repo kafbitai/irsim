@@ -2988,6 +2988,69 @@
           "width": 390,
           "height": 844,
           "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesMenu",
+          "title": "Changes: the Compare with menu",
+          "x": -1648,
+          "y": 47390,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesMenuDark",
+          "title": "Changes: the Compare with menu, dark",
+          "x": -6336,
+          "y": 47502,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesVariants",
+          "title": "Changes: two variants",
+          "x": -4816,
+          "y": 47502,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesVariantsHeat",
+          "title": "Changes: two variants, heat map",
+          "x": -3296,
+          "y": 47502,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesTwoBoards",
+          "title": "Changes: two boards, fade",
+          "x": -1648,
+          "y": 48370,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesPhoneMenu",
+          "title": "Changes: the Compare with menu, phone",
+          "x": -174,
+          "y": 44450,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasChangesPhoneVariants",
+          "title": "Changes: two variants, phone",
+          "x": -174,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
         }
       ]
     },

@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeSide } from '../../lib/changes-types'
-import { type Box, failureOf, fitScale, type FrameReport, reportOf, stageOf, themedSrc } from './model'
+import { type Box, failureOf, fitScale, type FrameReport, reportOf, type SideNames, stageOf, themedSrc } from './model'
 
 const SETTLE_MS = 15_000
 const LATE: FrameReport = { error: 'It did not answer in 15 seconds.', missing: [] }
@@ -49,6 +49,7 @@ export function Stage({
   before,
   after,
   labels,
+  names,
   theme,
   opacity,
   corner,
@@ -60,6 +61,8 @@ export function Stage({
   before: ChangeSide | null
   after: ChangeSide | null
   labels: { before: string; after: string }
+  /** How the messages name the sides, when they are not two versions of one board. */
+  names?: SideNames | undefined
   theme: string
   opacity: { before: number; after: number }
   corner: string | null
@@ -118,11 +121,11 @@ export function Stage({
   const oldReport = oldSrc ? reports[oldSrc] : undefined
   const newReport = newSrc ? reports[newSrc] : undefined
   const settled = (!oldSrc || oldReport !== undefined) && (!newSrc || newReport !== undefined)
-  const failure = settled ? failureOf(oldReport, newReport) : null
+  const failure = settled ? failureOf(oldReport, newReport, names) : null
   const ready = settled && failure === null
   useEffect(() => onReady(ready), [onReady, ready])
 
-  const stage = stageOf(before, after)
+  const stage = stageOf(before, after, names)
   const scale = fitScale(stage, space)
 
   return (
@@ -171,7 +174,7 @@ export function Stage({
           ) : (
             <div role="status" className="absolute inset-0 flex items-center justify-center bg-card text-sm text-muted-foreground">
               <span className="animate-pulse motion-reduce:animate-none">
-                {before && after ? 'Rendering both versions' : 'Rendering'}
+                {before && after ? names ? 'Rendering both boards' : 'Rendering both versions' : 'Rendering'}
               </span>
             </div>
           )}

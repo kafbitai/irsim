@@ -51,6 +51,7 @@ const ICONS: Record<MenuItemId, React.ReactNode> = {
   play: <Play className={ICON} />,
   comment: <MessageSquare className={ICON} />,
   changes: <GitCompare className={ICON} />,
+  'compare-boards': <GitCompare className={ICON} />,
   variants: <SplitIcon size={16} className={ICON} />,
   section: <PanelTop className={ICON} />,
   'create-section': <PanelTop className={ICON} />,

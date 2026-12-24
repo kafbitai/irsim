@@ -6,7 +6,8 @@ import type { BoardChange } from './compare-designs'
  */
 export type ChangeSide = { name: string; title: string; src: string; width: number; height: number }
 
-export type ChangeStatus = 'changed' | 'renamed' | 'new' | 'removed'
+/** `pair` is two boards that someone chose, not two versions of one board. */
+export type ChangeStatus = 'changed' | 'renamed' | 'new' | 'removed' | 'pair'
 
 /** A pair of versions to look at. A new board has no `before` and a removed one has no `after`. */
 export type ChangedBoard = {
@@ -16,6 +17,10 @@ export type ChangedBoard = {
   status: ChangeStatus
   before: ChangeSide | null
   after: ChangeSide | null
+  /** The names of the two sides. Without them they are the old and the new version. */
+  labels?: { before: string; after: string }
+  /** A sentence about the two sides of a `pair`, in place of the reasons. */
+  about?: string
   changes: BoardChange[]
 }
 
@@ -26,6 +31,8 @@ export type ChangedBoard = {
  */
 export type Changes = {
   base: { label: string; detail?: string } | null
+  /** The heading above the boards of status `pair`. */
+  heading?: string
   boards: ChangedBoard[]
   unchanged: { name: string; title: string }[]
 }

@@ -21,6 +21,7 @@ const GROUPS: { status: ChangeStatus; label: string }[] = [
   { status: 'renamed', label: 'Renamed' },
   { status: 'new', label: 'New' },
   { status: 'removed', label: 'Removed' },
+  { status: 'pair', label: 'Compared' },
 ]
 
 export const statusLabel = (status: ChangeStatus): string =>
@@ -72,6 +73,7 @@ const reasons = ({ changes, before, after }: ChangedBoard): string[] => {
 
 /** The text of "Why it changed", as whole sentences. */
 export const whyText = (board: ChangedBoard): string => {
+  if (board.about) return board.about
   if (board.status === 'new') return 'It is new, so there is no old version.'
   if (board.status === 'removed') return 'It was removed, so there is no new version.'
   const parts = reasons(board)
@@ -85,12 +87,18 @@ export const whyText = (board: ChangedBoard): string => {
 export const themedSrc = (src: string, theme: string): string =>
   `${src}${src.includes('?') ? '&' : '?'}theme=${theme}`
 
+/** How a sentence names the two sides. */
+export type SideNames = { before: string; after: string }
+const VERSIONS: SideNames = { before: 'the old version', after: 'the new version' }
+const opening = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+
 export type Box = { width: number; height: number }
 
 /** The area both versions share, and the strips that only one of them covers. */
 export const stageOf = (
   before: Box | null,
   after: Box | null,
+  names: SideNames = VERSIONS,
 ): Box & { strips: { edge: 'right' | 'bottom'; size: number; text: string }[] } => {
   const width = Math.max(before?.width ?? 0, after?.width ?? 0)
   const height = Math.max(before?.height ?? 0, after?.height ?? 0)
@@ -101,7 +109,7 @@ export const stageOf = (
       : [{
           edge,
           size: Math.abs(growth),
-          text: `Only in the ${growth > 0 ? 'new' : 'old'} version: ${Math.abs(growth)} px ${edge === 'right' ? 'on the right' : 'at the bottom'}`,
+          text: `Only in ${growth > 0 ? names.after : names.before}: ${Math.abs(growth)} px ${edge === 'right' ? 'on the right' : 'at the bottom'}`,
         }]
   return {
     width,
@@ -132,19 +140,25 @@ export const reportOf = (data: unknown): FrameReport | null => {
   }
 }
 
-/** The message in place of the views when a version cannot be shown. A part missing in both versions is no difference, so it does not count. */
+/**
+ * The message in place of the views when a version cannot be shown. A part missing in both versions is
+ * no difference, so it does not count. `names` are the names of two chosen boards: these have their own
+ * imports, so a missing one is part of the picture there.
+ */
 export const failureOf = (
   before: FrameReport | undefined,
   after: FrameReport | undefined,
+  names?: SideNames,
 ): { title: string; text: string } | null => {
   const other = before && after
+  const { before: old, after: current } = names ?? VERSIONS
   if (before?.error) {
-    return { title: 'The old version did not render', text: `${before.error}${other && !after.error ? ' The new version renders.' : ''}` }
+    return { title: `${opening(old)} did not render`, text: `${before.error}${other && !after.error ? ` ${opening(current)} renders.` : ''}` }
   }
   if (after?.error) {
-    return { title: 'The new version did not render', text: `${after.error}${other ? ' The old version renders.' : ''}` }
+    return { title: `${opening(current)} did not render`, text: `${after.error}${other ? ` ${opening(old)} renders.` : ''}` }
   }
-  const lost = other ? before.missing.filter((name) => !after.missing.includes(name)) : []
+  const lost = other && !names ? before.missing.filter((name) => !after.missing.includes(name)) : []
   if (lost.length === 0) return null
   return {
     title: 'The old version did not render',

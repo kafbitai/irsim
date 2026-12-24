@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import type { ChangedBoard, Changes, ChangeStatus } from '../../lib/changes-types'
 import { Badge, type BadgeTone, cn } from '../../ui'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/components/ui/popover'
@@ -11,7 +11,7 @@ import { baseText, BLINK_MS, groupsOf, hiddenText, shareText, type Side, statusL
 import { ACTION, Message, Stage } from './stage'
 import { type HeatResult, type LoadHeat, useHeat } from './use-heat'
 
-const TONES: Record<ChangeStatus, BadgeTone> = { changed: 'warning', renamed: 'neutral', new: 'info', removed: 'danger' }
+const TONES: Record<ChangeStatus, BadgeTone> = { changed: 'warning', renamed: 'neutral', new: 'info', removed: 'danger', pair: 'neutral' }
 const HEADING = 'm-0 text-xs font-medium text-muted-foreground'
 
 function Segments<T extends string>({
@@ -39,11 +39,11 @@ function Segments<T extends string>({
           type="button"
           aria-pressed={option.id === value}
           onClick={() => onPick(option.id)}
-          className={`inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border-0 px-1.5 text-[13px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring max-lg:flex-1 lg:h-[30px] lg:px-3 ${
+          className={`inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border-0 px-1.5 text-[13px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring min-w-0 max-lg:flex-1 lg:h-[30px] lg:px-3 ${
             option.id === value ? 'bg-secondary font-semibold text-foreground' : 'bg-transparent font-medium text-muted-foreground'
           }`}
         >
-          {option.label}
+          <span className="max-w-40 truncate">{option.label}</span>
         </button>
       ))}
     </div>
@@ -67,8 +67,8 @@ function BoardList({
   return (
     <>
       {groupsOf(changes.boards).map((group) => (
-        <section key={group.status} aria-label={group.label}>
-          <h2 className={cn(HEADING, 'px-2 pt-2 pb-1')}>{group.label}</h2>
+        <section key={group.status} aria-label={changes.heading ?? group.label}>
+          <h2 className={cn(HEADING, 'px-2 pt-2 pb-1')}>{changes.heading ?? group.label}</h2>
           {group.boards.map((board) => (
             <button
               key={board.name}
@@ -79,7 +79,7 @@ function BoardList({
               className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1 text-start text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-[current=true]:bg-accent aria-[current=true]:font-semibold lg:min-h-8"
             >
               <span dir="auto" className="min-w-0 flex-1 truncate">
-                {board.title}
+                {board.labels?.after ?? board.title}
               </span>
               <span className="max-w-[50%] truncate text-xs font-normal text-muted-foreground tabular-nums">{noteOf(board)}</span>
             </button>
@@ -103,6 +103,7 @@ export function ChangesView({
   theme: canvasTheme,
   back,
   loadHeat,
+  sourceMenu,
   onPick,
 }: {
   changes: Changes
@@ -113,6 +114,8 @@ export function ChangesView({
   back: { href: string; label: string }
   /** Without it there is no heat map, and the views show the two versions only. */
   loadHeat?: LoadHeat | undefined
+  /** The control that picks what the boards are compared with. Without it the header only names it. */
+  sourceMenu?: ReactNode
   onPick: (name: string) => void
 }) {
   const [view, setView] = useState<View>('toggle')
@@ -121,13 +124,15 @@ export function ChangesView({
   const [blinking, setBlinking] = useState(false)
   const [ready, setReady] = useState(false)
   const [listOpen, setListOpen] = useState(false)
-  /** The number of the outlined area, or null. */
-  const [area, setArea] = useState<number | null>(null)
+  /** The outlined area and the pair it belongs to, so another pair shows no outline. */
+  const [picked, setPicked] = useState<{ pair: string; area: number } | null>(null)
   /** Looking at the other theme lasts for one board. */
   const [flipped, setFlipped] = useState(false)
   const theme = flipped ? (canvasTheme === 'dark' ? 'light' : 'dark') : canvasTheme
   const board = changes.boards.find(({ name }) => name === current)
   const pair = board?.before && board.after ? board : null
+  const pairKey = pair ? `${pair.before?.src}\n${pair.after?.src}` : ''
+  const area = picked?.pair === pairKey ? picked.area : null
   // The open board comes first. The others follow only in the heat map, because each one is rendered twice.
   const { resultOf, retry } = useHeat(loadHeat, pair ? [pair, ...(view === 'heat' ? changes.boards : [])] : [], theme)
   const result: HeatResult | undefined = pair ? resultOf(pair) : undefined
@@ -164,7 +169,6 @@ export function ChangesView({
   const pickBoard = (name: string) => {
     setBlinking(false)
     setListOpen(false)
-    setArea(null)
     setFlipped(false)
     onPick(name)
   }
@@ -177,7 +181,8 @@ export function ChangesView({
     view === 'fade' && pair
       ? { before: fade === 100 ? 0 : 1, after: fade / 100 }
       : { before: !pair || side === 'before' ? 1 : 0, after: !pair || side === 'after' ? 1 : 0 }
-  const labels = { before: 'Before', after: 'After' }
+  const labels = board?.labels ?? { before: 'Before', after: 'After' }
+  const under = board?.labels ?? { before: 'before', after: 'after' }
   const views = pair && ready ? <Segments label="View" options={VIEWS.filter(({ id }) => id !== 'heat' || loadHeat)} value={view} onPick={pickView} /> : null
   const base = changes.base
   const noteOf = (item: ChangedBoard): string | null => {
@@ -214,7 +219,7 @@ export function ChangesView({
             </PopoverContent>
           </Popover>
         </h1>
-        {board ? (
+        {board && board.status !== 'pair' ? (
           <Badge tone={TONES[board.status]} size="sm" className="shrink-0">
             {statusLabel(board.status)}
           </Badge>
@@ -222,17 +227,19 @@ export function ChangesView({
         <span className="flex-1" />
         <div className="max-lg:hidden">{views}</div>
         <span className="flex-1 max-lg:hidden" />
-        <span className="shrink-0 pe-1 text-[13px] font-medium whitespace-nowrap">
-          <span className="font-normal text-muted-foreground max-lg:hidden">Compared with </span>
-          {base ? (
-            <>
-              <span className="lg:hidden">{base.label}</span>
-              <span className="max-lg:hidden">{baseText(base)}</span>
-            </>
-          ) : (
-            'nothing'
-          )}
-        </span>
+        {sourceMenu ?? (
+          <span className="shrink-0 pe-1 text-[13px] font-medium whitespace-nowrap">
+            <span className="font-normal text-muted-foreground max-lg:hidden">Compared with </span>
+            {base ? (
+              <>
+                <span className="lg:hidden">{base.label}</span>
+                <span className="max-lg:hidden">{baseText(base)}</span>
+              </>
+            ) : (
+              'nothing'
+            )}
+          </span>
+        )}
       </header>
       <div className="flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
         <nav aria-label="Changed boards" className="w-62 shrink-0 overflow-y-auto border-e border-border bg-card px-2 py-3 max-lg:hidden">
@@ -243,7 +250,7 @@ export function ChangesView({
           {pair && samePicture ? (
             <Message
               title="The picture is the same"
-              text={`The file changed, but both versions look the same at ${heat.width} x ${heat.height} in the ${theme} theme.`}
+              text={`${board?.labels ? 'Both boards' : 'The file changed, but both versions'} look the same at ${heat.width} x ${heat.height} in the ${theme} theme.`}
             >
               <button type="button" className={`${ACTION} mt-2`} onClick={() => setFlipped(!flipped)}>
                 Show the {theme === 'dark' ? 'light' : 'dark'} theme
@@ -260,6 +267,7 @@ export function ChangesView({
               before={board.before}
               after={board.after}
               labels={labels}
+              names={board.labels}
               theme={theme}
               opacity={opacity}
               corner={!pair ? null : view === 'toggle' ? labels[side] : null}
@@ -308,8 +316,8 @@ export function ChangesView({
               <Segments
                 label="Version under the heat map"
                 options={[
-                  { id: 'before', label: `On ${labels.before.toLowerCase()}` },
-                  { id: 'after', label: `On ${labels.after.toLowerCase()}` },
+                  { id: 'before', label: `On ${under.before}` },
+                  { id: 'after', label: `On ${under.after}` },
                 ]}
                 value={side}
                 onPick={setSide}
@@ -318,21 +326,21 @@ export function ChangesView({
           ) : null}
           {fading ? (
             <div className={TOOLS}>
-              <span className="text-[13px] font-medium">{labels.before}</span>
+              <span className="max-w-32 truncate text-[13px] font-medium">{labels.before}</span>
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={fade}
-                aria-label="Fade from before to after"
-                aria-valuetext={`${fade}% after`}
+                aria-label={`Fade from ${under.before} to ${under.after}`}
+                aria-valuetext={`${fade}% ${under.after}`}
                 onChange={(event) => {
                   setBlinking(false)
                   setFade(Number(event.target.value))
                 }}
                 className="m-0 h-7 w-[150px] min-w-[120px] flex-1 accent-primary focus-visible:outline-2 focus-visible:outline-ring lg:w-65"
               />
-              <span className="text-[13px] font-medium">{labels.after}</span>
+              <span className="max-w-32 truncate text-[13px] font-medium">{labels.after}</span>
               <span className="w-10 text-end text-[13px] text-muted-foreground tabular-nums">{fade}%</span>
               <button type="button" aria-pressed={blinking} onClick={toggleBlink} className={ACTION}>
                 {blinking ? 'Stop' : 'Blink'}
@@ -346,7 +354,7 @@ export function ChangesView({
             className="flex shrink-0 flex-col gap-3.5 border-border bg-card px-3 py-3.5 max-lg:flex-1 max-lg:border-t lg:w-75 lg:gap-5 lg:overflow-y-auto lg:border-s lg:p-4"
           >
             <section className="flex flex-col gap-1.5">
-              <h2 className={HEADING}>Why it changed</h2>
+              <h2 className={HEADING}>{board.status === 'pair' ? 'What you compare' : 'Why it changed'}</h2>
               <p className="m-0 text-[13px] leading-5 [overflow-wrap:anywhere]">{whyText(board)}</p>
             </section>
             {heat && areaCount > 0 ? (
@@ -362,7 +370,7 @@ export function ChangesView({
                     key={`${item.x},${item.y},${item.width},${item.height}`}
                     type="button"
                     aria-pressed={area === index}
-                    onClick={() => setArea(area === index ? null : index)}
+                    onClick={() => setPicked(area === index ? null : { pair: pairKey, area: index })}
                     className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent p-1.5 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:font-semibold"
                   >
                     <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold">

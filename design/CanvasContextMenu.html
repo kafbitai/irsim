@@ -96,15 +96,17 @@ class Component extends BoardLogic {
       ]
     }
     const locate = sidebar === 'yes' && (target === 'frame' || target === 'section') ? [item('locate', 'Show on canvas')] : []
+    // Two frames can lie in the same place, so the views show how they differ.
+    const two = count === 2 ? [item('changes', 'Compare the two boards')] : []
     const body = {
       frame: [
         [ask, connected && variant === 'no' ? item('variants', 'Generate variants…') : null],
         [play === 'yes' ? item('play', 'Play') : null, item('comment', 'Comment'), item('changes', 'Show changes')],
         [sectionParent, copyParent],
       ],
-      frames: [[ask], [sectionParent, copyParent]],
-      part: [[ask], [sectionParent, copyParent]],
-      mixed: [[ask], [sectionParent, copyParent]],
+      frames: [[ask], two, [sectionParent, copyParent]],
+      part: [[ask], two, [sectionParent, copyParent]],
+      mixed: [[ask], two, [sectionParent, copyParent]],
       section: [
         [ask, item('sparkles', 'Reorganize with agent', { off: !connected })],
         [item('tidy', 'Arrange section'), item('column', 'Arrange as…'), sectionParent, copyParent],

@@ -10,6 +10,7 @@ export type MenuItemId =
   | 'play'
   | 'comment'
   | 'changes'
+  | 'compare-boards'
   | 'variants'
   | 'section'
   | 'create-section'
@@ -133,6 +134,8 @@ export function menuGroups(input: {
     if (board?.interactive) frameItems.push({ id: 'play', label: 'Play' })
     frameItems.push({ id: 'comment', label: 'Comment' }, { id: 'changes', label: 'Show changes' })
   }
+
+  if (names.length === 2 && target !== 'section') frameItems.push({ id: 'compare-boards', label: 'Compare the two boards' })
 
   const direct =
     target === 'section' &&
