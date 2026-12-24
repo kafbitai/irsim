@@ -11,7 +11,10 @@ import { Check, ChevronLeft } from '../../ui/icons'
 import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
 import { sendAsk } from '../page-requests'
+import { roundHref } from '../changes/pairs'
+import { Segments } from '../segments'
 import { postCouncil } from './api'
+import { ClimbHistory } from './climb-history'
 import { builderName, type ClimbAction, climbSteps, climbSummary, climbTone, limitUntil, mostRuns, roundOf, rulesOf, runsText } from './climb-model'
 import { allFindings, findingsPrompt, openSeat, plural, type SeatFinding, SEVERITY, toneOf } from './model'
 import { Action, actionClass, HEADING } from './parts'
@@ -74,7 +77,8 @@ const RULE_TONE = { Open: 'neutral', Yes: 'success', No: 'danger' } as const
 /** What a round needs to be kept, and what the agent says it changed. */
 function RoundFacts({ council, climb }: { council: Council; climb: Climb }) {
   const rules = rulesOf(council, climb)
-  const changes = climb.versions.at(-1)?.changes ?? []
+  const version = climb.versions.at(-1)
+  const changes = version?.changes ?? []
   return (
     <>
       {rules.length > 0 ? (
@@ -105,11 +109,22 @@ function RoundFacts({ council, climb }: { council: Council; climb: Climb }) {
               </li>
             ))}
           </ol>
+          {version && version.images.length > 0 ? (
+            <Link href={roundHref(council.page, council.board, council.id, roundOf(climb))} className={cn(actionClass(), 'mt-1 self-start')}>
+              Show the change
+            </Link>
+          ) : null}
         </section>
       ) : null}
     </>
   )
 }
+
+type Tab = 'table' | 'climb'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'table', label: 'Round table' },
+  { id: 'climb', label: 'Climb' },
+]
 
 function summaryOf(council: Council): { title: string; text: string; actions?: ClimbAction[] } {
   if (council.climb) return climbSummary(council, council.climb)
@@ -135,12 +150,17 @@ export function CouncilView({
   theme,
   backHref,
   newHref,
+  tab,
+  onTab,
 }: {
   council: Council
   agents: readonly FoundAgent[]
   theme: string
   backHref: string
   newHref: string
+  /** A review has only the round table. */
+  tab: Tab
+  onTab: (tab: Tab) => void
 }) {
   const [open, setOpen] = useState<number | null>(null)
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set())
@@ -182,6 +202,17 @@ export function CouncilView({
         ? setOpen(waitsFor)
         : post(typeof does === 'string' ? { action: does } : { action: 'use', round: does.use })
 
+  const tabs = climb ? (
+    <Segments
+      label="View"
+      options={TABS}
+      value={tab}
+      onPick={(next) => {
+        setOpen(null)
+        onTab(next)
+      }}
+    />
+  ) : null
   const tone = climb ? climbTone(council, climb) : toneOf(council)
   const summary = summaryOf(council)
   const findings = allFindings(council)
@@ -213,6 +244,12 @@ export function CouncilView({
           </Badge>
         </span>
         <span className="flex-1" />
+        {tabs ? (
+          <>
+            <div className="max-lg:hidden">{tabs}</div>
+            <span className="flex-1 max-lg:hidden" />
+          </>
+        ) : null}
         {canStop ? (
           <Action className="text-destructive" disabled={busy} onClick={() => void stop()}>
             Stop
@@ -229,6 +266,12 @@ export function CouncilView({
         </p>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {tabs ? <div className="px-3 pt-3 lg:hidden">{tabs}</div> : null}
+        {climb && tab === 'climb' ? (
+          <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <ClimbHistory council={council} climb={climb} theme={theme} />
+          </div>
+        ) : (
         <div className="flex min-w-0 flex-col items-center lg:min-h-0 lg:flex-1">
           <Steps council={council} />
           <div className="flex max-w-full items-center justify-center overflow-auto lg:min-h-0 lg:flex-1">
@@ -254,6 +297,7 @@ export function CouncilView({
             </span>
           </div>
         </div>
+        )}
         <aside
           aria-label={open !== null ? 'Seat' : climb ? 'This round' : 'This review'}
           className="flex flex-col gap-[18px] border-border bg-card px-3 py-4 max-lg:flex-1 max-lg:border-t lg:w-[372px] lg:shrink-0 lg:overflow-auto lg:border-s lg:p-[18px]"

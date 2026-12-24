@@ -32,7 +32,8 @@ function CouncilPage({ pageId, board }: { pageId: string; board: string }) {
   useEvents({ onBoard: noop, onComments: noop, onCanvas: refetchManifest, onCouncil: refetch, onRevision })
   const { theme } = useTheme()
   const router = useRouter()
-  const wanted = useSearchParams().get('new')
+  const search = useSearchParams()
+  const wanted = search.get('new')
   const wantsNew = wanted !== null
   for (const state of [manifest, latest, found]) {
     if (state.status !== 'ready') return <Status state={state} missing={`No page named ${pageId}.`} onRetry={retry} />
@@ -44,7 +45,7 @@ function CouncilPage({ pageId, board }: { pageId: string; board: string }) {
   const here = councilHref(pageId, board)
   const backHref = canvasHref(pageId, board)
   if (council && !wantsNew) {
-    return <CouncilView key={council.id} council={council} agents={found.data.agents} theme={theme} backHref={backHref} newHref={`${here}?new`} />
+    return <CouncilView key={council.id} council={council} agents={found.data.agents} theme={theme} backHref={backHref} newHref={`${here}?new`} tab={search.get('view') === 'climb' ? 'climb' : 'table'} onTab={(tab) => window.history.replaceState(null, '', tab === 'climb' ? `${here}?view=climb` : here)} />
   }
   return (
     <CouncilSetup

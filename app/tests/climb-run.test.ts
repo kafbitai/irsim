@@ -14,6 +14,8 @@ mock.module('../src/lib/council/evidence', () => ({
   },
 }))
 const { councilNow, decideClimb, startCouncil } = await import('../src/lib/council/council-run')
+const { roundChanges } = await import('../src/lib/council/council-versions')
+const { filesAt } = await import('../src/lib/approved-versions')
 const { addReply, listComments, upsertSession } = await import('../src/lib/comments-store')
 
 const BOARD = (text: string) =>
@@ -115,6 +117,24 @@ describe('a climb', () => {
     expect(board()).toContain('score=8')
     expect(board()).toContain('<title>Team</title>')
     expect(existsSync(join(design, `${copy}.html`))).toBe(false)
+
+    // The rounds can still be compared, because the climb kept their files.
+    const found = await roundChanges(id)
+    expect(found).toMatchObject({ page: 'app', board: 'Team' })
+    const rounds = found?.changes.boards ?? []
+    expect(rounds.map(({ labels }) => labels)).toEqual([
+      { before: 'Baseline', after: 'Round 1' },
+      { before: 'Round 1', after: 'Round 2' },
+    ])
+    expect(rounds[1]?.about).toContain('Round 2 was reverted: most seats did not pick it')
+    const refOf = (src = '') => src.split('/')[3] ?? ''
+    const textOf = async (src?: string) => String(Buffer.from(((await filesAt(refOf(src)))?.get(`${copy}.html`) ?? '') as Uint8Array))
+    expect(await textOf(rounds[1]?.before?.src)).toContain('score=8')
+    expect(await textOf(rounds[1]?.after?.src)).toContain('score=5')
+    expect(rounds[1]?.after).toMatchObject({ width: 1440, height: 900 })
+    // A round with other files now is not the round that the ref names.
+    expect(await filesAt(refOf(rounds[1]?.after?.src).replace(/.{12}$/, '000000000000'))).toBeNull()
+    expect(await roundChanges('k_none')).toBeNull()
   }, 30_000)
 
   it('pauses after two lost rounds, tells the agent what was lost, and stops at the goal', async () => {
