@@ -23,10 +23,10 @@ function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
   const path = usePathname()
   const current = path.startsWith(changesHref(pageId, '')) ? decodeURIComponent(path.split('/').at(-1) ?? first) : first
   const missing = `No board named ${current} on ${pageId}.`
-  if (state.status !== 'ready') return <Status state={state} missing={`No page named ${pageId}.`} />
+  if (state.status !== 'ready') return <Status state={state} missing={`No page named ${pageId}.`} onRetry={refresh} />
   const { boards, unchanged } = state.data
   const known = [...boards, ...unchanged].find(({ name }) => name === current)
-  if (!known) return <Status state={{ status: 'missing' }} missing={missing} />
+  if (!known) return <Status state={{ status: 'missing' }} missing={missing} onRetry={refresh} />
   const removed = boards.some(({ name, status }) => name === current && status === 'removed')
   return (
     <ChangesView
