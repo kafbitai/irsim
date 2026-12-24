@@ -31,6 +31,7 @@ When the work is tracked as an Orca work item, the item carries a link to its ca
 
 - Run `irsim link --page <page>` (add `--board <Board>` for one board) in the project. It prints an address that stays the same when the canvas restarts, and that starts the canvas when it is down. Do not put a `http://localhost:<port>/p/...` address on an item, because it stops working when the server stops.
 - In the bot's own chat, run `orca bot item link <n> '<address>'`. A worker that has no item of its own gives the address to its coordinator in its final report, and the coordinator attaches it.
+- A bot that attaches a link from another computer (a worker on a paired Orca server made it) runs `irsim link --watch on` once on its own computer. irsim then tells the paired computer when the item opens or closes, so the canvas stays up while the item is open.
 - When the command says that the link opens only on this computer and the person or the coordinator is on another computer, say so in place of attaching it. Only a person chooses `irsim link --host`, because it opens the canvas to the network.
 
 ## Sections
