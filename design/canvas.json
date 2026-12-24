@@ -187,6 +187,11 @@
           "parent": "full-screen-views"
         },
         {
+          "id": "full-screen-views-play-phone",
+          "title": "Play view on a narrow window",
+          "parent": "full-screen-views"
+        },
+        {
           "id": "agent-composer",
           "title": "Agent composer"
         },
@@ -2749,6 +2754,78 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-responsive"
+        },
+        {
+          "name": "CanvasPlayViewPhone",
+          "title": "Play on a phone",
+          "x": -8750,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneSize",
+          "title": "Play on a phone, screen size",
+          "x": -8280,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneComment",
+          "title": "Play on a phone, new comment",
+          "x": -7810,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneThread",
+          "title": "Play on a phone, comments",
+          "x": -7340,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneDark",
+          "title": "Play on a phone, new comment, dark",
+          "x": -6870,
+          "y": 22156,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneKeyboard",
+          "title": "Play on a phone, new comment with the keyboard open",
+          "x": -8750,
+          "y": 23080,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewPhoneLandscape",
+          "title": "Play on a phone in landscape, keyboard open",
+          "x": -8280,
+          "y": 23080,
+          "width": 844,
+          "height": 390,
+          "section": "full-screen-views-play-phone"
+        },
+        {
+          "name": "CanvasPlayViewTablet",
+          "title": "Play on a tablet, new comment",
+          "x": -7356,
+          "y": 23080,
+          "width": 768,
+          "height": 1024,
+          "section": "full-screen-views-play-phone"
         },
         {
           "name": "CanvasSearchLoading",

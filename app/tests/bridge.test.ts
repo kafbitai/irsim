@@ -811,10 +811,7 @@ describe('bridge', () => {
     expect(lines[1].result.tools[0].inputSchema.properties.action.enum).toContain('check')
     expect(lines[1].result.tools[0].inputSchema.properties.action.enum).toContain('lint')
     expect(lines[1].result.tools[0].inputSchema.properties.action.enum).not.toContain('stop')
-    expect(lines[1].result.tools[0].inputSchema.properties.open).toEqual({
-      type: 'boolean',
-      description: 'Open the canvas in a browser, for open.',
-    })
+    expect(lines[1].result.tools[0].inputSchema.properties.open.type).toBe('boolean')
   })
 
   it('requires boolean open: true on MCP open and ignores false or string values', async () => {

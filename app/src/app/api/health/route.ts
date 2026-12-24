@@ -1,4 +1,5 @@
 import { projectRoot } from '../../../lib/design-dir'
+import { viewerCount } from '../../../lib/events'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -17,5 +18,6 @@ export async function GET(): Promise<Response> {
     root: projectRoot(),
     host: bindHost(),
     publicHost: publicHost(),
+    viewers: viewerCount(),
   })
 }
