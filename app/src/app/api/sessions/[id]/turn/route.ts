@@ -4,7 +4,7 @@ import { reportTurn } from '../../../../../lib/comments-store'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-/** How a turn went: `{ limited: { resetsAt? } }`, `{ replied: true }` or `{ finished: true }`. */
+/** How a turn went: `{ limited: { resetsAt? } }`, `{ replied: true }` or `{ finished: true }`. `{ tried: true }` lifts a limit that may be over. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -12,7 +12,7 @@ export async function POST(
   const body = await readBody(request)
   if (body instanceof Response) return body
   const { id } = await params
-  const { limited, replied, finished } = body
+  const { limited, replied, finished, tried } = body
   if (limited !== undefined && (typeof limited !== 'object' || limited === null)) {
     return bad('limited must be an object')
   }
@@ -24,6 +24,7 @@ export async function POST(
       ...(limited ? { limited: resetsAt === undefined ? {} : { resetsAt: new Date(time).toISOString() } } : {}),
       replied: replied === true,
       finished: finished === true,
+      ...(tried === true ? { tried: 'agent' } : {}),
     }),
   })
 }

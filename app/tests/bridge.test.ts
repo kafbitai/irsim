@@ -280,14 +280,12 @@ describe('bridge', () => {
     const turns = () => received.filter((one) => one.path === '/api/sessions/abc123def/turn').map((one) => one.body)
     const turn = (...args: string[]) => bridge(['turn', '--session', 'abc123def', '--cwd', ROOT, ...args])
 
-    it('a Codex prompt ends the limit before the claim', async () => {
+    it('a Codex prompt does not end the limit, because its turn can still fail', async () => {
       await bridge(
         ['hook', 'codex', 'UserPromptSubmit'],
         JSON.stringify({ session_id: 'abc123def', cwd: ROOT, prompt: 'go on' }),
       )
-      const paths = received.map((one) => one.path)
-      expect(turns()).toEqual([{ replied: true }])
-      expect(paths.indexOf('/api/sessions/abc123def/turn')).toBeLessThan(paths.indexOf('/api/comments/claim'))
+      expect(turns()).toEqual([])
     })
 
     it('a design_canvas call of the agent ends the limit, the /irsim command does not', async () => {
@@ -302,7 +300,9 @@ describe('bridge', () => {
       expect((await turn('--failed', JSON.stringify({ type: 'provider.rate-limit' }))).trim()).toBe('')
       expect(turns()).toEqual([{ limited: {} }])
       await turn('--replied', '--finished')
-      expect(turns()[1]).toEqual({ replied: true, finished: true })
+      expect(turns()[1]).toEqual({ replied: true, finished: true, tried: false })
+      await turn('--tried')
+      expect(turns()[2]).toEqual({ replied: false, finished: false, tried: true })
     })
   })
 
@@ -462,6 +462,15 @@ describe('bridge', () => {
     })
   })
 
+  it('does not claim comments before a model request, because Codex drops that output', async () => {
+    const hook = (event: string) =>
+      bridge(['hook', 'codex', event], JSON.stringify({ session_id: 'abc123def', cwd: ROOT }))
+    expect(JSON.parse(await hook('PreModelRequest'))).toEqual({})
+    expect(received.some((one) => one.path === '/api/sessions')).toBe(true)
+    expect(received.some((one) => one.path === '/api/comments/claim')).toBe(false)
+    expect(JSON.parse(await hook('Stop'))).toEqual({ decision: 'block', reason: claimText })
+  })
+
   it('does not pause a Codex session on stop, so its next hook registers it again', async () => {
     const project = mkdtempSync(join(tmpdir(), 'irsim-codex-stop-'))
     try {
@@ -474,7 +483,7 @@ describe('bridge', () => {
       )
       expect(received.some((one) => one.method === 'DELETE' && one.path === `/api/sessions/${session}`)).toBe(true)
       const out = JSON.parse(
-        await bridge(['hook', 'codex', 'PreModelRequest'], JSON.stringify({ session_id: session, cwd: project })),
+        await bridge(['hook', 'codex', 'UserPromptSubmit'], JSON.stringify({ session_id: session, cwd: project })),
       )
       expect(out.hookSpecificOutput.additionalContext).toBe(claimText)
     } finally {
@@ -802,10 +811,7 @@ describe('bridge', () => {
     expect(lines[1].result.tools[0].inputSchema.properties.action.enum).toContain('check')
     expect(lines[1].result.tools[0].inputSchema.properties.action.enum).toContain('lint')
     expect(lines[1].result.tools[0].inputSchema.properties.action.enum).not.toContain('stop')
-    expect(lines[1].result.tools[0].inputSchema.properties.open).toEqual({
-      type: 'boolean',
-      description: 'Open the canvas in a browser, for open.',
-    })
+    expect(lines[1].result.tools[0].inputSchema.properties.open.type).toBe('boolean')
   })
 
   it('requires boolean open: true on MCP open and ignores false or string values', async () => {
@@ -957,7 +963,7 @@ describe('bridge', () => {
       expect(await hook('PreInvocation', { conversationId: 'conv-new' }, inAgy('333'))).toEqual({})
     })
 
-    it('reports a hard quota on Stop, and a prompt or an answered turn ends it', async () => {
+    it('reports a hard quota on Stop, and only an answered turn ends it', async () => {
       const turns = () => received.filter((one) => one.path === `/api/sessions/${session}/turn`).map((one) => one.body)
       await hook('SessionStart')
       await hook('Stop', { terminationReason: 'ERROR', error: 'Individual quota reached. Resets later.' })
@@ -965,7 +971,7 @@ describe('bridge', () => {
       expect(turns()).toEqual([{ limited: {} }])
       await hook('PreInvocation')
       await hook('Stop', { terminationReason: 'NO_TOOL_CALL' })
-      expect(turns().slice(1)).toEqual([{ replied: true }, { replied: true, finished: true }])
+      expect(turns().slice(1)).toEqual([{ replied: true, finished: true }])
     })
 
     it('a design_canvas call over MCP ends the limit', async () => {

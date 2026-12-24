@@ -134,6 +134,12 @@ export const register: Register = (on) => {
     }
   })
 
+  on('tool.call', { tool: /./ }, async ($, e, next) => {
+    // A subagent can run on another model, whose answers say nothing about the limit of this one.
+    if (e.agentId === undefined) await reportWorking($)
+    return next(e)
+  })
+
   on('tool.call', { tool: WRITE_TOOLS }, async ($, e, next) => {
     const result = await next(e)
     const path = (e as unknown as Record<string, unknown>).file_path
@@ -147,10 +153,7 @@ export const register: Register = (on) => {
   })
 
   on('turn.start', async ($, e, next) => {
-    if (e.agentId === undefined) {
-      setTurnRunning(true)
-      await reportWorking($)
-    }
+    if (e.agentId === undefined) setTurnRunning(true)
     return next(e)
   })
 

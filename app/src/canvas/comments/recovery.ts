@@ -8,7 +8,7 @@ export type ShownLimits = ReadonlyMap<string, Shown>
 /** `works`: the session has no limit any more. `reset`: Codex is idle, so only its reset time says so. */
 type Ended = { agent: Session['agent']; how: 'works' | 'reset'; isQueued: boolean }
 
-/** A prompt clears the limit before its turn runs, so for this long it can still be a failed try. */
+/** An older connector clears the limit on a prompt, before its turn runs, so it can still fail for this long. */
 const CONFIRM_MS = 4000
 
 /** Reads one poll of the sessions: the limits to remember, and the ones that ended for good. */
@@ -22,7 +22,13 @@ export const endedLimits = (
   for (const { id, agent, limit } of sessions) if (limit) next.set(id, { agent, limit })
   for (const [id, one] of shown) {
     if (next.has(id)) continue
-    const isListed = sessions.some((session) => session.id === id)
+    const session = sessions.find((listed) => listed.id === id)
+    const isListed = session !== undefined
+    // A try is not a success yet.
+    if (session?.tried) {
+      next.set(id, { agent: one.agent, limit: one.limit })
+      continue
+    }
     const { agent, limit } = one
     // Codex sends no heartbeat, so an idle one leaves the list when its limit resets.
     const isReset = agent === 'codex' && limit.resetsAt !== undefined && Date.parse(limit.resetsAt) <= now

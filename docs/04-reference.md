@@ -201,6 +201,7 @@ The agent connectors call these. `--cwd <dir>` selects the project.
 | `claim --session <id> [--json]` | Takes the queued comments |
 | `release --session <id> --claim <json>` | Returns comments that were not delivered |
 | `turn --session <id> [--replied] [--finished]` | Reports that the agent works, or that its turn ended normally |
+| `turn --session <id> --tried` | Lifts a limit that may be over, so the agent tries again |
 | `turn --session <id> --failed <json>` | Reports a failed turn with `type` and `retryAfterMs`, or `message`. Prints `limited` when it is a usage limit |
 | `leave --session <id>` | Unregisters a session |
 | `tool --action <name> [--page] [--board] [--id] [--body] [--status]` | Runs a `design_canvas` action, plus `stop`, which stops listening for comments |
@@ -217,7 +218,7 @@ The tool an agent uses from its session. `action` is required.
 
 | Action | Arguments | Effect |
 | --- | --- | --- |
-| `open` | `page`, `board` (optional) | Opens the canvas in a browser, starts the server when needed, and registers the session for comments |
+| `open` | `page`, `board`, `open` (optional) | Returns the canvas URL, starts the server when needed, and registers the session for comments. It opens no browser, unless `open` is `true` or `IRSIM_OPEN=1` is set |
 | `page` | `page` | Lists the sections and boards of a page, with sizes, imports and variants |
 | `comments` | `status`, `page` (optional) | Lists comments. Without `status` it leaves out resolved ones. `status` is `draft`, `queued`, `delivered` or `resolved` |
 | `reply` | `id`, `body` | Replies to a comment |

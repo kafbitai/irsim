@@ -314,7 +314,7 @@ const claim = async (port, session) =>
 const reportTurn = async (port, session, report) =>
   request(port, `/api/sessions/${encodeURIComponent(session)}/turn`, { method: 'POST', body: report })
 
-/** The agent does something, so it is not at its usage limit. If it still is, its next failure says so. */
+/** The agent did something that needs its model, so it is not at its usage limit. */
 const reportWorking = (port, session) => reportTurn(port, session, { replied: true }).catch(() => undefined)
 
 const release = async (port, session, claimed) =>
@@ -746,9 +746,10 @@ const codexHook = async (event) => {
   // A canvas started after the session began has no session yet; register before claiming so
   // the session keeps its label and agent.
   await register(port, { agent: 'codex', session, cwd }).catch(() => undefined)
+  // Codex drops the output of this hook, so a comment claimed here is lost. Stop delivers it.
+  if (event === 'PreModelRequest') return {}
   if (event === 'Stop') await reportTurn(port, session, { finished: true }).catch(() => undefined)
   if (event === 'Stop' && payload.stop_hook_active === true) return {}
-  if (event === 'UserPromptSubmit') await reportWorking(port, session)
   const result = await claim(port, session).catch(() => null)
   if (!result || !result.count || !result.text) {
     if (event !== 'Stop' || lintReportCount(root, session) >= LINT_REPORTS_PER_SESSION) return {}
@@ -762,7 +763,7 @@ const codexHook = async (event) => {
   if (event === 'Stop') {
     return { decision: 'block', reason: text }
   }
-  if (event === 'UserPromptSubmit' || event === 'PreModelRequest') {
+  if (event === 'UserPromptSubmit') {
     return {
       hookSpecificOutput: { hookEventName: event, additionalContext: text },
     }
@@ -1046,7 +1047,6 @@ const antigravityHook = async (event) => {
   if (isPaused(root, session)) return {}
   await register(port, { agent: 'antigravity', session, cwd }).catch(() => undefined)
   if (event === 'PreInvocation') {
-    await reportWorking(port, session)
     const result = await claim(port, session).catch(() => null)
     if (!result || !result.count || !result.text) return {}
     return {
@@ -1098,7 +1098,7 @@ const mcpTool = (agent) => {
         page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
         board: { type: 'string', description: 'Board name, for open, approve and check.' },
         target: { type: 'string', description: 'Page id or board name to resolve, for open.' },
-        open: { type: 'boolean', description: 'Open the canvas in a browser, for open.' },
+        open: { type: 'boolean', description: 'For open: true also opens the canvas in a browser on this computer. Leave it out unless the user asks for that. Without it the canvas URL is only returned.' },
         status: {
           type: 'string',
           enum: ['draft', 'queued', 'delivered', 'resolved'],
@@ -1437,8 +1437,9 @@ export const runBridge = async (args) => {
       const limited = typeof flags.failed === 'string' ? failureLimit(JSON.parse(flags.failed)) : null
       const replied = flags.replied === true
       const finished = flags.finished === true
-      if (!limited && !replied && !finished) return
-      await reportTurn(port, session, limited ? { limited } : { replied, finished })
+      const tried = flags.tried === true
+      if (!limited && !replied && !finished && !tried) return
+      await reportTurn(port, session, limited ? { limited } : { replied, finished, tried })
       if (limited) console.log('limited')
       return
     }
@@ -1464,9 +1465,11 @@ export const runBridge = async (args) => {
           '  claim --session <id> [--json]                          claim queued comments',
           '  release --session <id> --claim <json>                  put a claim that was not delivered back',
           '  turn --session <id> [--replied] [--finished]           report that the agent answered, or finished its turn',
+          '  turn --session <id> --tried                            lift a limit that may be over, so the agent tries again',
           '  turn --session <id> --failed <error json>              report a failed turn, prints "limited" for a usage limit',
           '  leave --session <id>                                   unregister a session',
           '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, doctor)',
+          '  tool --action open --open                              also open the canvas in a browser (IRSIM_OPEN=1 does it on every open)',
           '  hook codex <Event>                                     serve one Codex hook (stdin JSON)',
           '  hook antigravity <Event>                               serve one Antigravity hook (stdin JSON)',
           '  mcp [--agent <id>]                                     serve design_canvas over MCP (stdio)',

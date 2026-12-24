@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ClipboardEvent } from 'react'
+import { useEffect, useId, useRef, type ClipboardEvent } from 'react'
+import { useKept } from '../kept-drafts'
 import { UploadError, uploadImage } from './use-comments'
 
 export const MAX_IMAGES = 4
@@ -18,13 +19,15 @@ const imageFiles = (data: DataTransfer): File[] => {
   })
 }
 
-/** Image ids of one comment form. A paste with an image file uploads it; a plain text paste is left to the textarea. */
-export function usePastedImages(initial: string[] = []) {
-  const [images, setImages] = useState(initial)
-  const [uploading, setUploading] = useState(0)
-  const [message, setMessage] = useState<string | null>(null)
-  const reserved = useRef(initial.length)
-  const epoch = useRef(0)
+/** Image ids of one comment form. A paste with an image file uploads it; a plain text paste is left to the textarea. `keepAs` names them for `KeepDrafts`. */
+export function usePastedImages(initial: string[] = [], keepAs?: string) {
+  const [{ images, uploading, message }, update] = useKept(keepAs && `${keepAs}:images`, {
+    images: initial,
+    uploading: 0,
+    message: null as string | null,
+  })
+  /** Changed in place. Kept with the images, so an upload can end after its box is gone. */
+  const [counts] = useKept(keepAs && `${keepAs}:counts`, { reserved: initial.length, epoch: 0 })
   const id = useId()
 
   const saved = useRef(initial)
@@ -44,30 +47,31 @@ export function usePastedImages(initial: string[] = []) {
   useEffect(() => () => void withImages.delete(id), [id])
 
   const add = async (file: File) => {
-    const mine = epoch.current
-    reserved.current += 1
-    setUploading((count) => count + 1)
+    const mine = counts.epoch
+    counts.reserved += 1
+    update((now) => ({ ...now, uploading: now.uploading + 1 }))
     try {
       const id = await uploadImage(file)
-      if (mine === epoch.current) setImages((list) => [...list, id])
+      if (mine === counts.epoch) update((now) => ({ ...now, images: [...now.images, id] }))
     } catch (failure) {
-      if (mine !== epoch.current) return
-      reserved.current -= 1
-      setMessage(
+      if (mine !== counts.epoch) return
+      counts.reserved -= 1
+      const message =
         failure instanceof UploadError && failure.refused
           ? failure.message
-          : 'Could not upload the image.',
-      )
+          : 'Could not upload the image.'
+      update((now) => ({ ...now, message }))
     } finally {
-      if (mine === epoch.current) setUploading((count) => count - 1)
+      if (mine === counts.epoch) update((now) => ({ ...now, uploading: now.uploading - 1 }))
     }
   }
 
   const addFiles = (picked: File[]) => {
     const files = picked.filter((file) => file.type.startsWith('image/'))
     if (files.length === 0) return
-    const room = Math.max(MAX_IMAGES - reserved.current, 0)
-    setMessage(files.length > room ? `Up to ${MAX_IMAGES} images.` : null)
+    const room = Math.max(MAX_IMAGES - counts.reserved, 0)
+    const message = files.length > room ? `Up to ${MAX_IMAGES} images.` : null
+    update((now) => ({ ...now, message }))
     for (const file of files.slice(0, room)) void add(file)
   }
 
@@ -79,16 +83,14 @@ export function usePastedImages(initial: string[] = []) {
   }
 
   const remove = (id: string) => {
-    reserved.current -= 1
-    setImages((list) => list.filter((image) => image !== id))
+    counts.reserved -= 1
+    update((now) => ({ ...now, images: now.images.filter((image) => image !== id) }))
   }
 
   const reset = (list: string[]) => {
-    epoch.current += 1
-    reserved.current = list.length
-    setImages(list)
-    setUploading(0)
-    setMessage(null)
+    counts.epoch += 1
+    counts.reserved = list.length
+    update({ images: list, uploading: 0, message: null })
   }
 
   return { images, uploading, message, onPaste, addFiles, remove, reset }
