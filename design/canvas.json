@@ -3887,6 +3887,33 @@
           "width": 390,
           "height": 844,
           "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewAllAffected",
+          "title": "Hosted review: all boards, with the affected ones",
+          "x": 5820,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllAffectedDark",
+          "title": "Hosted review: all boards, with the affected ones, dark",
+          "x": 7340,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllDrawing",
+          "title": "Hosted review: all boards, some without a picture",
+          "x": 8860,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
         }
       ]
     }

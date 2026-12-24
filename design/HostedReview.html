@@ -85,14 +85,16 @@ body{margin:0}
 <div class="hr-body">
 <sc-if value="{{showList}}">
 <nav class="hr-list" aria-label="Changed boards">
+<div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited 5</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected 293</button></div>
 <sc-for list="{{groups}}" as="g"><h2 class="hr-h" style="display:flex;justify-content:space-between"><span>{{g.label}}</span><span>{{g.count}}</span></h2><sc-for list="{{g.items}}" as="i"><button type="button" class="hr-item" aria-current="{{i.on}}"><span class="hr-dot" style="background:{{g.dot}}"></span><span class="hr-cut">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
 <p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">120 boards did not change. Find them with search or in All boards.</p>
+<sc-if value="{{editedOnly}}"><p style="margin:8px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">288 more boards were not edited, but show a part or a style that was.</p></sc-if>
 </nav>
 </sc-if>
 <sc-if value="{{hasMsg}}"><main class="hr-msg"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="max-width:420px;line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><button type="button" class="hr-btn" style="margin-top:8px">Show all boards</button></main></sc-if>
 <sc-if value="{{showAll}}">
 <main class="hr-canvas" aria-label="All boards">
-<sc-for list="{{spots}}" as="f"><div class="hr-spot" style="left:{{f.x}}px;top:{{f.y}}px"><div class="hr-cap"><span>{{f.name}}</span><sc-if value="{{f.tag}}"><span class="hr-tag" style="background:{{f.tagBg}};color:{{f.tagFg}}">{{f.tag}}</span></sc-if></div><div class="hr-frame" style="width:259px;height:187px;box-shadow:{{f.ring}}"><div class="hr-layer" style="transform:scale(0.36)"><import name="CanvasChangeSample" version="{{f.version}}" theme="{{theme}}"></import></div></div></div></sc-for>
+<sc-for list="{{spots}}" as="f"><div class="hr-spot" style="left:{{f.x}}px;top:{{f.y}}px"><div class="hr-cap"><span>{{f.name}}</span><sc-if value="{{f.tag}}"><span class="hr-tag" style="background:{{f.tagBg}};color:{{f.tagFg}}">{{f.tag}}</span></sc-if></div><div class="hr-frame" style="width:259px;height:187px;box-shadow:{{f.ring}}"><sc-if value="{{f.drawn}}"><div class="hr-layer" style="transform:scale(0.36)"><import name="CanvasChangeSample" version="{{f.version}}" theme="{{theme}}"></import></div></sc-if><sc-if value="{{f.waiting}}"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:0 16px;background:var(--muted);text-align:center"><span style="font-size:13px;font-weight:500">No picture yet</span><span style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Zoom in or open it to see it live</span></div></sc-if></div></div></sc-for>
 <div class="hr-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><span>36%</span><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button><button type="button">Fit changed</button></div>
 </main>
 </sc-if>
@@ -104,6 +106,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{showFeed}}">
 <main class="hr-feed" aria-label="Changes">
+<sc-if value="{{phone}}"><div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited 5</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected 293</button></div></sc-if>
 <sc-for list="{{cards}}" as="c">
 <article class="hr-card">
 <div class="hr-top"><h2 class="hr-name">{{c.name}}</h2><span class="hr-tag" style="background:{{c.tagBg}};color:{{c.tagFg}}">{{c.tag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">{{c.why}}</span></sc-if><sc-if value="{{phone}}"><span style="flex:1"></span></sc-if><sc-if value="{{c.pair}}"><a class="hr-btn" href="CanvasChangesToggle.html" aria-label="Compare {{c.name}}">Compare</a></sc-if><sc-if value="{{c.single}}"><button type="button" class="hr-btn" aria-label="Open {{c.name}}">Open</button></sc-if></div>
@@ -132,10 +135,10 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, state, at, size, view, search } = this.props
+    const { theme, state, at, size, view, search, include, pictures } = this.props
     const phone = size === 'phone'
     const ready = state === 'ready'
     const scale = phone ? 0.47 : 0.765
@@ -158,7 +161,14 @@ class Component extends BoardLogic {
     }
     const current = { changed: 'Team', new: 'TeamInvite', reached: 'TeamSidebar' }[at]
     const listed = view !== 'board'
-    const spot = (name, column, row, tag, tone, version = 'before') => ({ name, x: 32 + column * 290, y: 28 + row * 262, tag: tag || '', version, ...(tone || { tagBg: '', tagFg: '' }), ring: tag ? `0 0 0 3px ${tone.tagFg}` : '0 0 0 1px var(--border-strong)' })
+    const all = include === 'all'
+    // An inherited change has a thin outline, so the edited boards still stand out.
+    const inherited = (name, column, row) => {
+      const plain = spot(name, column, row)
+      const waiting = pictures === 'some'
+      return { ...plain, version: 'after', waiting, drawn: !waiting, ...(all ? { tag: 'Uses an edited part', tagBg: 'var(--secondary)', tagFg: 'var(--muted-foreground)', ring: '0 0 0 2px var(--input)' } : {}) }
+    }
+    const spot = (name, column, row, tag, tone, version = 'before') => ({ drawn: true, waiting: false, name, x: 32 + column * 290, y: 28 + row * 262, tag: tag || '', version, ...(tone || { tagBg: '', tagFg: '' }), ring: tag ? `0 0 0 3px ${tone.tagFg}` : '0 0 0 1px var(--border-strong)' })
     const hit = (name, page, tag, tone) => ({ name, page, tag: tag || '', dot: tone ? tone.tagFg : quiet, on: 'false', ...(tone || { tagBg: '', tagFg: '' }) })
     const hits = {
       open: [
@@ -194,9 +204,9 @@ class Component extends BoardLogic {
         spot('Team', 0, 0, 'Changed', amber, 'after'),
         spot('TeamAdmin', 1, 0, 'Changed', amber, 'after'),
         spot('TeamInvite', 2, 0, 'New', green, 'after'),
-        spot('Members', 3, 0),
-        spot('Settings', 0, 1),
-        spot('Billing', 1, 1),
+        inherited('Members', 3, 0),
+        inherited('Settings', 0, 1),
+        inherited('Billing', 1, 1),
         spot('TeamSidebar', 2, 1, 'Changed', amber, 'after'),
         spot('Checkout', 3, 1),
         spot('CheckoutEmpty', 0, 2),
@@ -216,13 +226,17 @@ class Component extends BoardLogic {
         { label: 'Changed', count: 3, dot: amber.tagFg, items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },
         { label: 'New', count: 1, dot: green.tagFg, items: items([['TeamInvite']]) },
         { label: 'Removed', count: 1, dot: 'var(--destructive)', items: items([['TeamOld']]) },
-        { label: 'Changed through another file', count: 288, dot: quiet, items: items([['TeamSidebar', '3 boards'], ['shared/tokens.css', '285 boards']]) },
+        ...(all ? [{ label: 'Changed through another file', count: 288, dot: quiet, items: items([['TeamSidebar', '3 boards'], ['shared/tokens.css', '285 boards']]) }] : []),
       ],
       scale,
       fw: Math.round(720 * scale),
       fh: Math.round(520 * scale),
       cards: cards.slice(from),
-      showReached: !phone || at === 'reached',
+      showReached: all,
+      editedOnly: !all,
+      editedOn: all ? 'false' : 'true',
+      affectedOn: all ? 'true' : 'false',
+      segStyle: phone ? 'flex-shrink:0' : 'display:flex;margin-bottom:8px',
       reached: [
         { file: 'TeamSidebar', count: '3 boards', open: open ? 'true' : 'false', action: open ? 'Hide' : 'Show', boards: open ? ['Settings', 'Billing', 'Members'] : [] },
         { file: 'shared/tokens.css', count: '285 boards', open: 'false', action: 'Show', boards: [] },
