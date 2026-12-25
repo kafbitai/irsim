@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import { BOARD_NAME } from './board-name'
 import { closureOf } from './closure'
-import type { DesignFiles } from './compare-designs'
+import type { DesignFiles } from './compare-designs.mjs'
 import { isRoundRef, roundFiles } from './council/council-versions'
 import { dataDir } from './data-dir'
 import { boardVersion, designAt, designNow, framesIn, FULL_COMMIT, sizeIn } from './design-versions'

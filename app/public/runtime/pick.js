@@ -21,32 +21,6 @@ const MAX_PATH = 4
 const MAX_TEXT = 80
 
 /**
- * The canvas's own `--pick`, the colour of the box around a picked element, so the hover outline and
- * the picked box match. A frame opened on its own has no parent and takes the fallback.
- * @returns {string}
- */
-const ringColor = () => {
-  try {
-    const value = getComputedStyle(parent.document.documentElement).getPropertyValue('--pick')
-    return value.trim() || FALLBACK_PICK
-  } catch {
-    return FALLBACK_PICK
-  }
-}
-
-/**
- * The outline width that reads as 2 screen pixels: the canvas scales the frame, and the box around
- * a picked element is drawn outside it at a constant width.
- * @returns {number}
- */
-const lineWidth = () => {
-  const frame = window.frameElement
-  const scale =
-    frame && window.innerWidth ? frame.getBoundingClientRect().width / window.innerWidth : 1
-  return scale > 0 ? 2 / scale : 2
-}
-
-/**
  * @param {EventTarget | null} target
  * @returns {Element | null}
  */
@@ -102,9 +76,13 @@ const detailsOf = (element) => {
 
 /**
  * @param {(type: string, details?: unknown) => void} post
- * @returns {{ setOn: (on: boolean) => void }}
+ * @returns {{ setOn: (on: boolean) => void, setLook: (look: { scale?: unknown, color?: unknown }) => void }}
  */
 export const createPicker = (post) => {
+  // The canvas's own `--pick`, so the hover outline matches the box around a picked element.
+  let color = FALLBACK_PICK
+  // Reads as 2 screen pixels: the canvas scales the frame, and draws the picked box outside it.
+  let lineWidth = 2
   /** @type {HTMLDivElement | null} */
   let outline = null
   /** @type {HTMLStyleElement | null} */
@@ -122,7 +100,7 @@ export const createPicker = (post) => {
     }
     const box = element.getBoundingClientRect()
     const css = (/** @type {number} */ left, /** @type {number} */ top) =>
-      `${BASE};outline:${lineWidth()}px solid ${ringColor()};left:${left}px;top:${top}px;width:${box.width}px;height:${box.height}px`
+      `${BASE};outline:${lineWidth}px solid ${color};left:${left}px;top:${top}px;width:${box.width}px;height:${box.height}px`
     // A fixed box is placed inside the viewport's scrollbars, getBoundingClientRect outside them: an
     // RTL page has its scrollbar on the left, so read the real origin back and subtract it. A
     // scrollbar can appear without a resize, so the origin is measured on every show.
@@ -153,6 +131,8 @@ export const createPicker = (post) => {
 
   /** @param {Event} event */
   const stop = (event) => {
+    // The pointer comes in from the canvas, which may have another scale or theme by now.
+    if (event.type === 'mouseover' && !(/** @type {MouseEvent} */ (event).relatedTarget)) post('pick-enter')
     event.stopPropagation()
   }
 
@@ -183,5 +163,12 @@ export const createPicker = (post) => {
     }
   }
 
-  return { setOn }
+  /** @param {{ scale?: unknown, color?: unknown }} look */
+  const setLook = (look) => {
+    if (typeof look.scale === 'number' && look.scale > 0) lineWidth = 2 / look.scale
+    color = typeof look.color === 'string' && look.color !== '' ? look.color : FALLBACK_PICK
+    refresh()
+  }
+
+  return { setOn, setLook }
 }

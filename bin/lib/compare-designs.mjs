@@ -1,64 +1,26 @@
-import { BOARD_SUFFIX, isBoardSource, LEGACY_SUFFIX, legacyFormOf } from './board-file.mjs'
-import { BOARD_NAME } from './board-name'
-import { importsOf, stableJson } from './closure'
+import { BOARD_SUFFIX, importsOf, isBoardSource, LEGACY_SUFFIX, legacyFormOf } from './board-file.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 
-/** The files of one design version, by path relative to the design folder: `Home.html`, `canvas.json`, `shared/a.css`. */
-export type DesignFiles = ReadonlyMap<string, string | Uint8Array>
-
-/**
- * Why a board changed. `source`: its own file. `import`: a board it imports, directly or through
- * another one, or the board file this frame renders. `shared`: a file of `shared/`. `board`: the
- * frame renders another board file. `frame`: its width, height or device. `variant`: its base or label.
- */
-export type BoardChange =
-  | { kind: 'source' | 'title' | 'props' | 'board' | 'frame' | 'variant' }
-  | { kind: 'import'; name: string }
-  | { kind: 'shared'; path: string }
-
-export type ComparedBoard = {
-  name: string
-  title: string
-  /** The page id, or null for a board file that `canvas.json` does not list. */
-  page: string | null
-  /** The base board, when this board is a variant. */
-  variantOf?: string
-  variantLabel?: string
-}
-
-export type DesignComparison =
-  | { status: 'no-baseline' }
-  | {
-      status: 'compared'
-      added: ComparedBoard[]
-      removed: ComparedBoard[]
-      changed: { before: ComparedBoard; after: ComparedBoard; changes: BoardChange[] }[]
-      /** `changes` is empty when only the name changed. */
-      renamed: { before: ComparedBoard; after: ComparedBoard; changes: BoardChange[] }[]
-      unchanged: ComparedBoard[]
-      /** Every added, changed or removed file of `shared/`, also one that no board is known to use. */
-      sharedFiles: string[]
-    }
-
-type Frame = {
-  info: ComparedBoard
-  /** The board file this frame renders, which is its own name unless `canvas.json` sets `board`. */
-  file: string
-  props: string
-  size: string
-}
-type Design = { sources: Map<string, string>; frames: Map<string, Frame>; shared: Map<string, Buffer> }
-
+const BOARD_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const TITLE = /<title>[\s\S]*?<\/title>/
 const SHARED = 'shared/'
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const stableJson = (value) => {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value)
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+  const entries = Object.entries(value)
+    .filter(([, entry]) => entry !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(',')}}`
+}
+
+const isObject = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const bytesOf = (content: string | Uint8Array): Buffer =>
+const bytesOf = (content) =>
   typeof content === 'string' ? Buffer.from(content) : Buffer.from(content.buffer, content.byteOffset, content.byteLength)
 
-const metaOf = (source: string): { title: string; width?: number; height?: number } => {
+const metaOf = (source) => {
   try {
     return readBoardMeta(source)
   } catch {
@@ -66,9 +28,9 @@ const metaOf = (source: string): { title: string; width?: number; height?: numbe
   }
 }
 
-const sourcesOf = (files: DesignFiles): Map<string, string> => {
-  const sources = new Map<string, string>()
-  const read = (suffix: string, accepts: (source: string) => boolean) => {
+const sourcesOf = (files) => {
+  const sources = new Map()
+  const read = (suffix, accepts) => {
     for (const [path, content] of files) {
       if (!path.endsWith(suffix)) continue
       const name = path.slice(0, -suffix.length)
@@ -82,10 +44,10 @@ const sourcesOf = (files: DesignFiles): Map<string, string> => {
   return sources
 }
 
-const pagesOf = (files: DesignFiles, version: string): Record<string, unknown>[] => {
+const pagesOf = (files, version) => {
   const content = files.get('canvas.json')
   if (content === undefined) return []
-  let canvas: unknown
+  let canvas
   try {
     canvas = JSON.parse(bytesOf(content).toString('utf8'))
   } catch {
@@ -94,9 +56,9 @@ const pagesOf = (files: DesignFiles, version: string): Record<string, unknown>[]
   return isObject(canvas) && Array.isArray(canvas.pages) ? canvas.pages.filter(isObject) : []
 }
 
-const frameOf = (entry: Record<string, unknown>, name: string, file: string, source: string, page: string | null): Frame => {
+const frameOf = (entry, name, file, source, page) => {
   const meta = metaOf(source)
-  const text = (value: unknown): string | undefined =>
+  const text = (value) =>
     typeof value === 'string' && value.trim() !== '' ? value : undefined
   const variantOf = text(entry.variantOf)
   const variantLabel = text(entry.variantLabel)
@@ -114,9 +76,9 @@ const frameOf = (entry: Record<string, unknown>, name: string, file: string, sou
   }
 }
 
-const readDesign = (files: DesignFiles, version: string): Design => {
+const readDesign = (files, version) => {
   const sources = sourcesOf(files)
-  const frames = new Map<string, Frame>()
+  const frames = new Map()
   for (const page of pagesOf(files, version)) {
     for (const entry of Array.isArray(page.boards) ? page.boards : []) {
       if (!isObject(entry) || typeof entry.name !== 'string' || frames.has(entry.name)) continue
@@ -129,17 +91,17 @@ const readDesign = (files: DesignFiles, version: string): Design => {
   for (const [name, source] of sources) {
     if (!frames.has(name)) frames.set(name, frameOf({}, name, name, source, null))
   }
-  const shared = new Map<string, Buffer>()
+  const shared = new Map()
   for (const [path, content] of files) {
     if (path.startsWith(SHARED) && !path.split('/').some((part) => part.startsWith('.'))) shared.set(path, bytesOf(content))
   }
   return { sources, frames, shared }
 }
 
-const untitled = (source: string | undefined): string | undefined => source?.replace(TITLE, '<title></title>')
+const untitled = (source) => source?.replace(TITLE, '<title></title>')
 
 /** `source` with the imports of and links to each renamed board under its new name. */
-const withNames = (source: string, names: ReadonlyMap<string, string>): string => {
+const withNames = (source, names) => {
   if (names.size === 0) return source
   return source
     .replace(/(<dc-import\s+name=)(["'])([^"']*)\2/g, (tag, open, quote, name) =>
@@ -149,7 +111,7 @@ const withNames = (source: string, names: ReadonlyMap<string, string>): string =
 }
 
 /** The board file `root` and every board it imports, with the ones that have no file. */
-const reachOf = (sources: Map<string, string>, root: string): Set<string> => {
+const reachOf = (sources, root) => {
   const reach = new Set([root])
   for (const name of reach) for (const next of importsOf(sources.get(name) ?? '')) reach.add(next)
   return reach
@@ -161,10 +123,10 @@ const reachOf = (sources: Map<string, string>, root: string): Set<string> => {
  * when that does not settle it. A round can make more boards equal, because they import or link to a
  * board that was renamed, so it repeats until a round finds nothing.
  */
-const findRenames = (before: Design, after: Design): Map<string, string> => {
-  const names = new Map<string, string>()
-  const taken = new Set<string>()
-  const keyOf = (design: Design, frame: Frame, renames: ReadonlyMap<string, string>): string => {
+const findRenames = (before, after) => {
+  const names = new Map()
+  const taken = new Set()
+  const keyOf = (design, frame, renames) => {
     const own = frame.file === frame.info.name
     const { variantOf } = frame.info
     return JSON.stringify([
@@ -174,15 +136,15 @@ const findRenames = (before: Design, after: Design): Map<string, string> => {
       variantOf === undefined ? null : (renames.get(variantOf) ?? variantOf),
     ])
   }
-  const grouped = (frames: Frame[], key: (frame: Frame) => string): Map<string, Frame[]> => {
-    const groups = new Map<string, Frame[]>()
+  const grouped = (frames, key) => {
+    const groups = new Map()
     for (const frame of frames) {
       const id = key(frame)
       groups.set(id, [...(groups.get(id) ?? []), frame])
     }
     return groups
   }
-  const pair = (gone: Frame[], fresh: Frame[]): boolean => {
+  const pair = (gone, fresh) => {
     const [from] = gone
     const [to] = fresh
     if (!from || !to || gone.length > 1 || fresh.length > 1) return false
@@ -218,20 +180,20 @@ const findRenames = (before: Design, after: Design): Map<string, string> => {
  * Moving a board on the canvas, or to another section or page, is not a change. It throws when a
  * `canvas.json` is not valid JSON, because variants and frames cannot be told without it.
  */
-export const compareDesigns = (beforeFiles: DesignFiles | null, afterFiles: DesignFiles): DesignComparison => {
+export const compareDesigns = (beforeFiles, afterFiles) => {
   if (beforeFiles === null) return { status: 'no-baseline' }
   const before = readDesign(beforeFiles, 'baseline')
   if (before.frames.size === 0) return { status: 'no-baseline' }
   const after = readDesign(afterFiles, 'proposed')
   const renames = findRenames(before, after)
-  const nameAfter = (name: string): string => renames.get(name) ?? name
+  const nameAfter = (name) => renames.get(name) ?? name
   const nameBefore = new Map([...renames].map(([from, to]) => [to, from]))
 
   // Following a renamed board in an import or a link is not a change of the board that does so.
-  const sameText = (from: string | undefined, to: string | undefined): boolean =>
+  const sameText = (from, to) =>
     from === to || (from !== undefined && to !== undefined && withNames(from, renames) === to)
 
-  const changedFiles = new Set<string>()
+  const changedFiles = new Set()
   for (const name of new Set([...[...before.sources.keys()].map(nameAfter), ...after.sources.keys()])) {
     const from = before.sources.get(nameBefore.get(name) ?? name)
     if (!sameText(untitled(from), untitled(after.sources.get(name)))) changedFiles.add(name)
@@ -245,18 +207,28 @@ export const compareDesigns = (beforeFiles: DesignFiles | null, afterFiles: Desi
     })
     .sort()
   // Every frame loads all shared CSS and modules. Any other file, such as an image, counts where its name is written.
-  const isCode = (path: string): boolean => /\.(?:css|js|mjs)$/.test(path)
-  const mentions = (text: string, path: string): boolean => {
+  const isCode = (path) => /\.(?:css|js|mjs)$/.test(path)
+  const mentions = (text, path) => {
     const file = path.slice(path.lastIndexOf('/') + 1)
     return text.includes(file) || text.includes(encodeURI(file))
+  }
+  // Stricter than `mentions`: `logo.svg` is not named by `dark-logo.svg`, or the wrong board would count as edited.
+  const names = (text, path) => {
+    const file = path.slice(path.lastIndexOf('/') + 1)
+    return [file, encodeURI(file)].some((name) => {
+      for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+        if (at === 0 || !/[\p{L}\p{N}_.%-]/u.test(text[at - 1])) return true
+      }
+      return false
+    })
   }
   const sharedCode = [before, after]
     .flatMap(({ shared }) => [...shared].filter(([path]) => isCode(path)).map(([, bytes]) => bytes.toString('utf8')))
     .join('\n')
   const sharedByAll = new Set(sharedFiles.filter((path) => isCode(path) || mentions(sharedCode, path)))
 
-  const changesOf = (from: Frame, to: Frame): BoardChange[] => {
-    const changes: BoardChange[] = []
+  const changesOf = (from, to) => {
+    const changes = []
     const own = to.file === to.info.name
     if (nameAfter(from.file) !== to.file) changes.push({ kind: 'board' })
     else if (own && changedFiles.has(to.file)) changes.push({ kind: 'source' })
@@ -282,13 +254,15 @@ export const compareDesigns = (beforeFiles: DesignFiles | null, afterFiles: Desi
       from.props,
       to.props,
     ].join('\n')
+    const ownText = own ? `${before.sources.get(from.file) ?? ''}\n${after.sources.get(to.file) ?? ''}` : ''
     for (const path of sharedFiles) {
-      if (sharedByAll.has(path) || mentions(text, path)) changes.push({ kind: 'shared', path })
+      if (!isCode(path) && names(ownText, path)) changes.push({ kind: 'shared', path, own: true })
+      else if (sharedByAll.has(path) || mentions(text, path)) changes.push({ kind: 'shared', path })
     }
     return changes
   }
 
-  const result: Extract<DesignComparison, { status: 'compared' }> = {
+  const result = {
     status: 'compared',
     added: [],
     removed: [],

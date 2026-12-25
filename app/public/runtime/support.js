@@ -6,11 +6,14 @@
 
 import { installCaptureTracking } from './capture.js'
 import { applyEnv, applyTokens } from './env.js'
+import { createInputForwarding } from './input.js'
 import { installLinks } from './links.js'
+import { measureBoard } from './measure.js'
 import { parseBoard, prepareSource } from './parse.js'
 import { createPicker } from './pick.js'
 import { createContext, mountBoard } from './render.js'
 import { wheelScrolls } from './scroll.js'
+import { setTouch } from './touch.js'
 
 /** @typedef {import('./env.js').Env} Env */
 /** @typedef {import('./parse.js').Board} Board */
@@ -57,7 +60,7 @@ const post = (type, details) => {
   parent.postMessage({ type, board: env.board, details }, '*')
 }
 
-/** @typedef {{ root: string, boards: Record<string, string>, missing: string[], shared?: string[] }} Bundle */
+/** @typedef {{ root: string, boards: Record<string, string>, sources?: Record<string, string>, missing: string[], shared?: string[] }} Bundle */
 
 /**
  * `table-sort.js` becomes `tableSort` and `ui/format.js` becomes `uiFormat`.
@@ -109,6 +112,22 @@ const readBundle = () => {
 }
 
 /**
+ * The sources of the imported boards: in the bundle, or on an exported site in files that many frames share.
+ *
+ * @param {Bundle} bundle
+ * @returns {Promise<Array<[string, string]>>}
+ */
+const readImports = async ({ boards, sources = {} }) => {
+  /** @type {Array<Promise<[string, string]>>} */
+  const files = Object.entries(sources).map(async ([name, url]) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`the source of ${name} did not load: ${response.status}`)
+    return [name, await response.text()]
+  })
+  return [...Object.entries(boards), ...(await Promise.all(files))]
+}
+
+/**
  * @param {string} source
  * @param {string} board
  * @returns {Board}
@@ -123,7 +142,7 @@ const start = async () => {
     const bundle = readBundle()
     /** @type {Record<string, Board>} */
     const boards = { [env.board]: parseSource(readRoot(), env.board) }
-    for (const [name, source] of Object.entries(bundle.boards))
+    for (const [name, source] of await readImports(bundle))
       boards[name] = parseSource(source, name)
     for (const name of bundle.missing) onError(new Error(`import ${name} was not found`), 'import')
     const ctx = createContext(document, boards, { onError, shared: await loadShared(bundle.shared ?? []) })
@@ -143,9 +162,19 @@ const start = async () => {
 installCaptureTracking(window)
 installLinks(document, post)
 const picker = createPicker(post)
+const forwardInput = createInputForwarding(post)
+let forwarding = false
 window.addEventListener('message', (event) => {
-  if (event.source !== parent || event.data?.type !== 'comment-mode') return
-  picker.setOn(event.data.on === true)
+  if (event.source !== parent) return
+  const data = event.data
+  if (data?.type === 'comment-mode') {
+    const on = data.on === true
+    forwarding = on && data.forward === true
+    forwardInput(forwarding)
+    picker.setOn(on)
+  } else if (data?.type === 'pick-look') picker.setLook(data)
+  else if (data?.type === 'touch') setTouch(data.on === true, data.drag === true)
+  else if (data?.type === 'measure') post('measured', measureBoard())
 })
 /**
  * @param {unknown} value
@@ -218,8 +247,10 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener(
   'wheel',
   (event) => {
-    if (event.defaultPrevented) return
-    if (!(event.ctrlKey || event.metaKey)) {
+    const zooms = event.ctrlKey || event.metaKey
+    // The frame document already sent a zoom, see `ZOOM_GUARD` in frame-document.ts.
+    if (event.defaultPrevented && (zooms || !forwarding)) return
+    if (!zooms && !forwarding) {
       if (!onCanvas) return
       const root = document.scrollingElement
       const target = event.target instanceof Element ? event.target : null

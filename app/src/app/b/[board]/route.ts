@@ -1,3 +1,4 @@
+import { BOARD_POLICY, boardKey } from '../../../lib/board-access'
 import { BOARD_NAME, boardNameOf } from '../../../lib/board-name'
 import { boardFileName } from '../../../lib/board-file.mjs'
 import { closureOf } from '../../../lib/closure'
@@ -12,7 +13,7 @@ const fileOf = (name: string): string => boardFileName(designDir(), name) ?? `${
 
 // Bump when the frame document's shape changes: the closure hash covers the boards, not this
 // route, and a stale 304 hands the new runtime a document it cannot read.
-const FORMAT = 'f7'
+const FORMAT = 'f8'
 
 /** A board of the design folder as the frame loads it, see `frameDocument`. */
 export async function GET(
@@ -36,13 +37,13 @@ export async function GET(
   }
   const theme = new URL(request.url).searchParams.get('theme')
   const props = theme === 'dark' || theme === 'light' ? { theme, ...frameProps } : frameProps
-  const etag = `"${FORMAT}-${hash}${props === frameProps ? '' : `-${theme}`}"`
+  const etag = `"${FORMAT}-${boardKey()}-${hash}${props === frameProps ? '' : `-${theme}`}"`
   const headers = { 'Cache-Control': 'no-cache', ETag: etag }
   if (etagMatches(request.headers.get('if-none-match'), etag)) {
     return new Response(null, { status: 304, headers })
   }
-  const html = frameDocument(board, source, { boards, missing, shared, source: sourceBoard, props }, fileOf)
+  const html = frameDocument(board, source, { boards, missing, shared, source: sourceBoard, props }, fileOf, boardKey())
   return new Response(html, {
-    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': BOARD_POLICY },
   })
 }

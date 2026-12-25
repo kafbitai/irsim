@@ -3,6 +3,8 @@
 import { type FocusEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { BEZEL } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
+import { BOARD_FRAME } from './board-frame'
+import { storageName } from './board-storage'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
@@ -145,7 +147,8 @@ export const Frame = memo(function Frame({
           key={reload}
           src={frameUrl(board.name, { canvas: '1' })}
           title={board.name}
-          sandbox="allow-scripts allow-same-origin"
+          name={storageName()}
+          {...BOARD_FRAME}
           className={`absolute inset-0 block size-full border-0 bg-white transition-opacity duration-120 ease-out ${
             interacting || commenting
               ? 'pointer-events-auto in-data-blocked:pointer-events-none in-data-hand:pointer-events-none'

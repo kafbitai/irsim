@@ -316,7 +316,7 @@ const TITLE_CARD = card(
   '<h1><span class="mark" style="width:34px;height:34px;border-radius:10px;margin-right:28px"></span>irsim</h1><p>Design boards for your repository. Built with your coding agent.</p>',
 )
 const END_CARD = card(
-  '<p style="font-size:52px;color:#fff;font-weight:600">Open source. Works with Claude Code, Codex, Pi, OpenCode and Command Code.</p><code>curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash</code><div class="site">kafbit.com</div>',
+  '<p style="font-size:52px;color:#fff;font-weight:600">Open source. Works with Claude Code, Codex, Pi, OpenCode and Command Code.</p><code>curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash</code><div class="site">kafbit.com</div>',
 )
 
 await open(`/p/${PAGE_ID}?session=${SESSION}`)
