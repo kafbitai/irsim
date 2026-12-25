@@ -4,7 +4,7 @@
 
 - [x] Several projects per workspace; canvas, comments, approvals and versions edited together; Owner, Editor and Viewer; pull and push on request; the server in a private repository (2026-12-25)
 - [x] An agent's change shows at once and can be undone; a key belongs to one person; anyone who pays can use the cloud; start the pieces that need no answer (2026-12-25)
-- [ ] License of the protocol folder: MIT or AGPL (asked again)
+- [x] License of the protocol folder: MIT, for that folder only (2026-12-25)
 - [ ] Billing decisions 1 to 5: who sells, what a team pays for, trial, price, failed payments
 - [ ] Billing decision 6: what the first teams pay
 - [ ] Open an account with the payment provider and get it approved for payouts
@@ -17,10 +17,10 @@
 
 - [x] 1. Compare two versions of a design (#121, merged)
 - [ ] 2. Engine functions that take files, not a folder (after #127)
-- [ ] 3. Board frames without access to the app (started 2026-12-25)
-- [ ] 4. Remove the 11 AI key boards (started 2026-12-25)
-- [ ] 5. Remove `ee/` (started 2026-12-25)
-- [ ] 6. Protocol, and a canvas client without fixed addresses (started 2026-12-25)
+- [ ] 3. Board frames without access to the app (#147, open)
+- [ ] 4. Remove the 11 AI key boards (#148, open)
+- [ ] 5. Remove `ee/` (#149, open)
+- [ ] 6. Protocol, and a canvas client without fixed addresses (#150, open)
 - [ ] 7. Server base, in the private repository
 - [ ] 8. New and changed cloud boards, approved by the owner
 - [ ] 9. Engine as a program

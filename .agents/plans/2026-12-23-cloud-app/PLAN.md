@@ -8,7 +8,7 @@ Every change is kept as a version that a person can compare and restore.
 
 The local app stays free, works without an account, and does not depend on the cloud.
 
-This is a plan. The owner answered eight decisions on 2026-12-25. The license of the protocol folder and the billing decisions are open. The build table says which pieces can start now.
+This is a plan. The owner answered nine decisions on 2026-12-25. The billing decisions are open. The build table says which pieces can start now.
 
 ## Decisions
 
@@ -21,21 +21,13 @@ This is a plan. The owner answered eight decisions on 2026-12-25. The license of
 | Roles | Owner, Editor, Viewer | The Members boards change |
 | Repository and cloud | They stay in step by pull and push on request | Nothing changes in a repository without a command |
 | License of the hosted server | A private repository, not the `ee/` folder | The server cannot import code from this repository. See "Two repositories" |
+| License of the protocol folder | MIT, for that folder only | The private server may import it. Pull request #150 adds the license file |
 | An agent changes a board | The change shows at once. Anyone who can edit can undo it | Every agent write is a version. Nothing waits for a person to accept it, and approval comes afterwards, as in the local app |
 | An agent or script that cannot open a sign-in page | It connects with a key that belongs to one person | The key can do no more than its person, stops when the person leaves, and shows who made each change |
 | Who can use the cloud when it opens | Anyone who pays | This plan had recommended teams invited by Kafbit, free. Billing must now exist before the first outside team. See "Billing" |
 | Pieces that need no answer | Start them | Pieces 3, 4, 5 and 6 |
 
 ### Open
-
-**License of the protocol folder.** The owner is being asked again. The folder holds the written description of the API, with schemas and types. Until there is an answer it gets no license file of its own, so the AGPL license of this repository covers it, and the private server must not import it.
-
-| Option | Consequence |
-|---|---|
-| 1. MIT (recommended) | The private server, and anyone else, may use the types. Contributions to the folder are accepted under MIT |
-| 2. AGPL, like the rest of this repository | The private server cannot import the types. It needs its own description, written separately, and the contract test finds differences |
-
-Piece 6 can be built and merged without the answer. Piece 7 needs it before the server uses the folder.
 
 **Billing.** Six decisions, in the section "Billing" below. Decisions 1 to 5 are needed before the billing piece starts, and decision 6 before the first outside team.
 
@@ -179,7 +171,7 @@ Every way in calls the same service functions. No tool, route or socket has its 
 | **Canvas app**, for local and for cloud projects, with history, compare, presence and the share dialog. AGPL | **Server:** accounts, workspaces, projects, roles, invitations, `can()` |
 | **Engine:** layout, lint, imports of a board, compare, the frame document, `check`, pictures. AGPL | **Storage:** Postgres schema, R2, versions, quota, audit log |
 | **CLI** with the `irsim cloud` commands, and the harness **plugins**. AGPL | **Ways in:** the API and event stream, API keys, OAuth, MCP server |
-| **Protocol:** the written description of the API and the engine calls, with schemas and types. License open | **Pages of the server:** sign-in, settings, members, keys, public share page |
+| **Protocol:** the written description of the API and the engine calls, with schemas and types. MIT | **Pages of the server:** sign-in, settings, members, keys, public share page |
 | `irsim export` and the static preview of a pull request | Billing, deploy files, operations |
 
 **The boundary has two sides, and both are network calls:**
@@ -189,7 +181,7 @@ Every way in calls the same service functions. No tool, route or socket has its 
 
 The rules that keep the boundary real:
 
-- The server never imports, copies or bundles code from this repository, except the protocol folder, and that only if its license allows it. A CI check in the private repository looks for it. This includes "only one function".
+- The server never imports, copies or bundles code from this repository, except the protocol folder, which is under MIT. A CI check in the private repository looks for it. This includes "only one function".
 - The canvas app and the engine run in the cloud as released builds of this repository, without private changes. A fix is merged and released here first.
 - The protocol describes files and results. It does not expose internal objects of the canvas.
 - The server's own pages are built with libraries under permissive licenses. They do not import `app/src/ui`.
@@ -201,7 +193,7 @@ The rules that keep the boundary real:
 - Separate programs that talk over a network are normally separate works. The FSF also says that very close communication, such as exchanging complex internal data, can make them one program, and that containers alone change nothing [F1]. So a small, documented protocol matters more than two repositories do.
 - A browser that opens the canvas receives a copy of AGPL code. The canvas therefore shows a "Source" link to the exact public release it was built from. Section 13 asks the same for a modified version that people use over a network. Because every change is released here first, the link leads to the full source of what runs.
 - Kafbit may use its own code under any license. It may not do that with code from others. The git history shows two outside accounts, `ox-youssef` and `aelaraby6`. Their changes are mostly in the bridge, the plugins and scripts. With this boundary none of that code enters the server, so the server does not wait for their permission.
-- The protocol folder is new code by Kafbit, and its license is open (see "Open"). Under MIT both sides may use its types, and contributions to it are accepted under MIT only. Under AGPL the server does not import it.
+- The protocol folder, and only that folder, is under MIT. It is new code by Kafbit. Both sides may use its types, and contributions to it are accepted under MIT only.
 - Others may run the public parts, and may write their own server for the protocol. What stays private is the server, not the idea.
 - A lawyer reads this boundary before the first outside user.
 
@@ -434,11 +426,11 @@ State on 2026-12-25, read from the pull requests and `main`.
 |---|---|---|---|---|---|
 | 1 | **Compare two versions of a design** | public | **Built.** #121 is merged, and the local change views on top of it too (#134 to #138) | Tests in #121 | nothing |
 | 2 | **Engine functions that take files, not a folder:** imports of a board, layout, lint, frame document. The local app calls the same functions | public | Not started. #127 (open, draft) already moves the frame document and the compare code to where the CLI can use them | Existing tests pass; the same files from disk and from memory give equal results | #127 merged or closed first, because both change the same files |
-| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | Started 2026-12-25 | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
-| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | Started 2026-12-25 | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
-| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | Started 2026-12-25 | No file names `ee/` except old plans | nothing |
-| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | Started 2026-12-25. No license file yet | The local app works through the client; a contract test runs against the local server and can run against any other | nothing. #114, #117 and #122, which changed the same files, are merged |
-| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository, and the license of the protocol folder |
+| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | #147, open | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
+| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | #148, open | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
+| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | #149, open | No file names `ee/` except old plans | nothing |
+| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | #150, open | The local app works through the client; a contract test runs against the local server and can run against any other | nothing. #114, #117 and #122, which changed the same files, are merged |
+| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository, and 6 |
 | 8 | **New and changed cloud boards** | both | Not started | Check passes; the owner approves in irsim | 4. The billing boards also need billing decisions 1 to 5 |
 | 9 | **Engine as a program:** HTTP calls, container image, Chromium with limits | public | Not started. #139 (open) has code that draws boards to pictures | A board that loops forever is stopped; a board cannot reach a private address | 2 |
 | 10 | **Deploy:** box, database, R2, both domains, backup | private | Not started | A release and a rollback on the real box; a restored backup opens | 7, the owner's accounts and domains |
