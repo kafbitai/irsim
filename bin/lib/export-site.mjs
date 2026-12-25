@@ -191,7 +191,8 @@ const framesIn = (designDir, sources) => {
   return frames
 }
 
-const REACHED = new Set(['import', 'shared'])
+/** A change that comes from another file. An image or font that the board itself names is an edit of the board. */
+const isInherited = ({ kind, own }) => kind === 'import' || (kind === 'shared' && !own)
 
 /**
  * The boards nobody edited, by the file that changed them. A board is listed under each such file.
@@ -277,7 +278,7 @@ const writeChanges = ({ design, out, base, sources, pageOf, store, rootOf }) =>
         .filter((pair) => pair.before && pair.after)
 
     const all = pairs(compared.changed)
-    const isReached = ({ changes }) => changes.every(({ kind }) => REACHED.has(kind))
+    const isReached = ({ changes }) => changes.every(isInherited)
     const changes = {
       status: compared.status,
       changed: all.filter((pair) => !isReached(pair)),

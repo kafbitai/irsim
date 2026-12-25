@@ -103,8 +103,9 @@ A change that reaches a board through another file counts:
   file is still in `sharedFiles`.
 
 So one edit of a component or a stylesheet can reach hundreds of boards. `changed` has only the
-boards with a change of their own. A board whose only changes are `import` and `shared` is in
-`reached`, under each file that changed it, and `count` counts it once. Files that reach the same
+boards with a change of their own. An image, font or other file of `shared/` that is no CSS or script
+counts as a change of the board when the file of the board names it, and has `"own": true`. A board
+that changed only through other files is in `reached`, under each file that changed it, and `count` counts it once. Files that reach the same
 boards share an entry. Every such board is listed, also when it looks the same, because the command
 compares files and not pictures. Its old version is at `base/b/?board=<Board>`.
 

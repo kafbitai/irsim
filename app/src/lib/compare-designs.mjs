@@ -212,6 +212,16 @@ export const compareDesigns = (beforeFiles, afterFiles) => {
     const file = path.slice(path.lastIndexOf('/') + 1)
     return text.includes(file) || text.includes(encodeURI(file))
   }
+  // Stricter than `mentions`: `logo.svg` is not named by `dark-logo.svg`, or the wrong board would count as edited.
+  const names = (text, path) => {
+    const file = path.slice(path.lastIndexOf('/') + 1)
+    return [file, encodeURI(file)].some((name) => {
+      for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+        if (at === 0 || !/[\p{L}\p{N}_.%-]/u.test(text[at - 1])) return true
+      }
+      return false
+    })
+  }
   const sharedCode = [before, after]
     .flatMap(({ shared }) => [...shared].filter(([path]) => isCode(path)).map(([, bytes]) => bytes.toString('utf8')))
     .join('\n')
@@ -244,8 +254,10 @@ export const compareDesigns = (beforeFiles, afterFiles) => {
       from.props,
       to.props,
     ].join('\n')
+    const ownText = own ? `${before.sources.get(from.file) ?? ''}\n${after.sources.get(to.file) ?? ''}` : ''
     for (const path of sharedFiles) {
-      if (sharedByAll.has(path) || mentions(text, path)) changes.push({ kind: 'shared', path })
+      if (!isCode(path) && names(ownText, path)) changes.push({ kind: 'shared', path, own: true })
+      else if (sharedByAll.has(path) || mentions(text, path)) changes.push({ kind: 'shared', path })
     }
     return changes
   }
