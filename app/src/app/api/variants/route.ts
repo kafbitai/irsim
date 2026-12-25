@@ -2,6 +2,7 @@ import { bad, hasUnknownImage, isText, parseImages, readBody } from '../../../li
 import type { VariantPick } from '../../../lib/comments-types'
 import { createVariantRequest, isSessionLive } from '../../../lib/comments-store'
 import { MAX_OPTIONS, MAX_PRESETS, createVariants, discardVariants, isFailure } from '../../../lib/variants'
+import { wakeForQueued } from '../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -80,5 +81,6 @@ export async function POST(request: Request): Promise<Response> {
     await discardVariants({ page, base: board, names })
     return Response.json({ error: NO_SESSION }, { status: 409 })
   }
+  void wakeForQueued(sessionId)
   return Response.json({ boards: result.boards.map((entry) => entry.board) }, { status: 201 })
 }
