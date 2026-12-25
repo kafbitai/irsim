@@ -4641,6 +4641,15 @@
           "width": 390,
           "height": 844,
           "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewBoardAffected",
+          "title": "Hosted review: a board that uses an edited part",
+          "x": 8860,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
         }
       ]
     }

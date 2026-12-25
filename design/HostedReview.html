@@ -67,6 +67,7 @@ body{margin:0}
 .hr-phone .hr-btn{height:44px}
 .hr-phone .hr-feed{padding:12px;gap:12px}
 .hr-phone .hr-top{flex-wrap:wrap;padding:8px 8px 8px 12px}
+.hr-phone .hr-bar{flex-wrap:wrap;gap:4px 10px;padding:4px 12px}
 .hr-phone .hr-pair{flex-direction:column;gap:12px;padding:10px 12px 12px}
 .hr-phone .hr-intro{padding:12px}
 .hr-phone .hr-zoom button{height:44px;min-width:44px}
@@ -104,8 +105,8 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{showOne}}">
 <main class="hr-one">
-<div class="hr-bar"><button type="button" class="hr-btn">Back to changes</button><h2 class="hr-name">Checkout</h2><span class="hr-tag" style="background:var(--secondary);color:var(--muted-foreground)">Not changed</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">Page Shop</span></sc-if></div>
-<div class="hr-stage"><div class="hr-frame" style="width:{{ow}}px;height:{{oh}}px"><div class="hr-layer" style="transform:scale({{oscale}})"><import name="CanvasChangeSample" version="before" theme="{{theme}}"></import></div></div></div>
+<div class="hr-bar"><button type="button" class="hr-btn">Back to changes</button><h2 class="hr-name">{{openedName}}</h2><span class="hr-tag" style="background:var(--secondary);color:var(--muted-foreground)">{{openedTag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">Page {{openedPage}}</span></sc-if><sc-if value="{{openedAffected}}"><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{openedName}}">Compare</a></sc-if></div>
+<div class="hr-stage"><div class="hr-frame" style="width:{{ow}}px;height:{{oh}}px"><div class="hr-layer" style="transform:scale({{oscale}})"><import name="CanvasChangeSample" version="{{openedVersion}}" theme="{{theme}}"></import></div></div></div>
 </main>
 </sc-if>
 <sc-if value="{{showFeed}}">
@@ -113,7 +114,7 @@ body{margin:0}
 <sc-if value="{{phone}}"><div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited 5</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected 293</button></div></sc-if>
 <sc-for list="{{cards}}" as="c">
 <article class="hr-card">
-<div class="hr-top"><h2 class="hr-name">{{c.name}}</h2><span class="hr-tag" style="background:{{c.tagBg}};color:{{c.tagFg}}">{{c.tag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">{{c.why}}</span></sc-if><sc-if value="{{phone}}"><span style="flex:1"></span></sc-if><sc-if value="{{c.pair}}"><a class="hr-btn" href="CanvasChangesToggle.html" aria-label="Compare {{c.name}}">Compare</a></sc-if><sc-if value="{{c.single}}"><button type="button" class="hr-btn" aria-label="Open {{c.name}}">Open</button></sc-if></div>
+<div class="hr-top"><h2 class="hr-name">{{c.name}}</h2><span class="hr-tag" style="background:{{c.tagBg}};color:{{c.tagFg}}">{{c.tag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">{{c.why}}</span></sc-if><sc-if value="{{phone}}"><span style="flex:1"></span></sc-if><sc-if value="{{c.pair}}"><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{c.name}}">Compare</a></sc-if><sc-if value="{{c.single}}"><button type="button" class="hr-btn" aria-label="Open {{c.name}}">Open</button></sc-if></div>
 <div class="hr-pair"><sc-for list="{{c.sides}}" as="s"><div class="hr-side"><span class="hr-note" style="font-size:12px">{{s.label}}</span><div class="hr-frame" style="width:{{fw}}px;height:{{fh}}px"><div class="hr-layer" style="transform:scale({{scale}})"><import name="CanvasChangeSample" version="{{s.version}}" theme="{{theme}}"></import></div></div></div></sc-for></div>
 </article>
 </sc-for>
@@ -122,7 +123,7 @@ body{margin:0}
 <div class="hr-intro"><h2 class="hr-name">Changed through another file</h2><span style="font-size:13px;line-height:18px;color:var(--muted-foreground)">Nobody edited these boards. They show a part or a style that changed.</span></div>
 <sc-for list="{{reached}}" as="r">
 <div class="hr-row"><span class="hr-cut" style="font-weight:500">{{r.file}}</span><span class="hr-note">{{r.count}}</span><button type="button" class="hr-btn" aria-expanded="{{r.open}}" aria-label="{{r.action}} the boards of {{r.file}}">{{r.action}}</button></div>
-<sc-for list="{{r.boards}}" as="b"><div class="hr-row" style="padding-left:32px"><span class="hr-cut">{{b}}</span><a class="hr-btn" href="CanvasChangesToggle.html" aria-label="Compare {{b}}">Compare</a></div></sc-for>
+<sc-for list="{{r.boards}}" as="b"><div class="hr-row" style="padding-left:32px"><span class="hr-cut">{{b}}</span><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{b}}">Compare</a></div></sc-for>
 </sc-for>
 </section>
 </sc-if>
@@ -139,10 +140,10 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline","onlyAffected"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline","onlyAffected"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"opened":{"editor":"enum","default":"unchanged","options":["unchanged","affected"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, state, at, size, view, search, include, pictures } = this.props
+    const { theme, state, at, size, view, search, include, pictures, opened } = this.props
     const phone = size === 'phone'
     const onlyAffected = state === 'onlyAffected'
     const ready = state === 'ready'
@@ -220,6 +221,11 @@ class Component extends BoardLogic {
         spot('Orders', 2, 2),
         spot('Reports', 3, 2),
       ],
+      openedName: opened === 'affected' ? 'Settings' : 'Checkout',
+      openedPage: opened === 'affected' ? 'People' : 'Shop',
+      openedTag: opened === 'affected' ? 'Uses an edited part' : 'Not changed',
+      openedVersion: opened === 'affected' ? 'after' : 'before',
+      openedAffected: opened === 'affected',
       oscale,
       ow: Math.round(720 * oscale),
       oh: Math.round(520 * oscale),

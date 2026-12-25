@@ -121,6 +121,22 @@ describe('irsim export --base', () => {
     expect(read('b/shared.css')).toContain('blue')
   })
 
+  it('starts the review only in a site with a base, also in a folder that had one', () => {
+    write({ 'Home.html': board('home') })
+    commit()
+    run('HEAD')
+    const page = read('index.html')
+    expect(page.indexOf('src="review.js"')).toBeGreaterThan(0)
+    expect(page.indexOf('src="review.js"')).toBeLessThan(page.indexOf('src="preview.js"'))
+    expect(read('data.js')).toContain('"review":true')
+    expect(existsSync(join(out, 'review.js'))).toBe(true)
+
+    spawnSync('node', [LAUNCHER, 'export', '--design-dir', join(repo, 'web/design'), '--out', out], { encoding: 'utf8' })
+    expect(read('index.html')).not.toContain('src="review.js"')
+    expect(read('data.js')).not.toContain('"review"')
+    expect(existsSync(join(out, 'review.js'))).toBe(false)
+  })
+
   it('says there is no baseline when the base has no design folder', () => {
     writeFileSync(join(repo, 'README.md'), 'x')
     commit()

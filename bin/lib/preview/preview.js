@@ -136,7 +136,7 @@
     }
   })()
 
-  const zoomBar = (onStep, onFit, onActual) => {
+  const zoomBar = (onStep, onFit, onActual, onFitMarked) => {
     const label = el('span', { text: '100%' })
     const node = el(
       'div',
@@ -145,7 +145,9 @@
       label,
       el('button', { type: 'button', 'aria-label': 'Zoom in', text: '+', onclick: () => onStep(1.2) }),
       el('button', { type: 'button', text: 'Fit', onclick: onFit }),
-      el('button', { type: 'button', text: '100%', onclick: onActual }),
+      onFitMarked
+        ? el('button', { type: 'button', text: 'Fit changed', onclick: onFitMarked })
+        : el('button', { type: 'button', text: '100%', onclick: onActual }),
     )
     return { node, set: (scale) => { label.textContent = `${Math.round(scale * 100)}%` } }
   }
@@ -224,7 +226,7 @@
     }
   }
 
-  const boardCard = (board, bounds, page, queue, pictured, pictures) => {
+  const boardCard = (board, bounds, page, queue, pictured, pictures, mark) => {
     const width = number(board.width, 1440)
     const height = number(board.height, 900)
     const title = board.title || board.name
@@ -252,9 +254,10 @@
     const card = el(
       'figure',
       { class: usePicture ? 'pv-frame has-picture' : 'pv-frame' },
-      el('figcaption', { class: 'pv-cap' }, el('span', { class: 'pv-cap-state' }), open),
+      el('figcaption', { class: 'pv-cap' }, el('span', { class: 'pv-cap-state' }), open, mark && el('span', { class: 'hr-tag', 'data-tone': mark.tone, text: mark.label })),
       body,
     )
+    if (mark) card.dataset.tone = mark.tone
     card.style.left = `${number(board.x, 0) - bounds.x}px`
     card.style.top = `${number(board.y, 0) - 28 - bounds.y}px`
     card.style.width = `${width}px`
@@ -303,7 +306,23 @@
 
   const empty = (message) => el('div', { class: 'pv-empty', text: message })
 
-  const renderPage = (page) => {
+  /** How much free space is above each board of a page, up to the board over it. */
+  const roomsAbove = (boards) => {
+    const boxes = boards.map((board) => {
+      const x = number(board.x, 0)
+      const y = number(board.y, 0)
+      return { x, y, right: x + number(board.width, 1440), bottom: y + number(board.height, 900) }
+    })
+    return boxes.map((box) =>
+      boxes.reduce((room, other) => (other.y < box.y && other.x < box.right && other.right > box.x ? Math.min(room, box.y - other.bottom) : room), Infinity),
+    )
+  }
+
+  /**
+   * The canvas of a page. With `marks`, the review of a pull request shows it in `host`: `marks` gives the
+   * tone and label of each changed board by name, and the names keep their size at every zoom.
+   */
+  const renderPage = (page, { host = main, marks } = {}) => {
     const boards = Array.isArray(page.boards) ? page.boards : []
     const bounds = boundsOf(boards)
     const stage = el('div', { class: 'pv-stage' })
@@ -315,7 +334,9 @@
     // The boards with a picture. This queue runs only while the page is zoomed in.
     const pictured = createMountQueue(6)
     const pictures = createPictures(() => scale)
-    for (const board of boards) world.append(boardCard(board, bounds, page, queue, pictured, pictures))
+    const cards = boards.map((board) => boardCard(board, bounds, page, queue, pictured, pictures, marks?.get(board.name)))
+    world.append(...cards)
+    const rooms = marks && roomsAbove(boards)
     sizer.append(world)
     stage.append(sizer)
 
@@ -329,6 +350,10 @@
       sizer.style.height = `${bounds.height * scale}px`
       zoom.set(scale)
       pictures.later()
+      if (rooms) {
+        world.style.setProperty('--inverse', String(1 / scale))
+        cards.forEach((card, index) => card.classList.toggle('is-unnamed', rooms[index] * scale < 18 || number(boards[index].width, 1440) * scale < 60))
+      }
       const next = scale >= LIVE_SCALE
       if (next === live) return
       live = next
@@ -355,9 +380,19 @@
       apply()
     }
 
-    const zoom = zoomBar(step, fit, actual)
+    const fitMarked = () => {
+      const marked = boundsOf(boards.filter(({ name }) => marks.has(name)))
+      fitted = false
+      scale = clamp(Math.min(1, stage.clientWidth / marked.width, stage.clientHeight / marked.height), 0.02, 2)
+      apply()
+      stage.scrollLeft = sizer.offsetLeft + (marked.x - bounds.x + marked.width / 2) * scale - stage.clientWidth / 2
+      stage.scrollTop = sizer.offsetTop + (marked.y - bounds.y + marked.height / 2) * scale - stage.clientHeight / 2
+    }
 
-    const bar = el(
+    const zoom = zoomBar(step, fit, actual, marks && fitMarked)
+    if (marks) zoom.node.lastElementChild.disabled = !boards.some(({ name }) => marks.has(name))
+
+    const bar = marks ? zoom.node : el(
       'div',
       { class: 'pv-bar' },
       menuButton(),
@@ -367,7 +402,7 @@
       zoom.node,
     )
 
-    main.append(bar, stage)
+    host.append(bar, stage)
     zoomBy = zoomAt(stage, sizer, step)
     activeQueue = {
       cancel() {
@@ -468,11 +503,12 @@
     const lines = event.deltaMode === 1 ? 16 : 1
     zoomBy?.(Math.exp(-clamp(event.deltaY * lines, -60, 60) * 0.005), x, y)
   }
-  main.addEventListener('wheel', (event) => {
+  const zoomOnWheel = (node) => node.addEventListener('wheel', (event) => {
     if (!event.ctrlKey && !event.metaKey) return
     event.preventDefault()
     onZoomWheel(event, event.clientX, event.clientY)
   }, { passive: false })
+  zoomOnWheel(main)
 
   /** Changes the scale and keeps the point of the content under (x, y) in its place. */
   const zoomAt = (stage, sizer, step) => (factor, x, y) => {
@@ -513,7 +549,8 @@
     }
   }
 
-  const render = () => {
+  /** Ends what the view on screen has running, before another one takes its place. */
+  const leaveView = () => {
     if (activeQueue) {
       activeQueue.cancel()
       activeQueue = null
@@ -521,6 +558,10 @@
     live.clear()
     resizeHandlers = []
     zoomBy = null
+  }
+
+  const render = () => {
+    leaveView()
     closeMenu()
     const next = route()
     setActive(next)
@@ -602,7 +643,8 @@
 
   backdrop.addEventListener('click', closeMenu)
 
-  window.addEventListener('hashchange', render)
+  let review = null
+  window.addEventListener('hashchange', () => (review ? review.render() : render()))
   window.addEventListener('resize', () => {
     for (const handler of resizeHandlers) handler()
   })
@@ -616,6 +658,7 @@
     if (data.type === 'navigate') {
       const target = data.details && data.details.target
       const destination = typeof target === 'string' ? boardIndex.get(target) : undefined
+      if (!destination && review?.openRemoved(target)) return
       if (typeof target === 'string' && destination) {
         location.hash = boardHash(destination.board.name, destination.page.id)
       } else if (typeof target === 'string') {
@@ -638,11 +681,43 @@
       onZoomWheel(data.details, box.left + clientX * scale, box.top + clientY * scale)
       return
     }
-    if (data.type === 'ready') item.ready()
+    if (data.type === 'search-chord') review?.search()
+    else if (data.type === 'ready') item.ready(data.details)
     else if (data.type === 'error') item.error(data.details && data.details.message)
   })
 
-  render()
+  /** The site of a pull request opens on what changed. Without `changes.json` it is the plain viewer. */
+  const start = async () => {
+    if (!DATA.review || !window.irsimReview) return render()
+    try {
+      const response = await fetch('changes.json')
+      if (!response.ok) throw new Error(String(response.status))
+      review = window.irsimReview({
+        changes: await response.json(),
+        title: DATA.title || 'irsim preview',
+        pages: PAGES,
+        el,
+        number,
+        track,
+        createMountQueue,
+        renderPage,
+        zoomOnWheel,
+        leaveView,
+        boardHash,
+        pageHash,
+        frameUrl,
+        entryOf: (pageId, name) => (pageId === undefined ? boardIndex.get(name) : boardByPage.get(`${pageId}\0${name}`)),
+        onResize: (handler) => resizeHandlers.push(handler),
+        onLeave: (cancel) => { activeQueue = { cancel } },
+      })
+      review.render()
+    } catch (error) {
+      review = null
+      render()
+      report(`The changes did not load: ${error.message}`)
+    }
+  }
+  void start()
 
   if (location.protocol === 'file:') {
     report('Serve this folder over HTTP: browsers block the board modules on file://')
