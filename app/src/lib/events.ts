@@ -6,6 +6,7 @@ export type CanvasEvent =
   | { event: 'comments'; data: { ids: string[] } }
   | { event: 'approvals'; data: { ids: string[] } }
   | { event: 'thumb'; data: { board: string; ok: boolean } }
+  | { event: 'council'; data: { id: string } }
   | { event: 'canvas'; data: Record<string, never> }
   | { event: 'shared'; data: Record<string, never> }
   | { event: 'kept'; data: { page: string; boards: KeptBoard[] } }

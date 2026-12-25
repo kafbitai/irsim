@@ -21,7 +21,7 @@ export function AgentLogo({ agent, size = 16 }: { agent: AgentId | undefined; si
       <span
         aria-hidden="true"
         className="inline-flex shrink-0 items-center justify-center font-bold tracking-[-0.02em] text-foreground"
-        style={{ width: size, height: size, fontSize: size * 0.625, lineHeight: `${size}px` }}
+        style={{ width: size, height: size, fontSize: size > 16 ? size * 0.8 : size * 0.625, lineHeight: `${size}px` }}
       >
         {letters}
       </span>

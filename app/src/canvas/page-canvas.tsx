@@ -14,6 +14,7 @@ import { Composer } from './comments/composer'
 import { ContextMenu } from './context-menu'
 import { changesHref } from './changes/model'
 import { approvalHref, pairHref } from './changes/pairs'
+import { councilHref } from './council/model'
 import { canvasMenuGroups, menuGroups, type MenuItemId } from './context-menu-model'
 import { boardPick, buildNote, numberComments, placedRect } from './comments/model'
 import { RecoveryNotice } from './comments/recovery-notice'
@@ -1127,7 +1128,8 @@ export function PageCanvas({
       dispatch({ type: 'select', name: first })
       setSelectedSection(null)
       showComposer(() => setVariantsOpen((count) => count + 1))
-    } else if (id === 'create-section') createSection(names, false)
+    } else if (id === 'council' && first) router.push(councilHref(manifest.id, first))
+    else if (id === 'create-section') createSection(names, false)
     else if (id === 'create-sub-section') createSection(direct, true)
     else if (id === 'rename-section' && wholeSection) setRenaming(wholeSection)
     else if (id === 'remove-from-section') {

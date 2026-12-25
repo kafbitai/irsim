@@ -12,6 +12,7 @@ export type MenuItemId =
   | 'changes'
   | 'compare-boards'
   | 'variants'
+  | 'council'
   | 'section'
   | 'create-section'
   | 'rename-section'
@@ -125,6 +126,8 @@ export function menuGroups(input: {
   if (target === 'frame' && connected && !board?.variantOf) {
     agentItems.push({ id: 'variants', label: 'Generate variants…' })
   }
+  // The seats are commands of this machine, so no session has to listen.
+  if (target === 'frame') agentItems.push({ id: 'council', label: 'Council review…' })
   if (target === 'section') {
     agentItems.push({ id: 'reorganize', label: 'Reorganize with agent', disabled: !connected })
   }
