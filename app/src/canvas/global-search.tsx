@@ -10,6 +10,7 @@ import {
   type SearchPage,
   type SearchSection,
 } from './search-dialog'
+import { fromFrame } from './board-frame'
 import { useTheme } from './use-theme'
 import { playHref } from './use-play-links'
 
@@ -40,7 +41,7 @@ export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pag
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       const data = event.data as { type?: unknown } | null
       if (data?.type === 'search-chord') onOpenChange(true)
     }

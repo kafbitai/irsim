@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from 'react'
 import { ApproveBox } from './approvals/approve-box'
 import { useApprovals } from './approvals/use-approvals'
+import { useBoardStorage } from './board-storage'
 import { copyImage, copyPlainText } from './clipboard'
 import { fetchBoard, useBoardSource } from './use-board-source'
 import { CommentLayer } from './comments/comment-layer'
@@ -282,6 +283,7 @@ export function PageCanvas({
   useCulling(camera, boards)
   const comments = useComments(manifest.id)
   const reloads = useBoardReloads()
+  useBoardStorage()
   const numbers = useMemo(() => numberComments(comments.comments), [comments.comments])
   const commenting = tool === 'comment'
   const approvals = useApprovals(manifest.id)

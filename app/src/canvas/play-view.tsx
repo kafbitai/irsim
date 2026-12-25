@@ -13,6 +13,8 @@ import {
   useRef,
   useState,
 } from 'react'
+import { BOARD_FRAME, postToFrame } from './board-frame'
+import { storageName } from './board-storage'
 import { CommentLayer } from './comments/comment-layer'
 import { FrameComposer } from './comments/frame-composer'
 import { ThreadPanel } from './comments/thread-panel'
@@ -37,7 +39,7 @@ import {
   zoomScale,
 } from './viewport'
 import { ServerStrip } from './server-strip'
-import { attachTouch, touchOn, type TouchPref } from './touch'
+import { touchOn, type TouchPref } from './touch'
 import { useServerDown } from './use-server-status'
 import { ViewportBar } from './viewport-bar'
 
@@ -87,14 +89,11 @@ const scaled = (rect: Comment['rect'], k: number, scroll: { x: number; y: number
 
 const scrollFrameTo = (win: Window | null | undefined, comment: Comment) => {
   const { view } = comment
-  win?.postMessage(
-    {
-      type: 'scroll-to',
-      rect: isWholeBoard(comment) ? undefined : comment.rect,
-      scroll: view ? { x: view.scrollX, y: view.scrollY } : undefined,
-    },
-    window.location.origin,
-  )
+  postToFrame(win, {
+    type: 'scroll-to',
+    rect: isWholeBoard(comment) ? undefined : comment.rect,
+    scroll: view ? { x: view.scrollX, y: view.scrollY } : undefined,
+  })
 }
 
 const typing = (target: EventTarget) => {
@@ -204,23 +203,14 @@ export function PlayView({
   const responsive = state.preset === 'responsive'
   const ready = readyKey === frameKey
   const touch = touchOn(touchPref, state.preset)
-  const detachTouch = useRef<(() => void) | null>(null)
 
-  const syncTouch = () => {
-    detachTouch.current?.()
-    detachTouch.current = null
-    const doc = frameRef.current?.contentDocument
-    if (touch && doc && doc.readyState === 'complete') {
-      detachTouch.current = attachTouch(doc, { drag: !commenting })
-    }
-  }
+  const syncTouch = () =>
+    postToFrame(frameRef.current?.contentWindow, { type: 'touch', on: touch, drag: !commenting })
 
   // Syncs with the frame document, an external system: touch mode adds a style, a dot and drag scrolling to it.
   useEffect(() => {
     syncTouch()
   }, [touch, commenting, frameKey])
-
-  useEffect(() => () => detachTouch.current?.(), [])
 
   const latest = useRef(shown)
   useEffect(() => {
@@ -261,7 +251,6 @@ export function PlayView({
   // Syncs with the frame window, an external system: it announces `ready` once the board is drawn.
   useEffect(() => {
     const onMessage = (event: MessageEvent<{ type?: unknown }>) => {
-      if (event.origin !== window.location.origin) return
       if (event.data?.type !== 'ready') return
       if (event.source !== frameRef.current?.contentWindow) return
       setReadyKey(frameKey)
@@ -321,7 +310,6 @@ export function PlayView({
   // Syncs with the frame window, an external system: it has the keyboard, so it forwards Esc and C.
   useEffect(() => {
     const onMessage = (event: MessageEvent<{ type?: unknown }>) => {
-      if (event.origin !== window.location.origin) return
       if (event.source !== frameRef.current?.contentWindow) return
       const message = event.data as { type?: unknown; details?: { x?: unknown; y?: unknown } }
       if (message.type === 'escape') escape()
@@ -608,7 +596,8 @@ export function PlayView({
                     key={frameKey}
                     src={`/b/${encodeURIComponent(board.name)}`}
                     title={board.name}
-                    sandbox="allow-scripts allow-same-origin"
+                    name={storageName()}
+                    {...BOARD_FRAME}
                     className={`block border-0 bg-white ${
                       fillFit ? 'absolute inset-0 size-full' : 'absolute top-0 origin-top-left'
                     }`}

@@ -1,5 +1,6 @@
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { sharedHeaders } from '../../../../lib/board-access'
 import { etagMatches } from '../../../../lib/etag'
 import { assetSegments, typeOfAsset } from '../../../../lib/shared-asset'
 import { sharedDir } from '../../../../lib/shared-folder'
@@ -23,7 +24,7 @@ export async function GET(
   }
   if (!info.isFile()) return new Response('not found', { status: 404 })
   const etag = `"${info.mtimeMs}-${info.size}"`
-  const headers = { 'Cache-Control': 'no-cache', ETag: etag }
+  const headers = { ...sharedHeaders(request), 'Cache-Control': 'no-cache', ETag: etag }
   if (etagMatches(request.headers.get('if-none-match'), etag)) {
     return new Response(null, { status: 304, headers })
   }

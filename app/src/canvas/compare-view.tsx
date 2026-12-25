@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../ui'
 import { ChevronLeft } from '../ui/icons'
+import { BOARD_FRAME } from './board-frame'
+import { storageName, useBoardStorage } from './board-storage'
 import { Shell, Status } from './canvas'
 import type { ManifestBoard, PageManifest } from './types'
 import { pairHref } from './changes/pairs'
@@ -142,7 +144,6 @@ function Column({
   useEffect(() => {
     if (!mount) return
     const onMessage = (event: MessageEvent<{ type?: unknown }>) => {
-      if (event.origin !== window.location.origin) return
       if (event.source !== frame.current?.contentWindow) return
       if (event.data?.type === 'ready' || event.data?.type === 'error') settle()
     }
@@ -206,7 +207,8 @@ function Column({
                 key={board.hash}
                 src={`/b/${encodeURIComponent(board.name)}?h=${board.hash}`}
                 title={board.name}
-                sandbox="allow-scripts allow-same-origin"
+                name={storageName()}
+                {...BOARD_FRAME}
                 className="absolute top-0 left-0 block origin-top-left border-0 bg-white"
                 style={{ width, height, transform: `scale(${k})` }}
               />
@@ -396,6 +398,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
 
 /** `/p/<page>/compare/<base>`: the base board and its variants side by side, live, with a Choose for each. */
 export function CompareRoute({ pageId, base }: { pageId: string; base: string }) {
+  useBoardStorage()
   const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
   const { refetch, catchUp } = manifest
   const refresh = useCallback(() => refetch(), [refetch])
