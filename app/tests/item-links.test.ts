@@ -186,6 +186,8 @@ console.log(JSON.stringify({ ok: true, result }))
     let bot: NodeJS.ProcessEnv
     let down: string
     let sent: string
+    let tabs: string
+    let stuck: string
     const onBot = (...args: string[]) =>
       spawnSync('node', [launcher, ...args], { cwd: dir, env: bot, encoding: 'utf8', timeout: 40_000 })
     const received = () => (existsSync(sent) ? readFileSync(sent, 'utf8').trim().split('\n') : [])
@@ -193,6 +195,8 @@ console.log(JSON.stringify({ ok: true, result }))
     beforeEach(() => {
       down = join(dir, 'down')
       sent = join(dir, 'sent')
+      tabs = join(dir, 'tabs.json')
+      stuck = join(dir, 'stuck')
       const shims = join(dir, 'shims')
       mkdirSync(shims)
       writeFileSync(join(shims, 'irsim'), `#!/bin/sh\necho "$3" >> '${sent}'\nexec node '${launcher}' "$@"\n`)
@@ -206,7 +210,7 @@ console.log(JSON.stringify({ ok: true, result }))
       writeFileSync(
         paired,
         `#!/usr/bin/env node
-const { existsSync, readFileSync } = require('node:fs')
+const { existsSync, readFileSync, writeFileSync } = require('node:fs')
 const { spawnSync } = require('node:child_process')
 const argv = process.argv.slice(2)
 const args = argv.join(' ')
@@ -219,13 +223,25 @@ if (args.startsWith('bot ')) {
 if (args.startsWith('environment list')) done({ environments: [{ id: 'srv', name: 'box', endpoints: [] }] })
 if (existsSync(${JSON.stringify(down)})) process.exit(1)
 if (args.startsWith('worktree list')) done({ worktrees: [{ id: 'w1', isMainWorktree: true }] })
+const tabsFile = ${JSON.stringify(tabs)}
+const tabs = existsSync(tabsFile) ? JSON.parse(readFileSync(tabsFile, 'utf8')) : []
+const save = (next) => writeFileSync(tabsFile, JSON.stringify(next))
+const handle = argv[argv.indexOf('--terminal') + 1]
+if (args.startsWith('terminal list')) done({ terminals: tabs })
+if (args.startsWith('terminal close')) {
+  if (existsSync(${JSON.stringify(stuck)})) process.exit(1)
+  save(tabs.filter((one) => one.handle !== handle))
+  done({ close: {} })
+}
 if (args.startsWith('terminal create')) {
   const command = argv[argv.indexOf('--command') + 1]
   const ran = spawnSync('sh', ['-c', command], { env: ${server}, stdio: 'ignore' })
-  done({ terminal: { handle: 'exit-' + ran.status } })
+  const made = { handle: 'exit-' + ran.status, title: argv[argv.indexOf('--title') + 1] }
+  save([...tabs, made])
+  done({ terminal: made })
 }
 if (args.startsWith('terminal wait'))
-  done({ wait: { satisfied: true, exitCode: Number(argv[argv.indexOf('--terminal') + 1].slice(5)) } })
+  done({ wait: { satisfied: true, exitCode: Number(handle.slice(5)) } })
 done({})
 `,
       )
@@ -252,6 +268,32 @@ done({})
       expect(await until(() => !existsSync(serverNote()))).toBe(true)
       expect(received()).toEqual([`${id}:open`, `${id}:closed`])
     }, 60_000)
+
+    it('closes a report terminal later when its close failed, without a second report', async () => {
+      const url = irsim('link').stdout.trim()
+      const openTabs = () => (existsSync(tabs) ? JSON.parse(readFileSync(tabs, 'utf8')).length : 0)
+      writeFileSync(stuck, '')
+      onBot('link', '--watch', 'on')
+      setItem('working', [url])
+      expect(await until(() => existsSync(join(dir, 'bot-state', 'item-reports.json')))).toBe(true)
+      expect(openTabs()).toBe(1)
+      rmSync(stuck)
+      expect(await until(() => openTabs() === 0)).toBe(true)
+      expect(received()).toHaveLength(1)
+    }, 60_000)
+
+    it('forgets the reports with the link, so a new link starts without an open item', () => {
+      const id = new URL(irsim('link').stdout.trim()).pathname.split('/')[2]
+      const report = () => irsim('link', '--item-status', `${id}:open`, '--from', 'b'.repeat(16)).status
+      const stored = () => readdirSync(join(dir, 'state', 'remote'))
+      expect(report()).toBe(0)
+      expect(stored()).toHaveLength(1)
+      irsim('link', '--forget')
+      expect(stored()).toEqual([])
+      expect(report()).toBe(3)
+      expect(new URL(irsim('link').stdout.trim()).pathname.split('/')[2]).toBe(id)
+      expect(stored()).toEqual([])
+    }, 30_000)
 
     it('refuses a report for a link that it did not make, or with other text in it', () => {
       irsim('link')

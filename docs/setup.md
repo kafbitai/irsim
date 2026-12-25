@@ -260,7 +260,7 @@ irsim link --watch on
 - The gateway there reads the items of its bots every 5 minutes. For a link that another computer made, it runs `irsim link --item-status` on the paired server, in a background terminal that Orca opens and closes. This uses the connection and the login of the Orca pairing. irsim opens no port for it.
 - It sends the id from the link, `open`, `closed` or `none`, and a code for the sending computer. It does not send the title, the text or the number of an item.
 - It sends a report when the status changes, and once a day while an item is open. It looks for the right computer by asking its paired servers whether they made the link.
-- When the other computer does not answer, it tries again after 15 minutes, and the canvas stays as it is. A canvas stops only after a report that every item is closed, never because reports are missing. When the bot's computer is gone for good, run `irsim link --forget` in the project.
+- When the other computer does not answer, it tries again after 15 minutes, and the canvas stays as it is. A canvas stops only after a report that every item is closed, never because reports are missing. When the bot's computer is gone for good, run `irsim link --forget` in the project. It also drops the reports for that link. A new link in the project gets the status with the next report, which can take a day.
 
 `irsim link --watch off` turns it off. The last reports stay in force.
 

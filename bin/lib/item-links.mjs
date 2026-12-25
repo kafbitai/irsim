@@ -255,6 +255,8 @@ export const linkFor = async ({ root, design, page, board }, env = process.env) 
   const config = await noteOrca(env)
   const id = idOf(config, root)
   const known = readJson(recordFile(id))
+  // The id is the same as before a --forget, so what was reported then must not count again.
+  if (!known) dropRemoteStates(id)
   if (known?.design !== design) saveRecord({ ...known, id, root: real(root), design })
   await ensureGateway()
   const path = page ? `/p/${encodeURIComponent(page)}${board ? `?board=${encodeURIComponent(board)}` : ''}` : ''
@@ -263,8 +265,11 @@ export const linkFor = async ({ root, design, page, board }, env = process.env) 
 
 export const forgetLink = (root) => {
   const config = readConfig()
-  if (!config || !existsSync(recordFile(idOf(config, root)))) return false
-  rmSync(recordFile(idOf(config, root)), { force: true })
+  const id = config && idOf(config, root)
+  if (!id || !existsSync(recordFile(id))) return false
+  // The record goes first: a report that arrives now finds no link and is refused.
+  rmSync(recordFile(id), { force: true })
+  dropRemoteStates(id)
   return true
 }
 
@@ -433,14 +438,18 @@ export const noteItemStatus = async (report, source) => {
   return true
 }
 
-const remoteStates = (id) => {
+const remoteFiles = (id) => {
   let names = []
   try {
     names = readdirSync(remoteDir())
   } catch {}
-  return names
-    .filter((name) => name.startsWith(`${id}.`) && name.endsWith('.json'))
-    .map((name) => readJson(join(remoteDir(), name))?.state ?? 'unknown')
+  return names.filter((name) => name.startsWith(`${id}.`) && name.endsWith('.json')).map((name) => join(remoteDir(), name))
+}
+
+const remoteStates = (id) => remoteFiles(id).map((file) => readJson(file)?.state ?? 'unknown')
+
+const dropRemoteStates = (id) => {
+  for (const file of remoteFiles(id)) rmSync(file, { force: true })
 }
 
 /** What the items on this computer say about a link: open, closed, none, or unknown when they cannot be read. */
@@ -460,17 +469,37 @@ const localState = async (orca, open, record) => {
   return state
 }
 
+/** The computers where a report terminal of this gateway may still be open. */
+const untidy = new Set()
+
+const reportTitle = (source) => `irsim item status ${source.slice(0, 8)}`
+
+/**
+ * Closes the report terminals of this gateway on a paired computer. They are found by title, because a slow
+ * connection can lose the answer to a create or a close. Reports go out one at a time, so none is in use.
+ */
+const closeReportTerminals = async (orca, environment, source) => {
+  const on = ['--environment', environment]
+  const { terminals } = await orcaJson(orca, ['terminal', 'list', '--limit', '1000', ...on])
+  for (const one of terminals ?? [])
+    if (one.title === reportTitle(source))
+      await orcaJson(orca, ['terminal', 'close', '--terminal', one.handle, '--tab', ...on])
+  untidy.delete(environment)
+}
+
 /**
  * Runs `irsim link --item-status` on a paired computer, in a background terminal of its Orca. The exit code is
  * the answer, so nothing is read back. The pairing of the two computers protects the connection.
  */
 const sendReport = async (orca, environment, id, state, source) => {
   const on = ['--environment', environment]
+  await closeReportTerminals(orca, environment, source)
   const { worktrees } = await orcaJson(orca, ['worktree', 'list', ...on])
   const place = (worktrees ?? []).find((one) => one.isMainWorktree && !one.isArchived) ?? worktrees?.[0]
   if (!place) throw new Error('no workspace there')
   const command = `exec irsim link --item-status ${id}:${state} --from ${source}`
-  const args = ['--worktree', `id:${place.id}`, '--title', 'irsim item status', '--command', command]
+  const args = ['--worktree', `id:${place.id}`, '--title', reportTitle(source), '--command', command]
+  untidy.add(environment)
   const { terminal } = await orcaJson(orca, ['terminal', 'create', ...on, ...args])
   const target = ['--terminal', terminal.handle, ...on]
   try {
@@ -480,7 +509,10 @@ const sendReport = async (orca, environment, id, state, source) => {
     if (ended?.satisfied === true && ended.exitCode === UNKNOWN_LINK) return 'unknown'
     throw new Error(`irsim gave no answer there (exit code ${ended?.exitCode ?? 'none'})`)
   } finally {
-    await orcaJson(orca, ['terminal', 'close', ...target]).catch(() => {})
+    await orcaJson(orca, ['terminal', 'close', ...target, '--tab']).then(
+      () => untidy.delete(environment),
+      (error) => console.log(`could not close a report terminal, the next check tries again: ${error.message}`),
+    )
   }
 }
 
@@ -514,6 +546,8 @@ const reportItems = async (config, open) => {
   const reports = readJson(reportsFile()) ?? {}
   for (const [id, found] of open) if (!mine.has(id)) reports[id] = { ...reports[id], ...found }
   const down = new Set()
+  for (const environment of [...untidy])
+    await closeReportTerminals(config.orca, environment, reportSource(config)).catch(() => down.add(environment))
   let environments = null
   for (const [id, entry] of Object.entries(reports)) {
     const state = open.has(id)
