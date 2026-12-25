@@ -15,7 +15,7 @@ const RUNTIME = resolve(__dirname, '../public/runtime')
 
 const HOSTILE = `<!doctype html><html><head><meta charset="utf-8"><script src="./support.js"></script>
 <style>@font-face{font-family:'BoardFont';src:url('./shared/fonts/board.woff2') format('woff2')}</style></head><body>
-<board><p id="text" style="font-family:'SharedFont','BoardFont',sans-serif">board</p></board>
+<board><p id="text" style="font-family:'SharedFont',sans-serif">board</p><p style="font-family:'BoardFont',sans-serif">board</p></board>
 <script type="text/x-board" data-props='{}'>
 class Component extends BoardLogic {
   constructor(props) { super(props); this.attack() }
@@ -150,6 +150,7 @@ describe('a hostile board', () => {
     const target = inFrame ? page.frames()[1] : page.mainFrame()
     if (!target) throw new Error('the page has no board frame')
     const handle = await target.waitForFunction(() => (window as unknown as { result?: Record<string, unknown> }).result)
+    await target.evaluate(() => document.fonts.ready)
     return handle.jsonValue()
   }
 
