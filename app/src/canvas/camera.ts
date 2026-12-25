@@ -1,8 +1,7 @@
-import type { Size, View } from './geometry'
+import { LABELS_MIN_SCALE, type Size, type View } from './geometry'
 import {
   easeInOutCubic,
   gridOf,
-  LABELS_MIN_SCALE,
   lerpView,
   sameView,
   SECTION_COUNT_MIN_SCALE,

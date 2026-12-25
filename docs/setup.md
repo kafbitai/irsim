@@ -23,10 +23,10 @@ Set up irsim in this project and report back. Do not commit, push, tag or merge 
    - curl, or gh installed and authenticated
    - git
 2. Install the release:
-   curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash
    Read the whole output. The lines after "next:" are the first commands to run below. A warning that starts with "install:" at the end is not a failure; keep going and include it in your report.
 3. Make sure irsim is on PATH: run `irsim --version`. When the command is not found, add ~/.local/bin to PATH in the shell profile this machine uses, then open a new shell and check again.
-4. Install the connector for the agent harness you are running in, and only that one. The commands per harness are listed at https://github.com/kafbit/irsim/blob/main/docs/setup.md#agent-connectors. Ask before installing anything that is not listed there.
+4. Install the connector for the agent harness you are running in, and only that one. The commands per harness are listed at https://github.com/kafbitai/irsim/blob/main/docs/setup.md#agent-connectors. Ask before installing anything that is not listed there.
 5. Run `irsim init` in the project root. It writes .irsim.json, adds .irsim/ to .gitignore, and adds a managed block to AGENTS.md and CLAUDE.md. Report the files it created or changed.
 6. Check for a browser: run `irsim doctor` and read the Runtime group. When it reports no browser, report that `design_canvas check` and the thumbnails will not work, and ask the person to install Chrome, Chromium, Brave or Edge, or to set IRSIM_BROWSER to the executable of one that is already installed. Do not download a browser.
 7. Start the canvas with `irsim serve` in the background, and report the URL it prints.
@@ -37,7 +37,7 @@ Report what you ran, what it changed, the irsim version, the canvas URL, and any
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash
 ```
 
 The script downloads the release with `curl`, or with `gh` when it is installed and authenticated.
@@ -45,7 +45,7 @@ The script downloads the release with `curl`, or with `gh` when it is installed 
 Pass flags through `bash -s --`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash -s -- --version 0.2.1
+curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash -s -- --version 0.2.1
 ```
 
 Flags:
@@ -90,7 +90,7 @@ An install that fails or is stopped before the switch leaves `current` as it was
 Install the Claude Code plugin:
 
 ```bash
-claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
 ## Browsers
@@ -111,13 +111,13 @@ An executable file is all the app tests. It hands the path to Playwright and nev
 
 ```
 install: no Chrome, Chromium, Brave or Edge on PATH or in the macOS application folders
-install: check and thumbnails need a browser that runs, see https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers
+install: check and thumbnails need a browser that runs, see https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers
 install: the install finished, this is a warning only
 ```
 
 ```
 install: irsim uses /usr/bin/google-chrome, which is executable but did not answer --version (non-zero exit or over 5s)
-install: check and thumbnails need a browser that runs, see https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers
+install: check and thumbnails need a browser that runs, see https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers
 install: the install finished, this is a warning only
 ```
 
@@ -136,7 +136,7 @@ Every process that renders a board reads the variable, so set it where the canva
 Claude Code:
 
 ```bash
-claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
 Codex, OpenCode, Pi, Command Code and Antigravity CLI get the same canvas: the `design_canvas` tool, the comments delivered to the session, and the `irsim-workflow` and `irsim-design` skills. The connectors call `irsim bridge`; the installer points `irsim` at this checkout, so the command exists even when the installed release predates it. `--uninstall` restores the previous `irsim` link.
@@ -152,8 +152,8 @@ By hand:
 
 | Agent | Install | Update | Connector |
 |---|---|---|---|
-| Claude Code | `claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit` | `claude plugin update irsim@kafbit` | `plugin/` |
-| Codex | `codex plugin marketplace add kafbit/irsim && codex plugin add irsim-codex@kafbit` | `codex plugin marketplace upgrade kafbit` | `plugin/harnesses/codex` (hooks, MCP server, `/irsim` prompt, skill) |
+| Claude Code | `claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit` | `claude plugin update irsim@kafbit` | `plugin/` |
+| Codex | `codex plugin marketplace add kafbitai/irsim && codex plugin add irsim-codex@kafbit` | `codex plugin marketplace upgrade kafbit` | `plugin/harnesses/codex` (hooks, MCP server, `/irsim` prompt, skill) |
 | Pi | `pi install npm:@kafbit/irsim-connectors` | Pi shows an update notice at startup, then `pi update --extensions` | `plugin/harnesses/pi/irsim.ts`, one extension, plus the skill |
 | OpenCode | `opencode plugin add @kafbit/irsim-connectors`, then link `plugin/skills/irsim-workflow` into `~/.config/opencode/skills/` | OpenCode checks at startup, then `opencode plugin update` | `plugin/harnesses/opencode/irsim.js`, one v2 plugin |
 | Command Code | `commandcode mods add @kafbit/irsim-connectors` | no update notice, run `commandcode mods update` | `plugin/harnesses/command-code/irsim.ts`, one mod, plus the skill |
@@ -161,7 +161,7 @@ By hand:
 
 The Antigravity, Pi, OpenCode and Command Code connectors are also published in one npm package, `@kafbit/irsim-connectors`, versioned with each irsim release. To work on a checkout instead, use `scripts/install-agents.sh` above.
 
-Codex registers on `SessionStart`, receives comments as context on a user prompt, and the `Stop` hook gives it the comments sent while it works. A comment sent during the extra turn that `Stop` started waits for the next prompt. Its `/irsim` comes from `~/.codex/prompts/irsim.md`, which the installer links; the plugin also ships the same prompt. Antigravity CLI uses the same hook lifecycle (`SessionStart`, `PreInvocation`, `Stop`) through `plugin/harnesses/antigravity` and ships `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow` and `irsim-design` as plugin skills plus `design_canvas` over MCP. The other connectors poll while listening. In OpenCode, Pi and Command Code, `/irsim [page or board]` opens the canvas and starts listening, `/irsim-stop` stops, and `/irsim-comments [page]` counts the open comments. The canvas labels each session with its agent.
+Codex registers on `SessionStart`, receives comments as context on a user prompt, and the `Stop` hook gives it the comments sent while it works. An idle Codex stays on the canvas for 24 hours after its last hook, or until it closes. When a comment, a prompt, a reply, an approval or a variant request is queued for it, irsim runs `codex queue` on the machine of the irsim server, which starts a turn in the open session within about 10 seconds. A turn that finds nothing left to take is dropped before it reaches the model. Without a `codex` that has this command and knows the session, the comment waits for the next prompt. Its `/irsim` comes from `~/.codex/prompts/irsim.md`, which the installer links; the plugin also ships the same prompt. Antigravity CLI uses the same hook lifecycle (`SessionStart`, `PreInvocation`, `Stop`) through `plugin/harnesses/antigravity` and ships `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow` and `irsim-design` as plugin skills plus `design_canvas` over MCP. The other connectors poll while listening. In OpenCode, Pi and Command Code, `/irsim [page or board]` opens the canvas and starts listening, `/irsim-stop` stops, and `/irsim-comments [page]` counts the open comments. The canvas labels each session with its agent.
 
 When Claude Code, Codex, OpenCode, Pi or Antigravity reaches its plan usage limit, the canvas shows the limit and keeps new comments queued. A comment the agent already has is not sent again. The Claude Code texts come from its docs and from the program itself. The signals of the other agents come from their source code, docs or program and are not confirmed with a real limit. Command Code and other agents do not report a limit, so nothing changes for them.
 
@@ -208,7 +208,9 @@ In the canvas, a board with working controls or links between boards gets a Play
 
 `design_canvas {action: "check"}` renders a board (or every board of a page) in headless Chromium and returns errors, an empty-render warning and a screenshot in `.irsim/checks/`. It needs an installed Chrome, Chromium, Brave or Edge, or the executable in `IRSIM_BROWSER`. The same check is at `POST /api/boards/<Board>/check` and `POST /api/pages/<page>/check`.
 
-A selected board has an Approve button (in the inspector). It sends the chosen Claude session a turn that confirms the board, with an optional note. The board's label then shows Approved, or Changed once the content of the board or of a board it imports changes. Approve needs a running Claude session, and it is refused when the board changed while you were looking at it.
+A selected board has an Approve button (in the inspector). It sends the chosen Claude session a turn that confirms the board, with an optional note. The board's label then shows Approved, or Changed once the content of the board or of a board it imports changes. Approve needs a running Claude session, and it is refused when the board changed while you were looking at it. irsim keeps the files of the last approved version of each board in `.irsim/approved/`, which git ignores, so you can compare with it later. A version over 50 MB is not kept.
+
+**Show changes** in the right click menu of a board opens it at `/p/<page>/changes/<Board>`, where the old and the new version lie in the same place. Before / After switches between them (press `B`), and Fade blends them with a slider or blinks between the two. The old version is the commit where the branch left `main` (or `master`, or the default branch of the remote), with the imports and the shared files of that commit. On `main` itself it is the last commit. The list on the left holds the other changed, renamed, new and removed boards of the page. Heat map colors the 16 px squares that changed, stronger where more pixels changed, and lists the changed areas: the element, and whether it is new, removed, moved, or has another text or color. It renders both versions with the browser that makes the thumbnails, so it needs that browser. **Compare with** at the top right picks another old side: the last version you approved (`?with=approval`, also behind **Show changes** beside the Changed badge in the inspector), the original or another variant of the board, or any other board of the page. Two boards selected on the canvas have **Compare the two boards** in their right click menu, and each variant in Compare has **Show differences**. The address is `/p/<page>/changes/<Board>?with=board:<Other>`. A round of a [council climb](#full-climb) opens at `?with=council:<id>:<round>`. It needs git and at least one commit that holds boards.
 
 `irsim serve` prints `irsim: http://localhost:<port>`. The port is stable per project, in 3200 to 3299. `irsim port` prints it without starting the server.
 
@@ -221,6 +223,35 @@ To open the canvas from other devices on a private network such as a tailnet or 
 Below 25% zoom the canvas shows a thumbnail of each board instead of a live frame. The server renders a missing thumbnail the first time it is shown, with an installed Chrome, Chromium, Brave or Edge run headless, or the executable in `IRSIM_BROWSER`. `irsim thumbs [--page <id>] [--board <name>] [--force]` renders them ahead of time on the running server. Thumbnails are cached in `~/.cache/irsim/thumbs`, named by the content of the board and its imports, so every checkout and worktree with the same boards reuses them. While a changed board renders, its previous thumbnail shows with an Outdated label. A thumbnail no checkout has shown for 14 days is pruned by `irsim thumbs`.
 
 The plugin ships the `irsim-workflow` and `irsim-design` skills. `irsim-design` holds the file formats of a board and `design/canvas.json`. `irsim-workflow` makes a change to what a screen shows start in the board: change the board, report its route, stop, then build the app after the user's confirmation.
+
+## Canvas links on Orca work items
+
+An Orca work item can carry a link to the canvas of its work, next to its pull request and issue links:
+
+```bash
+orca bot item link 12 "$(irsim link --page checkout)"
+```
+
+`irsim link` prints an address such as `http://localhost:3199/c/<id>/p/checkout`. The first link on a computer starts the link gateway, one small process per user that answers these addresses:
+
+- When the canvas runs, the gateway redirects to it. When it is down, the gateway starts it first.
+- When the workspace folder or its design folder is gone, the page says that the workspace was removed.
+- Every 5 minutes the gateway reads the open items with `orca bot item list`. It finds its links on them by the `<id>` in the address. While an item is Planned, In progress, Needs you, Waiting or snoozed, it starts a canvas that is down. To stop such a canvas yourself, run `irsim link --forget` first.
+- When every item with the link is Done or Canceled, it stops the canvas, but only one that irsim or an agent plugin started, that no open tab shows and that no agent session uses. A canvas you started with `irsim serve` is left alone.
+
+The link needs the gateway. It starts again with the next `irsim serve`, `irsim link` or canvas that an agent opens. After a restart of the computer the links do not answer until then. The gateway stops when no project has a link. Without Orca, `irsim link` still gives a stable address, and nothing starts or stops because of an item. A computer where nobody runs `irsim link` has no gateway.
+
+The gateway listens on `127.0.0.1`. It answers only its own host names. A link that another website opens does not start a canvas: the page shows a button, and only a click on that page starts it.
+
+**A workspace on another computer.** The link must name that computer. Run this once there, on a private network you trust:
+
+```bash
+irsim link --host 0.0.0.0 --public-host my-box
+```
+
+New links then start with `http://my-box:3199`, and a canvas on that computer with no host of its own listens on `0.0.0.0` too. Links made before keep the old host name, so attach them again. On a plain `http` address the browser does not tell the gateway where a click came from, so a canvas that is down shows the button first. The gateway reads the items of the bots on its own computer only. When the bot is on another computer, the link still starts the canvas on demand, but the canvas is not kept up and not stopped by the status of the item.
+
+The settings are in `~/.local/state/irsim` (`IRSIM_STATE_DIR` moves it), with the log in `link-gateway.log`. The log of a canvas it starts is `.irsim/canvas.log` in the project.
 
 ## Sections and variants
 
@@ -254,6 +285,36 @@ irsim copies the board once per preset into `design/<Board>Variant<Preset>.html`
 Open Compare on the section or in the inspector, at `/p/<page>/compare/<Board>`. It shows the original and each variant side by side at the same width, with a width selector and a theme toggle.
 Choose on a column writes that content to `<Board>.html`, keeps the original title, deletes every variant file and removes the section. Keep original and Discard variants delete the variants only.
 Choose is refused, and nothing changes, when a board outside the variants imports one of them. Change that board first. Choosing does not notify Claude, and you approve the result as any other change.
+
+## Council review
+
+A council is a few coding agents that look at pictures of a board and score it. Right-click a frame and choose Council review…, or open `/p/<page>/council/<Board>`.
+Pick an agent for each seat, a model and an effort if you want another one than the agent uses by default, and 3 to 5 criteria. Three agents from different makers work best.
+irsim takes up to 4 pictures of the board, at its own width and at 390 px, light and dark. It then starts each agent once, with only the pictures and the criteria. No judge sees the code or the verdict of another judge, and none may change a file.
+Each verdict has a sentence, a whole score from 0 to 10 for each criterion and overall, and findings with a fix. Click a seat to read it. Send the findings you agree with to an agent session.
+
+- **Agents.** Codex, OpenCode, Pi and Command Code, installed and signed in on the machine that runs irsim.
+- **Cost.** One run for each seat, from the plan or key you have for that agent. The pictures go to its model provider. A seat you run again is one more run.
+- **Limits.** A seat at its usage limit runs again by itself after the reset time, while irsim runs. Try now runs it at once. The other verdicts stay.
+- **Where.** Only a browser on the machine that runs irsim can start or stop a council. Everyone who can open the canvas can read it.
+- **Files.** `.irsim/council/<id>/` holds the pictures, the verdicts and the output of each agent. Delete the folder to remove a council.
+
+### Full climb
+
+In the setup, Full climb lets an open agent session improve a copy of the board in 1 to 4 rounds. The copy is a variant on the canvas, and your board stays as it is until you choose a round.
+
+1. Each seat scores the board twice. The largest movement between the two scores is what a score may fall later, at least 1.
+2. The session gets the findings as a prompt, changes the copy and answers with its changes. irsim takes new pictures.
+3. Each seat scores the new version, then sees it and the last kept version as A and B in random order and picks one, or neither.
+4. The round is kept when more than half of all seats pick the new version and no score of any seat falls by more than step 1 allows. Otherwise irsim puts the last kept version back into the copy.
+
+The climb ends when every seat gives 9 or more overall with no high finding, or when the rounds are used. It pauses after 2 rounds in a row that keep nothing. A seat without an answer holds the round open and does not count as lost.
+At the end, Use round N replaces your board and Keep the original leaves it. Both remove the copy. If the board changed in the meantime, irsim replaces nothing and says so.
+The Climb tab shows each version, its scores and why it was kept or reverted. Click a round to compare it with the version it was judged against, also after the copy is gone.
+
+- **Cost.** With 3 seats, 6 runs for the baseline and 6 for each round, so at most 30 for 4 rounds, and one turn of the session for each round. A run you repeat is extra. A seat that you give another agent or model scores the kept version twice again.
+- **What it can change.** Only the file of the copy goes back after a lost round. The prompt tells the session to change nothing else, but irsim does not undo a change to another file.
+- **Who judges.** Give no seat the model of the session that makes the changes. irsim does not know the model of a session, so it can only warn when both use the same agent.
 
 ## Review boards in pull requests
 

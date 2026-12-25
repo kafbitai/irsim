@@ -89,7 +89,7 @@ URLs of the real preview too, for a hostname application that opens only those.
 The export uses only Node 22 or newer and git, so a checkout of irsim at a release tag is enough:
 
 ```bash
-git clone https://github.com/kafbit/irsim /tmp/irsim
+git clone https://github.com/kafbitai/irsim /tmp/irsim
 git -C /tmp/irsim checkout <full commit id>
 node /tmp/irsim/bin/irsim export --out site --base origin/main --pictures --cache .irsim-pictures
 ```
@@ -149,7 +149,7 @@ jobs:
           fetch-depth: 0 # --base needs the commit where the branch left the base
       - uses: actions/checkout@v4
         with:
-          repository: kafbit/irsim
+          repository: kafbitai/irsim
           ref: <full commit id> # the first release with export --base, once there is one
           path: .irsim-cli
       - uses: actions/setup-node@v4
