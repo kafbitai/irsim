@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ChangedBoard } from '../../lib/changes-types'
 import type { HeatMap } from '../../lib/heat-map'
+import { projectUrl } from '../project'
 
 /** Gives the heat map of a pair in a theme. The canvas asks its server; an exported site can read a file it holds. */
 export type LoadHeat = (board: ChangedBoard, theme: string, signal: AbortSignal) => Promise<HeatMap>
@@ -41,14 +42,14 @@ export function useHeat(load: LoadHeat | undefined, wanted: ChangedBoard[], them
 
 export const loadHeat: LoadHeat = async ({ before, after }, theme, signal) => {
   if (!before || !after) throw new Error('A heat map needs two versions.')
-  const query = new URLSearchParams({
+  const url = projectUrl('changes.heat', {}, {
     before: before.src,
     after: after.src,
     beforeSize: `${before.width}x${before.height}`,
     afterSize: `${after.width}x${after.height}`,
     theme,
   })
-  const response = await fetch(`/api/changes/heat?${query}`, { cache: 'no-store', signal })
+  const response = await fetch(url, { cache: 'no-store', signal })
   const body = (await response.json().catch(() => ({}))) as HeatMap & { error?: string }
   if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`)
   return body

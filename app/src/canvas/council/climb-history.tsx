@@ -1,12 +1,13 @@
 'use client'
 
-/* oxlint-disable next/no-img-element -- the pictures come from /api/council, no optimiser */
+/* oxlint-disable next/no-img-element -- the pictures come from irsim, no optimiser */
 import Link from 'next/link'
 import { useSyncExternalStore } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
 import type { Climb, Council } from '../../lib/council/council-types'
 import { Badge, cn } from '../../ui'
 import { roundHref } from '../changes/pairs'
+import { localUrl } from '../project'
 import { climbGraph, climbRows, noiseText } from './climb-model'
 
 const QUERY = '(min-width: 1024px)'
@@ -41,7 +42,7 @@ export function ClimbHistory({ council, climb, theme }: { council: Council; clim
               <>
                 <span className="flex h-[104px] w-full items-center justify-center overflow-hidden rounded-md bg-secondary text-xs text-muted-foreground ring-1 ring-border">
                   {picture ? (
-                    <img src={`/api/council/${council.id}/image?name=${encodeURIComponent(picture)}&version=${round}`} alt="" className="block size-full object-cover object-top" />
+                    <img src={localUrl(`/council/${council.id}/image`, { name: picture, version: String(round) })} alt="" className="block size-full object-cover object-top" />
                   ) : (
                     'No picture yet'
                   )}

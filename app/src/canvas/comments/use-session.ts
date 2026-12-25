@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useState } from 'react'
+import { projectUrl } from '../project'
 import { useMountEffect } from '../use-mount-effect'
 import { chooseSession } from './model'
 import type { Session } from './types'
@@ -14,7 +15,7 @@ const RELOAD_EVENT = 'canvas:session-reload'
 
 /** Lifts the usage limit of a session, so its agent tries again. Every picker reads the result at once. */
 export const retrySession = async (id: string): Promise<void> => {
-  const response = await fetch(`/api/sessions/${encodeURIComponent(id)}/retry`, { method: 'POST' })
+  const response = await fetch(projectUrl('sessions.retry', { session: id }), { method: 'POST' })
   window.dispatchEvent(new Event(RELOAD_EVENT))
   if (!response.ok) throw new Error('The agent could not be tried again.')
 }
@@ -50,7 +51,7 @@ export function useSession() {
   useMountEffect(() => {
     const controller = new AbortController()
     const load = () =>
-      fetch('/api/sessions', { cache: 'no-store', signal: controller.signal })
+      fetch(projectUrl('sessions.list'), { cache: 'no-store', signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) return
           setSessions((await response.json()) as Session[])

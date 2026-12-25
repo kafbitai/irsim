@@ -8,6 +8,7 @@ import { PlainSelect } from '../../ui/plain-select'
 import { Btn, Dialog, FIELD, FieldError, LABEL } from './parts'
 import type { RulesData } from './rules-tab'
 import { call, reasonOf } from './use-resource'
+import { localUrl } from '../project'
 
 const GROUPS = RULE_GROUPS.map(({ category, label }) => ({ value: category, label }))
 
@@ -40,7 +41,7 @@ export function RuleDialog({
     setSaving(true)
     try {
       onSaved(
-        await call<RulesData>('/api/design-system/rules', initial ? 'PATCH' : 'POST', {
+        await call<RulesData>(localUrl('/design-system/rules'), initial ? 'PATCH' : 'POST', {
           ...(initial ? { id: initial.id } : {}),
           title: title.trim(),
           description: description.trim(),

@@ -12,6 +12,7 @@ import { climbSeat, signed, versionName } from './climb-model'
 import { clock, limitText, modelText, plural, SEVERITY } from './model'
 import { Action, actionClass, AgentDisc, HEADING, ICON_BUTTON } from './parts'
 import { SeatFields } from './seat-fields'
+import { localUrl } from '../project'
 
 export const SECTION = 'flex flex-col gap-2'
 export const FINDING = 'flex flex-col gap-1 rounded-[10px] border border-border px-3 py-2.5 text-[13px] leading-[18px]'
@@ -169,7 +170,7 @@ export function SeatPanel({
             ) : null}
             {run.state === 'limit' && council.state !== 'stopped' ? <Action onClick={onStop}>{climb ? 'Stop the climb' : 'Stop the review'}</Action> : null}
             {run.state === 'failed' && run.startedAt ? (
-              <a href={`/api/council/${council.id}/log?seat=${seat}`} target="_blank" rel="noreferrer" className={actionClass()}>
+              <a href={localUrl(`/council/${council.id}/log`, { seat: String(seat) })} target="_blank" rel="noreferrer" className={actionClass()}>
                 Open the log
               </a>
             ) : null}

@@ -1,6 +1,8 @@
+import { projectUrl } from './project'
+
 export const probeServerHealth = async (fetcher: typeof fetch = fetch): Promise<boolean> => {
   try {
-    const response = await fetcher('/api/health', {
+    const response = await fetcher(projectUrl('health'), {
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     })

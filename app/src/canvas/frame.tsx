@@ -6,6 +6,7 @@ import type { ApprovalState } from './approvals/use-approvals'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
+import { frameUrl } from './project'
 import { Thumbnail } from './thumb'
 import type { PlayMode } from './use-play-links'
 
@@ -142,7 +143,7 @@ export const Frame = memo(function Frame({
         <iframe
           ref={frame}
           key={reload}
-          src={`/b/${encodeURIComponent(board.name)}?canvas=1`}
+          src={frameUrl(board.name, { canvas: '1' })}
           title={board.name}
           sandbox="allow-scripts allow-same-origin"
           className={`absolute inset-0 block size-full border-0 bg-white transition-opacity duration-120 ease-out ${

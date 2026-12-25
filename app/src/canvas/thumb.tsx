@@ -3,6 +3,7 @@
 import { memo, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '../ui'
 import { CopyIcon, LoaderCircle, RotateIcon, TriangleAlert } from '../ui/icons'
+import { projectUrl } from './project'
 import {
   checkingSeen,
   readThumbError,
@@ -143,7 +144,7 @@ export const Thumbnail = memo(function Thumbnail({
   const next = retryOnOpen(retry, opens, seen)
   if (next !== retry) setRetry(next)
   const latest = useRef('')
-  const src = `/api/thumbs/${encodeURIComponent(name)}?h=${hash}-${width}x${height}`
+  const src = projectUrl('thumbs.read', { board: name }, { h: `${hash}-${width}x${height}` })
   const url = thumbUrl(src, rev, next.generation, attempt)
   const { requested, picture, reason, waiting } = thumbView(seen, url)
 
@@ -195,7 +196,7 @@ export const Thumbnail = memo(function Thumbnail({
   const onRetry = () => {
     retried.current = null
     setSeen({ url, status: 'pending' })
-    void fetch('/api/thumbs', {
+    void fetch(projectUrl('thumbs.queue'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ board: name, force: true }),
@@ -229,7 +230,7 @@ export const Thumbnail = memo(function Thumbnail({
         </ScreenSized>
       )}
       {(!live || seen !== null) && requested ? (
-        // oxlint-disable-next-line next/no-img-element -- dev canvas thumbnails are served by /api/thumbs, no optimiser
+        // oxlint-disable-next-line next/no-img-element -- dev canvas thumbnails are served by the project, no optimiser
         <img
           src={url}
           alt=""

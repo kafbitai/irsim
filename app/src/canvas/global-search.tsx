@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { memo, useEffect } from 'react'
+import { projectUrl } from './project'
 import {
   SearchDialog,
   type SearchAction,
@@ -26,7 +27,7 @@ const boardHref = (page: string, board: string) =>
   `/p/${encodeURIComponent(page)}?board=${encodeURIComponent(board)}`
 
 async function membersOf(section: SearchSection): Promise<string[]> {
-  const response = await fetch('/api/search', { cache: 'no-store' })
+  const response = await fetch(projectUrl('search'), { cache: 'no-store' })
   if (!response.ok) return []
   const data = (await response.json()) as SearchData
   return data.boards

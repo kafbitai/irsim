@@ -26,7 +26,7 @@ type Handlers = {
 }
 
 /**
- * The app's one `EventSource` on `/api/events`; `openEventStream` reconnects it. `onComments`
+ * The app's one `EventSource` on the events of the project; `openEventStream` reconnects it. `onComments`
  * also runs when the stream (re)opens, to catch up on writes missed while it was down. Both
  * handlers are read once, at mount, so they must be stable.
  */

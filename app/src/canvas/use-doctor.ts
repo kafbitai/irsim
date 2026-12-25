@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { localUrl } from './project'
 
 export type DoctorCheck = {
   id: string
@@ -47,7 +48,7 @@ export type DoctorState =
 /** Requests the report once. A 409 means this canvas was started without the launcher. */
 export async function readDoctor(): Promise<DoctorState> {
   try {
-    const response = await fetch('/api/doctor', { cache: 'no-store' })
+    const response = await fetch(localUrl('/doctor'), { cache: 'no-store' })
     const body = (await response.json().catch(() => ({}))) as DoctorReport & { error?: string }
     if (response.status === 409) return { status: 'unavailable', message: body.error ?? 'no launcher' }
     if (!response.ok) return { status: 'failed', message: body.error ?? `HTTP ${response.status}` }

@@ -2,6 +2,7 @@
 
 import type { PickedElement } from './types'
 import { useSession } from './use-session'
+import { projectUrl } from '../project'
 
 /** Sends a free-form variants request for the picked element's board to the chosen live session. */
 export function useGenerate({
@@ -16,7 +17,7 @@ export function useGenerate({
   const { sessions, sessionId, loaded, pick: pickSession } = useSession()
   const generate = async (note: string, count: number, images: string[] = []) => {
     if (!sessionId) throw new Error('No agent session. Run /irsim in your coding agent.')
-    const response = await fetch('/api/variants', {
+    const response = await fetch(projectUrl('variants.create'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

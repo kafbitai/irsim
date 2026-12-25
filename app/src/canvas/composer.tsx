@@ -20,6 +20,7 @@ import {
   scopeNames,
   SEND_HINT,
 } from './composer-model'
+import { projectUrl } from './project'
 import { useServerDown } from './use-server-status'
 import { useKept } from './kept-drafts'
 import { ScopeChip } from './scope-names'
@@ -40,7 +41,7 @@ const postVariants = async (input: {
   images: string[]
   sessionId: string
 }): Promise<void> => {
-  const response = await fetch('/api/variants', {
+  const response = await fetch(projectUrl('variants.create'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({

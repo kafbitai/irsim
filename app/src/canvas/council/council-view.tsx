@@ -20,6 +20,7 @@ import { allFindings, findingsPrompt, openSeat, plural, type SeatFinding, SEVERI
 import { Action, actionClass, HEADING } from './parts'
 import { RoundTable } from './round-table'
 import { FINDING, FindingText, SeatPanel, SECTION } from './seat-panel'
+import { localUrl } from '../project'
 
 function Steps({ council }: { council: Council }) {
   const captured = council.images.length > 0
@@ -180,11 +181,11 @@ export function CouncilView({
     }
     setBusy(false)
   }
-  const stop = () => act(() => postCouncil(`/api/council/${council.id}`, { action: 'stop' }))
+  const stop = () => act(() => postCouncil(localUrl(`/council/${council.id}`), { action: 'stop' }))
   const run = (seat: number, setup?: SeatSetup) =>
-    act(() => postCouncil(`/api/council/${council.id}`, { action: 'run', seat, ...(setup ? { setup } : {}) }))
+    act(() => postCouncil(localUrl(`/council/${council.id}`), { action: 'run', seat, ...(setup ? { setup } : {}) }))
 
-  const post = (body: unknown) => act(() => postCouncil(`/api/council/${council.id}`, body))
+  const post = (body: unknown) => act(() => postCouncil(localUrl(`/council/${council.id}`), body))
   const { climb } = council
   const builder = climb && sessions.find(({ id }) => id === climb.builder.sessionId)
   const builderNote =

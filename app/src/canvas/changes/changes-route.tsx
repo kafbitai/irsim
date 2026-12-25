@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import type { ApprovalChanges, Changes } from '../../lib/changes-types'
 import { Shell, Status } from '../canvas'
 import { useEvents } from '../comments/use-events'
+import { projectUrl } from '../project'
 import { useApi } from '../use-api'
 import type { PageManifest } from '../types'
 import { useTheme } from '../use-theme'
@@ -20,9 +21,9 @@ const noop = () => {}
 const DAY = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 
 function ChangesPage({ pageId, first, source }: { pageId: string; first: string; source: Exclude<Source, { kind: 'round' }> }) {
-  const branch = useApi<Changes>(`/api/changes?page=${encodeURIComponent(pageId)}`)
-  const approval = useApi<ApprovalChanges>(`/api/changes?page=${encodeURIComponent(pageId)}&with=approval`)
-  const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
+  const branch = useApi<Changes>(projectUrl('changes', {}, { page: pageId }))
+  const approval = useApi<ApprovalChanges>(projectUrl('changes', {}, { page: pageId, with: 'approval' }))
+  const manifest = useApi<PageManifest>(projectUrl('pages.read', { page: pageId }))
   const { refetch: refetchBranch, catchUp: catchUpBranch } = branch
   const { refetch: refetchApproval, catchUp: catchUpApproval } = approval
   const { refetch: refetchManifest, catchUp: catchUpManifest } = manifest

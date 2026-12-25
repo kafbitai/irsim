@@ -8,6 +8,7 @@ import { KeepDrafts } from './kept-drafts'
 import { LoadError } from './load-error'
 import { PageCanvas } from './page-canvas'
 import { usePagesChanged } from './page-menu'
+import { projectUrl } from './project'
 import { useMountEffect } from './use-mount-effect'
 import type { PageManifest, PageSummary } from './types'
 import { type ApiState, useApi } from './use-api'
@@ -48,8 +49,8 @@ function PageData({ pageId }: { pageId: string }) {
   const params = useSearchParams()
   const board = params.get('board')
   const play = params.get('play')
-  const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
-  const pages = useApi<PageSummary[]>('/api/pages')
+  const manifest = useApi<PageManifest>(projectUrl('pages.read', { page: pageId }))
+  const pages = useApi<PageSummary[]>(projectUrl('pages.list'))
   usePagesChanged(pages.refetch)
   const refetchManifest = manifest.refetch
   const refetchPages = pages.refetch

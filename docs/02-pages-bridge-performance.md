@@ -154,6 +154,8 @@ type Comment = {
 type Session = { id: string; label: string; cwd: string; lastSeen: string }  // live while lastSeen < 30 s ago, 24 h for Codex
 ```
 
+The routes the canvas uses for a project have schemas in [the project protocol](../app/src/protocol/README.md), and `app/src/canvas/project.ts` holds their addresses.
+
 | Route | Does |
 | --- | --- |
 | `GET /api/health` | `{ ok: true, version: 1, root }`, root = repository path |

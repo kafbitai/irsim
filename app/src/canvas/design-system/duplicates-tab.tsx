@@ -5,6 +5,7 @@ import type { ComponentEntry } from '../../lib/design-system'
 import type { Duplicate, DuplicatesOverview } from '../../lib/duplicates'
 import { cn } from '../../ui'
 import { Check, CircleAlert, CopyIcon } from '../../ui/icons'
+import { localUrl } from '../project'
 import { useTheme } from '../use-theme'
 import { boardsText, plural, requestSize } from './model'
 import { Blank, BLANK_TEXT, Btn, Checkbox, LinkButton, LIST, ROW } from './parts'
@@ -24,7 +25,7 @@ function ElementPreview({ id }: { id: string }) {
         tabIndex={-1}
         loading="lazy"
         sandbox="allow-scripts"
-        src={`/api/design-system/duplicates/preview?id=${id}&theme=${theme}`}
+        src={localUrl('/design-system/duplicates/preview', { id, theme })}
         className="pointer-events-none block size-full border-0"
       />
     </div>

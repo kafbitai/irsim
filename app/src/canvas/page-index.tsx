@@ -9,6 +9,7 @@ import { Button, cn } from '../ui'
 import { ChevronDown } from '../ui/icons'
 import { Shell, Status } from './canvas'
 import { CHROME_FORMAT } from './chrome-format'
+import { projectUrl } from './project'
 import type { PageSummary } from './types'
 import { GlobalSearch } from './global-search'
 import { SearchTrigger } from './search-trigger'
@@ -72,7 +73,7 @@ function IndexSearch({
 
 function Index({ onOpenSettings, onSearch }: { onOpenSettings: () => void; onSearch: () => void }) {
   useLegacyRedirect(useSearchParams().get('board'))
-  const pages = useApi<PageSummary[]>('/api/pages')
+  const pages = useApi<PageSummary[]>(projectUrl('pages.list'))
   usePagesRefresh(pages.refetch, pages.catchUp)
   if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." onRetry={pages.refetch} />
   return <Groups pages={pages.data} onOpenSettings={onOpenSettings} onSearch={onSearch} />

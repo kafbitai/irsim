@@ -6,6 +6,7 @@ import type { Council } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import { Shell, Status } from '../canvas'
 import { useEvents } from '../comments/use-events'
+import { localUrl, projectUrl } from '../project'
 import type { PageManifest } from '../types'
 import { useApi } from '../use-api'
 import { useTheme } from '../use-theme'
@@ -17,9 +18,9 @@ import { councilHref } from './model'
 const noop = () => {}
 
 function CouncilPage({ pageId, board }: { pageId: string; board: string }) {
-  const latest = useApi<{ council: Council | null }>(`/api/council?page=${encodeURIComponent(pageId)}&board=${encodeURIComponent(board)}`)
-  const found = useApi<{ agents: FoundAgent[] }>('/api/council/agents')
-  const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
+  const latest = useApi<{ council: Council | null }>(localUrl('/council', { page: pageId, board }))
+  const found = useApi<{ agents: FoundAgent[] }>(localUrl('/council/agents'))
+  const manifest = useApi<PageManifest>(projectUrl('pages.read', { page: pageId }))
   const { refetch } = latest
   const { refetch: refetchManifest, catchUp } = manifest
   const { refetch: refetchAgents } = found

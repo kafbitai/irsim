@@ -21,6 +21,7 @@ import type { useComments } from './comments/use-comments'
 import { useCommentMode } from './comments/use-comment-mode'
 import type { PlacedBoard, Size } from './geometry'
 import { CommentSheet, CompactPlayHeader, type Shift, SizeSheet, ThreadSheet } from './play-sheets'
+import { frameUrl } from './project'
 import { useHeaderFit } from './use-header-fit'
 import {
   presetState,
@@ -606,7 +607,7 @@ export function PlayView({
                   <iframe
                     ref={frameRef}
                     key={frameKey}
-                    src={`/b/${encodeURIComponent(board.name)}`}
+                    src={frameUrl(board.name)}
                     title={board.name}
                     sandbox="allow-scripts allow-same-origin"
                     className={`block border-0 bg-white ${

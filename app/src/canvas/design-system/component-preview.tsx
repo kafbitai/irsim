@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentEntry } from '../../lib/design-system'
 import { cn } from '../../ui'
+import { frameUrl } from '../project'
 import { useTheme } from '../use-theme'
 import { fitTo, measureBoard } from './preview-fit'
 
@@ -20,7 +21,7 @@ export function ComponentPreview({
 }) {
   const { theme } = useTheme()
   const { frame, rev, width, height } = component
-  const src = `/b/${encodeURIComponent(frame)}?canvas=1&theme=${theme}&h=${rev ?? ''}`
+  const src = frameUrl(frame, { canvas: '1', theme, h: rev ?? '' })
   return (
     <span aria-hidden="true" inert className={cn('relative block overflow-hidden bg-shell', className)}>
       <Live key={src} src={src} width={width} height={height} padding={padding} />

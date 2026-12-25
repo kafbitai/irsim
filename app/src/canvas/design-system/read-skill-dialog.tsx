@@ -5,6 +5,7 @@ import { skillInstructions } from '../../lib/design-system-text'
 import { Btn, CODE, Dialog, FieldError, HELP, LinkButton } from './parts'
 import type { SkillRef } from './skills-tab'
 import { useResource } from './use-resource'
+import { localUrl } from '../project'
 
 export function ReadSkillDialog({
   skill,
@@ -19,7 +20,7 @@ export function ReadSkillDialog({
 }) {
   const key = skill.suggested ? 'suggested' : 'name'
   const text = useResource<SkillPreview>(
-    `/api/design-system/skills?${key}=${encodeURIComponent(skill.name)}`,
+    localUrl('/design-system/skills', { [key]: skill.name }),
   )
   const place = `.agents/skills/${skill.name}`
   return (

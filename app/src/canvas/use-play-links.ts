@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { projectUrl } from './project'
 import { useMountEffect } from './use-mount-effect'
 
 type LinkMessage = { type?: unknown; board?: unknown; details?: { target?: unknown; href?: unknown } }
@@ -15,7 +16,7 @@ export const playHref = (page: string, board: string, mode: PlayMode) =>
 
 /** The page that holds `board`; `null` when no page lists it. Throws when the server cannot answer. */
 export async function findBoardPage(board: string): Promise<string | null> {
-  const response = await fetch(`/api/boards/${encodeURIComponent(board)}`, { cache: 'no-store' })
+  const response = await fetch(projectUrl('boards.find', { board }), { cache: 'no-store' })
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = (await response.json()) as { page?: unknown }

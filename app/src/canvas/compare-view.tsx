@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../ui'
 import { ChevronLeft } from '../ui/icons'
 import { Shell, Status } from './canvas'
+import { frameUrl, projectUrl } from './project'
 import type { ManifestBoard, PageManifest } from './types'
 import { pairHref } from './changes/pairs'
 import { useEvents } from './comments/use-events'
@@ -204,7 +205,7 @@ function Column({
               <iframe
                 ref={frame}
                 key={board.hash}
-                src={`/b/${encodeURIComponent(board.name)}?h=${board.hash}`}
+                src={frameUrl(board.name, { h: board.hash })}
                 title={board.name}
                 sandbox="allow-scripts allow-same-origin"
                 className="absolute top-0 left-0 block origin-top-left border-0 bg-white"
@@ -300,7 +301,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
     setPending(true)
     setError(null)
     try {
-      const response = await fetch('/api/variants/choose', {
+      const response = await fetch(projectUrl('variants.choose'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ page: manifest.id, base: base.name, pick }),
@@ -396,7 +397,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
 
 /** `/p/<page>/compare/<base>`: the base board and its variants side by side, live, with a Choose for each. */
 export function CompareRoute({ pageId, base }: { pageId: string; base: string }) {
-  const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
+  const manifest = useApi<PageManifest>(projectUrl('pages.read', { page: pageId }))
   const { refetch, catchUp } = manifest
   const refresh = useCallback(() => refetch(), [refetch])
   useEvents({ onBoard: refresh, onComments: noop, onShared: refresh, onCanvas: refresh, onRevision: catchUp })
