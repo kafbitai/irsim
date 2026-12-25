@@ -112,10 +112,10 @@ body{margin:0}
 <main class="co-stage" style="align-items:stretch;overflow:auto">
 <div style="flex-shrink:0;overflow-x:auto;padding:{{c.pad}}px"><div style="position:relative;width:{{c.w}}px;height:{{c.h}}px;margin:0 auto">
 <svg width="{{c.w}}" height="{{c.h}}" fill="none" aria-hidden="true" style="position:absolute;left:0;top:0"><sc-for list="{{links}}" as="l"><path d="{{l.d}}" stroke="{{l.color}}" stroke-width="3" stroke-dasharray="{{l.dash}}"></path></sc-for></svg>
-<sc-for list="{{versions}}" as="v"><a class="co-ver" href="CanvasChanges.html" aria-label="{{v.aria}}" style="left:{{v.x}}px;top:{{v.y}}px;width:156px;border:{{v.border}};opacity:{{v.fade}};color:var(--foreground);text-decoration:none"><span style="position:relative;display:block;width:144px;height:104px;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px var(--border)"><span style="position:absolute;left:0;top:0;transform:scale(0.2);transform-origin:0 0"><import name="CanvasChangeSample" version="{{v.version}}" theme="{{theme}}"></import></span></span><span style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:13px;font-weight:600">{{v.label}}</span><span class="co-chip" style="background:{{v.bg}};color:{{v.fg}}">{{v.result}}</span></span></a></sc-for>
+<sc-for list="{{versions}}" as="v"><a class="co-ver" href="{{v.href}}" aria-label="{{v.aria}}" style="left:{{v.x}}px;top:{{v.y}}px;width:156px;border:{{v.border}};opacity:{{v.fade}};color:var(--foreground);text-decoration:none"><span style="position:relative;display:block;width:144px;height:104px;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px var(--border)"><sc-if value="{{v.version}}"><span style="position:absolute;left:0;top:0;transform:scale(0.2);transform-origin:0 0"><import name="CanvasChangeSample" version="{{v.version}}" theme="{{theme}}"></import></span></sc-if><sc-if value="{{v.empty}}"><span style="display:flex;align-items:center;justify-content:center;height:100%;background:var(--secondary);font-size:12px;color:var(--muted-foreground)">No picture yet</span></sc-if></span><span style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:13px;font-weight:600">{{v.label}}</span><span class="co-chip" style="background:{{v.bg}};color:{{v.fg}}">{{v.result}}</span></span></a></sc-for>
 </div></div>
 <div style="flex-shrink:0;overflow-x:auto;margin:{{c.tm}};border:1px solid var(--border);border-radius:12px;background:var(--card)"><table class="co-grid" style="min-width:{{c.tw}}px"><thead><tr><th scope="col">Version</th><th scope="col">Codex</th><th scope="col">OpenCode</th><th scope="col">Pi</th><th scope="col">Blind pick</th><th scope="col">Result</th></tr></thead><tbody><sc-for list="{{rows}}" as="r"><tr><td style="font-weight:600;white-space:nowrap">{{r.label}}</td><sc-for list="{{r.scores}}" as="x"><td class="co-num"><span style="font-weight:600">{{x.now}}</span> <span style="font-size:12px;color:var(--muted-foreground)">{{x.delta}}</span></td></sc-for><td class="co-num">{{r.pick}}</td><td style="min-width:240px">{{r.why}}</td></tr></sc-for></tbody></table></div>
-<p style="margin:{{c.nm}};font-size:12px;line-height:18px;color:var(--muted-foreground)">Numbers are each judge's overall score, 0 to 10, and the change from the last kept version. The baseline was scored twice, and scores moved by at most 1. A smaller or equal drop does not count.</p>
+<p style="margin:{{c.nm}};font-size:12px;line-height:18px;color:var(--muted-foreground)">Numbers are each judge's overall score, 0 to 10, and the change from the last kept version. {{noise}}</p>
 </main>
 </sc-if>
 <aside class="co-panel" aria-label="{{panelLabel}}">
@@ -134,7 +134,7 @@ body{margin:0}
 <sc-if value="{{noSeat}}">
 <section class="co-sec"><h2 style="margin:0;font-size:16px;font-weight:600">{{sum.title}}</h2><p style="margin:0;font-size:13px;line-height:20px;color:var(--muted-foreground)">{{sum.text}}</p><sc-if value="{{builderNote}}"><p role="status" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--warning);color:var(--warning-foreground);font-size:13px;line-height:20px">{{builderNote}}</p></sc-if><sc-if value="{{sum.actions}}"><span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"><sc-for list="{{sum.actions}}" as="a"><button type="button" class="{{a.cls}}">{{a.label}}</button></sc-for></span></sc-if><sc-if value="{{picks}}"><div style="--cv-h:0;--cv-pad:0;--cv-bg:transparent"><import name="CanvasSession" state="one" size="compact" theme="{{theme}}"></import></div></sc-if></section>
 <sc-if value="{{hasRules}}"><section class="co-sec"><h2 class="co-h">To keep the new version</h2><sc-for list="{{rules}}" as="r"><div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px"><span class="co-chip" style="justify-content:center;width:64px;background:{{r.bg}};color:{{r.fg}}">{{r.state}}</span><span style="flex:1">{{r.text}}</span></div></sc-for></section></sc-if>
-<sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a class="co-btn" href="CanvasChanges.html" style="align-self:flex-start">Show the change</a></section></sc-if>
+<sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a class="co-btn" href="CanvasChangesRound.html" style="align-self:flex-start">Show the change</a></section></sc-if>
 <sc-if value="{{hasFindings}}"><section class="co-sec"><h2 class="co-h">Findings, most severe first</h2><sc-for list="{{shared}}" as="f"><label class="co-find"><span style="display:flex;align-items:center;gap:8px"><sc-if value="{{picks}}"><input type="checkbox" checked aria-label="Send this finding" style="width:16px;height:16px;margin:0;accent-color:var(--primary)"></sc-if><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.by}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></label></sc-for></section></sc-if>
 <section class="co-sec"><h2 class="co-h">Criteria</h2><p style="margin:0;font-size:13px;line-height:20px">Clarity, Layout and Trust, each 0 to 10, and one overall score. They do not change after the start.</p></section>
 </sc-if>
@@ -324,34 +324,37 @@ class Component extends BoardLogic {
     // Climb: a kept version is one step up, a reverted one drops below the last kept version.
     const list = {
       baseline: [['Baseline', 'next']],
-      building: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'now']],
+      building: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'build']],
       running: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'now']],
       paused: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'reverted']],
       finished: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'kept']],
       used: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'reverted'], ['Round 3', 'kept']],
     }
-    const path = list[state] || list.running
-    const RESULT = { start: ['Start', WAIT], next: ['Next', WAIT], kept: ['Kept', OK], reverted: ['Reverted', BAD], now: ['Judging', { bg: 'var(--info)', fg: 'var(--info-foreground)' }] }
-    const stepX = phone ? 184 : 220
-    const h = 350
+    const path = list[state] || (['builder-limited', 'unchanged'].includes(state) ? list.building : list.running)
+    const NOW = { bg: 'var(--info)', fg: 'var(--info-foreground)' }
+    const RESULT = { start: ['Start', WAIT], next: ['Next', WAIT], kept: ['Kept', OK], reverted: ['Reverted', BAD], now: ['Judging', NOW], build: ['Building', NOW] }
+    const stepX = phone ? 184 : 214
     let level = 0
     let last = null
     const links = []
+    const lifts = path.map(([, kind]) => {
+      if (kind === 'reverted') return level - 1.15
+      if (kind === 'now' || kind === 'build') return level + 1
+      if (kind === 'kept') level += 1
+      return level
+    })
+    const top = Math.max(...lifts)
+    const h = Math.ceil(2 + (top - Math.min(...lifts)) * 62 + 148 + 2)
     const versions = path.map(([label, kind], index) => {
-      const lift = kind === 'kept' || kind === 'now' ? level + 1 : kind === 'reverted' ? level - 1.15 : level
-      const y = h - 150 - 12 - 40 - lift * 62
+      const y = 2 + (top - lifts[index]) * 62
       const x = index * stepX + 2
-      if (last) {
-        const lost = kind === 'reverted'
-        links.push({ d: `M${last.x + 156} ${last.y + (lost ? 100 : 60)} H${x - 14} V${y + 70} H${x}`, color: lost ? 'var(--destructive)' : kind === 'now' ? 'var(--play)' : 'var(--success-foreground)', dash: kind === 'kept' ? 'none' : '6 5' })
-      }
-      const point = { x, y }
-      if (kind !== 'reverted' && kind !== 'now') {
-        last = point
-        level = lift
-      }
+      const open = kind === 'now' || kind === 'build'
+      const lost = kind === 'reverted'
+      if (last) links.push({ d: `M${last.x + 156} ${last.y + (lost ? 100 : 60)} H${x - 14} V${y + 70} H${x}`, color: lost ? 'var(--destructive)' : open ? 'var(--play)' : 'var(--success-foreground)', dash: kind === 'kept' ? 'none' : '6 5' })
+      if (!lost && !open) last = { x, y }
       const [result, colors] = RESULT[kind]
-      return { x, y, label, result, ...colors, aria: `${label}: ${result}. Show the change`, version: kind === 'start' || kind === 'next' ? 'before' : 'after', fade: 1, border: kind === 'kept' ? '2px solid var(--success-foreground)' : kind === 'reverted' ? '2px dashed var(--destructive)' : '2px solid var(--border-strong)' }
+      const linked = !['start', 'next', 'build'].includes(kind)
+      return { x, y, label, result, ...colors, href: linked ? 'CanvasChangesRound.html' : undefined, aria: linked ? `${label}: ${result}. Show the change` : undefined, version: kind === 'build' ? '' : linked ? 'after' : 'before', empty: kind === 'build', fade: 1, border: kind === 'kept' ? '2px solid var(--success-foreground)' : lost ? '2px dashed var(--destructive)' : '2px solid var(--border-strong)' }
     })
     const row = (label, scores, pick, why) => ({ label, pick, why, scores: scores.map(([value, delta]) => ({ now: value, delta })) })
     const base = row('Baseline', [['6', ''], ['7', ''], ['6', '']], '', 'Scored twice')
@@ -392,8 +395,9 @@ class Component extends BoardLogic {
       cost: { title: review ? '3 judge runs' : `${spent} of 30 judge runs`, text: 'Each seat uses the plan of its own agent' },
       c: { w: path.length * stepX - (stepX - 160), h, pad: phone ? 12 : 24, tw: phone ? 640 : 0, tm: phone ? '0 12px' : '0 24px', nm: phone ? '10px 12px 16px' : '10px 24px 20px' },
       links,
+      noise: state === 'baseline' ? 'The baseline is scored twice, to see how much scores move on their own.' : 'The baseline was scored twice, and scores moved by at most 1. A smaller or equal drop does not count.',
       versions,
-      rows: rows[state] || rows.running,
+      rows: rows[state === 'used' ? 'finished' : state] || (['builder-limited', 'unchanged'].includes(state) ? rows.building : rows.running),
       seatOpen: Boolean(now),
       noSeat: !now,
       panelLabel: now ? `${now.label} verdict` : 'This round',

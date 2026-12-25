@@ -3418,6 +3418,24 @@
           "width": 288,
           "height": 900,
           "section": "inspector-variants"
+        },
+        {
+          "name": "CanvasChangesRound",
+          "title": "Changes: a round of a climb",
+          "x": -256,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesPhoneRound",
+          "title": "Changes: a round of a climb, phone",
+          "x": 1816,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
         }
       ]
     },
@@ -3928,6 +3946,11 @@
           "parent": "council"
         },
         {
+          "id": "council-climb",
+          "title": "Climb history",
+          "parent": "council"
+        },
+        {
           "id": "council-phone",
           "title": "Phone",
           "parent": "council"
@@ -4289,6 +4312,51 @@
           "name": "CanvasCouncilSetupPhone",
           "title": "Council setup: phone",
           "x": 4624,
+          "y": 6980,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilClimb",
+          "title": "Council: climb, round 2 running",
+          "x": 3104,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbPaused",
+          "title": "Council: climb, paused",
+          "x": 4624,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbFinished",
+          "title": "Council: climb, finished",
+          "x": 3104,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbDark",
+          "title": "Council: climb, finished, dark",
+          "x": 4624,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilPhoneClimb",
+          "title": "Council: climb, phone",
+          "x": 5094,
           "y": 6980,
           "width": 390,
           "height": 844,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { climbGraph, climbRows } from '../src/canvas/council/climb-model'
 import { dropsOf, isAtGoal, isKept, movement, seatJob, whyLost } from '../src/lib/council/climb-rule'
-import type { Climb, ClimbVersion, Pick } from '../src/lib/council/council-types'
+import type { Climb, ClimbVersion, Council, Pick } from '../src/lib/council/council-types'
 import type { Verdict } from '../src/lib/council/verdict'
 
 const verdict = (clarity: number, overall = clarity, severity?: 'high'): Verdict => ({
@@ -89,5 +90,39 @@ describe('the work of a seat', () => {
     expect(isAtGoal(version('kept', [verdict(3, 9), verdict(9)]))).toBe(true)
     expect(isAtGoal(version('kept', [verdict(9, 9, 'high'), verdict(9)]))).toBe(false)
     expect(isAtGoal(version('kept', [verdict(8), verdict(9)]))).toBe(false)
+  })
+})
+
+describe('the climb history', () => {
+  const history = climb(version('kept', [verdict(8)], [pick('new')]))
+  history.versions.push({ ...version('reverted', [verdict(5)], [pick('kept')]), why: 'Pi fell by 3' }, version('open', [null], [null]))
+  history.step = 'build'
+
+  it('puts a kept round above, a reverted one below, and links each to the version it was judged against', () => {
+    const { cards, links, height } = climbGraph(history, 220)
+    const [baseline, kept, reverted, open] = cards.map(({ y }) => y) as [number, number, number, number]
+    expect(kept).toBeLessThan(baseline)
+    expect(reverted).toBeGreaterThan(kept)
+    expect(open).toBeLessThan(kept)
+    expect(Math.min(...cards.map(({ y }) => y))).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...cards.map(({ y }) => y)) + 150).toBeLessThanOrEqual(height)
+    expect(links.map(({ path }) => path.split(' ')[0])).toEqual(['M158', 'M378', 'M378'])
+    expect(cards.map(({ label }) => label)).toEqual(['Start', 'Kept', 'Reverted', 'Building'])
+  })
+
+  it('shows each score with its change from the version it was compared with', () => {
+    const rows = climbRows({ state: 'running', seats: [{ agent: 'pi', run: { state: 'waiting' } }] } as unknown as Council, history)
+    expect(rows.map(({ scores }) => scores[0])).toEqual([
+      { now: '7', delta: '' },
+      { now: '8', delta: '+1' },
+      { now: '5', delta: '-3' },
+      { now: '', delta: '' },
+    ])
+    expect(rows.map(({ pick, why }) => [pick, why])).toEqual([
+      ['', 'Scored twice'],
+      ['1 of 1 new', 'Kept'],
+      ['0 of 1 new', 'Reverted: Pi fell by 3'],
+      ['', 'Codex changes the copy'],
+    ])
   })
 })

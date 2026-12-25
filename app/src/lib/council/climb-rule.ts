@@ -6,6 +6,13 @@ import type { Verdict } from './verdict'
 export const keptIndex = ({ versions }: Climb): number =>
   versions.findLastIndex(({ result }) => result === 'baseline' || result === 'kept')
 
+/** The kept version that a round was compared with. */
+export const comparedWith = (climb: Climb, round = climb.versions.length - 1): { index: number; version: ClimbVersion } | null => {
+  const index = climb.versions.slice(0, round).findLastIndex(({ result }) => result === 'baseline' || result === 'kept')
+  const version = climb.versions[index]
+  return version ? { index, version } : null
+}
+
 /** One run of one seat. A `score` run goes to the version `of`, and `again` is the second score of the kept version. */
 export type SeatJob = { kind: 'score'; of: number; again?: true } | { kind: 'pick'; of: number }
 
@@ -69,7 +76,7 @@ export const isAtGoal = ({ verdicts }: ClimbVersion): boolean =>
 /** Why a round was reverted, such as "most seats did not pick it, and Pi fell by 2". */
 export const whyLost = ({ seats }: Pick<Council, 'seats'>, climb: Climb, round: number): string => {
   const next = climb.versions[round]
-  const kept = climb.versions.slice(0, round).findLast(({ result }) => result === 'baseline' || result === 'kept')
+  const kept = comparedWith(climb, round)?.version
   if (!next || !kept) return ''
   const drops = dropsOf(kept, next, climb.noise).map(({ seat, criterion, from, to }) => {
     const agent = seats[seat]?.agent

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approvalHref, pairChanges, pairHref, type PairBoard, sourceIn } from '../src/canvas/changes/pairs'
+import { approvalHref, pairChanges, pairHref, type PairBoard, roundHref, sourceIn } from '../src/canvas/changes/pairs'
 
 const board = (name: string, extra: Partial<PairBoard> = {}): PairBoard => ({
   name,
@@ -44,5 +44,13 @@ describe('two chosen boards', () => {
   it('has nothing to show for a board that is gone or compared with itself', () => {
     expect(pairChanges(boards, 'Gone', 'Home')).toBeNull()
     expect(pairChanges(boards, 'Home', 'Home')).toBeNull()
+  })
+})
+
+describe('a round of a climb', () => {
+  it('reads the round from its own address', () => {
+    const read = (href: string) => sourceIn(new URL(href, 'http://x').searchParams)
+    expect(read(roundHref('app', 'Team', 'k_ab1', 2))).toEqual({ kind: 'round', council: 'k_ab1', round: 2 })
+    expect(read('/p/app/changes/Team?with=council:../x:2')).toEqual({ kind: 'branch' })
   })
 })

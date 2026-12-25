@@ -1,6 +1,6 @@
 import { AGENT_NAMES } from '../../lib/agents'
-import { dropsOf, keptIndex, majorityOf, newPicks, seatJob } from '../../lib/council/climb-rule'
-import { type Climb, type ClimbVersion, type Council, type Pick } from '../../lib/council/council-types'
+import { comparedWith, dropsOf, keptIndex, majorityOf, newPicks, seatJob } from '../../lib/council/climb-rule'
+import type { Climb, ClimbVersion, Council, Pick } from '../../lib/council/council-types'
 import type { BadgeTone } from '../../ui'
 import { clock, doneCount, limitText, openSeat, plural } from './model'
 
@@ -10,13 +10,6 @@ export const builderName = ({ builder }: Climb): string => AGENT_NAMES[builder.a
 export const roundOf = ({ versions }: Climb): number => versions.length - 1
 
 export const versionName = (round: number): string => (round === 0 ? 'the original' : `round ${round}`)
-
-/** The kept version that a round was compared with. */
-export const comparedWith = (climb: Climb, round = roundOf(climb)): { index: number; version: ClimbVersion } | null => {
-  const index = climb.versions.slice(0, round).findLastIndex(({ result }) => result === 'baseline' || result === 'kept')
-  const version = climb.versions[index]
-  return version ? { index, version } : null
-}
 
 /** The most judge runs the climb can need without a retry: two scores for the baseline, and a score and a pick each round. */
 export const mostRuns = (seats: number, rounds: number): number => seats * 2 * (1 + rounds)
@@ -201,3 +194,78 @@ export const rulesOf = (council: Council, climb: Climb): Rule[] => {
 export const signed = (value: number): string => (value > 0 ? `+${value}` : value < 0 ? String(value) : '=')
 
 export const limitUntil = ({ resetsAt }: { resetsAt?: string }): string => (resetsAt ? ` until ${clock(resetsAt)}` : '')
+
+export type ClimbCard = { round: number; name: string; label: string; tone: BadgeTone; result: ClimbVersion['result']; images: string[]; x: number; y: number }
+export type ClimbLink = { path: string; result: Exclude<ClimbVersion['result'], 'baseline'> }
+
+const CARD = { width: 156, height: 150 }
+/** The height of one step up, and how far a reverted round drops. */
+const STEP = 62
+const DROP = 1.15
+
+const RESULT: Record<ClimbVersion['result'], { label: string; tone: BadgeTone }> = {
+  baseline: { label: 'Start', tone: 'neutral' },
+  kept: { label: 'Kept', tone: 'success' },
+  reverted: { label: 'Reverted', tone: 'danger' },
+  open: { label: 'Judging', tone: 'info' },
+}
+
+/** Places the versions from left to right, `step` px apart. Each round has a line from the version it was compared with. */
+export const climbGraph = (climb: Climb, step: number): { width: number; height: number; cards: ClimbCard[]; links: ClimbLink[] } => {
+  let level = 0
+  const lifts = climb.versions.map(({ result }) => {
+    if (result === 'reverted') return level - DROP
+    if (result === 'open') return level + 1
+    if (result === 'kept') level += 1
+    return level
+  })
+  const top = Math.max(...lifts)
+  const cards = climb.versions.map(({ result, images }, round): ClimbCard => ({
+    round,
+    name: round === 0 ? 'Baseline' : `Round ${round}`,
+    ...RESULT[result],
+    ...(result === 'open' && images.length === 0 ? { label: 'Building' } : {}),
+    result,
+    images,
+    x: round * step + 2,
+    y: 2 + (top - (lifts[round] ?? 0)) * STEP,
+  }))
+  const links = cards.flatMap(({ round, result, x, y }): ClimbLink[] => {
+    const from = cards[comparedWith(climb, round)?.index ?? -1]
+    if (!from || result === 'baseline') return []
+    return [{ path: `M${from.x + CARD.width} ${from.y + (result === 'reverted' ? 100 : 60)} H${x - 14} V${y + 70} H${x}`, result }]
+  })
+  return { width: (cards.length - 1) * step + CARD.width + 4, height: Math.ceil((top - Math.min(...lifts)) * STEP + CARD.height + 2), cards, links }
+}
+
+export type ClimbRow = { name: string; scores: { now: string; delta: string }[]; pick: string; why: string }
+
+export const climbRows = (council: Council, climb: Climb): ClimbRow[] =>
+  climb.versions.map((version, round) => {
+    const old = comparedWith(climb, round)?.version
+    const open = version.result === 'open' || (round === 0 && climb.step === 'baseline' && roundOf(climb) === 0)
+    const over = council.state === 'done' || council.state === 'stopped'
+    const picked = version.picks.filter(Boolean).length
+    const why = {
+      baseline: open ? 'The seats are scoring' : climb.step === 'capture' && roundOf(climb) === 0 ? 'irsim takes the pictures' : 'Scored twice',
+      kept: 'Kept',
+      reverted: `Reverted${version.why ? `: ${version.why}` : ''}`,
+      open: { build: `${builderName(climb)} changes the copy`, capture: 'irsim takes the pictures', baseline: '', score: 'The seats are scoring', pick: 'The seats compare both versions' }[climb.step],
+    }[version.result]
+    const stopped = council.state === 'stopped' ? 'Stopped' : council.state === 'done' ? 'Not decided' : council.state === 'paused' ? 'Paused' : council.state === 'waiting' ? 'Waiting for a seat' : why
+    return {
+      name: round === 0 ? 'Baseline' : `Round ${round}`,
+      scores: version.verdicts.map((verdict, seat) => {
+        if (!verdict) return { now: open && !over && version.images.length > 0 ? '...' : '', delta: '' }
+        const was = old?.verdicts[seat]
+        return { now: String(verdict.overall), delta: was ? signed(verdict.overall - was.overall) : '' }
+      }),
+      pick: round > 0 && picked > 0 ? `${newPicks(version)} of ${council.seats.length} new` : '',
+      why: open || (round === 0 && roundOf(climb) === 0) ? stopped : why,
+    }
+  })
+
+export const noiseText = (climb: Climb): string =>
+  climb.again.includes(null) && roundOf(climb) === 0
+    ? 'The baseline is scored twice, to see how much scores move on their own.'
+    : `The baseline was scored twice, and scores moved by at most ${climb.noise}. A smaller or equal drop does not count.`
