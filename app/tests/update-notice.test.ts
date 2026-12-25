@@ -14,7 +14,7 @@ const info = (overrides: Partial<VersionInfo> = {}): VersionInfo => ({
   running: '0.1.3',
   installed: '0.1.3',
   latest: '0.1.3',
-  releaseUrl: 'https://github.com/kafbit/irsim/releases/tag/v0.1.4',
+  releaseUrl: 'https://github.com/kafbitai/irsim/releases/tag/v0.1.4',
   canUpdate: true,
   build: 'b1',
   installedBuild: 'b1',
@@ -34,7 +34,7 @@ describe('noticeOf', () => {
     expect(noticeOf(info({ latest: '0.1.4' }))).toEqual({
       kind: 'available',
       version: '0.1.4',
-      releaseUrl: 'https://github.com/kafbit/irsim/releases/tag/v0.1.4',
+      releaseUrl: 'https://github.com/kafbitai/irsim/releases/tag/v0.1.4',
     })
   })
 

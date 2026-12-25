@@ -52,16 +52,23 @@
     register()
   }
 
-  /** Starts at most `limit` board frames at once, then one more for each frame that settles. */
+  /**
+   * Starts at most `limit` board frames at once, and only frames in view: a browser does not load a
+   * frame out of view, so it would hold its place until the timeout.
+   */
   const createMountQueue = (limit) => {
-    const waiting = []
+    const starts = new Map()
+    const waiting = new Set()
     let active = 0
-    let cancelled = false
+    let watcher = null
     const next = () => {
-      if (cancelled) return
-      while (active < limit && waiting.length > 0) {
-        const start = waiting.shift()
-        if (!start) return
+      for (const card of waiting) {
+        if (active >= limit) return
+        const start = starts.get(card)
+        waiting.delete(card)
+        starts.delete(card)
+        watcher?.unobserve(card)
+        if (!start) continue
         active += 1
         start(() => {
           active -= 1
@@ -70,13 +77,37 @@
       }
     }
     return {
-      add(start) {
-        waiting.push(start)
+      add(card, start) {
+        starts.set(card, start)
+        watcher?.observe(card)
       },
-      start: next,
+      move(card, queue) {
+        const start = starts.get(card)
+        if (!start) return
+        starts.delete(card)
+        waiting.delete(card)
+        watcher?.unobserve(card)
+        queue.add(card, start)
+      },
+      start(root) {
+        watcher = new IntersectionObserver((seen) => {
+          for (const { target, isIntersecting } of seen) {
+            if (isIntersecting) waiting.add(target)
+            else waiting.delete(target)
+          }
+          next()
+        }, { root, rootMargin: '200px' })
+        for (const card of starts.keys()) watcher.observe(card)
+      },
+      stop() {
+        watcher?.disconnect()
+        watcher = null
+        waiting.clear()
+      },
       cancel() {
-        cancelled = true
-        waiting.length = 0
+        watcher?.disconnect()
+        waiting.clear()
+        starts.clear()
       },
     }
   }
@@ -105,7 +136,7 @@
     }
   })()
 
-  const zoomBar = (onStep, onFit, onActual) => {
+  const zoomBar = (onStep, onFit, onActual, onFitMarked) => {
     const label = el('span', { text: '100%' })
     const node = el(
       'div',
@@ -114,7 +145,9 @@
       label,
       el('button', { type: 'button', 'aria-label': 'Zoom in', text: '+', onclick: () => onStep(1.2) }),
       el('button', { type: 'button', text: 'Fit', onclick: onFit }),
-      el('button', { type: 'button', text: '100%', onclick: onActual }),
+      onFitMarked
+        ? el('button', { type: 'button', text: 'Fit changed', onclick: onFitMarked })
+        : el('button', { type: 'button', text: '100%', onclick: onActual }),
     )
     return { node, set: (scale) => { label.textContent = `${Math.round(scale * 100)}%` } }
   }
@@ -140,29 +173,91 @@
     }
   }
 
-  const boardCard = (board, bounds, page, queue) => {
+  /** From this zoom on, a board in view is live. Below it, its picture is enough, when it has one. */
+  const LIVE_SCALE = 0.5
+
+  /** The width and height that a thumbnail has at most, as in `SIZES` of `draw-picture.mjs`. */
+  const THUMB = { width: 240, height: 800 }
+
+  /**
+   * Loads the images of the boards in view: the thumbnail first, and the sharp picture when the zoom
+   * needs it and the view has been still for a moment, so moving over a page loads only thumbnails.
+   */
+  const createPictures = (scaleOf) => {
+    const images = new Map()
+    const seen = new Set()
+    let timer = 0
+    const load = (image, path) => {
+      if (image.getAttribute('src') !== path) image.setAttribute('src', path)
+    }
+    const sharpen = () => {
+      const scale = scaleOf() * (window.devicePixelRatio || 1)
+      for (const image of seen) {
+        const { picture, width, height } = images.get(image)
+        // A little over its size a thumbnail still looks right.
+        if (scale > 1.25 * Math.min(1, THUMB.width / width, THUMB.height / height)) load(image, picture)
+      }
+    }
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(sharpen, 200)
+    }
+    let watcher = null
+    return {
+      later,
+      add: (image, board) => images.set(image, board),
+      start(root) {
+        watcher = new IntersectionObserver((changes) => {
+          for (const { target, isIntersecting } of changes) {
+            if (!isIntersecting) seen.delete(target)
+            else {
+              seen.add(target)
+              if (!target.hasAttribute('src')) load(target, images.get(target).thumb)
+            }
+          }
+          later()
+        }, { root, rootMargin: '200px' })
+        for (const image of images.keys()) watcher.observe(image)
+      },
+      cancel() {
+        watcher?.disconnect()
+        clearTimeout(timer)
+      },
+    }
+  }
+
+  const boardCard = (board, bounds, page, queue, pictured, pictures, mark) => {
     const width = number(board.width, 1440)
     const height = number(board.height, 900)
     const title = board.title || board.name
-    const frame = el('iframe', { title, loading: 'lazy' })
+    const frame = el('iframe', { title })
     const veil = el('div', { class: 'pv-veil', text: 'Loading board…' })
-    const body = el('div', { class: 'pv-body' }, frame, veil)
+    const openBoard = () => { location.hash = boardHash(board.name, page.id) }
+    const usePicture = typeof board.picture === 'string'
+    const picture = usePicture && el('img', {
+      class: 'pv-picture',
+      alt: `Open ${title}`,
+      decoding: 'async',
+      onclick: openBoard,
+    })
+    const body = el('div', { class: 'pv-body' }, frame, veil, picture)
     const open = el(
       'button',
       {
         type: 'button',
         title: `Open ${board.name}`,
-        onclick: () => { location.hash = boardHash(board.name, page.id) },
+        onclick: openBoard,
       },
       el('span', { class: 'pv-cap-title', text: title }),
       el('span', { class: 'pv-cap-name', text: board.name }),
     )
     const card = el(
       'figure',
-      { class: 'pv-frame' },
-      el('figcaption', { class: 'pv-cap' }, el('span', { class: 'pv-cap-state' }), open),
+      { class: usePicture ? 'pv-frame has-picture' : 'pv-frame' },
+      el('figcaption', { class: 'pv-cap' }, el('span', { class: 'pv-cap-state' }), open, mark && el('span', { class: 'hr-tag', 'data-tone': mark.tone, text: mark.label })),
       body,
     )
+    if (mark) card.dataset.tone = mark.tone
     card.style.left = `${number(board.x, 0) - bounds.x}px`
     card.style.top = `${number(board.y, 0) - 28 - bounds.y}px`
     card.style.width = `${width}px`
@@ -171,6 +266,7 @@
     let release = () => {}
     const entry = {
       board,
+      frame,
       ready() {
         card.classList.add('is-ready')
         card.classList.remove('is-error')
@@ -184,7 +280,16 @@
       },
     }
     track(frame, entry)
-    queue.add((done) => {
+    const target = usePicture ? pictured : queue
+    if (picture) {
+      pictures.add(picture, { ...board, width, height })
+      picture.addEventListener('error', () => {
+        picture.remove()
+        card.classList.remove('has-picture')
+        pictured.move(card, queue)
+      })
+    }
+    target.add(card, (done) => {
       let settled = false
       let timer = 0
       release = () => {
@@ -201,7 +306,23 @@
 
   const empty = (message) => el('div', { class: 'pv-empty', text: message })
 
-  const renderPage = (page) => {
+  /** How much free space is above each board of a page, up to the board over it. */
+  const roomsAbove = (boards) => {
+    const boxes = boards.map((board) => {
+      const x = number(board.x, 0)
+      const y = number(board.y, 0)
+      return { x, y, right: x + number(board.width, 1440), bottom: y + number(board.height, 900) }
+    })
+    return boxes.map((box) =>
+      boxes.reduce((room, other) => (other.y < box.y && other.x < box.right && other.right > box.x ? Math.min(room, box.y - other.bottom) : room), Infinity),
+    )
+  }
+
+  /**
+   * The canvas of a page. With `marks`, the review of a pull request shows it in `host`: `marks` gives the
+   * tone and label of each changed board by name, and the names keep their size at every zoom.
+   */
+  const renderPage = (page, { host = main, marks } = {}) => {
     const boards = Array.isArray(page.boards) ? page.boards : []
     const bounds = boundsOf(boards)
     const stage = el('div', { class: 'pv-stage' })
@@ -210,18 +331,34 @@
     world.style.width = `${bounds.width}px`
     world.style.height = `${bounds.height}px`
     const queue = createMountQueue(6)
-    for (const board of boards) world.append(boardCard(board, bounds, page, queue))
+    // The boards with a picture. This queue runs only while the page is zoomed in.
+    const pictured = createMountQueue(6)
+    const pictures = createPictures(() => scale)
+    const cards = boards.map((board) => boardCard(board, bounds, page, queue, pictured, pictures, marks?.get(board.name)))
+    world.append(...cards)
+    const rooms = marks && roomsAbove(boards)
     sizer.append(world)
     stage.append(sizer)
 
     let scale = 1
     let fitted = true
+    let live = false
 
     const apply = () => {
       world.style.transform = `scale(${scale})`
       sizer.style.width = `${bounds.width * scale}px`
       sizer.style.height = `${bounds.height * scale}px`
       zoom.set(scale)
+      pictures.later()
+      if (rooms) {
+        world.style.setProperty('--inverse', String(1 / scale))
+        cards.forEach((card, index) => card.classList.toggle('is-unnamed', rooms[index] * scale < 18 || number(boards[index].width, 1440) * scale < 60))
+      }
+      const next = scale >= LIVE_SCALE
+      if (next === live) return
+      live = next
+      if (live) pictured.start(stage)
+      else pictured.stop()
     }
 
     const fit = () => {
@@ -243,9 +380,19 @@
       apply()
     }
 
-    const zoom = zoomBar(step, fit, actual)
+    const fitMarked = () => {
+      const marked = boundsOf(boards.filter(({ name }) => marks.has(name)))
+      fitted = false
+      scale = clamp(Math.min(1, stage.clientWidth / marked.width, stage.clientHeight / marked.height), 0.02, 2)
+      apply()
+      stage.scrollLeft = sizer.offsetLeft + (marked.x - bounds.x + marked.width / 2) * scale - stage.clientWidth / 2
+      stage.scrollTop = sizer.offsetTop + (marked.y - bounds.y + marked.height / 2) * scale - stage.clientHeight / 2
+    }
 
-    const bar = el(
+    const zoom = zoomBar(step, fit, actual, marks && fitMarked)
+    if (marks) zoom.node.lastElementChild.disabled = !boards.some(({ name }) => marks.has(name))
+
+    const bar = marks ? zoom.node : el(
       'div',
       { class: 'pv-bar' },
       menuButton(),
@@ -255,12 +402,20 @@
       zoom.node,
     )
 
-    main.append(bar, stage)
-    activeQueue = queue
+    host.append(bar, stage)
+    zoomBy = zoomAt(stage, sizer, step)
+    activeQueue = {
+      cancel() {
+        queue.cancel()
+        pictured.cancel()
+        pictures.cancel()
+      },
+    }
     requestAnimationFrame(() => {
       zoom.set(1)
       fit()
-      queue.start()
+      queue.start(stage)
+      pictures.start(stage)
     })
     resizeHandlers.push(() => fitted && fit())
   }
@@ -276,7 +431,7 @@
     world.style.width = `${width}px`
     world.style.height = `${height}px`
     const frame = el('iframe', { src: frameUrl(board.name), title, width: '100%', height: '100%' })
-    track(frame, { board, ready() {}, error() {} })
+    track(frame, { board, frame, ready() {}, error() {} })
     world.append(frame)
     sizer.append(world)
     stage.append(sizer)
@@ -333,6 +488,7 @@
     )
 
     main.append(bar, stage)
+    zoomBy = zoomAt(stage, sizer, step)
     requestAnimationFrame(() => {
       zoom.set(1)
       fit()
@@ -341,6 +497,27 @@
   }
 
   let resizeHandlers = []
+  /** Zooms the view on screen, from Ctrl and the wheel over the page or inside a frame of it. */
+  let zoomBy = null
+  const onZoomWheel = (event, x, y) => {
+    const lines = event.deltaMode === 1 ? 16 : 1
+    zoomBy?.(Math.exp(-clamp(event.deltaY * lines, -60, 60) * 0.005), x, y)
+  }
+  const zoomOnWheel = (node) => node.addEventListener('wheel', (event) => {
+    if (!event.ctrlKey && !event.metaKey) return
+    event.preventDefault()
+    onZoomWheel(event, event.clientX, event.clientY)
+  }, { passive: false })
+  zoomOnWheel(main)
+
+  /** Changes the scale and keeps the point of the content under (x, y) in its place. */
+  const zoomAt = (stage, sizer, step) => (factor, x, y) => {
+    const before = sizer.getBoundingClientRect()
+    step(factor)
+    const after = sizer.getBoundingClientRect()
+    stage.scrollLeft += after.left + ((x - before.left) * after.width) / before.width - x
+    stage.scrollTop += after.top + ((y - before.top) * after.height) / before.height - y
+  }
 
   const route = () => {
     const raw = location.hash.replace(/^#\/?/, '')
@@ -372,13 +549,19 @@
     }
   }
 
-  const render = () => {
+  /** Ends what the view on screen has running, before another one takes its place. */
+  const leaveView = () => {
     if (activeQueue) {
       activeQueue.cancel()
       activeQueue = null
     }
     live.clear()
     resizeHandlers = []
+    zoomBy = null
+  }
+
+  const render = () => {
+    leaveView()
     closeMenu()
     const next = route()
     setActive(next)
@@ -460,7 +643,8 @@
 
   backdrop.addEventListener('click', closeMenu)
 
-  window.addEventListener('hashchange', render)
+  let review = null
+  window.addEventListener('hashchange', () => (review ? review.render() : render()))
   window.addEventListener('resize', () => {
     for (const handler of resizeHandlers) handler()
   })
@@ -474,6 +658,7 @@
     if (data.type === 'navigate') {
       const target = data.details && data.details.target
       const destination = typeof target === 'string' ? boardIndex.get(target) : undefined
+      if (!destination && review?.openRemoved(target)) return
       if (typeof target === 'string' && destination) {
         location.hash = boardHash(destination.board.name, destination.page.id)
       } else if (typeof target === 'string') {
@@ -488,11 +673,51 @@
       }
       return
     }
-    if (data.type === 'ready') item.ready()
+    if (data.type === 'wheel') {
+      const { frame } = item
+      const box = frame.getBoundingClientRect()
+      const scale = box.width / (frame.offsetWidth || 1)
+      const { clientX, clientY } = data.details
+      onZoomWheel(data.details, box.left + clientX * scale, box.top + clientY * scale)
+      return
+    }
+    if (data.type === 'search-chord') review?.search()
+    else if (data.type === 'ready') item.ready(data.details)
     else if (data.type === 'error') item.error(data.details && data.details.message)
   })
 
-  render()
+  /** The site of a pull request opens on what changed. Without `changes.json` it is the plain viewer. */
+  const start = async () => {
+    if (!DATA.review || !window.irsimReview) return render()
+    try {
+      const response = await fetch('changes.json')
+      if (!response.ok) throw new Error(String(response.status))
+      review = window.irsimReview({
+        changes: await response.json(),
+        title: DATA.title || 'irsim preview',
+        pages: PAGES,
+        el,
+        number,
+        track,
+        createMountQueue,
+        renderPage,
+        zoomOnWheel,
+        leaveView,
+        boardHash,
+        pageHash,
+        frameUrl,
+        entryOf: (pageId, name) => (pageId === undefined ? boardIndex.get(name) : boardByPage.get(`${pageId}\0${name}`)),
+        onResize: (handler) => resizeHandlers.push(handler),
+        onLeave: (cancel) => { activeQueue = { cancel } },
+      })
+      review.render()
+    } catch (error) {
+      review = null
+      render()
+      report(`The changes did not load: ${error.message}`)
+    }
+  }
+  void start()
 
   if (location.protocol === 'file:') {
     report('Serve this folder over HTTP: browsers block the board modules on file://')

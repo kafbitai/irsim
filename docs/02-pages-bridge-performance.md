@@ -171,7 +171,7 @@ type Session = { id: string; label: string; cwd: string; lastSeen: string }  // 
 | `POST /api/comments/<id>/reply` `{ body, author }` | Appends a reply |
 | `GET /api/changes?page=<id>` | The boards of the page that differ from the commit where the branch left the main branch, each with the frame address and the size of both versions. With `&with=approval`: the boards that differ from their last approved version |
 | `GET /api/changes/heat?before=&after=&beforeSize=&afterSize=&theme=` | Renders two frame addresses of this canvas and returns the changed squares, the changed areas with the element that changed in each, and the share of changed pixels |
-| `GET /b/at/<commit>/<Board>` | The board as it was at that commit. `/b/at/<commit>/shared/<path>` is a shared file of it |
+| `GET /b/at/<commit>/<Board>` | The board as it was at that commit. `/b/at/<commit>/shared/<path>` is a shared file of it. `<commit>` can also name a kept version: `approval-<Board>-<hash>` or `council-<id>-<round>-<hash>` |
 | `GET /api/events` | SSE: `event: board` `{ board }` when `design/<board>.html` changes; `event: comments` `{ ids }` on any comment write |
 
 `text` from `claim`, the turn the session receives, written once on the server so the plugin and the CLI agree:

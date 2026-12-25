@@ -60,7 +60,7 @@ const post = (type, details) => {
   parent.postMessage({ type, board: env.board, details }, '*')
 }
 
-/** @typedef {{ root: string, boards: Record<string, string>, missing: string[], shared?: string[] }} Bundle */
+/** @typedef {{ root: string, boards: Record<string, string>, sources?: Record<string, string>, missing: string[], shared?: string[] }} Bundle */
 
 /**
  * `table-sort.js` becomes `tableSort` and `ui/format.js` becomes `uiFormat`.
@@ -112,6 +112,22 @@ const readBundle = () => {
 }
 
 /**
+ * The sources of the imported boards: in the bundle, or on an exported site in files that many frames share.
+ *
+ * @param {Bundle} bundle
+ * @returns {Promise<Array<[string, string]>>}
+ */
+const readImports = async ({ boards, sources = {} }) => {
+  /** @type {Array<Promise<[string, string]>>} */
+  const files = Object.entries(sources).map(async ([name, url]) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`the source of ${name} did not load: ${response.status}`)
+    return [name, await response.text()]
+  })
+  return [...Object.entries(boards), ...(await Promise.all(files))]
+}
+
+/**
  * @param {string} source
  * @param {string} board
  * @returns {Board}
@@ -126,7 +142,7 @@ const start = async () => {
     const bundle = readBundle()
     /** @type {Record<string, Board>} */
     const boards = { [env.board]: parseSource(readRoot(), env.board) }
-    for (const [name, source] of Object.entries(bundle.boards))
+    for (const [name, source] of await readImports(bundle))
       boards[name] = parseSource(source, name)
     for (const name of bundle.missing) onError(new Error(`import ${name} was not found`), 'import')
     const ctx = createContext(document, boards, { onError, shared: await loadShared(bundle.shared ?? []) })

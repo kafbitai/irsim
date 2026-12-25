@@ -132,6 +132,9 @@ A board is code, and it may come from someone else. The canvas shows it in a fra
 The name is fixed and there is no config.
 
 1. Every `*.css` file, in path order, is injected as one `<style data-irsim-shared>` right after the opening `<head>` tag of each frame.
+   A `url()` that is relative to the stylesheet and names a file of the folder is rewritten, so `url(./fonts/a.woff2)` in `shared/type.css` loads `shared/fonts/a.woff2`.
+   `url(./shared/fonts/a.woff2)` also works, but only in the injected style, not when a board loads the file with `<link>`.
+   A board needs no `<link>` to these files.
 2. Every `*.js` and `*.mjs` file is loaded with `import()` before the boards render.
    The module namespace reaches each board script as `shared.<name>`.
    The name is the camelCase of the path without its extension, split on `/`, `-`, `_` and `.`.
@@ -140,7 +143,7 @@ The name is fixed and there is no config.
 3. Any other file is served at `/b/shared/<path>`, so a board references it as `./shared/<path>`.
 4. Files and folders whose name starts with `.` are ignored.
 5. A change in the folder reloads every open frame and refreshes every thumbnail.
-6. `irsim export` copies the folder to `b/shared` and injects the same style and module list.
+6. `irsim export` copies the folder to `b/shared`, writes the same style to `b/shared.css` and loads the same modules.
 
 ## Sections
 

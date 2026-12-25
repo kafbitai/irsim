@@ -581,7 +581,7 @@
           "x": 128,
           "y": 9284,
           "width": 400,
-          "height": 382,
+          "height": 420,
           "section": "frames-right-click-menu"
         },
         {
@@ -590,7 +590,7 @@
           "x": 608,
           "y": 9284,
           "width": 400,
-          "height": 346,
+          "height": 384,
           "section": "frames-right-click-menu"
         },
         {
@@ -635,7 +635,7 @@
           "x": 2068,
           "y": 9284,
           "width": 240,
-          "height": 338,
+          "height": 376,
           "section": "frames-right-click-menu"
         },
         {
@@ -1580,7 +1580,7 @@
           "x": 3156,
           "y": 9284,
           "width": 640,
-          "height": 462,
+          "height": 500,
           "section": "frames-right-click-menu"
         },
         {
@@ -1589,7 +1589,7 @@
           "x": 3876,
           "y": 9284,
           "width": 500,
-          "height": 398,
+          "height": 436,
           "section": "frames-right-click-menu"
         },
         {
@@ -3418,6 +3418,24 @@
           "width": 288,
           "height": 900,
           "section": "inspector-variants"
+        },
+        {
+          "name": "CanvasChangesRound",
+          "title": "Changes: a round of a climb",
+          "x": -256,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesPhoneRound",
+          "title": "Changes: a round of a climb, phone",
+          "x": 1816,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
         }
       ]
     },
@@ -3597,11 +3615,6 @@
           "id": "cloud-workspace-settings",
           "title": "Workspace settings",
           "parent": "cloud-workspace"
-        },
-        {
-          "id": "cloud-workspace-add-key",
-          "title": "Add AI key",
-          "parent": "cloud-workspace"
         }
       ],
       "boards": [
@@ -3678,19 +3691,10 @@
           "section": "cloud-workspace-shell"
         },
         {
-          "name": "CloudWorkspaceHomeNoKey",
-          "title": "Cloud workspace home: no key",
-          "x": 2720,
-          "y": 960,
-          "width": 1280,
-          "height": 800,
-          "section": "cloud-workspace-shell"
-        },
-        {
           "name": "CloudWorkspaceHomeStorageFull",
           "title": "Cloud workspace home: storage full",
-          "x": 4080,
-          "y": 960,
+          "x": 0,
+          "y": 1840,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-shell"
@@ -3698,8 +3702,8 @@
         {
           "name": "CloudWorkspaceHomePhone",
           "title": "Cloud workspace home: phone",
-          "x": 5440,
-          "y": 960,
+          "x": 1360,
+          "y": 1840,
           "width": 390,
           "height": 844,
           "section": "cloud-workspace-shell"
@@ -3708,7 +3712,7 @@
           "name": "CloudSettings",
           "title": "Workspace settings",
           "x": 0,
-          "y": 2044,
+          "y": 2940,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3717,7 +3721,7 @@
           "name": "CloudSettingsGeneral",
           "title": "Workspace settings: general",
           "x": 1360,
-          "y": 2044,
+          "y": 2940,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3726,7 +3730,7 @@
           "name": "CloudSettingsDelete",
           "title": "Workspace settings: delete confirm",
           "x": 2720,
-          "y": 2044,
+          "y": 2940,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3734,8 +3738,8 @@
         {
           "name": "CloudSettingsMembers",
           "title": "Workspace settings: members",
-          "x": 4080,
-          "y": 2044,
+          "x": 0,
+          "y": 3820,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3743,8 +3747,8 @@
         {
           "name": "CloudSettingsMembersEmpty",
           "title": "Workspace settings: members empty",
-          "x": 5440,
-          "y": 2044,
+          "x": 1360,
+          "y": 3820,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3752,8 +3756,8 @@
         {
           "name": "CloudSettingsMembersInvited",
           "title": "Workspace settings: invitation sent",
-          "x": 6800,
-          "y": 2044,
+          "x": 2720,
+          "y": 3820,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3762,43 +3766,7 @@
           "name": "CloudSettingsMembersRemove",
           "title": "Workspace settings: remove member",
           "x": 0,
-          "y": 2924,
-          "width": 1280,
-          "height": 800,
-          "section": "cloud-workspace-settings"
-        },
-        {
-          "name": "CloudSettingsAI",
-          "title": "Workspace settings: AI",
-          "x": 1360,
-          "y": 2924,
-          "width": 1280,
-          "height": 800,
-          "section": "cloud-workspace-settings"
-        },
-        {
-          "name": "CloudSettingsAINone",
-          "title": "Workspace settings: AI none",
-          "x": 2720,
-          "y": 2924,
-          "width": 1280,
-          "height": 800,
-          "section": "cloud-workspace-settings"
-        },
-        {
-          "name": "CloudSettingsAITesting",
-          "title": "Workspace settings: AI testing",
-          "x": 4080,
-          "y": 2924,
-          "width": 1280,
-          "height": 800,
-          "section": "cloud-workspace-settings"
-        },
-        {
-          "name": "CloudSettingsAIFailed",
-          "title": "Workspace settings: AI failed",
-          "x": 5440,
-          "y": 2924,
+          "y": 4700,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3806,8 +3774,8 @@
         {
           "name": "CloudSettingsStorage",
           "title": "Workspace settings: storage",
-          "x": 6800,
-          "y": 2924,
+          "x": 1360,
+          "y": 4700,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3815,8 +3783,8 @@
         {
           "name": "CloudSettingsStorageFull",
           "title": "Workspace settings: storage full",
-          "x": 0,
-          "y": 3804,
+          "x": 2720,
+          "y": 4700,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3824,8 +3792,8 @@
         {
           "name": "CloudSettingsAudit",
           "title": "Workspace settings: audit log",
-          "x": 1360,
-          "y": 3804,
+          "x": 0,
+          "y": 5580,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3833,8 +3801,8 @@
         {
           "name": "CloudSettingsAuditEmpty",
           "title": "Workspace settings: audit log empty",
-          "x": 2720,
-          "y": 3804,
+          "x": 1360,
+          "y": 5580,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3842,8 +3810,8 @@
         {
           "name": "CloudSettingsAuditDiff",
           "title": "Workspace settings: audit log change",
-          "x": 4080,
-          "y": 3804,
+          "x": 2720,
+          "y": 5580,
           "width": 1280,
           "height": 800,
           "section": "cloud-workspace-settings"
@@ -3851,65 +3819,733 @@
         {
           "name": "CloudSettingsPhone",
           "title": "Workspace settings: phone",
-          "x": 5440,
-          "y": 3804,
+          "x": 4080,
+          "y": 5580,
           "width": 390,
           "height": 844,
           "section": "cloud-workspace-settings"
+        }
+      ]
+    },
+    {
+      "id": "council",
+      "title": "Council",
+      "icon": "users",
+      "sections": [
+        {
+          "id": "council",
+          "title": "Council round table"
         },
         {
-          "name": "CloudSettingsAddKey",
-          "title": "Add AI key",
+          "id": "council-seat",
+          "title": "A seat",
+          "parent": "council"
+        },
+        {
+          "id": "council-climb",
+          "title": "Climb history",
+          "parent": "council"
+        },
+        {
+          "id": "council-phone",
+          "title": "Phone",
+          "parent": "council"
+        },
+        {
+          "id": "council-setup",
+          "title": "Setup",
+          "parent": "council"
+        },
+        {
+          "id": "parts",
+          "title": "Parts"
+        }
+      ],
+      "boards": [
+        {
+          "name": "CanvasCouncil",
+          "title": "Council: running",
           "x": 0,
-          "y": 4888,
-          "width": 560,
-          "height": 720,
-          "section": "cloud-workspace-add-key"
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
         },
         {
-          "name": "CloudSettingsAddKeyOpenAI",
-          "title": "Add AI key: OpenAI",
-          "x": 640,
-          "y": 4888,
-          "width": 560,
-          "height": 720,
-          "section": "cloud-workspace-add-key"
+          "name": "CanvasCouncilReviewing",
+          "title": "Council: review running",
+          "x": 0,
+          "y": 2136,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
         },
         {
-          "name": "CloudSettingsAddKeyCompatible",
-          "title": "Add AI key: OpenAI-compatible",
-          "x": 1280,
-          "y": 4888,
-          "width": 560,
-          "height": 720,
-          "section": "cloud-workspace-add-key"
+          "name": "CanvasCouncilReview",
+          "title": "Council: council review, no climb",
+          "x": 1520,
+          "y": 4096,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
         },
         {
-          "name": "CloudSettingsAddKeyTesting",
-          "title": "Add AI key: testing",
-          "x": 1920,
-          "y": 4888,
-          "width": 560,
-          "height": 720,
-          "section": "cloud-workspace-add-key"
+          "name": "CanvasCouncilReviewLimited",
+          "title": "Council: review, a seat at its usage limit",
+          "x": 4688,
+          "y": 2136,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
         },
         {
-          "name": "CloudSettingsAddKeyOk",
-          "title": "Add AI key: ok",
-          "x": 2560,
-          "y": 4888,
-          "width": 560,
-          "height": 720,
-          "section": "cloud-workspace-add-key"
+          "name": "CanvasCouncilReviewFailed",
+          "title": "Council: review, a seat with no verdict",
+          "x": 0,
+          "y": 3116,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
         },
         {
-          "name": "CloudSettingsAddKeyFailed",
-          "title": "Add AI key: failed",
-          "x": 3200,
-          "y": 4888,
-          "width": 560,
-          "height": 720,
-          "section": "cloud-workspace-add-key"
+          "name": "CanvasCouncilReviewStopped",
+          "title": "Council: review stopped",
+          "x": 1520,
+          "y": 3116,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewDark",
+          "title": "Council: review done, dark",
+          "x": 3040,
+          "y": 3116,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilReviewSeat",
+          "title": "Council: review, a verdict",
+          "x": -1584,
+          "y": 4208,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilReviewPhone",
+          "title": "Council: review done, phone",
+          "x": 4624,
+          "y": 4208,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilSetup",
+          "title": "Council setup: full climb",
+          "x": 1584,
+          "y": 112,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupReview",
+          "title": "Council setup: council review",
+          "x": 3104,
+          "y": 112,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupAgents",
+          "title": "Council setup: pick an agent",
+          "x": 1584,
+          "y": 1092,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupBlocked",
+          "title": "Council setup: no agent for a seat",
+          "x": 3104,
+          "y": 1092,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupReviewPhone",
+          "title": "Council setup: review, phone",
+          "x": 5094,
+          "y": 4208,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasAgentMark",
+          "title": "Agent marks",
+          "x": 4816,
+          "y": -436,
+          "width": 900,
+          "height": 180,
+          "section": "parts"
+        },
+        {
+          "name": "CanvasCouncilBaseline",
+          "title": "Council: baseline",
+          "x": 0,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilBuilding",
+          "title": "Council: the agent builds",
+          "x": 3040,
+          "y": 4096,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilBuildingLimited",
+          "title": "Council: the agent is at its limit",
+          "x": 3040,
+          "y": 5076,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilPicking",
+          "title": "Council: blind pick",
+          "x": 0,
+          "y": 5300,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilLimited",
+          "title": "Council: one seat at its usage limit",
+          "x": 1520,
+          "y": 5300,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilFailed",
+          "title": "Council: one seat failed",
+          "x": 3040,
+          "y": 6056,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilUnchanged",
+          "title": "Council: nothing changed",
+          "x": 0,
+          "y": 6280,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilPaused",
+          "title": "Council: paused after two lost rounds",
+          "x": 1520,
+          "y": 6280,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilStopped",
+          "title": "Council: stopped",
+          "x": 3040,
+          "y": 7036,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilFinished",
+          "title": "Council: finished",
+          "x": 0,
+          "y": 7260,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilUsed",
+          "title": "Council: round used",
+          "x": 1520,
+          "y": 7260,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilDark",
+          "title": "Council: running, dark",
+          "x": 3040,
+          "y": 8016,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilSeat",
+          "title": "Council: a seat, done",
+          "x": -1584,
+          "y": 5188,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatReading",
+          "title": "Council: a seat, working",
+          "x": -1584,
+          "y": 6168,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatLimited",
+          "title": "Council: a seat at its usage limit",
+          "x": -1584,
+          "y": 7148,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatFailed",
+          "title": "Council: a seat with no verdict",
+          "x": -1584,
+          "y": 8128,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatDark",
+          "title": "Council: a seat, done, dark",
+          "x": -1584,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilPhone",
+          "title": "Council: running, phone",
+          "x": 4624,
+          "y": 5132,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneSeat",
+          "title": "Council: a seat, phone",
+          "x": 5094,
+          "y": 5132,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneFinished",
+          "title": "Council: finished, phone",
+          "x": 4624,
+          "y": 6056,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneDark",
+          "title": "Council: running, phone, dark",
+          "x": 5094,
+          "y": 6056,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilSetupSame",
+          "title": "Council setup: same agent",
+          "x": 1584,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupDark",
+          "title": "Council setup: pick an agent, dark",
+          "x": 3104,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupPhone",
+          "title": "Council setup: phone",
+          "x": 4624,
+          "y": 6980,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilClimb",
+          "title": "Council: climb, round 2 running",
+          "x": 3104,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbPaused",
+          "title": "Council: climb, paused",
+          "x": 4624,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbFinished",
+          "title": "Council: climb, finished",
+          "x": 3104,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbDark",
+          "title": "Council: climb, finished, dark",
+          "x": 4624,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilPhoneClimb",
+          "title": "Council: climb, phone",
+          "x": 5094,
+          "y": 6980,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        }
+      ]
+    },
+    {
+      "id": "hosted-review",
+      "title": "Hosted review",
+      "icon": "git-pull-request",
+      "sections": [
+        {
+          "id": "hosted-review",
+          "title": "Review of a pull request"
+        },
+        {
+          "id": "hosted-review-search",
+          "title": "Search and all boards",
+          "parent": "hosted-review"
+        },
+        {
+          "id": "hosted-review-states",
+          "title": "Nothing to review",
+          "parent": "hosted-review"
+        },
+        {
+          "id": "hosted-review-phone",
+          "title": "Phone",
+          "parent": "hosted-review"
+        }
+      ],
+      "boards": [
+        {
+          "name": "HostedReview",
+          "title": "Hosted review",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewNew",
+          "title": "Hosted review: new and removed",
+          "x": 1520,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewReached",
+          "title": "Hosted review: changed through another file",
+          "x": 0,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewDark",
+          "title": "Hosted review: dark",
+          "x": 1520,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewNone",
+          "title": "Hosted review: no board changed",
+          "x": 64,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewNoBaseline",
+          "title": "Hosted review: nothing to compare with",
+          "x": 1584,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewPhone",
+          "title": "Hosted review: phone",
+          "x": 3232,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneReached",
+          "title": "Hosted review: phone, through another file",
+          "x": 3702,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneDark",
+          "title": "Hosted review: phone, dark",
+          "x": 3232,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewSearch",
+          "title": "Hosted review: search",
+          "x": 4300,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchResults",
+          "title": "Hosted review: search results",
+          "x": 5820,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchEmpty",
+          "title": "Hosted review: search with no result",
+          "x": 7340,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchDark",
+          "title": "Hosted review: search, dark",
+          "x": 4300,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewBoard",
+          "title": "Hosted review: a board from search",
+          "x": 5820,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAll",
+          "title": "Hosted review: all boards",
+          "x": 7340,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllDark",
+          "title": "Hosted review: all boards, dark",
+          "x": 4300,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewPhoneSearch",
+          "title": "Hosted review: phone, search",
+          "x": 3702,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneBoard",
+          "title": "Hosted review: phone, a board from search",
+          "x": 3232,
+          "y": 3920,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewAllAffected",
+          "title": "Hosted review: all boards, with the affected ones",
+          "x": 5820,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllAffectedDark",
+          "title": "Hosted review: all boards, with the affected ones, dark",
+          "x": 7340,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllDrawing",
+          "title": "Hosted review: all boards, some without a picture",
+          "x": 8860,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewOnlyAffected",
+          "title": "Hosted review: no board was edited",
+          "x": 64,
+          "y": 3052,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewCompare",
+          "title": "Hosted review: compare one board",
+          "x": 3040,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewCompareFade",
+          "title": "Hosted review: compare one board, fade",
+          "x": 4560,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewCompareDark",
+          "title": "Hosted review: compare one board, dark",
+          "x": 6080,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewPhoneCompare",
+          "title": "Hosted review: compare one board, phone",
+          "x": 3702,
+          "y": 3920,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneAll",
+          "title": "Hosted review: all boards, phone",
+          "x": 3232,
+          "y": 4844,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneNew",
+          "title": "Hosted review: new and removed boards, phone",
+          "x": 3702,
+          "y": 4844,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewBoardAffected",
+          "title": "Hosted review: a board that uses an edited part",
+          "x": 8860,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
         }
       ]
     }

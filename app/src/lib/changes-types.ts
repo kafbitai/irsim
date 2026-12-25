@@ -1,4 +1,4 @@
-import type { BoardChange } from './compare-designs'
+import type { BoardChange } from './compare-designs.mjs'
 
 /**
  * One version of a board as a frame shows it. `src` is the address of the frame and changes with its

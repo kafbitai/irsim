@@ -54,6 +54,7 @@ export {
   TriangleAlert,
   WrapText,
   Ungroup,
+  Users,
   X,
   Unplug,
 } from 'lucide-react'

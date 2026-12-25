@@ -24,9 +24,8 @@ export const heatSideOf = (src: string | null, width: number, height: number): H
 
 const contentOf = async ({ board, at }: HeatSide): Promise<string> => (at === null ? (await closureOf(board)).render : at)
 
-const render = async (browser: Browser, base: string, side: HeatSide, theme: string, now: number): Promise<{ pixels: Pixels; drawn: Drawn[] }> => {
+const render = async (browser: Browser, base: string, side: HeatSide, which: 'old' | 'new', theme: string, now: number): Promise<{ pixels: Pixels; drawn: Drawn[] }> => {
   const { board, at, width, height } = side
-  const which = at === null ? 'new' : 'old'
   const path = `${at === null ? '' : `at/${at}/`}${board}?theme=${theme}`
   let drawn: Drawn[] = []
   const read = async (page: Page) => {
@@ -58,8 +57,8 @@ export const heatOf = async (base: string, before: HeatSide, after: HeatSide, th
     const heat = await withBrowser(async (browser) => {
       // Both versions see the same clock, so a board that shows the time does not look changed.
       const now = Date.now()
-      const old = await render(browser, base, before, theme, now)
-      const current = await render(browser, base, after, theme, now)
+      const old = await render(browser, base, before, 'old', theme, now)
+      const current = await render(browser, base, after, 'new', theme, now)
       const map = heatMap(old.pixels, current.pixels)
       return { ...map, areas: nameAreas(map.areas, old.drawn, current.drawn) }
     })

@@ -6,18 +6,25 @@ import { changesHref } from './model'
 export type PairBoard = Pick<ManifestBoard, 'name' | 'title' | 'hash' | 'width' | 'height' | 'variantOf' | 'variantLabel'>
 
 const KIND = 'board:'
+const ROUND = /^council:(k_[a-z0-9]+):(\d{1,2})$/
 
-/** What the open board is compared with: the start of the branch, its last approval, or another board. */
-export type Source = { kind: 'branch' } | { kind: 'approval' } | { kind: 'board'; board: string }
+/** What the open board is compared with: the start of the branch, its last approval, another board, or a round of a climb. */
+export type Source = { kind: 'branch' } | { kind: 'approval' } | { kind: 'board'; board: string } | { kind: 'round'; council: string; round: number }
 
 /** Reads `?with=`. Anything it does not know is the default source, the branch. */
 export const sourceIn = (search: { get: (name: string) => string | null }): Source => {
   const source = search.get('with')
   if (source === 'approval') return { kind: 'approval' }
+  const [, council, round] = ROUND.exec(source ?? '') ?? []
+  if (council && round) return { kind: 'round', council, round: Number(round) }
   return source?.startsWith(KIND) ? { kind: 'board', board: source.slice(KIND.length) } : { kind: 'branch' }
 }
 
 export const approvalHref = (page: string, board: string): string => `${changesHref(page, board)}?with=approval`
+
+/** The address of a round of a climb against the version it was judged against. */
+export const roundHref = (page: string, board: string, council: string, round: number): string =>
+  `${changesHref(page, board)}?with=council:${council}:${round}`
 
 const titleOf = ({ title, name }: PairBoard): string => title || name
 
