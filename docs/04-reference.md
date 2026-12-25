@@ -78,6 +78,9 @@ Prints an address of this canvas that stays the same across restarts, for an Orc
 | `--page <id>`, `--board <name>` | Open this page, and this board on it |
 | `--host <addr>` | Save the address links listen on: `127.0.0.1` (the default), `0.0.0.0` or `::`. A canvas with no host of its own uses it too |
 | `--public-host <name>` | With `--host`, the name or IPv4 address in the links. Without it irsim takes `IRSIM_PUBLIC_HOST`, or detects the host |
+| `--watch on`, `--watch off` | On the computer of an Orca bot: report the status of its items to the paired computers whose canvas they link. Off by default |
+| `--at-login on`, `--at-login off` | Install or remove a login service that starts the links. Off by default |
+| `--start` | Start the gateway when this computer has links. The login service runs this |
 | `--forget` | Drop the link of this project. Its canvas is then no longer started or stopped for an item |
 
 ### `irsim build [--design-dir <path>]`
