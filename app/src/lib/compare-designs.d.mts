@@ -3,13 +3,14 @@ export type DesignFiles = ReadonlyMap<string, string | Uint8Array>
 
 /**
  * Why a board changed. `source`: its own file. `import`: a board it imports, directly or through
- * another one, or the board file this frame renders. `shared`: a file of `shared/`. `board`: the
+ * another one, or the board file this frame renders. `shared`: a file of `shared/`,
+ * with `own` when it is no CSS or script and the file of the board itself names it. `board`: the
  * frame renders another board file. `frame`: its width, height or device. `variant`: its base or label.
  */
 export type BoardChange =
   | { kind: 'source' | 'title' | 'props' | 'board' | 'frame' | 'variant' }
   | { kind: 'import'; name: string }
-  | { kind: 'shared'; path: string }
+  | { kind: 'shared'; path: string; own?: true }
 
 export type ComparedBoard = {
   name: string

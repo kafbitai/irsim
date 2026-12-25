@@ -67,7 +67,7 @@ body{margin:0}
 <sc-if value="{{showViews}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
 <span style="flex:1"></span>
 </sc-if>
-<sc-if value="{{round}}"><span style="flex-shrink:0;padding-right:4px;font-size:13px;font-weight:500;white-space:nowrap"><sc-if value="{{wide}}"><span style="font-weight:400;color:var(--muted-foreground)">Compared with </span></sc-if>{{oldLabel}}</span></sc-if>
+<sc-if value="{{fixed}}"><span style="flex-shrink:0;padding-right:4px;font-size:13px;font-weight:500;white-space:nowrap"><sc-if value="{{wide}}"><span style="font-weight:400;color:var(--muted-foreground)">Compared with </span></sc-if>{{fixedBase}}</span></sc-if>
 <sc-if value="{{hasMenu}}"><div style="position:relative;flex-shrink:0"><button type="button" class="ch-btn" aria-haspopup="dialog" aria-expanded="{{menuExpanded}}" aria-label="Compare with {{base}}" onClick="{{toggleMenu}}"><sc-if value="{{wide}}"><span style="color:var(--muted-foreground);font-weight:400">Compare with</span></sc-if>{{base}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button>
 <sc-if value="{{menuOpen}}"><div role="dialog" aria-label="Compare with" class="ch-menu">
 <sc-for list="{{sources}}" as="g"><h2 class="ch-h" style="padding:8px 8px 4px">{{g.label}}</h2>
@@ -114,7 +114,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","noHeat","failed","resized","new","removed","unchanged","noApproval"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"with":{"editor":"enum","default":"main","options":["main","approval","variant","board","round"]},"menu":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","noHeat","failed","resized","new","removed","unchanged","noApproval"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"with":{"editor":"enum","default":"main","options":["main","approval","variant","board","round","site"]},"menu":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":900}}'>
 // Squares of 16 px that differ between the two renders of CanvasChangeSample, as column.row.level.
 // Level 1 to 4 is the share of changed pixels in the square, in quarters.
 const CELLS = '35.1.1 36.1.2 37.1.2 38.1.2 39.1.2 40.1.2 41.1.2 42.1.2 43.1.1 35.2.2 36.2.4 37.2.4 38.2.4 39.2.4 40.2.4 41.2.4 42.2.4 43.2.2 35.3.1 36.3.3 37.3.3 38.3.3 39.3.3 40.3.3 41.3.3 42.3.3 43.3.2 37.7.3 38.7.4 39.7.4 40.7.4 41.7.1 37.8.1 38.8.2 39.8.2 40.8.2 9.9.1 1.11.1 2.11.2 3.11.2 4.11.2 5.11.2 6.11.2 7.11.2 1.12.1 2.12.1 3.12.1 4.12.1 5.12.1 6.12.1 7.12.1 13.19.2 14.19.3 15.19.3 16.19.3 17.19.3 18.19.3 19.19.3 20.19.3 21.19.3 22.19.3 23.19.3 24.19.3 25.19.3 26.19.3 27.19.3 28.19.3 29.19.3 30.19.3 31.19.3 32.19.3 33.19.3 34.19.3 35.19.3 36.19.3 37.19.3 38.19.3 39.19.3 40.19.3 41.19.3 42.19.3 43.19.1 13.20.3 14.20.4 15.20.4 16.20.4 17.20.4 18.20.4 19.20.4 20.20.4 21.20.4 22.20.4 23.20.4 24.20.4 25.20.4 26.20.4 27.20.4 28.20.4 29.20.4 30.20.4 31.20.4 32.20.4 33.20.4 34.20.4 35.20.4 36.20.4 37.20.4 38.20.4 39.20.4 40.20.4 41.20.4 42.20.4 43.20.2 13.21.3 14.21.4 15.21.4 16.21.4 17.21.4 18.21.4 19.21.4 20.21.4 21.21.4 22.21.4 23.21.4 24.21.4 25.21.4 26.21.4 27.21.4 28.21.4 29.21.4 30.21.4 31.21.4 32.21.4 33.21.4 34.21.4 35.21.4 36.21.4 37.21.4 38.21.4 39.21.4 40.21.4 41.21.4 42.21.4 43.21.2 13.22.1 14.22.1 15.22.1 16.22.1 17.22.1 18.22.1 19.22.1 20.22.1 21.22.1 22.22.1 23.22.1 24.22.1 25.22.1 26.22.1 27.22.1 28.22.1 29.22.1 30.22.1 31.22.1 32.22.1 33.22.1 34.22.1 35.22.1 36.22.1 37.22.1 38.22.1 39.22.1 40.22.1 41.22.1 42.22.1'
@@ -155,9 +155,11 @@ class Component extends BoardLogic {
     const { view, side, area, blinking, list, menu } = this.state
     const source = this.props.with
     const round = source === 'round'
+    // The review page of an exported site: one old version, and no heat map.
+    const site = source === 'site'
     const pair = source === 'variant' || source === 'board' || round
     const approval = source === 'approval'
-    const [oldLabel, newLabel] = { main: ['Before', 'After'], approval: ['Before', 'After'], variant: ['Original', 'Compact'], board: ['Team', 'Members'], round: ['Round 1', 'Round 2'] }[source]
+    const [oldLabel, newLabel] = { main: ['Before', 'After'], approval: ['Before', 'After'], variant: ['Original', 'Compact'], board: ['Team', 'Members'], round: ['Round 1', 'Round 2'], site: ['Before', 'After'] }[source]
     const fade = this.fade
     const phone = size === 'phone'
     const single = state === 'new' || state === 'removed'
@@ -200,18 +202,20 @@ class Component extends BoardLogic {
       msg: messages[state] || {},
       hasBase,
       round,
-      hasMenu: !round,
-      backHref: round ? 'CanvasCouncilClimb.html' : 'CanvasApp.html',
-      backLabel: round ? 'Back to council' : 'Back to canvas',
+      fixed: round || site,
+      fixedBase: site ? (phone ? 'main' : 'main, 3159acc') : oldLabel,
+      hasMenu: !round && !site,
+      backHref: round ? 'CanvasCouncilClimb.html' : site ? 'HostedReview.html' : 'CanvasApp.html',
+      backLabel: round ? 'Back to council' : site ? 'Back to changes' : 'Back to canvas',
       base: pair ? oldLabel : approval ? 'Last approval' : hasBase ? (phone ? 'main' : 'main, 3159acc') : 'nothing',
-      title: { main: 'Team', approval: 'Team', variant: 'Team compact', board: 'Members', round: 'Team' }[source],
+      title: { main: 'Team', approval: 'Team', variant: 'Team compact', board: 'Members', round: 'Team', site: 'Team' }[source],
       oldLabel,
       newLabel,
       onOld: pair ? `On ${oldLabel}` : 'On before',
       onNew: pair ? `On ${newLabel}` : 'On after',
       whyTitle: pair ? 'What you compare' : 'Why it changed',
       hasHidden: hasBase && !pair,
-      hiddenText: approval ? '9 unchanged boards are hidden. 8 boards have no approved version.' : '14 unchanged boards are hidden.',
+      hiddenText: site ? '120 unchanged boards are hidden.' : approval ? '9 unchanged boards are hidden. 8 boards have no approved version.' : '14 unchanged boards are hidden.',
       menuOpen: menu,
       menuExpanded: menu ? 'true' : 'false',
       toggleMenu: go({ menu: !menu, list: false }),
@@ -222,13 +226,19 @@ class Component extends BoardLogic {
           : source !== 'board' ? { label: 'Variants', items: [{ label: 'Compact' }, { label: 'Cards' }] } : null,
         { label: 'Boards of this page', search: true, items: [source === 'board' ? { label: 'Team', picked: true } : { label: 'Members' }, { label: 'Plans' }, { label: 'Projects' }, { label: 'TeamInvite' }] },
       ].filter(Boolean).map((group) => ({ search: false, ...group, items: group.items.map((item) => ({ note: '', picked: false, off: false, opacity: item.off ? 0.5 : 1, on: item.picked ? 'true' : 'false', ...item })) })),
-      views: [['toggle', 'Before / After'], ['fade', 'Fade'], ['heat', 'Heat map']].map(([id, label]) => ({ label, on: view === id ? 'true' : 'false', pick: go({ view: id }) })),
+      views: [['toggle', 'Before / After'], ['fade', 'Fade'], ['heat', 'Heat map']].filter(([id]) => id !== 'heat' || !site).map(([id, label]) => ({ label, on: view === id ? 'true' : 'false', pick: go({ view: id }) })),
       groups: round
         ? [{ label: 'Rounds of this climb', items: [{ label: 'Round 1', note: heat ? '4.0%' : '' }, { label: 'Round 2', note: heat ? '7.3%' : '', on: 'true' }] }]
         : pair
         ? [source === 'variant' ? { label: 'Variants of Team', items: [{ label: 'Compact', note: heat ? '7.3%' : '', on: 'true' }, { label: 'Cards', note: heat ? '12.4%' : '' }] } : { label: 'Compared with Team', items: [{ label: 'Members', note: heat ? '7.3%' : '', on: 'true' }] }]
         : approval
         ? [{ label: 'Changed', items: [{ label: 'Team', note: heat ? '7.3%' : '', on: 'true' }, { label: 'Projects', note: heat ? '1.1%' : '' }].slice(state === 'noApproval' ? 1 : 0) }]
+        : site
+        ? [
+            { label: 'Changed', items: [{ label: 'Team', note: '', on: 'true' }, { label: 'TeamAdmin', note: '' }, { label: 'TeamSidebar', note: '' }] },
+            { label: 'New', items: [{ label: 'TeamInvite', note: '' }] },
+            { label: 'Removed', items: [{ label: 'TeamOld', note: '' }] },
+          ]
         : hasBase
         ? [
             { label: 'Changed', items: [{ label: 'Team', note: same ? '0%' : '7.3%', on: state in { new: 1, removed: 1, unchanged: 1 } ? 'false' : 'true' }, { label: 'Projects', note: '1.1%' }, { label: 'TeamSidebar', note: '4.0%' }] },
@@ -279,8 +289,8 @@ class Component extends BoardLogic {
       }),
       legend: OPACITY,
       showSide: ready || single || same || state === 'noHeat',
-      hasAreas: ready,
-      why: { new: 'It is new, so there is no old version.', removed: 'It was removed, so there is no new version.', resized: 'Its own file, and its size, from 720 x 520 to 720 x 576.' }[state] || { main: 'Its own file, and the imported board TeamSidebar.', approval: 'Its own file, and the imported board TeamSidebar.', variant: 'Compact is a variant of Team.', board: 'Team and Members are two boards of this page.', round: 'Round 2 was reverted: most seats did not pick it, and Pi fell by 2.' }[source],
+      hasAreas: ready && !site,
+      why: { new: 'It is new, so there is no old version.', removed: 'It was removed, so there is no new version.', resized: 'Its own file, and its size, from 720 x 520 to 720 x 576.' }[state] || { main: 'Its own file, and the imported board TeamSidebar.', approval: 'Its own file, and the imported board TeamSidebar.', variant: 'Compact is a variant of Team.', board: 'Team and Members are two boards of this page.', round: 'Round 2 was reverted: most seats did not pick it, and Pi fell by 2.', site: 'Its own file, and the imported board TeamSidebar.' }[source],
       hasTag: hasBase && state !== 'unchanged' && state !== 'noApproval' && !pair,
       tag: { new: 'New', removed: 'Removed' }[state] || 'Changed',
       tagBg: { new: 'var(--info)', removed: 'var(--destructive-tint)' }[state] || 'var(--warning)',

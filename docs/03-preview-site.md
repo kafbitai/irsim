@@ -29,6 +29,7 @@ src/<hash>.txt    the source of each imported board, stored once for all frames
 pictures/*.webp   only with --pictures: a picture and a thumbnail (-s) of each board, named by its content
 runtime/*.js      the board runtime from app/public/runtime
 _headers          noindex, and a long cache for src/ and pictures/, read by Cloudflare Workers static assets and Pages
+review.js, .css   only with --base: the review of what changed, see Viewer
 changes.json      only with --base: the added, changed, renamed and removed boards
 base/b/index.html only with --base: ?board=<Board> shows the old version of a board
 base/b/shared*    only with --base: the shared files of the old version
@@ -102,8 +103,9 @@ A change that reaches a board through another file counts:
   file is still in `sharedFiles`.
 
 So one edit of a component or a stylesheet can reach hundreds of boards. `changed` has only the
-boards with a change of their own. A board whose only changes are `import` and `shared` is in
-`reached`, under each file that changed it, and `count` counts it once. Files that reach the same
+boards with a change of their own. An image, font or other file of `shared/` that is no CSS or script
+counts as a change of the board when the file of the board names it, and has `"own": true`. A board
+that changed only through other files is in `reached`, under each file that changed it, and `count` counts it once. Files that reach the same
 boards share an entry. Every such board is listed, also when it looks the same, because the command
 compares files and not pictures. Its old version is at `base/b/?board=<Board>`.
 
@@ -169,6 +171,22 @@ whole page to the window width and has zoom controls; the board view fits one bo
 the raw frame. `#/page/<id>`, `#/board/<page>/<name>` and `#/board/<Name>` (the first page that
 lists it) are the routes. Only frames in view mount, six at a time, so a large
 page does not open every frame at once. Ctrl or Cmd with the wheel zooms at the pointer.
+
+### Review of a pull request
+
+With `--base` the site opens on what changed. The boards `HostedReview*` in `design/` draw this view.
+
+- **Changes** (`#/changes`) shows every edited board, old next to new, and on a phone old above new. Both
+  are live. **Compare** (`#/compare/<Board>`) puts them in the same place, with a switch (key B), a fade
+  and a blink.
+- **Edited / All affected** picks which boards count. Edited is the first choice: boards with a change of
+  their own, and new, renamed and removed boards. All affected adds the ones in `reached`, under the file
+  that changed them. The choice counts for the list, the changes and the outlines.
+- **All boards** (`#/all`, `#/page/<id>`) is the canvas of a page. Changed boards have an outline, and the
+  others look as they always do. It opens on the page with the most changed boards.
+- **Search** (Ctrl or Cmd and K) finds any board by its title or file name, the changed ones first.
+- When only a shared file changed, no board counts as edited. The page says so and offers all affected ones.
+- Without `changes.json`, for example when a host blocks it, the plain viewer shows.
 
 The frame posts the same messages as on the canvas: `ready` clears the loading veil, `error` shows
 the message on the card, `navigate` moves the viewer to the linked board, and `open-url` opens

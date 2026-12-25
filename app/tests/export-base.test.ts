@@ -121,6 +121,41 @@ describe('irsim export --base', () => {
     expect(read('b/shared.css')).toContain('blue')
   })
 
+  it('counts a shared image as an edit of the board that names it, and not of the boards that import that board', () => {
+    write({
+      'Home.html': board('home <import name="Card"></import>'),
+      'Card.html': board('<img src="shared/logo.svg">'),
+      'Dark.html': board('<img src="shared/dark-logo.svg">'),
+      'shared/logo.svg': '<svg>old</svg>',
+      'shared/dark-logo.svg': '<svg>dark</svg>',
+      'canvas.json': canvas({ name: 'Home' }, { name: 'Card' }, { name: 'Dark' }),
+    })
+    commit()
+    write({ 'shared/logo.svg': '<svg>new</svg>' })
+
+    run('HEAD')
+    const changes = JSON.parse(read('changes.json'))
+    expect(changes.changed.map(({ after }: { after: { name: string } }) => after.name)).toEqual(['Card'])
+    expect(changes.changed[0].changes).toEqual([{ kind: 'shared', path: 'shared/logo.svg', own: true }])
+    expect(changes.reached.files).toContainEqual({ causes: [{ kind: 'shared', path: 'shared/logo.svg' }], boards: expect.arrayContaining(['Home']) })
+  })
+
+  it('starts the review only in a site with a base, also in a folder that had one', () => {
+    write({ 'Home.html': board('home') })
+    commit()
+    run('HEAD')
+    const page = read('index.html')
+    expect(page.indexOf('src="review.js"')).toBeGreaterThan(0)
+    expect(page.indexOf('src="review.js"')).toBeLessThan(page.indexOf('src="preview.js"'))
+    expect(read('data.js')).toContain('"review":true')
+    expect(existsSync(join(out, 'review.js'))).toBe(true)
+
+    spawnSync('node', [LAUNCHER, 'export', '--design-dir', join(repo, 'web/design'), '--out', out], { encoding: 'utf8' })
+    expect(read('index.html')).not.toContain('src="review.js"')
+    expect(read('data.js')).not.toContain('"review"')
+    expect(existsSync(join(out, 'review.js'))).toBe(false)
+  })
+
   it('says there is no baseline when the base has no design folder', () => {
     writeFileSync(join(repo, 'README.md'), 'x')
     commit()

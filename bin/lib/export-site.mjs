@@ -191,7 +191,8 @@ const framesIn = (designDir, sources) => {
   return frames
 }
 
-const REACHED = new Set(['import', 'shared'])
+/** A change that comes from another file. An image or font that the board itself names is an edit of the board. */
+const isInherited = ({ kind, own }) => kind === 'import' || (kind === 'shared' && !own)
 
 /**
  * The boards nobody edited, by the file that changed them. A board is listed under each such file.
@@ -277,7 +278,7 @@ const writeChanges = ({ design, out, base, sources, pageOf, store, rootOf }) =>
         .filter((pair) => pair.before && pair.after)
 
     const all = pairs(compared.changed)
-    const isReached = ({ changes }) => changes.every(({ kind }) => REACHED.has(kind))
+    const isReached = ({ changes }) => changes.every(isInherited)
     const changes = {
       status: compared.status,
       changed: all.filter((pair) => !isReached(pair)),
@@ -357,6 +358,8 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
 
   const data = {
     title,
+    // The viewer then opens on what changed, which it reads from `changes.json`.
+    ...(base === undefined ? {} : { review: true }),
     pages: pages.map((page) => ({
       id: page.id,
       title: page.title,
@@ -412,9 +415,13 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   }
   copyFileSync(join(ASSETS, 'preview.css'), join(out, 'preview.css'))
   copyFileSync(join(ASSETS, 'preview.js'), join(out, 'preview.js'))
+  for (const file of REVIEW_FILES) {
+    if (data.review) copyFileSync(join(ASSETS, file), join(out, file))
+    else rmSync(join(out, file), { force: true })
+  }
 
   writeData(out, data)
-  writeFileSync(join(out, 'index.html'), indexHtml(title))
+  writeFileSync(join(out, 'index.html'), indexHtml(title, data.review))
   // Read by Cloudflare Workers static assets and Pages; other hosts serve it as a plain file.
   writeFileSync(join(out, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n/src/*\n  Cache-Control: private, max-age=31536000, immutable\n/pictures/*\n  Cache-Control: private, max-age=31536000, immutable\n')
 
@@ -447,7 +454,9 @@ export const addPictures = async ({ outDir, data }, options) => {
   return made
 }
 
-const indexHtml = (title) => `<!doctype html>
+const REVIEW_FILES = ['review.css', 'review.js']
+
+const indexHtml = (title, review) => `<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
@@ -456,7 +465,7 @@ const indexHtml = (title) => `<!doctype html>
 ${NOINDEX}
 <link rel="icon" href="${FAVICON}">
 <title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="preview.css">${review ? '\n<link rel="stylesheet" href="review.css">' : ''}
 </head>
 <body>
 <div class="pv-app" id="pv-app">
@@ -465,7 +474,7 @@ ${NOINDEX}
 </div>
 <div class="pv-backdrop" id="pv-backdrop"></div>
 <script src="data.js"></script>
-<script src="preview.js"></script>
+${review ? '<script src="review.js"></script>\n' : ''}<script src="preview.js"></script>
 </body>
 </html>
 `

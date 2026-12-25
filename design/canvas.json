@@ -4259,6 +4259,295 @@
           "section": "council-phone"
         }
       ]
+    },
+    {
+      "id": "hosted-review",
+      "title": "Hosted review",
+      "icon": "git-pull-request",
+      "sections": [
+        {
+          "id": "hosted-review",
+          "title": "Review of a pull request"
+        },
+        {
+          "id": "hosted-review-search",
+          "title": "Search and all boards",
+          "parent": "hosted-review"
+        },
+        {
+          "id": "hosted-review-states",
+          "title": "Nothing to review",
+          "parent": "hosted-review"
+        },
+        {
+          "id": "hosted-review-phone",
+          "title": "Phone",
+          "parent": "hosted-review"
+        }
+      ],
+      "boards": [
+        {
+          "name": "HostedReview",
+          "title": "Hosted review",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewNew",
+          "title": "Hosted review: new and removed",
+          "x": 1520,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewReached",
+          "title": "Hosted review: changed through another file",
+          "x": 0,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewDark",
+          "title": "Hosted review: dark",
+          "x": 1520,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewNone",
+          "title": "Hosted review: no board changed",
+          "x": 64,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewNoBaseline",
+          "title": "Hosted review: nothing to compare with",
+          "x": 1584,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewPhone",
+          "title": "Hosted review: phone",
+          "x": 3232,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneReached",
+          "title": "Hosted review: phone, through another file",
+          "x": 3702,
+          "y": 2072,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneDark",
+          "title": "Hosted review: phone, dark",
+          "x": 3232,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewSearch",
+          "title": "Hosted review: search",
+          "x": 4300,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchResults",
+          "title": "Hosted review: search results",
+          "x": 5820,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchEmpty",
+          "title": "Hosted review: search with no result",
+          "x": 7340,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewSearchDark",
+          "title": "Hosted review: search, dark",
+          "x": 4300,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewBoard",
+          "title": "Hosted review: a board from search",
+          "x": 5820,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAll",
+          "title": "Hosted review: all boards",
+          "x": 7340,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllDark",
+          "title": "Hosted review: all boards, dark",
+          "x": 4300,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewPhoneSearch",
+          "title": "Hosted review: phone, search",
+          "x": 3702,
+          "y": 2996,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneBoard",
+          "title": "Hosted review: phone, a board from search",
+          "x": 3232,
+          "y": 3920,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewAllAffected",
+          "title": "Hosted review: all boards, with the affected ones",
+          "x": 5820,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllAffectedDark",
+          "title": "Hosted review: all boards, with the affected ones, dark",
+          "x": 7340,
+          "y": 4080,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewAllDrawing",
+          "title": "Hosted review: all boards, some without a picture",
+          "x": 8860,
+          "y": 2120,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewOnlyAffected",
+          "title": "Hosted review: no board was edited",
+          "x": 64,
+          "y": 3052,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewCompare",
+          "title": "Hosted review: compare one board",
+          "x": 3040,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewCompareFade",
+          "title": "Hosted review: compare one board, fade",
+          "x": 4560,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewCompareDark",
+          "title": "Hosted review: compare one board, dark",
+          "x": 6080,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewPhoneCompare",
+          "title": "Hosted review: compare one board, phone",
+          "x": 3702,
+          "y": 3920,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneAll",
+          "title": "Hosted review: all boards, phone",
+          "x": 3232,
+          "y": 4844,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneNew",
+          "title": "Hosted review: new and removed boards, phone",
+          "x": 3702,
+          "y": 4844,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewBoardAffected",
+          "title": "Hosted review: a board that uses an edited part",
+          "x": 8860,
+          "y": 3100,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-search"
+        }
+      ]
     }
   ],
   "overrides": {
