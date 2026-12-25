@@ -4578,6 +4578,69 @@
           "width": 1440,
           "height": 900,
           "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewOnlyAffected",
+          "title": "Hosted review: no board was edited",
+          "x": 64,
+          "y": 3052,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-states"
+        },
+        {
+          "name": "HostedReviewCompare",
+          "title": "Hosted review: compare one board",
+          "x": 3040,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewCompareFade",
+          "title": "Hosted review: compare one board, fade",
+          "x": 4560,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewCompareDark",
+          "title": "Hosted review: compare one board, dark",
+          "x": 6080,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review"
+        },
+        {
+          "name": "HostedReviewPhoneCompare",
+          "title": "Hosted review: compare one board, phone",
+          "x": 3702,
+          "y": 3920,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneAll",
+          "title": "Hosted review: all boards, phone",
+          "x": 3232,
+          "y": 4844,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneNew",
+          "title": "Hosted review: new and removed boards, phone",
+          "x": 3702,
+          "y": 4844,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
         }
       ]
     }

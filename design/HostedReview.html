@@ -69,6 +69,7 @@ body{margin:0}
 .hr-phone .hr-top{flex-wrap:wrap;padding:8px 8px 8px 12px}
 .hr-phone .hr-pair{flex-direction:column;gap:12px;padding:10px 12px 12px}
 .hr-phone .hr-intro{padding:12px}
+.hr-phone .hr-zoom button{height:44px;min-width:44px}
 .hr-phone .hr-row{min-height:52px;padding:4px 8px 4px 12px}
 </style>
 </helmet>
@@ -85,17 +86,20 @@ body{margin:0}
 <div class="hr-body">
 <sc-if value="{{showList}}">
 <nav class="hr-list" aria-label="Changed boards">
-<div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited 5</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected 293</button></div>
+<div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited {{editedCount}}</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected {{affectedCount}}</button></div>
 <sc-for list="{{groups}}" as="g"><h2 class="hr-h" style="display:flex;justify-content:space-between"><span>{{g.label}}</span><span>{{g.count}}</span></h2><sc-for list="{{g.items}}" as="i"><button type="button" class="hr-item" aria-current="{{i.on}}"><span class="hr-dot" style="background:{{g.dot}}"></span><span class="hr-cut">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
 <p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">120 boards did not change. Find them with search or in All boards.</p>
 <sc-if value="{{editedOnly}}"><p style="margin:8px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">288 more boards were not edited, but show a part or a style that was.</p></sc-if>
 </nav>
 </sc-if>
-<sc-if value="{{hasMsg}}"><main class="hr-msg"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="max-width:420px;line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><button type="button" class="hr-btn" style="margin-top:8px">Show all boards</button></main></sc-if>
+<sc-if value="{{hasMsg}}"><main class="hr-msg"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="max-width:420px;line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><button type="button" class="hr-btn" style="margin-top:8px">{{msg.action}}</button></main></sc-if>
 <sc-if value="{{showAll}}">
-<main class="hr-canvas" aria-label="All boards">
+<main class="hr-one" aria-label="All boards">
+<div class="hr-bar"><button type="button" class="hr-btn" style="min-width:0" aria-haspopup="listbox" aria-label="Page: People, 4 changed">People · 4 changed<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button><span class="hr-note">12 boards</span></div>
+<div class="hr-canvas">
 <sc-for list="{{spots}}" as="f"><div class="hr-spot" style="left:{{f.x}}px;top:{{f.y}}px"><div class="hr-cap"><span>{{f.name}}</span><sc-if value="{{f.tag}}"><span class="hr-tag" style="background:{{f.tagBg}};color:{{f.tagFg}}">{{f.tag}}</span></sc-if></div><div class="hr-frame" style="width:259px;height:187px;box-shadow:{{f.ring}}"><sc-if value="{{f.drawn}}"><div class="hr-layer" style="transform:scale(0.36)"><import name="CanvasChangeSample" version="{{f.version}}" theme="{{theme}}"></import></div></sc-if><sc-if value="{{f.waiting}}"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:0 16px;background:var(--muted);text-align:center"><span style="font-size:13px;font-weight:500">No picture yet</span><span style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Zoom in or open it to see it live</span></div></sc-if></div></div></sc-for>
 <div class="hr-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><span>36%</span><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button><button type="button">Fit changed</button></div>
+</div>
 </main>
 </sc-if>
 <sc-if value="{{showOne}}">
@@ -135,11 +139,12 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline","onlyAffected"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state, at, size, view, search, include, pictures } = this.props
     const phone = size === 'phone'
+    const onlyAffected = state === 'onlyAffected'
     const ready = state === 'ready'
     const scale = phone ? 0.47 : 0.765
     const amber = { tagBg: 'var(--warning)', tagFg: 'var(--warning-foreground)' }
@@ -156,8 +161,9 @@ class Component extends BoardLogic {
     const from = { changed: 0, new: 2, reached: 4 }[at]
     const open = at === 'reached'
     const messages = {
-      none: { title: 'No board changed', text: 'The boards in this pull request are the same as on main.' },
-      noBaseline: { title: 'Nothing to compare with yet', text: 'The branch main has no boards. The next pull request can compare with the boards of this one.' },
+      none: { title: 'No board changed', text: 'The boards in this pull request are the same as on main.', action: 'Show all boards' },
+      noBaseline: { title: 'Nothing to compare with yet', text: 'The branch main has no boards. The next pull request can compare with the boards of this one.', action: 'Show all boards' },
+      onlyAffected: { title: 'No board was edited', text: '288 boards show a part or a style that changed.', action: 'Show all affected' },
     }
     const current = { changed: 'Team', new: 'TeamInvite', reached: 'TeamSidebar' }[at]
     const listed = view !== 'board'
@@ -191,7 +197,7 @@ class Component extends BoardLogic {
       phone,
       wide: !phone,
       ready,
-      showList: ready && !phone,
+      showList: (ready || onlyAffected) && !phone,
       hasMsg: !ready,
       msg: messages[state] || {},
       against: state === 'noBaseline' ? 'Nothing to compare with' : 'Compared with main, 3159acc',
@@ -222,7 +228,7 @@ class Component extends BoardLogic {
       queryColor: search === 'open' ? 'var(--muted-foreground)' : 'var(--foreground)',
       hitGroups: hits,
       noHits: search === 'empty',
-      groups: [
+      groups: onlyAffected ? [] : [
         { label: 'Changed', count: 3, dot: amber.tagFg, items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },
         { label: 'New', count: 1, dot: green.tagFg, items: items([['TeamInvite']]) },
         { label: 'Removed', count: 1, dot: 'var(--destructive)', items: items([['TeamOld']]) },
@@ -234,6 +240,8 @@ class Component extends BoardLogic {
       cards: cards.slice(from),
       showReached: all,
       editedOnly: !all,
+      editedCount: onlyAffected ? 0 : 5,
+      affectedCount: onlyAffected ? 288 : 293,
       editedOn: all ? 'false' : 'true',
       affectedOn: all ? 'true' : 'false',
       segStyle: phone ? 'flex-shrink:0' : 'display:flex;margin-bottom:8px',
