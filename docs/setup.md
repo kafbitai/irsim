@@ -196,13 +196,13 @@ In the project root:
 ```bash
 irsim init [--design-dir <path>]
 irsim serve [--design-dir <path>] [--port <n>]
-irsim export [--design-dir <path>] [--out <dir>] [--title <text>]
+irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
 irsim connect antigravity [--uninstall]
 ```
 
 `irsim init` writes `.irsim.json` (`{ "designDir": "design" }`), adds `.irsim/` to `.gitignore`, and adds the managed block (`<!-- IRSIM_START -->` to `<!-- IRSIM_END -->`) to `AGENTS.md` and `CLAUDE.md` when they exist. A second run changes nothing.
 
-`irsim export` builds a standalone static preview (`dist/preview` by default) with an `index.html`, a frame per board under `b/`, the runtime and the viewer assets, all with relative URLs. Serve that folder (`npx serve dist/preview`, not `file://`, because the frames are modules) to review every board without an irsim server. `.github/workflows/preview.yml` builds it on each pull request and uploads it as an artifact. The layout and limits are in [03-preview-site.md](03-preview-site.md).
+`irsim export` builds a standalone static preview (`dist/preview` by default) with an `index.html`, a frame per board under `b/`, the runtime and the viewer assets, all with relative URLs. Serve that folder (`npx serve dist/preview`, not `file://`, because the frames are modules) to review every board without an irsim server. `.github/workflows/preview.yml` builds it on each pull request and uploads it as an artifact. `--base <git ref>` also writes the boards that changed since the branch left that ref. The layout and limits are in [03-preview-site.md](03-preview-site.md), and [05-host-preview.md](05-host-preview.md) shows how to host it with a link on every pull request.
 
 In the canvas, a board with working controls or links between boards gets a Play button. Play runs it on the canvas or full screen (a web page board fills the window), and `<a href="Other.html">` in a played board moves to that board. Details are in [01-runtime.md](01-runtime.md#play).
 

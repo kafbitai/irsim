@@ -1,0 +1,285 @@
+# 05 · Host the preview, with a link on every pull request
+
+`irsim export` writes static files ([03](03-preview-site.md)). This page puts them on Cloudflare: a
+link per pull request, a stable link for `main`, and one comment on the pull request that lists the
+changed boards. No irsim server, agent or browser runs in CI.
+
+## Which Cloudflare product
+
+Use **Workers static assets**, with **Previews** for pull requests. Checked on 23 December 2026:
+
+| | Workers static assets | Pages |
+|---|---|---|
+| Files per version or site | [20,000 free, 100,000 paid](https://developers.cloudflare.com/workers/platform/limits/#static-assets) | [20,000 free, 100,000 paid](https://developers.cloudflare.com/pages/platform/limits/#files) |
+| Size of one file | [25 MiB](https://developers.cloudflare.com/workers/platform/limits/#static-assets) | [25 MiB](https://developers.cloudflare.com/pages/platform/limits/#file-size) |
+| Previews | [100 per Worker free, 500 paid](https://developers.cloudflare.com/workers/previews/#limits), then the one unused for longest is deleted | [Deleted after 30 days, except the newest 100](https://developers.cloudflare.com/pages/platform/limits/#preview-deployments) |
+| Login on the stable link and the previews | [One setting for both](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#protect-one-worker) | [Two Access applications, set up in several steps](https://developers.cloudflare.com/pages/platform/known-issues/#enable-access-on-your-pagesdev-domain) |
+
+Requests to static assets are [free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+The one setting for the login is the reason to pick Workers. The export has one file per
+board and one per imported board, plus the runtime and `shared/`, so a design folder of thousands of
+boards fits in both.
+
+## Before the first upload: ask for a login
+
+**The boards of a private repository must not be public. A Worker and its previews are public until
+you turn on Cloudflare Access.** `noindex` only keeps search engines away. Do these steps in this
+order, so no board is public for a moment:
+
+1. In the project, add `.github/irsim-preview/wrangler.jsonc`. `name` becomes part of the links.
+
+   ```jsonc
+   {
+     "name": "design-preview",
+     "compatibility_date": "2026-12-23",
+     "workers_dev": true,
+     "assets": { "directory": "./site" },
+     "previews": {}
+   }
+   ```
+
+2. Create the Worker with an empty page, from your machine:
+
+   ```bash
+   cd .github/irsim-preview
+   mkdir -p site && echo 'Empty' > site/index.html
+   npx wrangler@4.177.0 login
+   npx wrangler@4.177.0 deploy
+   ```
+
+   It prints the stable link, `https://design-preview.<subdomain>.workers.dev`. Do not commit `site/`.
+3. Turn on Zero Trust for the account if it is off
+   ([setup](https://developers.cloudflare.com/cloudflare-one/setup/)).
+4. In the dashboard, open **Workers & Pages**, the Worker, **Access**, **Protect this Worker behind
+   Access**. Choose **All traffic**, not Previews only, so the stable link asks too. Choose who may
+   sign in: members of the Cloudflare account, or an email domain
+   ([policy options](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#policy-options)).
+5. Open the stable link in a private window. It must show the login page, not `Empty`.
+6. In the GitHub repository, add:
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Secret | `CLOUDFLARE_API_TOKEN` | a token of this account that may edit Workers Scripts, and nothing else |
+   | Secret | `CLOUDFLARE_ACCOUNT_ID` | the account id |
+   | Variable | `IRSIM_PREVIEW_URL` | the stable link from step 2, without a slash at the end |
+
+### What protects a preview before it exists
+
+- Without Access, [preview URLs are public](https://developers.cloudflare.com/workers/previews/#access-control).
+- **All traffic** on the Worker
+  [covers every domain of the Worker, previews included](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#protect-one-worker),
+  and every request is checked before the Worker runs. It is a rule for the Worker, not for one URL, so
+  it also covers a preview that is made later. Access
+  [protects static assets too](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#ctxaccess-limitations).
+- **Protect all Workers** on the account
+  [also covers Workers made later](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#protect-all-workers).
+- An Access application for only the stable hostname does not cover previews. An application for a
+  hostname [wins over the rule of the Worker](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#understand-access-hierarchy),
+  so one that lets everyone in can open a URL again.
+
+So a login on the stable link does not prove a login on a preview. Cloudflare has no option to refuse
+an upload without Access. The workflow closes that gap itself: each run first uploads an empty page as
+the preview `login-check`, and checks the URLs that Wrangler returns, the one of the deployment
+included. It uploads the boards only when all of them ask for a login. After the upload it checks the
+URLs of the real preview too, for a hostname application that opens only those.
+
+## Install irsim in CI
+
+The export uses only Node 22 or newer and git, so a checkout of irsim at a release tag is enough:
+
+```bash
+git clone https://github.com/kafbitai/irsim /tmp/irsim
+git -C /tmp/irsim checkout <full commit id>
+node /tmp/irsim/bin/irsim export --out site --base origin/main
+```
+
+No release has `--base` yet, so pin the full id of a commit that has it. Move to a release tag once
+the release notes name `irsim export --base`.
+`install.sh --version <v>` works too with such a release, and downloads the whole canvas server,
+which CI does not need.
+
+## Example workflow
+
+Save it as `.github/workflows/design-preview.yml` in the project. Change `design/**` if the design
+folder has another name, and `main` if the default branch has another name.
+
+```yaml
+name: design preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths: ['design/**']
+  push:
+    branches: [main]
+    paths: ['design/**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: design-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WRANGLER: npx --yes wrangler@4.177.0
+  PREVIEW: pr-${{ github.event.pull_request.number }}
+
+jobs:
+  deploy:
+    # A pull request from a fork gets no secrets, so it gets no preview.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # --base needs the commit where the branch left the base
+      - uses: actions/checkout@v4
+        with:
+          repository: kafbitai/irsim
+          ref: <full commit id> # the first release with export --base, once there is one
+          path: .irsim-cli
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Stop when the links do not ask for a login
+        working-directory: .github/irsim-preview
+        env:
+          SITE: ${{ vars.IRSIM_PREVIEW_URL }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+        run: |
+          cat > "$RUNNER_TEMP/login.sh" <<'EOF'
+          # Succeeds when every URL redirects to the login of Cloudflare Access.
+          asks_for_login() {
+            [ "$#" -gt 0 ] || return 1
+            for url in "$@"; do
+              to="$(curl -s -o /dev/null -A irsim-preview-check -w '%{redirect_url}' "${url%/}/")"
+              case "$to" in https://*.cloudflareaccess.com/*) ;; *) echo "$url does not ask for a login"; return 1 ;; esac
+            done
+          }
+          EOF
+          . "$RUNNER_TEMP/login.sh"
+          asks_for_login "$SITE" || { echo "::error::Turn on Cloudflare Access for all traffic of the Worker first."; exit 1; }
+          if [ "$PULL_REQUEST" = true ]; then
+            mkdir -p site && echo 'Empty' > site/index.html
+            urls="$($WRANGLER preview --name login-check --json | jq -er '.preview.urls[], .deployment.urls[]')"
+            asks_for_login $urls || {
+              echo "::error::Previews do not ask for a login, so no board was uploaded. Protect all traffic of the Worker, not only its hostname."
+              exit 1
+            }
+          fi
+
+      - name: Build the site
+        env:
+          BASE: ${{ github.base_ref }}
+          TITLE: ${{ github.event_name == 'push' && 'Design' || format('Design of pull request {0}', github.event.pull_request.number) }}
+        run: |
+          node .irsim-cli/bin/irsim export --out .github/irsim-preview/site \
+            --title "$TITLE" ${BASE:+--base "origin/$BASE"}
+
+      - name: Deploy the stable link
+        if: github.event_name == 'push'
+        working-directory: .github/irsim-preview
+        run: $WRANGLER deploy
+
+      - name: Deploy the preview
+        if: github.event_name == 'pull_request'
+        id: preview
+        working-directory: .github/irsim-preview
+        run: |
+          result="$($WRANGLER preview --name "$PREVIEW" --json)"
+          . "$RUNNER_TEMP/login.sh"
+          asks_for_login $(jq -r '.preview.urls[], .deployment.urls[]' <<< "$result") || {
+            $WRANGLER preview delete --name "$PREVIEW" --skip-confirmation
+            echo "::error::The preview stopped asking for a login, so it was deleted."
+            exit 1
+          }
+          url="$(jq -er '.preview.urls[0]' <<< "$result")"
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+          MAIN: ${{ vars.IRSIM_PREVIEW_URL }}
+        with:
+          script: |
+            const changes = JSON.parse(require('fs').readFileSync('.github/irsim-preview/site/changes.json', 'utf8'))
+            const { URL: url, MAIN: main } = process.env
+            const marker = '<!-- irsim design preview -->'
+            const page = (board) => `[${board.name}](${url}/#/board/${encodeURIComponent(board.page)}/${board.name})`
+            const old = (board) => `[before](${url}/${board.frame})`
+            const list = (title, items, line) => {
+              if (items.length === 0) return []
+              const more = items.length > 30 ? [`- and ${items.length - 30} more`] : []
+              return [`**${title}: ${items.length}**`, '', ...items.slice(0, 30).map((item) => `- ${line(item)}`), ...more, '']
+            }
+            const files = ({ causes }) => causes.map(({ path, name }) => `\`${(path ?? name).replaceAll('`', '')}\``).join(', ')
+            const pair = ({ before, after }) => `${page(after)} (${old(before)})`
+            const body = changes.status === 'no-baseline'
+              ? ['The base branch has no boards to compare with.']
+              : [
+                  ...list('Changed', changes.changed, pair),
+                  ...list('Added', changes.added, page),
+                  ...list('Renamed', changes.renamed, (item) => `${pair(item)}, was ${item.before.name}`),
+                  ...list('Removed', changes.removed, (board) => `${board.name} (${old(board)})`),
+                  ...(changes.reached.count === 0 ? [] : [
+                    `**Not edited, but they use a file that changed: ${changes.reached.count}**`,
+                    '',
+                    ...changes.reached.files.slice(0, 30).map((file) => `- ${files(file)}: ${file.boards.length}`),
+                    '',
+                  ]),
+                  `${changes.unchanged} did not change.`,
+                ]
+            const text = [marker, `### [Open the design preview](${url})`, '', ...body, '', `The design on the base branch: ${main}`].join('\n')
+            const issue = { ...context.repo, issue_number: context.issue.number }
+            const comments = await github.paginate(github.rest.issues.listComments, issue)
+            const mine = comments.find((comment) => comment.user.type === 'Bot' && comment.body.startsWith(marker))
+            if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body: text })
+            else await github.rest.issues.createComment({ ...issue, body: text })
+
+  remove:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: .github/irsim-preview
+        run: $WRANGLER preview delete --name "$PREVIEW" --skip-confirmation
+```
+
+## Links
+
+- `https://design-preview.<subdomain>.workers.dev`: the boards on `main`.
+- `https://pr-<n>-design-preview.<subdomain>.workers.dev`: the boards of pull request `<n>`, always
+  the last push. It is deleted when the pull request closes.
+- `/#/board/<page>/<Board>`: one board. `/#/page/<page>`: one page.
+- `/base/b/?board=<Board>`: the old version of a changed, renamed or removed board.
+- `/changes.json`: what changed. It asks for the login too.
+
+## Good to know
+
+- Anyone who can push a branch to the repository can change the workflow and use the secrets, so the
+  token must be able to edit Workers and nothing else.
+- Boards run scripts. The preview has no server code and no data, so a board can only reach what the
+  browser of the person who opened it can reach.
+- One change in a shared stylesheet makes every board a board that may look different, because every
+  board loads it. The comment names that file with a count. The site stays small, because the old
+  version is one page and only the files that changed are stored twice. A project with 994 boards gave
+  1,210 files and 10 MB in that case.
+- A pull request that takes back all its board changes no longer matches `paths`, so its last comment
+  stays.
+- On another host, upload the same folder, ask for a login there, and send `X-Robots-Tag: noindex`.
+  `_headers` is read by Cloudflare only.

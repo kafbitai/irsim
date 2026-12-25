@@ -52,16 +52,23 @@
     register()
   }
 
-  /** Starts at most `limit` board frames at once, then one more for each frame that settles. */
+  /**
+   * Starts at most `limit` board frames at once, and only frames in view: a browser does not load a
+   * frame out of view, so it would hold its place until the timeout.
+   */
   const createMountQueue = (limit) => {
-    const waiting = []
+    const starts = new Map()
+    const waiting = new Set()
     let active = 0
-    let cancelled = false
+    let watcher = null
     const next = () => {
-      if (cancelled) return
-      while (active < limit && waiting.length > 0) {
-        const start = waiting.shift()
-        if (!start) return
+      for (const card of waiting) {
+        if (active >= limit) return
+        const start = starts.get(card)
+        waiting.delete(card)
+        starts.delete(card)
+        watcher?.unobserve(card)
+        if (!start) continue
         active += 1
         start(() => {
           active -= 1
@@ -70,13 +77,23 @@
       }
     }
     return {
-      add(start) {
-        waiting.push(start)
+      add(card, start) {
+        starts.set(card, start)
       },
-      start: next,
+      start(root) {
+        watcher = new IntersectionObserver((seen) => {
+          for (const { target, isIntersecting } of seen) {
+            if (isIntersecting) waiting.add(target)
+            else waiting.delete(target)
+          }
+          next()
+        }, { root, rootMargin: '200px' })
+        for (const card of starts.keys()) watcher.observe(card)
+      },
       cancel() {
-        cancelled = true
-        waiting.length = 0
+        watcher?.disconnect()
+        waiting.clear()
+        starts.clear()
       },
     }
   }
@@ -144,7 +161,7 @@
     const width = number(board.width, 1440)
     const height = number(board.height, 900)
     const title = board.title || board.name
-    const frame = el('iframe', { title, loading: 'lazy' })
+    const frame = el('iframe', { title })
     const veil = el('div', { class: 'pv-veil', text: 'Loading board…' })
     const body = el('div', { class: 'pv-body' }, frame, veil)
     const open = el(
@@ -184,7 +201,7 @@
       },
     }
     track(frame, entry)
-    queue.add((done) => {
+    queue.add(card, (done) => {
       let settled = false
       let timer = 0
       release = () => {
@@ -260,7 +277,7 @@
     requestAnimationFrame(() => {
       zoom.set(1)
       fit()
-      queue.start()
+      queue.start(stage)
     })
     resizeHandlers.push(() => fitted && fit())
   }

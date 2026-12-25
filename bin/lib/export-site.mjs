@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   cpSync,
@@ -8,9 +9,13 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
-import { boardFileName } from './board-file.mjs'
+import { dirname, join, resolve, sep } from 'node:path'
+import { boardFileName, importsOf } from './board-file.mjs'
 import { boardsOnDisk, buildCanvas, readBoard } from './build-canvas.mjs'
+import { compareDesigns } from './compare-designs.mjs'
+import { withDesignAt } from './design-at-ref.mjs'
+import { frameDocument, jsonForScript, NOINDEX } from './frame-document.mjs'
+import { inlineSharedCss } from './shared-css.mjs'
 
 const BOARD_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
@@ -26,8 +31,6 @@ const escapeHtml = (value) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-const jsonForScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
-
 /** `child` is `parent` or below it, whether or not `parent` ends with a separator. */
 const within = (parent, child) =>
   child === parent || child.startsWith(parent.endsWith(sep) ? parent : `${parent}${sep}`)
@@ -41,31 +44,29 @@ const sourcesOf = (designDir, names) => {
   return sources
 }
 
+/** The names of the boards that `board` imports, directly or through another one: with a file, and without. */
+const closureOf = (sources, board) => {
+  const names = new Set([board])
+  for (const name of names) for (const next of importsOf(sources.get(name) ?? '')) names.add(next)
+  names.delete(board)
+  return { found: [...names].filter((name) => sources.has(name)), missing: [...names].filter((name) => !sources.has(name)) }
+}
+
 /**
- * The board and every board it imports, read from `design/`. A missing import is returned in
- * `missing` instead of failing the export.
+ * Writes board sources to `src/`, named by their content. Hundreds of frames import the same few
+ * boards, and most of them are the same in the old and the new version, so each is stored once.
  */
-export const readClosure = (sources, board) => {
-  const boards = {}
-  const missing = []
-  const seen = new Set()
-  const queue = [board]
-  while (queue.length > 0) {
-    const name = queue.shift()
-    if (seen.has(name)) continue
-    seen.add(name)
-    const source = sources.get(name)
-    if (source === undefined) {
-      missing.push(name)
-      continue
+const sourceStore = (outDir) => {
+  const written = new Set()
+  return (source) => {
+    const path = `src/${createHash('sha256').update(source).digest('hex').slice(0, 20)}.txt`
+    if (!written.has(path)) {
+      written.add(path)
+      mkdirSync(join(outDir, 'src'), { recursive: true })
+      writeFileSync(join(outDir, path), source)
     }
-    boards[name] = source
-    for (const match of source.matchAll(/<(?:dc-import|import)\s+name=(?:"([^"]*)"|'([^']*)')/g)) {
-      const imported = match[1] ?? match[2]
-      if (imported) queue.push(imported)
-    }
+    return path
   }
-  return { boards, missing }
 }
 
 const listShared = (root, prefix = '') => {
@@ -84,72 +85,25 @@ export const readSharedSync = (designDir) => {
   const root = join(designDir, 'shared')
   if (!existsSync(root)) return { css: '', modules: [] }
   const files = listShared(root).sort((a, b) => (a < b ? -1 : 1))
+  const known = new Set(files)
   let css = ''
   const modules = []
   for (const path of files) {
-    if (path.endsWith('.css')) css += `/* ${path} */\n${readFileSync(join(root, path), 'utf8')}\n`
+    if (path.endsWith('.css')) css += `/* ${path} */\n${inlineSharedCss(readFileSync(join(root, path), 'utf8'), path, known)}\n`
     else if (path.endsWith('.js') || path.endsWith('.mjs')) modules.push(path)
   }
   return { css, modules }
 }
 
-/**
- * One board as a frame the runtime can boot: the board's own head (with `./support.js` pointed at
- * the exported runtime), an empty `<board>` or `<x-dc>` matching the source, the canvas env, the root source once in
- * `<template id="irsim-root">` and every imported board in `#irsim-bundle`, so the frame fetches nothing
- * else. Mirrors `app/src/app/b/[board]/route.ts`.
- */
-export const frameDocument = (
-  source,
-  board,
-  closure,
-  runtimeHref = '../runtime/support.js',
-  shared = { css: '', modules: [] },
-  props,
-  sourceBoard = board,
-) => {
-  const imports = Object.fromEntries(
-    Object.entries(closure.boards).filter(([name]) => name !== sourceBoard),
-  )
-  const bundle = jsonForScript({
-    root: board,
-    boards: imports,
-    missing: closure.missing,
-    shared: shared.modules,
-  })
-  const env = {
-    board,
-    ...(sourceBoard !== board ? { source: sourceBoard } : {}),
-    ...(props && typeof props === 'object' && !Array.isArray(props) ? { props } : {}),
-    locale: 'ar',
-    rev: 0,
-    tokens: {},
-    strings: {},
-    values: {},
+/** Copies `shared/` without names that start with `.` and without links, which can point out of the project. */
+const copyShared = (designDir, outDir, css) => {
+  const root = join(designDir, 'shared')
+  if (!existsSync(root)) return
+  for (const path of listShared(root)) {
+    mkdirSync(dirname(join(outDir, path)), { recursive: true })
+    copyFileSync(join(root, path), join(outDir, path))
   }
-  const root = /<(x-dc|board)[\s>]/.exec(source)?.[1] ?? 'board'
-  const open = source.search(/<(?:x-dc|board)[\s>]/)
-  const shell = open < 0 ? source : `${source.slice(0, open)}<${root}></${root}>\n</body>\n</html>\n`
-  const style = shared.css
-    ? `<style data-irsim-shared>${shared.css.replace(/<\/style/gi, '<\\/style')}</style>`
-    : ''
-  const head = /<head(?:\s[^>]*)?>/i.exec(shell)
-  const styled =
-    head && style
-      ? `${shell.slice(0, head.index + head[0].length)}${style}${shell.slice(head.index + head[0].length)}`
-      : shell
-  const document = styled.replace(
-    /<script\s+src="\.\/support\.js"\s*><\/script>/g,
-    `<script type="module" src="${runtimeHref}"></script>`,
-  )
-  const injected =
-    (head ? '' : style) +
-    `<script>window.__CANVAS_ENV__=${jsonForScript(env)}</script>` +
-    `<script type="application/json" id="irsim-bundle">${bundle}</script>` +
-    `<template id="irsim-root">${source.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</template>`
-  return document.includes('</head>')
-    ? document.replace('</head>', () => `${injected}</head>`)
-    : document
+  if (css) writeFileSync(`${outDir}.css`, css)
 }
 
 /** Reads `canvas.json`, building it first when the design folder has none yet. */
@@ -191,12 +145,169 @@ const unorderedPage = (names, designDir, pages) => {
   return { id: UNSORTED.id, title: UNSORTED.title, boards }
 }
 
+/** The files `compareDesigns` reads: the boards, `canvas.json` and `shared/`. */
+const designFiles = (designDir) => {
+  const files = new Map()
+  for (const entry of readdirSync(designDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !(entry.name.endsWith('.html') || entry.name === 'canvas.json')) continue
+    files.set(entry.name, readFileSync(join(designDir, entry.name)))
+  }
+  const shared = join(designDir, 'shared')
+  if (existsSync(shared)) for (const path of listShared(shared)) files.set(`shared/${path}`, readFileSync(join(shared, path)))
+  return files
+}
+
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Every frame of a design folder by name: the entry of `canvas.json`, or the board file itself. */
+const framesIn = (designDir, sources) => {
+  const file = join(designDir, 'canvas.json')
+  const canvas = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  const frames = new Map()
+  const add = (name, entry) => {
+    const from = typeof entry.board === 'string' && BOARD_NAME.test(entry.board) ? entry.board : name
+    const source = sources.get(from)
+    if (!BOARD_NAME.test(name) || source === undefined || frames.has(name)) return
+    const meta = readBoard(source)
+    frames.set(name, {
+      from,
+      props: entry.props,
+      width: Number.isFinite(entry.width) ? entry.width : meta.width,
+      height: Number.isFinite(entry.height) ? entry.height : meta.height,
+    })
+  }
+  for (const page of Array.isArray(canvas?.pages) ? canvas.pages : []) {
+    for (const entry of Array.isArray(page?.boards) ? page.boards : []) {
+      if (isObject(entry) && typeof entry.name === 'string') add(entry.name, entry)
+    }
+  }
+  for (const name of sources.keys()) add(name, {})
+  return frames
+}
+
+const REACHED = new Set(['import', 'shared'])
+
+/**
+ * The boards nobody edited, by the file that changed them. A board is listed under each such file.
+ * Files that reach the same boards, such as the fonts of one stylesheet, share an entry.
+ */
+const reachedByCause = (pairs) => {
+  const byCause = new Map()
+  for (const { after, changes } of pairs) {
+    for (const change of changes) {
+      const key = JSON.stringify(change)
+      byCause.set(key, [...(byCause.get(key) ?? []), after.name])
+    }
+  }
+  const byBoards = new Map()
+  for (const [cause, boards] of byCause) {
+    const key = boards.join()
+    if (!byBoards.has(key)) byBoards.set(key, { causes: [], boards })
+    byBoards.get(key).causes.push(JSON.parse(cause))
+  }
+  return [...byBoards.values()].sort((a, b) => b.boards.length - a.boards.length)
+}
+
+/** The page that renders the old version of the board in `?board=`, with what it needs to find the sources. */
+const oldFrameHtml = (data) => `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+${NOINDEX}
+<script type="application/json" id="irsim-old">${jsonForScript(data)}</script>
+<script type="module" src="../../runtime/old-frame.js"></script>
+</head>
+<body></body>
+</html>
+`
+
+/**
+ * Writes `changes.json`, and `base/b/index.html`, which renders the old version of each board that
+ * changed, was renamed or was removed. `pageOf` gives the page of a board in the exported viewer,
+ * `store` writes a source, and `rootOf` gives the board file whose source the frame `b/<name>.html` holds.
+ */
+const writeChanges = ({ design, out, base, sources, pageOf, store, rootOf }) =>
+  withDesignAt(design, base, ({ commit, dir }) => {
+    const about = { version: 2, base: { ref: base, commit } }
+    const write = (changes) => writeFileSync(join(out, 'changes.json'), `${JSON.stringify({ ...about, ...changes }, null, 2)}\n`)
+    const compared = compareDesigns(dir === null ? null : designFiles(dir), designFiles(design))
+    if (compared.status === 'no-baseline') {
+      write({ status: compared.status })
+      return { status: compared.status, commit }
+    }
+
+    const oldSources = sourcesOf(dir, boardsOnDisk(dir).filter((name) => BOARD_NAME.test(name)))
+    const oldFrames = framesIn(dir, oldSources)
+    const newFrames = framesIn(design, sources)
+    const boards = {}
+    const frames = {}
+    const addBoard = (name, isRoot) => {
+      const source = oldSources.get(name)
+      const same = source === sources.get(name)
+      const known = boards[name]
+      if (known && (isRoot || known.src.startsWith('src/'))) return
+      const uses = importsOf(source)
+      // A root that did not change is already in its new frame. An import needs a plain file.
+      const src = isRoot && same && rootOf.get(name) === name ? `b/${name}.html` : store(source)
+      boards[name] = { src, ...(uses.length > 0 ? { uses } : {}) }
+    }
+
+    const place = (info, frame, path) => ({ ...info, width: frame.width, height: frame.height, frame: path })
+    const after = (info) => {
+      const frame = newFrames.get(info.name)
+      return frame && { ...place(info, frame, `b/${info.name}.html`), page: pageOf(info.name) }
+    }
+    const before = (info) => {
+      const frame = oldFrames.get(info.name)
+      if (!frame) return undefined
+      addBoard(frame.from, true)
+      for (const name of closureOf(oldSources, frame.from).found) addBoard(name, false)
+      frames[info.name] = { ...(frame.from === info.name ? {} : { file: frame.from }), ...(isObject(frame.props) ? { props: frame.props } : {}) }
+      return place(info, frame, `base/b/?board=${info.name}`)
+    }
+    const pairs = (list) =>
+      list
+        .map((pair) => ({ changes: pair.changes, before: before(pair.before), after: after(pair.after) }))
+        .filter((pair) => pair.before && pair.after)
+
+    const all = pairs(compared.changed)
+    const isReached = ({ changes }) => changes.every(({ kind }) => REACHED.has(kind))
+    const changes = {
+      status: compared.status,
+      changed: all.filter((pair) => !isReached(pair)),
+      added: compared.added.map(after).filter(Boolean),
+      removed: compared.removed.map(before).filter(Boolean),
+      renamed: pairs(compared.renamed),
+      reached: { count: all.filter(isReached).length, files: reachedByCause(all.filter(isReached)) },
+      unchanged: compared.unchanged.length,
+      sharedFiles: compared.sharedFiles,
+    }
+    if (Object.keys(frames).length > 0) {
+      const { css, modules } = readSharedSync(dir)
+      mkdirSync(join(out, 'base', 'b'), { recursive: true })
+      writeFileSync(join(out, 'base', 'b', 'index.html'), oldFrameHtml({ boards, frames, modules, css: css !== '' }))
+      copyShared(dir, join(out, 'base', 'b', 'shared'), css)
+    }
+    write(changes)
+    return {
+      status: compared.status,
+      commit,
+      changed: changes.changed.length,
+      added: changes.added.length,
+      removed: changes.removed.length,
+      renamed: changes.renamed.length,
+      reached: changes.reached.count,
+      unchanged: changes.unchanged,
+    }
+  })
+
 /**
  * Turns a design folder into a standalone static site: `index.html`, the viewer assets, a frame
  * per board under `b/`, and the runtime under `runtime/`. Every URL is relative, so the folder
- * works from any static host and any subpath.
+ * works from any static host and any subpath. With `base`, a git ref, it also writes what changed
+ * since that ref.
  */
-export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim preview' }) => {
+export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim preview', base }) => {
   const design = resolve(designDir)
   const out = resolve(outDir)
   if (!existsSync(design)) throw new Error(`no design folder at ${design}`)
@@ -256,42 +367,55 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
 
   rmSync(join(out, 'b'), { recursive: true, force: true })
   rmSync(join(out, 'runtime'), { recursive: true, force: true })
+  rmSync(join(out, 'base'), { recursive: true, force: true })
+  rmSync(join(out, 'src'), { recursive: true, force: true })
+  rmSync(join(out, 'changes.json'), { force: true })
   mkdirSync(join(out, 'b'), { recursive: true })
 
   const shared = readSharedSync(design)
   const missing = []
-  const written = new Set()
-  for (const page of pages) {
-    for (const board of page.boards) {
-      if (written.has(board.name)) continue
-      written.add(board.name)
-      const sourceBoard = sourceOf(board)
-      const closure = readClosure(sources, sourceBoard)
-      for (const importName of closure.missing) missing.push(`${board.name} imports missing ${importName}`)
-      writeFileSync(
-        join(out, 'b', `${board.name}.html`),
-        frameDocument(sources.get(sourceBoard), board.name, closure, undefined, shared, board.props, sourceBoard),
-      )
-    }
+  const store = sourceStore(out)
+  const rootOf = new Map()
+  const writeFrame = (board, file, props) => {
+    if (rootOf.has(board)) return
+    rootOf.set(board, file)
+    const closure = closureOf(sources, file)
+    for (const importName of closure.missing) missing.push(`${board} imports missing ${importName}`)
+    const html = frameDocument({
+      source: sources.get(file),
+      board,
+      file,
+      props,
+      imports: Object.fromEntries(closure.found.map((name) => [name, `../${store(sources.get(name))}`])),
+      missing: closure.missing,
+      modules: shared.modules,
+      css: shared.css !== '',
+      runtime: '../runtime/support.js',
+    })
+    writeFileSync(join(out, 'b', `${board}.html`), html)
   }
-  for (const name of names) {
-    if (written.has(name)) continue
-    written.add(name)
-    const closure = readClosure(sources, name)
-    for (const importName of closure.missing) missing.push(`${name} imports missing ${importName}`)
-    writeFileSync(join(out, 'b', `${name}.html`), frameDocument(sources.get(name), name, closure, undefined, shared))
-  }
+  for (const page of pages) for (const board of page.boards) writeFrame(board.name, sourceOf(board), board.props)
+  for (const name of names) writeFrame(name, name)
 
-  if (existsSync(join(design, 'shared'))) {
-    rmSync(join(out, 'b', 'shared'), { recursive: true, force: true })
-    cpSync(join(design, 'shared'), join(out, 'b', 'shared'), { recursive: true })
-  }
+  copyShared(design, join(out, 'b', 'shared'), shared.css)
   cpSync(runtimeDir, join(out, 'runtime'), { recursive: true })
+  if (base !== undefined) {
+    copyFileSync(join(ASSETS, 'old-frame.js'), join(out, 'runtime', 'old-frame.js'))
+    copyFileSync(join(import.meta.dirname, 'frame-document.mjs'), join(out, 'runtime', 'frame-document.js'))
+  }
   copyFileSync(join(ASSETS, 'preview.css'), join(out, 'preview.css'))
   copyFileSync(join(ASSETS, 'preview.js'), join(out, 'preview.js'))
 
   writeFileSync(join(out, 'data.js'), `window.__IRSIM_PREVIEW__ = ${jsonForScript(data)};\n`)
   writeFileSync(join(out, 'index.html'), indexHtml(title))
+  // Read by Cloudflare Workers static assets and Pages; other hosts serve it as a plain file.
+  writeFileSync(join(out, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n/src/*\n  Cache-Control: private, max-age=31536000, immutable\n')
+
+  const pageIds = new Map()
+  for (const page of data.pages) for (const { name } of page.boards) if (!pageIds.has(name)) pageIds.set(name, page.id)
+  const changes = base === undefined
+    ? undefined
+    : writeChanges({ design, out, base, sources, store, rootOf, pageOf: (name) => pageIds.get(name) ?? null })
 
   return {
     outDir: out,
@@ -299,6 +423,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     boards: names.length,
     frames: names.length,
     missing: [...new Set(missing)],
+    ...(changes ? { changes } : {}),
   }
 }
 
@@ -308,7 +433,7 @@ const indexHtml = (title) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="irsim">
-<meta name="robots" content="noindex, nofollow">
+${NOINDEX}
 <link rel="icon" href="${FAVICON}">
 <title>${escapeHtml(title)}</title>
 <link rel="stylesheet" href="preview.css">
