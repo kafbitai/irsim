@@ -2,15 +2,17 @@
 
 `irsim export` turns a design folder into a self-contained folder any static host can serve, so a
 pull request can carry a preview that renders every board. It uses only Node builtins: no
-`bun install`, no running canvas, no network.
+`bun install`, no running canvas, no network. Only `--pictures` needs a browser.
 
 ```bash
 irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
+             [--pictures] [--cache <dir>] [--jobs <n>]
 make preview [PROJECT=<path>] [OUT=<dir>]
 ```
 
 `--out` defaults to `dist/preview` under the project root, `--title` to `irsim preview`. `--base`
-adds what changed since a git ref, see [What changed](#what-changed). To host the folder, and to
+adds what changed since a git ref, see [What changed](#what-changed). `--pictures` renders the
+overview when the site is built, see [Pictures](#pictures). To host the folder, and to
 get a link on every pull request, see [05](05-host-preview.md).
 
 ## Output
@@ -24,8 +26,9 @@ b/<Board>.html    one frame per board on disk
 b/shared.css      the CSS of <design>/shared, in one file
 b/shared/*        the files of <design>/shared, without hidden files and links
 src/<hash>.txt    the source of each imported board, stored once for all frames
+pictures/*.webp   only with --pictures: a picture and a thumbnail (-s) of each board, named by its content
 runtime/*.js      the board runtime from app/public/runtime
-_headers          noindex, and a long cache for src/, read by Cloudflare Workers static assets and Pages
+_headers          noindex, and a long cache for src/ and pictures/, read by Cloudflare Workers static assets and Pages
 changes.json      only with --base: the added, changed, renamed and removed boards
 base/b/index.html only with --base: ?board=<Board> shows the old version of a board
 base/b/shared*    only with --base: the shared files of the old version
@@ -44,7 +47,7 @@ Every URL is relative, so the folder works at any mount path and behind any pref
   canvas embeds the imported sources instead. An export has hundreds of frames that import the same
   few boards, and a copy in each made a site of 994 boards 190 MB, against 9 MB now.
 - Reports a missing import as `irsim: <Board> imports missing <Name>` and still writes the frame.
-- Removes the previous `b/`, `src/`, `base/` and `runtime/` before writing, so deleted boards leave no stale frame.
+- Removes the previous `b/`, `src/`, `base/`, `pictures/` and `runtime/` before writing, so deleted boards leave no stale frame.
 
 ## What changed
 
@@ -110,6 +113,43 @@ the token files of the app, are not compared, because the boards do not read the
 The old frames run in the board runtime of the installed irsim, so a change of irsim itself is not
 part of the comparison.
 
+## Pictures
+
+Without `--pictures`, the browser of the reader renders each board: the overview of a page starts a
+live frame for every board in view. With it, `irsim export` renders each board once, and the overview
+shows images. A board is always live, with its own clicks, forms and scrolling, when it is open, and on
+the page from 50 % zoom.
+
+```bash
+irsim export --out dist/preview --pictures --cache .irsim-pictures
+```
+
+- **Browser.** It uses an installed Chrome, Chromium, Brave or Edge, found as the canvas finds one:
+  `IRSIM_BROWSER`, then `PATH`, then the macOS application folders. Without one the command stops. It
+  installs nothing. When the pictures are done the browser gets 3 seconds to close. Then all its processes
+  are killed, so the command always ends.
+- **At once.** `--jobs` boards render at the same time. The default is two for each CPU, at most one
+  for each 600 MB of free memory after 1 GB is left alone, and at most 16. The limits of a container
+  count.
+- **Cache.** A picture is named by everything its frame loads: the board, the boards it imports, its
+  props and size, all files of `shared/`, the runtime of irsim, the code of irsim that draws pictures and
+  the main version of the browser. The same name is never rendered again, so only changed boards render,
+  and the ones that import them. A cache from another version of irsim is safe to use.
+  `--cache` is the folder that a CI job must keep between runs. Its default is
+  `~/.cache/irsim/pictures`. A picture that no run used for 30 days is deleted.
+- **What is not part of the name:** the date, and files the board loads from the network. A board that
+  shows today's date keeps the date of its picture in the overview, and is right when it is open.
+- **A board that fails** to become ready in 15 seconds gets a warning and no picture. Its live frame
+  shows in the overview, and the site is still written.
+- **Traffic.** Each board has a thumbnail of at most 240 x 800 px and a picture of at most 720 x 2,400 px.
+  The viewer loads the thumbnails of the boards in view, and a picture only where the zoom is too close for
+  the thumbnail and the page has stopped moving.
+- A picture uses the fonts of the machine that builds the site, so a board that does not bring its own
+  font can look different when it is open.
+
+A change in `shared/` renders every board again. So does an irsim version that changes the board runtime,
+the page around a board or the code that draws pictures. Another irsim version reuses the pictures.
+
 ## What stays out
 
 The site holds boards, the names and titles of pages, and `shared/`. It has no comments, threads,
@@ -128,11 +168,12 @@ The viewer loads a board frame per card at the rectangle from `canvas.json`. A p
 whole page to the window width and has zoom controls; the board view fits one board and links to
 the raw frame. `#/page/<id>`, `#/board/<page>/<name>` and `#/board/<Name>` (the first page that
 lists it) are the routes. Only frames in view mount, six at a time, so a large
-page does not open every frame at once.
+page does not open every frame at once. Ctrl or Cmd with the wheel zooms at the pointer.
 
 The frame posts the same messages as on the canvas: `ready` clears the loading veil, `error` shows
 the message on the card, `navigate` moves the viewer to the linked board, and `open-url` opens
-`https:`, `mailto:` and `tel:` links in a new tab.
+`https:`, `mailto:` and `tel:` links in a new tab. A frame opened in its own tab follows links to other
+boards itself.
 
 ## Limits
 

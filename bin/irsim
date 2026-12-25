@@ -51,8 +51,11 @@ commands:
                                              recompute the positions of a page or section from its sections,
                                              board order, layout modes and board links (replaces positions set by hand)
   export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
+         [--pictures] [--cache <dir>] [--jobs <n>]
                                              build a standalone static preview of the boards
-                                             (--base also writes what changed since the branch left that ref)
+                                             (--base also writes what changed since the branch left that ref;
+                                             --pictures renders each board to an image for the overview, with an
+                                             installed browser, --jobs at once, and reuses the ones in --cache)
   port                                       print the port serve would use here
   link [--page <id> [--board <name>]] [--design-dir <path>]
                                              print an address of this canvas that stays the same and starts the
@@ -329,10 +332,20 @@ const runtimeDir = () => {
 }
 
 const exportSite = async (args) => {
-  const opts = parse(args, { '--design-dir': 'value', '--out': 'value', '--title': 'value', '--base': 'value' })
+  const opts = parse(args, {
+    '--design-dir': 'value',
+    '--out': 'value',
+    '--title': 'value',
+    '--base': 'value',
+    '--pictures': 'bool',
+    '--cache': 'value',
+    '--jobs': 'value',
+  })
+  if (!opts.pictures && (opts.cache !== undefined || opts.jobs !== undefined)) fail('--cache and --jobs need --pictures', 2)
+  if (opts.jobs !== undefined && !/^[1-9]\d*$/.test(opts.jobs)) fail('--jobs needs a whole number from 1', 2)
   const design = resolveDesignDir(process.cwd(), opts['design-dir'])
   const out = resolve(process.cwd(), opts.out ?? join('dist', 'preview'))
-  const { exportSite: run } = await loadExportSite()
+  const { exportSite: run, addPictures } = await loadExportSite()
   try {
     const result = run({
       designDir: design,
@@ -347,6 +360,15 @@ const exportSite = async (args) => {
     } else if (result.changes) {
       const { commit, changed, added, removed, renamed, reached, unchanged } = result.changes
       console.log(`since ${commit.slice(0, 7)}: ${changed} changed, ${added} added, ${removed} removed, ${renamed} renamed, ${reached} reached through another file, ${unchanged} unchanged`)
+    }
+    if (opts.pictures) {
+      const made = await addPictures(result, {
+        runtimeDir: runtimeDir(),
+        ...(opts.cache === undefined ? {} : { cacheDir: resolve(process.cwd(), opts.cache) }),
+        ...(opts.jobs === undefined ? {} : { jobs: Number(opts.jobs) }),
+      })
+      console.log(`pictures: ${made.rendered} rendered${made.jobs > 0 ? `, ${made.jobs} at once` : ''}, ${made.reused} reused, ${(made.ms / 1000).toFixed(1)} s`)
+      for (const { name, message } of made.failed) console.warn(`irsim: no picture of ${name}: ${message}`)
     }
     console.log(`open ${join(result.outDir, 'index.html')} through a static server, not file://`)
     for (const problem of result.missing) console.warn(`irsim: ${problem}`)

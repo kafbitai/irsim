@@ -183,7 +183,7 @@ Checks the project and prints one line per check, with a fix under each check th
 
 | Command | Effect |
 | --- | --- |
-| `irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]` | Builds a static preview of the boards, in `dist/preview` without `--out`. `--base` adds `changes.json` and the old frames of what changed since that ref. Serve it over HTTP, not from `file://`. See [03](03-preview-site.md) |
+| `irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>] [--pictures] [--cache <dir>] [--jobs <n>]` | Builds a static preview of the boards, in `dist/preview` without `--out`. `--base` adds `changes.json` and the old frames of what changed since that ref. `--pictures` renders the overview to images with an installed browser, `--jobs` boards at once, and reuses the images in `--cache`. Serve it over HTTP, not from `file://`. See [03](03-preview-site.md) |
 | `irsim thumbs [--page <id>] [--board <name>] [--force]` | Queues board thumbnails on the running canvas. `--force` renders them again |
 | `irsim update [--check]` | Installs the latest release with `gh`. `--check` only reports whether one exists |
 | `irsim connect antigravity [--uninstall]` | Installs or removes the Antigravity plugin. `agy` is accepted for `antigravity` |
