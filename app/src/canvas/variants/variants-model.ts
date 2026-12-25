@@ -21,7 +21,7 @@ export const compareHref = (page: string, base: string): string =>
 export const canvasHref = (page: string, base: string): string =>
   `/p/${encodeURIComponent(page)}?board=${encodeURIComponent(base)}`
 
-export const variantsOf = (boards: readonly ManifestBoard[], base: string): ManifestBoard[] =>
+export const variantsOf = <T extends Pick<ManifestBoard, 'variantOf'>>(boards: readonly T[], base: string): T[] =>
   boards.filter((board) => board.variantOf === base)
 
 export const widthOf = (choice: CompareWidth, base: { width: number }): number =>
