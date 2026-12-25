@@ -5,6 +5,7 @@ import type { ComponentsOverview, LibrarySection } from '../../lib/design-system
 import { plural } from './model'
 import { Btn, Checkbox, Dialog, FieldError } from './parts'
 import { call, reasonOf } from './use-resource'
+import { localUrl } from '../project'
 
 export function SectionsDialog({
   sections,
@@ -26,7 +27,7 @@ export function SectionsDialog({
     setSaving(true)
     try {
       onSaved(
-        await call<ComponentsOverview>('/api/design-system/components', 'PATCH', {
+        await call<ComponentsOverview>(localUrl('/design-system/components'), 'PATCH', {
           sections: [...chosen],
         }),
       )

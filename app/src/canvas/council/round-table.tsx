@@ -1,6 +1,6 @@
 'use client'
 
-/* oxlint-disable next/no-img-element -- the picture comes from /api/council, no optimiser */
+/* oxlint-disable next/no-img-element -- the picture comes from irsim, no optimiser */
 import { useSyncExternalStore } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
 import type { Council } from '../../lib/council/council-types'
@@ -8,6 +8,7 @@ import { cn } from '../../ui'
 import { AgentLogo } from '../../ui/agent-logo'
 import { climbCenter, climbPicture, climbSeat, pickLabel } from './climb-model'
 import { angles, centerOf, ringOf, seatText } from './model'
+import { localUrl } from '../project'
 
 const WIDE = { w: 820, h: 620, cx: 410, cy: 350, table: 310, reach: 250, top: 250, wide: 1.12, disc: 76, seat: 190, logo: 24, picture: 180, title: 16 }
 const NARROW = { w: 366, h: 384, cx: 183, cy: 232, table: 164, reach: 128, top: 160, wide: 0.95, disc: 52, seat: 124, logo: 16, picture: 72, title: 13 }
@@ -64,7 +65,7 @@ export function RoundTable({
         >
           {picture ? (
             <img
-              src={`/api/council/${council.id}/image?name=${encodeURIComponent(picture)}${version === undefined ? '' : `&version=${version}`}`}
+              src={localUrl(`/council/${council.id}/image`, { name: picture, version: version === undefined ? undefined : String(version) })}
               alt={`${council.title}, as the seats see it`}
               className="block h-full w-full object-cover object-top"
             />

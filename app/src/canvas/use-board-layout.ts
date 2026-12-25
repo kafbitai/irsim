@@ -10,6 +10,7 @@ import { takenEdits } from './kept-edits'
 import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
 import type { PlacedBoard, Rect } from './geometry'
 import { type ApplyResult, createHistory, type Entry, type Outcome } from './history'
+import { projectUrl } from './project'
 import { createSaveQueue } from './save-queue'
 import { serverConnection } from './server-status'
 import { applyPlaces, dropServed, type LocalRect, markSaved, sectionsKey, withCovers } from './layout-sync'
@@ -59,7 +60,7 @@ async function request<T>(url: string, method: 'PATCH' | 'POST', body: unknown):
 }
 
 async function send(page: string, edit: CanvasEdit): Promise<ApplyResult> {
-  const answer = await request<{ cleared?: ClearedBoard[]; skipped?: string[] }>('/api/canvas', 'PATCH', { page, ...edit })
+  const answer = await request<{ cleared?: ClearedBoard[]; skipped?: string[] }>(projectUrl('layout.edit'), 'PATCH', { page, ...edit })
   return answer.ok ? { ok: true, cleared: answer.data.cleared, skipped: answer.data.skipped } : answer
 }
 
@@ -279,7 +280,7 @@ export function useBoardLayout(
       if (serverConnection.isDown()) return null
       flush()
       return saves.addOnce(section, async () => {
-        const answer = await request<Arranged>('/api/canvas/arrange', 'POST', { page: pageId, section })
+        const answer = await request<Arranged>(projectUrl('layout.arrange'), 'POST', { page: pageId, section })
         if (!answer.ok) {
           fail(`Could not arrange the ${section === null ? 'page' : 'section'}: ${answer.error}`)
           return null
@@ -307,7 +308,7 @@ export function useBoardLayout(
       if (serverConnection.isDown()) return null
       flush()
       return saves.addOnce('kept', async () => {
-        const answer = await request<TakenBack>('/api/canvas/kept', 'POST', { page: pageId, boards: names })
+        const answer = await request<TakenBack>(projectUrl('layout.takeKept'), 'POST', { page: pageId, boards: names })
         if (!answer.ok) {
           fail(`Could not ${verb}: ${answer.error}`)
           return null

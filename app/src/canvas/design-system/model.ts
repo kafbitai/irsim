@@ -1,7 +1,7 @@
 import type { ComponentEntry, LibrarySection } from '../../lib/design-system'
 import type { Duplicate } from '../../lib/duplicates'
 
-/** The longest prompt `/api/page-requests` takes. */
+/** The longest prompt an agent request takes. */
 const MAX_PROMPT = 8000
 const SNIPPETS = [600, 240, 0]
 

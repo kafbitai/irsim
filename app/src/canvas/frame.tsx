@@ -8,6 +8,7 @@ import { storageName } from './board-storage'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
+import { frameUrl } from './project'
 import { Thumbnail } from './thumb'
 import type { PlayMode } from './use-play-links'
 
@@ -144,7 +145,7 @@ export const Frame = memo(function Frame({
         <iframe
           ref={frame}
           key={reload}
-          src={`/b/${encodeURIComponent(board.name)}?canvas=1`}
+          src={frameUrl(board.name, { canvas: '1' })}
           title={board.name}
           name={storageName()}
           {...BOARD_FRAME}

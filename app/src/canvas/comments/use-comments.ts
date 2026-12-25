@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import { projectUrl } from '../project'
 import { useMountEffect } from '../use-mount-effect'
 import type { Comment, NewComment } from './types'
 
@@ -29,7 +30,7 @@ export class UploadError extends Error {
 
 /** Sends the bytes of a pasted image and returns its id. Throws an `UploadError`, `refused` for a type or size refusal. */
 export async function uploadImage(file: Blob): Promise<string> {
-  const response = await fetch('/api/comments/images', {
+  const response = await fetch(projectUrl('images.create'), {
     method: 'POST',
     cache: 'no-store',
     headers: { 'content-type': file.type || 'application/octet-stream' },
@@ -56,7 +57,7 @@ export function useComments(pageId: string) {
   const refetch = useCallback(async () => {
     const ticket = ++latest.current
     try {
-      const response = await fetch(`/api/comments?page=${encodeURIComponent(pageId)}`, {
+      const response = await fetch(projectUrl('comments.list', {}, { page: pageId }), {
         cache: 'no-store',
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -88,12 +89,12 @@ export function useComments(pageId: string) {
   )
 
   const sendOne = (id: string, sessionId: string) =>
-    write('POST', '/api/comments/send', { sessionId, page: pageId, ids: [id] })
+    write('POST', projectUrl('comments.send'), { sessionId, page: pageId, ids: [id] })
 
   const actions = {
     create: async (input: NewComment, sendTo: string | null = null): Promise<string | null> => {
       let id: unknown
-      await write('POST', '/api/comments', input, (created) => {
+      await write('POST', projectUrl('comments.create'), input, (created) => {
         id = (created as { id?: unknown } | null)?.id
       })
       if (!sendTo || typeof id !== 'string') return null
@@ -103,19 +104,19 @@ export function useComments(pageId: string) {
       )
     },
     edit: (id: string, body: string, images: string[]) =>
-      write('PATCH', `/api/comments/${id}`, { body, images }),
-    resolve: (id: string) => write('PATCH', `/api/comments/${id}`, { status: 'resolved' }),
+      write('PATCH', projectUrl('comments.edit', { comment: id }), { body, images }),
+    resolve: (id: string) => write('PATCH', projectUrl('comments.edit', { comment: id }), { status: 'resolved' }),
     reply: (id: string, body: string, images: string[] = []) =>
-      write('POST', `/api/comments/${id}/reply`, {
+      write('POST', projectUrl('comments.reply', { comment: id }), {
         author: 'user',
         body,
         ...(images.length > 0 ? { images } : {}),
       }),
-    remove: (id: string) => write('DELETE', `/api/comments/${id}`),
-    send: (sessionId: string) => write('POST', '/api/comments/send', { sessionId, page: pageId }),
+    remove: (id: string) => write('DELETE', projectUrl('comments.delete', { comment: id })),
+    send: (sessionId: string) => write('POST', projectUrl('comments.send'), { sessionId, page: pageId }),
     sendOne,
     retarget: (id: string, sessionId: string) =>
-      write('PATCH', `/api/comments/${id}`, { sessionId }),
+      write('PATCH', projectUrl('comments.edit', { comment: id }), { sessionId }),
   }
 
   return { comments, error, refetch, uploadImage, ...actions }

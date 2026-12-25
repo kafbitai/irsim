@@ -1,4 +1,5 @@
 import type { ChangedBoard, Changes, ChangeSide } from '../../lib/changes-types'
+import { frameUrl } from '../project'
 import type { ManifestBoard } from '../types'
 import { variantsOf } from '../variants/variants-model'
 import { changesHref } from './model'
@@ -47,7 +48,7 @@ export const pairHref = (page: string, first: PairBoard, second: PairBoard): str
 const sideOf = (board: PairBoard): ChangeSide => ({
   name: board.name,
   title: titleOf(board),
-  src: `/b/${encodeURIComponent(board.name)}?h=${board.hash}`,
+  src: frameUrl(board.name, { h: board.hash }),
   width: board.width,
   height: board.height,
 })

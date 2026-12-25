@@ -5,6 +5,7 @@ import type { UpdateProgress } from '../lib/update-progress'
 import { identityOf, type Notice, noticeOf, type VersionInfo } from '../lib/version-info'
 import { hasUnsentImages } from './comments/use-pasted-images'
 import { hasKeptDrafts } from './kept-drafts'
+import { localUrl } from './project'
 import { useMountEffect } from './use-mount-effect'
 
 export type UpdatePhase = 'idle' | 'updating' | 'restarting' | 'failed'
@@ -86,7 +87,7 @@ const readInfo = async ({
   probe,
   fresh = false,
 }: { probe: boolean; fresh?: boolean }): Promise<VersionInfo | null> => {
-  const url = probe ? '/api/version?latest=0' : fresh ? '/api/version?fresh=1' : '/api/version'
+  const url = localUrl('/version', probe ? { latest: '0' } : fresh ? { fresh: '1' } : {})
   const response = await fetch(url, {
     cache: 'no-store',
     signal: AbortSignal.timeout(probe ? 2000 : 15000),
@@ -168,7 +169,7 @@ export function useUpdate() {
     let stopped = false
     const poll = async () => {
       try {
-        const response = await fetch('/api/update/progress', { cache: 'no-store' })
+        const response = await fetch(localUrl('/update/progress'), { cache: 'no-store' })
         if (!response.ok || stopped) return
         const next = (await response.json()) as UpdateProgress | null
         if (!stopped) setProgress(next)
@@ -213,7 +214,7 @@ export function useUpdate() {
     setPhase(notice.kind === 'available' ? 'updating' : 'restarting')
     try {
       const restart = notice.kind !== 'available'
-      const response = await fetch(restart ? '/api/restart' : '/api/update', { method: 'POST' })
+      const response = await fetch(localUrl(restart ? '/restart' : '/update'), { method: 'POST' })
       const body = (await response.json().catch(() => ({}))) as {
         version?: string | null
         build?: string | null

@@ -7,6 +7,7 @@ import { Input } from '../../ui'
 import { PlainSelect } from '../../ui/plain-select'
 import { Btn, Dialog, FIELD, FieldError, HELP, LABEL } from './parts'
 import { call, reasonOf } from './use-resource'
+import { localUrl } from '../project'
 
 export type CreatedComponent = { created: { name: string; pageId: string } }
 
@@ -38,7 +39,7 @@ export function NewComponentDialog({
     setSaving(true)
     try {
       onCreated(
-        await call<CreatedComponent>('/api/design-system/components', 'POST', {
+        await call<CreatedComponent>(localUrl('/design-system/components'), 'POST', {
           name,
           title: title.trim(),
           ...(section ? { section } : {}),

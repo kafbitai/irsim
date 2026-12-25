@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../ui'
 import { rank } from '../lib/search-match'
+import { projectUrl } from './project'
 import { useLayoutMode } from './use-layout-mode'
 import { useMountEffect } from './use-mount-effect'
 
@@ -214,7 +215,7 @@ function SearchPanel({
     const controller = new AbortController()
     request.current = controller
     setFailed(false)
-    fetch('/api/search', { signal: controller.signal, cache: 'no-store' })
+    fetch(projectUrl('search'), { signal: controller.signal, cache: 'no-store' })
       .then((response) => (response.ok ? (response.json() as Promise<SearchData>) : Promise.reject(new Error('search'))))
       .then(onData)
       .catch((error: unknown) => {

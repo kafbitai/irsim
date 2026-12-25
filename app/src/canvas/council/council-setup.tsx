@@ -15,6 +15,7 @@ import { mostRuns } from './climb-model'
 import { agentNames, firstSeats, plural } from './model'
 import { Action, actionClass, AgentDisc, ICON_BUTTON } from './parts'
 import { FIELD, MENU_BUTTON, SeatFields } from './seat-fields'
+import { localUrl } from '../project'
 
 const TITLE = 'm-0 text-[13px] font-semibold'
 const NOTE = 'm-0 text-xs leading-[18px] text-muted-foreground'
@@ -82,7 +83,7 @@ export function CouncilSetup({
     setState('starting')
     setError(null)
     try {
-      await postCouncil('/api/council', {
+      await postCouncil(localUrl('/council'), {
         page,
         board,
         seats: seats.map(({ value }) => value),

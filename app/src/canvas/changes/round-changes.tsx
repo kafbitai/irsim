@@ -5,6 +5,7 @@ import type { Changes } from '../../lib/changes-types'
 import { Status } from '../canvas'
 import { useEvents } from '../comments/use-events'
 import { councilHref } from '../council/model'
+import { localUrl } from '../project'
 import { useApi } from '../use-api'
 import { useTheme } from '../use-theme'
 import { ChangesView } from './changes-view'
@@ -15,7 +16,7 @@ const noop = () => {}
 
 /** The rounds of a climb in the change views, each against the version it was judged against. */
 export function RoundChanges({ council, round }: { council: string; round: number }) {
-  const state = useApi<{ page: string; board: string; title: string; changes: Changes }>(`/api/council/${encodeURIComponent(council)}/changes`)
+  const state = useApi<{ page: string; board: string; title: string; changes: Changes }>(localUrl(`/council/${encodeURIComponent(council)}/changes`))
   const { refetch } = state
   const onRevision = useCallback(() => false, [])
   useEvents({ onBoard: noop, onComments: noop, onCouncil: refetch, onRevision })

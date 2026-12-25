@@ -1,9 +1,11 @@
+import { projectUrl } from './project'
+
 export const sendPageRequest = async (input: {
   page: string
   kind: 'reorganize' | 'icon'
   sessionId: string
 }): Promise<void> => {
-  const response = await fetch('/api/page-requests', {
+  const response = await fetch(projectUrl('requests.create'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(input),
@@ -23,7 +25,7 @@ export type AskScope =
 export const sendAsk = async (
   input: { sessionId: string; page: string; prompt: string; images?: string[] } & AskScope,
 ): Promise<string | null> => {
-  const response = await fetch('/api/page-requests', {
+  const response = await fetch(projectUrl('requests.create'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...input, kind: 'ask' }),

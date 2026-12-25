@@ -18,6 +18,7 @@ import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
 import { openEventStream } from '../event-stream'
 import { sendAsk } from '../page-requests'
+import { localUrl } from '../project'
 import { SettingsDialog } from '../settings-dialog'
 import { ComponentsTab } from './components-tab'
 import { DuplicatesTab } from './duplicates-tab'
@@ -33,7 +34,6 @@ import { SectionsDialog } from './sections-dialog'
 import { type SkillRef, type SkillsData, SkillsTab } from './skills-tab'
 import { call, reasonOf, type Resource, useResource } from './use-resource'
 
-const API = '/api/design-system'
 const REFRESH_MS = 400
 const TOO_LONG = 'The request is too long. Select fewer elements.'
 
@@ -74,10 +74,10 @@ function Loaded<T>({
 export function DesignSystemPage() {
   const router = useRouter()
   const session = useSession()
-  const components = useResource<ComponentsOverview>(`${API}/components`)
-  const duplicates = useResource<DuplicatesOverview>(`${API}/duplicates`)
-  const rules = useResource<RulesData>(`${API}/rules`)
-  const skills = useResource<SkillsData>(`${API}/skills`)
+  const components = useResource<ComponentsOverview>(localUrl('/design-system/components'))
+  const duplicates = useResource<DuplicatesOverview>(localUrl('/design-system/duplicates'))
+  const rules = useResource<RulesData>(localUrl('/design-system/rules'))
+  const skills = useResource<SkillsData>(localUrl('/design-system/skills'))
 
   const [tab, setTab] = useState<TabId>('components')
   const [open, setOpen] = useState<Open | null>(null)
@@ -162,7 +162,7 @@ export function DesignSystemPage() {
   }
 
   const setIgnored = (id: string, ignored: boolean) =>
-    call<DuplicatesOverview>(`${API}/duplicates`, 'PATCH', { id, ignored }).then(duplicates.set)
+    call<DuplicatesOverview>(localUrl('/design-system/duplicates'), 'PATCH', { id, ignored }).then(duplicates.set)
   const ignore = (one: Duplicate) =>
     attempt(async () => {
       await setIgnored(one.id, true)
@@ -181,13 +181,13 @@ export function DesignSystemPage() {
   const toggleRule = (rule: DesignRule) =>
     attempt(async () =>
       rules.set(
-        await call<RulesData>(`${API}/rules`, 'PATCH', { id: rule.id, enabled: !rule.enabled }),
+        await call<RulesData>(localUrl('/design-system/rules'), 'PATCH', { id: rule.id, enabled: !rule.enabled }),
       ),
     )
   const deleteRule = (rule: DesignRule) =>
     attempt(async () => {
       const data = await call<RulesData & { rule: DesignRule; index: number }>(
-        `${API}/rules?id=${encodeURIComponent(rule.id)}`,
+        localUrl('/design-system/rules', { id: rule.id }),
         'DELETE',
       )
       rules.set(data)
@@ -197,7 +197,7 @@ export function DesignSystemPage() {
         undo: () =>
           void attempt(async () =>
             rules.set(
-              await call<RulesData>(`${API}/rules`, 'POST', {
+              await call<RulesData>(localUrl('/design-system/rules'), 'POST', {
                 action: 'restore',
                 rule: data.rule,
                 index: data.index,
@@ -211,7 +211,7 @@ export function DesignSystemPage() {
     if (busySkill !== null) return
     setBusySkill(id)
     await attempt(async () => {
-      skills.set(await call<SkillsData>(`${API}/skills`, 'POST', { action: 'install-curated', id }))
+      skills.set(await call<SkillsData>(localUrl('/design-system/skills'), 'POST', { action: 'install-curated', id }))
       close()
     })
     setBusySkill(null)
@@ -221,7 +221,7 @@ export function DesignSystemPage() {
     setBusySkill(name)
     await attempt(async () => {
       const data = await call<SkillsData & { removed: RemovedSkill | null }>(
-        `${API}/skills?name=${encodeURIComponent(name)}`,
+        localUrl('/design-system/skills', { name }),
         'DELETE',
       )
       skills.set(data)
@@ -232,7 +232,7 @@ export function DesignSystemPage() {
         undo: () =>
           void attempt(async () =>
             skills.set(
-              await call<SkillsData>(`${API}/skills`, 'POST', {
+              await call<SkillsData>(localUrl('/design-system/skills'), 'POST', {
                 action: 'restore',
                 name: removed.name,
                 content: removed.content,
@@ -391,7 +391,7 @@ export function DesignSystemPage() {
                   onAddStarters={() =>
                     void attempt(async () =>
                       rules.set(
-                        await call<RulesData>(`${API}/rules`, 'POST', { action: 'add-starters' }),
+                        await call<RulesData>(localUrl('/design-system/rules'), 'POST', { action: 'add-starters' }),
                       ),
                     )
                   }

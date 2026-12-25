@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { projectUrl } from './project'
 import type { PageManifest, PageSummary } from './types'
 import { useMountEffect } from './use-mount-effect'
 import { playHref } from './use-play-links'
@@ -16,9 +17,9 @@ export function useLegacyRedirect(board: string | null) {
       return response.ok ? ((await response.json()) as T) : null
     }
     ;(async () => {
-      const pages = (await load<PageSummary[]>('/api/pages')) ?? []
+      const pages = (await load<PageSummary[]>(projectUrl('pages.list'))) ?? []
       const manifests = await Promise.all(
-        pages.map((page) => load<PageManifest>(`/api/pages/${encodeURIComponent(page.id)}`)),
+        pages.map((page) => load<PageManifest>(projectUrl('pages.read', { page: page.id }))),
       )
       const owner = manifests.find((page) => page?.boards.some((item) => item.name === board))
       if (owner) {

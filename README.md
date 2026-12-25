@@ -60,4 +60,4 @@ bun test --isolate
 
 ## License
 
-irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
+irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE). Only the project protocol in `app/src/protocol/` is under MIT, see [its LICENSE](app/src/protocol/LICENSE).

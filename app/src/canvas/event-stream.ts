@@ -1,3 +1,4 @@
+import { projectUrl } from './project'
 import { serverConnection } from './server-status'
 
 const CHECK_MS = 5000
@@ -5,7 +6,7 @@ const CHECK_MS = 5000
 const SILENT_MS = 40_000
 
 /**
- * Opens an `EventSource` on `/api/events` and calls `attach` with it, and with each one that replaces it.
+ * Opens an `EventSource` on the events of the project and calls `attach` with it, and with each one that replaces it.
  * The browser reconnects after a dropped connection. This replaces the source when the browser gave up,
  * which it does after an HTTP error, and when no ping came, as after a sleep that left a dead connection.
  * `serverConnection` follows it.
@@ -18,7 +19,7 @@ export function openEventStream(attach: (source: EventSource) => void): () => vo
   }
   const connect = () => {
     heard()
-    source = new EventSource('/api/events')
+    source = new EventSource(projectUrl('events'))
     source.addEventListener('open', heard)
     source.addEventListener('ping', heard)
     source.addEventListener('open', serverConnection.opened)
