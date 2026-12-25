@@ -20,6 +20,7 @@ import {
   scopeNames,
   SEND_HINT,
 } from './composer-model'
+import { useServerDown } from './use-server-status'
 import { useKept } from './kept-drafts'
 import { ScopeChip } from './scope-names'
 import { sendAsk } from './page-requests'
@@ -166,6 +167,7 @@ export const AgentComposer = memo(function AgentComposer({
   const { loaded, sessionId, sessions } = useSession()
   const limit = sessions.find((session) => session.id === sessionId)?.limit
   const pasted = usePastedImages([], 'prompt')
+  const serverDown = useServerDown()
   const picker = useRef<HTMLInputElement>(null)
   const [text, setText] = useKept('prompt', '')
   const [pending, setPending] = useState(false)
@@ -192,9 +194,11 @@ export const AgentComposer = memo(function AgentComposer({
   const names = scopeNames(scope)
   const board = scope.kind === 'board' ? scope.name : null
   const generating = variants.on && board !== null
-  const ready = generating
-    ? canGenerate({ sessionId, presets: chosen.length, pending })
-    : canSend({ text, sessionId, uploading: pasted.uploading, pending })
+  const ready =
+    !serverDown &&
+    (generating
+      ? canGenerate({ sessionId, presets: chosen.length, pending })
+      : canSend({ text, sessionId, uploading: pasted.uploading, pending }))
 
   const submit = async () => {
     if (!ready || sessionId === null) return
@@ -366,12 +370,17 @@ export const AgentComposer = memo(function AgentComposer({
         )}
       </section>
       {slim && hasStrip ? strip : null}
-      {noSession && sessionNote && !slim ? (
+      {serverDown && !slim && text.trim() !== '' ? (
+        <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
+          Your text stays here. You can send it when irsim runs again.
+        </p>
+      ) : null}
+      {noSession && sessionNote && !slim && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
           {NO_SESSION_HINT}
         </p>
       ) : null}
-      {limit && !slim ? (
+      {limit && !slim && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-warning-foreground">
           {composerLimitText(limit)}
         </p>

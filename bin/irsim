@@ -6,6 +6,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -21,9 +22,10 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { pidAlive, processesOf, registerProcess, removeInstall } from './lib/installs.mjs'
+import { ensureGateway, noteServer, savedHost, stateDir } from './lib/item-links.mjs'
 import { resolvePublicHost } from './lib/public-host.mjs'
 
-const REPO = 'kafbit/irsim'
+const REPO = 'kafbitai/irsim'
 const CONFIG_FILE = '.irsim.json'
 const PORT_MIN = 3200
 const PORT_COUNT = 100
@@ -52,6 +54,11 @@ commands:
                                              build a standalone static preview of the boards
                                              (--base also writes what changed since the branch left that ref)
   port                                       print the port serve would use here
+  link [--page <id> [--board <name>]] [--design-dir <path>]
+                                             print an address of this canvas that stays the same and starts the
+                                             canvas when it is down, for an Orca work item
+  link --host <addr> [--public-host <name>]  choose the address links listen on (127.0.0.1 by default)
+  link --forget                              drop the link of this project
   thumbs [--page <id>] [--board <name>] [--force]
                                              queue the board thumbnails on the running canvas
   init [--design-dir <path>] [--refresh-block]
@@ -452,8 +459,12 @@ const serve = async (args) => {
   }
   const dev = !existsSync(SERVER)
   const explicitHost = opts.host?.trim() || process.env.IRSIM_HOST?.trim() || ''
-  const bindHost = explicitHost || readConfigHost(root) || '127.0.0.1'
-  const publicHost = resolvePublicHost(process.env, bindHost)
+  const linkHost = explicitHost || readConfigHost(root) ? null : savedHost()
+  const bindHost = explicitHost || readConfigHost(root) || linkHost?.host || '127.0.0.1'
+  const publicHost = process.env.IRSIM_PUBLIC_HOST?.trim()
+    ? resolvePublicHost(process.env, bindHost)
+    : (linkHost?.publicHost ?? 'localhost')
+  void ensureGateway().catch((error) => console.error(`irsim: ${error.message}`))
   const shown = `http://${publicHost}:${port}`
   if (serving) {
     if (explicitHost && (!runningHost || explicitHost.toLowerCase() !== runningHost.toLowerCase())) {
@@ -470,10 +481,12 @@ const serve = async (args) => {
     const childArgs = args.filter((arg) => arg !== '--detach' && arg !== '-d')
     let failed = false
     let exitCode = 1
+    mkdirSync(join(root, '.irsim'), { recursive: true })
+    const log = openSync(join(root, '.irsim', 'canvas.log'), 'a')
     const child = spawn(process.execPath, [join(ROOT, 'bin', 'irsim'), 'serve', ...childArgs], {
       cwd: process.cwd(),
       detached: true,
-      stdio: 'ignore',
+      stdio: ['ignore', log, log],
       env: { ...process.env, IRSIM_DETACHED: '1' },
     })
     child.on('error', () => {
@@ -536,6 +549,7 @@ const serve = async (args) => {
     childCwd = APP
   }
   console.log(`irsim: ${shown}`)
+  noteServer(root, port)
   let active = null
   let pidFile = null
   let movedTo = null
@@ -998,10 +1012,12 @@ const uninstall = async (args) => {
   try {
     if (lstatSync(binLink).isSymbolicLink() && real(binLink).startsWith(`${prefix}/`)) targets.push(binLink)
   } catch {}
-  if (opts.purge)
+  if (opts.purge) {
     targets.push(
       process.env.IRSIM_CACHE_DIR || join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'irsim'),
     )
+    if (existsSync(stateDir())) targets.push(stateDir())
+  }
   for (const target of targets) console.log(`${opts['dry-run'] ? 'would remove' : 'remove'}: ${target}`)
   if (opts['dry-run']) return
   if (!opts.yes) {
@@ -1013,6 +1029,41 @@ const uninstall = async (args) => {
   }
   for (const target of targets) rmSync(target, { recursive: true, force: true })
   console.log('irsim removed')
+}
+
+const link = async (args) => {
+  const opts = parse(args, {
+    '--page': 'value',
+    '--board': 'value',
+    '--design-dir': 'value',
+    '--host': 'value',
+    '--public-host': 'value',
+    '--forget': 'bool',
+    '--gateway': 'bool',
+  })
+  const { forgetLink, linkFor, runGateway, setLinkHost } = await import('./lib/item-links.mjs')
+  if (opts['public-host'] && !opts.host) fail('--public-host needs --host', 2)
+  if (opts.board && !opts.page) fail('--board needs --page', 2)
+  try {
+    if (opts.gateway) return await runGateway()
+    if (opts.host) {
+      const saved = await setLinkHost(opts.host, opts['public-host'])
+      console.log(`irsim: links use http://${saved.publicHost}:${saved.port} (listening on ${saved.host})`)
+      return
+    }
+    const root = projectRoot(process.cwd())
+    if (opts.forget) {
+      console.log(forgetLink(root) ? 'irsim: dropped the link of this project' : 'irsim: this project has no link')
+      return
+    }
+    const design = resolveDesignDir(process.cwd(), opts['design-dir'])
+    if (!existsSync(design)) fail(`no design folder at ${design}`)
+    const { url, local } = await linkFor({ root, design, page: opts.page, board: opts.board })
+    console.log(url)
+    if (local) console.error('irsim: this link opens only on this computer, see irsim link --host for other computers')
+  } catch (error) {
+    fail(error.message)
+  }
 }
 
 const [command, ...rest] = process.argv.slice(2)
@@ -1034,6 +1085,9 @@ switch (command) {
     console.log(port)
     break
   }
+  case 'link':
+    await link(rest)
+    break
   case 'thumbs':
     await thumbs(rest)
     break

@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "irsim",
   "displayName": "irsim",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Opens the irsim design canvas, adds design_canvas over MCP, and delivers canvas comments to your session.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
@@ -12,10 +12,10 @@
   ],
   "author": {
     "name": "Kafbit",
-    "url": "https://github.com/kafbit/irsim"
+    "url": "https://github.com/kafbitai/irsim"
   },
-  "homepage": "https://github.com/kafbit/irsim",
-  "repository": "https://github.com/kafbit/irsim",
+  "homepage": "https://github.com/kafbitai/irsim",
+  "repository": "https://github.com/kafbitai/irsim",
   "license": "AGPL-3.0-only",
   "keywords": ["irsim", "design", "canvas", "boards", "hooks", "mcp"]
 }

@@ -30,12 +30,12 @@ export const endedLimits = (
       continue
     }
     const { agent, limit } = one
-    // Codex sends no heartbeat, so an idle one leaves the list when its limit resets.
+    // Codex answers nothing while it is idle, so after its reset time it needs a prompt or a new comment.
     const isReset = agent === 'codex' && limit.resetsAt !== undefined && Date.parse(limit.resetsAt) <= now
     if (!isListed && !isReset) continue
     const freeSince = one.freeSince ?? now
     if (now - freeSince < CONFIRM_MS) next.set(id, { ...one, freeSince })
-    else ended.push({ agent, how: isListed ? 'works' : 'reset', isQueued: (limit.queued ?? 0) > 0 })
+    else ended.push({ agent, how: isReset ? 'reset' : 'works', isQueued: (limit.queued ?? 0) > 0 })
   }
   return { shown: next, ended }
 }

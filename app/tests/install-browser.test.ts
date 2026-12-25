@@ -198,7 +198,7 @@ describe('irsim_warn_no_browser', () => {
     expect(warned.status).toBe(0)
     expect(warned.stdout).toBe('')
     expect(warned.stderr).toContain('install: no Chrome, Chromium, Brave or Edge')
-    expect(warned.stderr).toContain('https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers')
+    expect(warned.stderr).toContain('https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers')
     expect(warned.stderr).toContain('this is a warning only')
   })
 

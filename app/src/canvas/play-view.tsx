@@ -20,6 +20,8 @@ import type { Comment, CommentView, PickedElement } from './comments/types'
 import type { useComments } from './comments/use-comments'
 import { useCommentMode } from './comments/use-comment-mode'
 import type { PlacedBoard, Size } from './geometry'
+import { CommentSheet, CompactPlayHeader, type Shift, SizeSheet, ThreadSheet } from './play-sheets'
+import { useHeaderFit } from './use-header-fit'
 import {
   presetState,
   readViewport,
@@ -34,7 +36,9 @@ import {
   type ZoomMode,
   zoomScale,
 } from './viewport'
+import { ServerStrip } from './server-strip'
 import { attachTouch, touchOn, type TouchPref } from './touch'
+import { useServerDown } from './use-server-status'
 import { ViewportBar } from './viewport-bar'
 
 export { playScale } from './viewport'
@@ -144,7 +148,16 @@ export function PlayView({
   const [state, setState] = useState<ViewportState>(() =>
     start ? stateFromView(start.view) : readViewport(readStored(STORAGE_KEY), board),
   )
-  const [zoom, setZoom] = useState<ZoomMode>(() => readZoom(readStored(ZOOM_KEY)))
+  const [chosenZoom, setZoom] = useState<ZoomMode | null>(() => readZoom(readStored(ZOOM_KEY)))
+  const root = useRef<HTMLDivElement>(null)
+  const { header, startWidth, compact, short } = useHeaderFit(root, board.name)
+  /** On a narrow window the board starts at the width of the window, so all of it can be read. */
+  const zoom = chosenZoom ?? (compact ? 'fit-width' : 'normal')
+  const [sheet, setSheet] = useState<'size' | 'threads' | null>(null)
+  const openSheet = compact ? sheet : null
+  const [shift, setShift] = useState<Shift>({ x: 0, y: 0 })
+  const outline = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
   const [commenting, setCommenting] = useState(false)
   const [touchPref, setTouchPref] = useState<TouchPref>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -171,6 +184,7 @@ export function PlayView({
 
   // Syncs with the stage's size, an external system: the board refits when the window changes.
   const measure = useCallback((element: HTMLDivElement | null) => {
+    stage.current = element
     if (!element) return
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setSpace({ width: entry.contentRect.width, height: entry.contentRect.height })
@@ -183,7 +197,7 @@ export function PlayView({
   const shown: ViewportState = fillFit
     ? { ...state, width: Math.round(space?.width ?? 0), height: Math.round(space?.height ?? 0) }
     : state
-  const k = fillFit ? 1 : (dragScale ?? (space ? zoomScale(zoom, shown, space) : 0))
+  const k = fillFit ? 1 : (dragScale ?? (space ? zoomScale(zoom, shown, space, compact ? 0 : undefined) : 0))
   const visible = fillFit || k > 0
   const boxWidth = shown.width * k
   const boxHeight = shown.height * k
@@ -224,8 +238,13 @@ export function PlayView({
     store(ZOOM_KEY, next)
   }
 
+  const serverDown = useServerDown()
+  // Comment mode that is on can still be left: a phone has no Esc key.
+  const commentOff = serverDown && !commenting
   const setComment = (on: boolean) => {
+    if (on && serverDown) return
     setCommenting(on)
+    setSheet(null)
     if (on) setPanelOpen(true)
     else setPicked(null)
   }
@@ -264,6 +283,7 @@ export function PlayView({
 
   const locate = (comment: Comment) => {
     setActiveId(comment.id)
+    setSheet(null)
     if (comment.board !== board.name) {
       if (onLocateElsewhere) onLocateElsewhere(comment)
       else setPanelOpen(true)
@@ -289,9 +309,14 @@ export function PlayView({
   const openThread = useCallback((id: string) => {
     setActiveId(id)
     setPanelOpen(true)
+    setSheet('threads')
   }, [])
 
-  const escape = () => (commenting ? setComment(false) : onClose())
+  const escape = () => {
+    if (openSheet) setSheet(null)
+    else if (commenting) setComment(false)
+    else onClose()
+  }
 
   // Syncs with the frame window, an external system: it has the keyboard, so it forwards Esc and C.
   useEffect(() => {
@@ -418,6 +443,43 @@ export function PlayView({
     [pick, k, offset],
   )
 
+  const pickPreset = (id: PresetId) => {
+    setTouchPref(null)
+    change(presetState(id, board, shown))
+  }
+
+  const save = async (body: string, images: string[], sendTo: string | null) => {
+    if (!picked) return
+    const problem = await thread.create(
+      { ...picked.pick, page, view: picked.view, body, images },
+      sendTo,
+    )
+    setPicked(null)
+    if (problem) onNotice?.(`Saved as a draft. Sending failed: ${problem}`, 'error')
+  }
+
+  const threads = (embedded: boolean) => (
+    <ThreadPanel
+      comments={pinned}
+      numbers={numbers}
+      activeId={activeId}
+      error={thread.error}
+      viewport={viewport}
+      embedded={embedded}
+      onClose={() => setPanelOpen(false)}
+      onOpen={setActiveId}
+      onLocate={locate}
+      onEdit={thread.edit}
+      onDelete={thread.remove}
+      onResolve={thread.resolve}
+      onReply={thread.reply}
+      onSend={thread.send}
+      onSendOne={thread.sendOne}
+      onRetarget={thread.retarget}
+      onApproveAndBuild={onApproveAndBuild}
+    />
+  )
+
   const iframeStyle: CSSProperties = fillFit
     ? { pointerEvents: dragging ? 'none' : undefined }
     : {
@@ -430,68 +492,91 @@ export function PlayView({
 
   return (
     <div
+      ref={root}
       role="dialog"
       aria-modal="true"
       aria-label={`Playing ${board.title || board.name}`}
-      className="fixed inset-0 z-screen flex flex-col bg-surface"
+      className="fixed inset-0 z-screen flex flex-col overflow-hidden bg-surface"
     >
-      <header className="relative z-10 grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-card px-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<ChevronLeft className="size-4" />}
-            onClick={onClose}
-            aria-keyshortcuts="Escape"
-          >
-            Back to canvas
-          </Button>
-          <span dir="auto" className="min-w-0 truncate text-sm font-medium text-foreground">
-            {board.title || board.name}
-          </span>
-          <span className="shrink-0 text-sm text-muted-foreground">{board.name}</span>
-        </div>
-        <ViewportBar
-          state={shown}
-          scale={k}
-          zoom={zoom}
-          zoomDisabled={fillFit}
-          boardSize={{ width: board.width, height: board.height }}
-          onPreset={(id) => {
-            setTouchPref(null)
-            change(presetState(id, board, shown))
+      {compact ? (
+        <CompactPlayHeader
+          title={board.title || board.name}
+          count={pinned.length}
+          open={openSheet}
+          commenting={commenting}
+          commentOff={commentOff}
+          inert={openSheet !== null}
+          onBack={onClose}
+          onSize={() => {
+            setPicked(null)
+            setSheet('size')
           }}
-          onSize={(width, height) => change(withSize(state, width, height))}
-          onRotate={() => change(rotate(state))}
-          onZoom={changeZoom}
-          touch={touch}
-          onTouch={() => setTouchPref(touch ? 'off' : 'on')}
+          onComment={() => setComment(!commenting)}
+          onThreads={() => {
+            setPicked(null)
+            setSheet('threads')
+          }}
         />
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<MessageSquare className="size-4" />}
-            aria-pressed={commenting}
-            aria-keyshortcuts="C"
-            className={commenting ? 'bg-secondary' : ''}
-            onClick={() => setComment(!commenting)}
-          >
-            Comment
-            <kbd aria-hidden="true" className="rounded border border-border px-1 font-sans text-[11px] leading-4 text-muted-foreground">C</kbd>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-keyshortcuts="Escape"
-            className="shrink-0 text-xs text-muted-foreground"
-            onClick={escape}
-          >
-            <kbd aria-hidden="true" className="rounded border border-border px-1 font-sans text-[11px] leading-4 text-muted-foreground">Esc</kbd> to stop
-          </Button>
-        </div>
-      </header>
-      <div className="flex min-h-0 flex-1">
+      ) : (
+        <header ref={header} className="relative z-10 grid h-12 shrink-0 grid-cols-[minmax(auto,1fr)_auto_minmax(auto,1fr)] items-center gap-3 border-b border-border bg-card px-3">
+          <div className="flex max-w-full items-center gap-2 overflow-hidden" style={{ minWidth: startWidth }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<ChevronLeft className="size-4" />}
+              onClick={onClose}
+              aria-keyshortcuts="Escape"
+            >
+              Back to canvas
+            </Button>
+            <span data-title dir="auto" className="min-w-0 truncate text-sm font-medium text-foreground">
+              {board.title || board.name}
+            </span>
+            <span data-spare className="min-w-0 flex-1 basis-0 truncate text-sm text-muted-foreground">{board.name}</span>
+          </div>
+          <ViewportBar
+            state={shown}
+            scale={k}
+            zoom={zoom}
+            zoomDisabled={fillFit}
+            boardSize={{ width: board.width, height: board.height }}
+            onPreset={(id) => {
+              pickPreset(id)
+            }}
+            onSize={(width, height) => change(withSize(state, width, height))}
+            onRotate={() => change(rotate(state))}
+            onZoom={changeZoom}
+            touch={touch}
+            onTouch={() => setTouchPref(touch ? 'off' : 'on')}
+          />
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<MessageSquare className="size-4" />}
+              aria-pressed={commenting}
+              disabled={commentOff}
+              aria-keyshortcuts="C"
+              className={commenting ? 'bg-secondary' : ''}
+              onClick={() => setComment(!commenting)}
+            >
+              Comment
+              <kbd aria-hidden="true" className="rounded border border-border px-1 font-sans text-[11px] leading-4 text-muted-foreground">C</kbd>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-keyshortcuts="Escape"
+              className="shrink-0 text-xs text-muted-foreground"
+              onClick={escape}
+            >
+              <kbd aria-hidden="true" className="rounded border border-border px-1 font-sans text-[11px] leading-4 text-muted-foreground">Esc</kbd> to stop
+            </Button>
+          </div>
+        </header>
+      )}
+      <ServerStrip />
+      <div inert={openSheet !== null} className="flex min-h-0 flex-1">
         <div
           ref={measure}
           className={`relative flex min-w-0 flex-1 ${fillFit ? 'overflow-hidden' : 'overflow-auto'}`}
@@ -501,7 +586,12 @@ export function PlayView({
               className={
                 fillFit
                   ? 'absolute inset-0'
-                  : 'm-auto flex min-h-0 shrink-0 flex-col items-center p-6 pb-0'
+                  : `m-auto flex min-h-0 shrink-0 flex-col items-center ${compact ? 'pb-2' : 'p-6 pb-0'}`
+              }
+              style={
+                shift.x || shift.y
+                  ? { transform: `translate(${-shift.x}px, ${-shift.y}px)` }
+                  : undefined
               }
             >
               <div
@@ -556,7 +646,19 @@ export function PlayView({
                     onOpen={openThread}
                     viewport={viewport}
                   />
-                  {commenting && picked && pick && shownPick ? (
+                  {compact && shownPick ? (
+                    <div
+                      ref={outline}
+                      aria-hidden="true"
+                      className="outline-pick absolute start-0 top-0 outline-2"
+                      style={{
+                        width: shownPick.rect.width,
+                        height: shownPick.rect.height,
+                        transform: `translate(${shownPick.rect.x}px, ${shownPick.rect.y}px)`,
+                      }}
+                    />
+                  ) : null}
+                  {!compact && commenting && picked && pick && shownPick ? (
                     <div className="pointer-events-auto">
                       <FrameComposer
                         canVary={canVary}
@@ -565,20 +667,7 @@ export function PlayView({
                         pick={shownPick}
                         page={page}
                         onSent={() => setPicked(null)}
-                        onSave={async (body, images, sendTo) => {
-                          const problem = await thread.create(
-                            {
-                              ...pick,
-                              page,
-                              view: picked.view,
-                              body,
-                              images,
-                            },
-                            sendTo,
-                          )
-                          setPicked(null)
-                          if (problem) onNotice?.(`Saved as a draft. Sending failed: ${problem}`, 'error')
-                        }}
+                        onSave={save}
                         onCancel={() => setPicked(null)}
                       />
                     </div>
@@ -597,27 +686,45 @@ export function PlayView({
             </div>
           ) : null}
         </div>
-        {panelOpen ? (
-          <ThreadPanel
-            comments={pinned}
-            numbers={numbers}
-            activeId={activeId}
-            error={thread.error}
-            viewport={viewport}
-            onClose={() => setPanelOpen(false)}
-            onOpen={setActiveId}
-            onLocate={locate}
-            onEdit={thread.edit}
-            onDelete={thread.remove}
-            onResolve={thread.resolve}
-            onReply={thread.reply}
-            onSend={thread.send}
-            onSendOne={thread.sendOne}
-            onRetarget={thread.retarget}
-            onApproveAndBuild={onApproveAndBuild}
-          />
-        ) : null}
+        {panelOpen && !compact ? threads(false) : null}
       </div>
+      {openSheet === 'size' ? (
+        <SizeSheet
+          state={shown}
+          scale={k}
+          zoom={zoom}
+          zoomDisabled={fillFit}
+          boardSize={{ width: board.width, height: board.height }}
+          touch={touch}
+          onPreset={(id) => {
+            pickPreset(id)
+            setSheet(null)
+          }}
+          onRotate={() => change(rotate(state))}
+          onZoom={changeZoom}
+          onTouch={() => setTouchPref(touch ? 'off' : 'on')}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {openSheet === 'threads' ? (
+        <ThreadSheet count={pinned.length} onClose={() => setSheet(null)}>
+          {threads(true)}
+        </ThreadSheet>
+      ) : null}
+      {compact && commenting && pick ? (
+        <CommentSheet
+          key={`${pick.file}:${pick.line}:${pick.rect.x}:${pick.rect.y}`}
+          pick={pick}
+          side={short}
+          target={outline}
+          stage={stage}
+          shift={shift}
+          onShift={setShift}
+          keepAs={`play:${board.name}`}
+          onSave={save}
+          onClose={() => setPicked(null)}
+        />
+      ) : null}
     </div>
   )
 }
