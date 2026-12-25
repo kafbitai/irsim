@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
-import type { Council, SeatSetup } from '../../lib/council/council-types'
+import { seatJob } from '../../lib/council/climb-rule'
+import type { Council, Pick, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import type { Finding, Verdict } from '../../lib/council/verdict'
 import { Badge, cn } from '../../ui'
 import { X } from '../../ui/icons'
+import { climbSeat, comparedWith, signed, versionName } from './climb-model'
 import { clock, limitText, modelText, plural, SEVERITY } from './model'
 import { Action, actionClass, AgentDisc, HEADING, ICON_BUTTON } from './parts'
 import { SeatFields } from './seat-fields'
@@ -27,16 +29,26 @@ export function FindingText({ defect, fix }: Finding) {
   )
 }
 
-function VerdictText({ verdict, criteria }: { verdict: Verdict; criteria: readonly string[] }) {
-  const scores = [...criteria.map((name) => [name, verdict.scores[name] ?? 0] as const), ['Overall', verdict.overall] as const]
+const PICKED: Record<Pick['choice'], string> = {
+  new: 'Picked the new version.',
+  kept: 'Picked the last kept version.',
+  same: 'No difference that matters.',
+}
+
+/** `old` is the verdict of the same seat on the version `since`, which the scores are compared with. */
+function VerdictText({ verdict, criteria, old, since, pick }: { verdict: Verdict; criteria: readonly string[]; old?: Verdict; since?: string; pick?: Pick }) {
+  const scores = [
+    ...criteria.map((name) => [name, verdict.scores[name] ?? 0, old?.scores[name]] as const),
+    ['Overall', verdict.overall, old?.overall] as const,
+  ]
   return (
     <>
       <p dir="auto" className="m-0 text-[15px] leading-[22px] font-medium">
         &quot;{verdict.sentence}&quot;
       </p>
       <section className={SECTION}>
-        <h2 className={HEADING}>Scores</h2>
-        {scores.map(([name, score], index) => (
+        <h2 className={HEADING}>{old ? `Scores, and the change from ${since}` : 'Scores'}</h2>
+        {scores.map(([name, score, before], index) => (
           <div key={name} className="flex items-center gap-2.5 text-[13px]">
             <span title={name} className={cn('w-20 truncate', index === scores.length - 1 && 'font-semibold')}>
               {name}
@@ -45,9 +57,18 @@ function VerdictText({ verdict, criteria }: { verdict: Verdict; criteria: readon
               <span className="absolute inset-y-0 start-0 rounded-[3px] bg-foreground" style={{ width: `${score * 10}%` }} />
             </span>
             <span className="w-[18px] text-end font-semibold tabular-nums">{score}</span>
+            {before === undefined ? null : <span className="w-6 text-xs text-muted-foreground tabular-nums">{signed(score - before)}</span>}
           </div>
         ))}
       </section>
+      {pick ? (
+        <section className={SECTION}>
+          <h2 className={HEADING}>Blind pick</h2>
+          <p dir="auto" className="m-0 text-[13px] leading-5">
+            {PICKED[pick.choice]} &quot;{pick.reason}&quot;
+          </p>
+        </section>
+      ) : null}
       <section className={SECTION}>
         <h2 className={HEADING}>{plural(verdict.findings.length, 'finding')}</h2>
         {verdict.findings.map((finding, index) => (
@@ -112,7 +133,15 @@ export function SeatPanel({
           ? { title: 'Stopped', text: 'This seat was stopped before it wrote a verdict.', tone: 'bg-secondary' }
           : null
   // Without pictures no seat can run.
-  const canRun = council.images.length > 0
+  const { climb } = council
+  const canRun = climb ? climb.used === undefined && !climb.end && seatJob(climb, seat) !== null : council.images.length > 0
+  const now = climb && climbSeat(council, climb, seat)
+  const version = climb?.versions.at(-1)
+  const against = climb && comparedWith(climb)
+  const verdict = climb ? version?.verdicts[seat] : run.state === 'done' ? run.verdict : null
+  const old = against?.version.verdicts[seat]
+  const pick = version?.picks[seat]
+  const waits = run.state === 'waiting' || run.state === 'working' || (climb !== undefined && !problem && !verdict)
   return (
     <>
       <div className="flex items-center gap-3">
@@ -138,7 +167,7 @@ export function SeatPanel({
                 </Action>
               </>
             ) : null}
-            {run.state === 'limit' && council.state !== 'stopped' ? <Action onClick={onStop}>Stop the review</Action> : null}
+            {run.state === 'limit' && council.state !== 'stopped' ? <Action onClick={onStop}>{climb ? 'Stop the climb' : 'Stop the review'}</Action> : null}
             {run.state === 'failed' && run.startedAt ? (
               <a href={`/api/council/${council.id}/log?seat=${seat}`} target="_blank" rel="noreferrer" className={actionClass()}>
                 Open the log
@@ -162,19 +191,26 @@ export function SeatPanel({
           </Action>
         </section>
       ) : null}
-      {run.state === 'waiting' || run.state === 'working' ? (
+      {waits ? (
         <div className="flex flex-col gap-2.5 rounded-xl bg-secondary p-3 text-[13px] leading-[18px]">
           <span className="font-semibold">
-            {run.state === 'waiting' ? 'Not started' : run.opened ? `Opened ${run.opened} of ${council.images.length} images` : 'Working'}
+            {now ? (run.state === 'working' ? now.text : 'Not started') : run.state === 'waiting' ? 'Not started' : run.state === 'working' && run.opened ? `Opened ${run.opened} of ${council.images.length} images` : 'Working'}
           </span>
           <span className="text-muted-foreground">
-            {run.state === 'waiting'
+            {run.state !== 'working'
               ? 'Scores and findings show here.'
               : `${run.opened === undefined ? 'This agent does not report its steps. ' : ''}${run.startedAt ? `Started at ${clock(run.startedAt)}. ` : ''}Scores show when the seat is done.`}
           </span>
         </div>
       ) : null}
-      {run.state === 'done' ? <VerdictText verdict={run.verdict} criteria={council.criteria.map((criterion) => criterion.name)} /> : null}
+      {verdict ? (
+        <VerdictText
+          verdict={verdict}
+          criteria={council.criteria.map((criterion) => criterion.name)}
+          {...(old && against ? { old, since: versionName(against.index) } : {})}
+          {...(pick ? { pick } : {})}
+        />
+      ) : null}
     </>
   )
 }

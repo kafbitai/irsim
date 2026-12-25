@@ -5,6 +5,9 @@ import type { Verdict } from './verdict'
 export type Criterion = { name: string; text: string }
 export type SeatSetup = { agent: AgentId; model?: string; effort?: Effort }
 
+/** What a seat chose between the last kept version and the new one, without knowing which is which. */
+export type Pick = { choice: 'new' | 'kept' | 'same'; reason: string }
+
 export type SeatRun = { startedAt?: string; tokens?: { input: number; output: number } } & (
   | { state: 'waiting' }
   /** `opened` is missing when the agent does not report its steps. */
@@ -16,7 +19,54 @@ export type SeatRun = { startedAt?: string; tokens?: { input: number; output: nu
   | { state: 'stopped' }
 )
 
-export type CouncilState = 'capturing' | 'running' | 'waiting' | 'done' | 'failed' | 'stopped'
+/** `waiting` waits for a seat, and `paused` waits for a person to decide how a climb goes on. */
+export type CouncilState = 'capturing' | 'running' | 'waiting' | 'paused' | 'done' | 'failed' | 'stopped'
+
+/** One version of the copy. The first one is the baseline. The lists have one entry for each seat. */
+export type ClimbVersion = {
+  result: 'baseline' | 'open' | 'kept' | 'reverted'
+  /** File names in the folder of this version. */
+  images: string[]
+  /** What the agent says it changed. */
+  changes: string[]
+  verdicts: (Verdict | null)[]
+  picks: (Pick | null)[]
+  /** Whether a seat gets the new version as A. */
+  newIsA: boolean[]
+  /** Why a round was reverted. */
+  why?: string
+}
+
+export type Climb = {
+  /** The variant that the agent changes. */
+  copy: string
+  /** Hash of the file of the board at the start. irsim replaces no board that changed since. */
+  original: string
+  builder: { sessionId: string; title: string; agent: AgentId }
+  /** The most rounds to try. */
+  budget: number
+  step: 'capture' | 'baseline' | 'build' | 'score' | 'pick'
+  versions: ClimbVersion[]
+  /** The second score of the last kept version, for the noise. */
+  again: (Verdict | null)[]
+  /** How far a score moves on its own, at least 1. */
+  noise: number
+  /** Rounds in a row that kept nothing. */
+  lost: number
+  /** The prompt the agent works on. */
+  thread?: string
+  /** Why a paused climb waits, when it is not two lost rounds. */
+  problem?: { title: string; text: string; again: 'capture' | 'ask' }
+  end?: 'goal' | 'budget' | 'person'
+  /** What the person chose at the end: a round, or 0 for the original. */
+  used?: number
+}
+
+export const MAX_ROUNDS = 4
+/** A climb pauses after this many rounds in a row that keep nothing. */
+export const LOST_ROUNDS = 2
+/** Every seat gives this overall score or more, with no high finding: the climb is at its goal. */
+export const GOAL = 9
 
 export type Council = {
   id: string
@@ -35,6 +85,8 @@ export type Council = {
   state: CouncilState
   /** Why the board could not be captured. */
   problem?: string
+  /** Set on a full climb. A review has none. */
+  climb?: Climb
 }
 
 export const MIN_CRITERIA = 3

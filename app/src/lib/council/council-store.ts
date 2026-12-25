@@ -6,8 +6,13 @@ import type { Council } from './council-types'
 const ID = /^k_[a-z0-9]+$/
 
 export const councilDir = (id: string): string => join(dataDir(), 'council', id)
-export const evidenceDir = (id: string): string => join(councilDir(id), 'evidence')
-export const seatLogDir = (id: string, seat: number): string => join(councilDir(id), 'runs', 'review', `seat-${seat + 1}`)
+/** The pictures of a review, or of one version of a climb. */
+export const evidenceDir = (id: string, version?: number): string =>
+  join(councilDir(id), 'evidence', ...(version === undefined ? [] : [String(version)]))
+/** The design files of one version of a climb. */
+export const versionDir = (id: string, version: number): string => join(councilDir(id), 'versions', String(version))
+/** `run` names what the seat did, such as `review` or `round-2-pick`. */
+export const seatLogDir = (id: string, seat: number, run: string): string => join(councilDir(id), 'runs', run, `seat-${seat + 1}`)
 
 export const newCouncilId = (): string =>
   `k_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`
