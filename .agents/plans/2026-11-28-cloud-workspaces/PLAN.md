@@ -1,5 +1,7 @@
 # irsim Cloud: workspaces, settings, sidebar
 
+> Replaced on 2026-12-23 by [2026-12-23-cloud-app](../2026-12-23-cloud-app/PLAN.md) where the two differ. No AI key and no agent inside the cloud app. Kept as history.
+
 ## Goal
 A hosted irsim where a workspace (tenant) has members with equal permissions, a shared BYOK AI connection, at most 100 MB of stored files on the free plan, a workspace settings page, and a sidebar that switches workspaces and reaches pages, the design system and settings.
 This epic starts with the design boards. App code starts only after the user approves the boards.
