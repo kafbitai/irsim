@@ -8,6 +8,7 @@ import { designDir } from '../design-dir'
 import { boardVersion, designNow } from '../design-versions'
 import { AGENT_NAMES } from '../agents'
 import { boardHash, createVariants, discardVariants, isFailure, replaceBoard } from '../variants'
+import { wakeForQueued } from '../wake-codex'
 import { buildPrompt, pickBrief, reviewBrief } from './brief'
 import { isAtGoal, isKept, jobName, keptIndex, movement, seatJob, type SeatJob, whyLost } from './climb-rule'
 import { evidenceDir, seatLogDir, versionDir } from './council-store'
@@ -136,6 +137,7 @@ export const askBuilder = async (host: ClimbHost): Promise<void> => {
   if (council.state !== 'running') return dropPrompt(climb)
   await host.save()
   watchBuilder(host)
+  void wakeForQueued(climb.builder.sessionId)
 }
 
 /** Takes back a prompt that no agent has yet. One that an agent works on ends in its session. */

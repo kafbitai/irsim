@@ -46,8 +46,8 @@ const until = async (id: string, check: (council: Council, climb: Climb) => bool
   throw new Error(`not reached: ${JSON.stringify(await councilNow(id))}`)
 }
 
-const start = async (rounds: number): Promise<string> => {
-  await upsertSession({ id: 's1', label: 'Team page', cwd: root, agent: 'codex' } as never)
+const start = async (rounds: number, sessionId = 's1'): Promise<string> => {
+  await upsertSession({ id: sessionId, label: 'Team page', cwd: root, agent: 'codex' } as never)
   const council = await startCouncil('http://localhost:1', {
     page: 'app',
     board: 'Team',
@@ -56,7 +56,7 @@ const start = async (rounds: number): Promise<string> => {
     decided: [],
     seats: [{ agent: 'pi' }, { agent: 'pi' }, { agent: 'pi' }],
     size: { width: 1440, height: 900 },
-    climb: { builder: { sessionId: 's1', title: 'Team page', agent: 'codex' }, rounds },
+    climb: { builder: { sessionId, title: 'Team page', agent: 'codex' }, rounds },
   })
   if (typeof council === 'string') throw new Error(council)
   return council.id
@@ -115,6 +115,17 @@ describe('a climb', () => {
     expect(board()).toContain('score=8')
     expect(board()).toContain('<title>Team</title>')
     expect(existsSync(join(design, `${copy}.html`))).toBe(false)
+  }, 30_000)
+
+  it('wakes an idle Codex for its prompt', async () => {
+    const log = join(root, 'codex.log')
+    writeFileSync(join(root, 'bin/codex'), `#!/bin/sh\nprintf '%s\\n' "$1 $2 $3" >> '${log}'\n`)
+    chmodSync(join(root, 'bin/codex'), 0o755)
+    const session = '01a2a31c-8d85-78f1-bb2b-373c13d6a9de'
+    const id = await start(1, session)
+    await until(id, (_, climb) => climb.thread !== undefined)
+    for (let i = 0; i < 100 && !existsSync(log); i++) await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(readFileSync(log, 'utf8')).toBe(`queue --thread ${session}\n`)
   }, 30_000)
 
   it('pauses after two lost rounds, tells the agent what was lost, and stops at the goal', async () => {
