@@ -26,9 +26,6 @@ body{margin:0}
 <div role="tablist" aria-label="Main" style="display: flex; gap: 4px; flex-shrink: 0; box-sizing: border-box; padding: 8px 12px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid var(--border); background: var(--card);"><sc-for list="{{tabs}}" as="tab"><div role="tab" aria-selected="{{tab.on}}" style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 32px; padding: 0 10px; border-radius: 10px; background: {{tab.bg}}; color: {{tab.color}}; font-size: 13px; font-weight: {{tab.weight}};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{tab.icon}}"></path></svg><span>{{tab.title}}</span></div></sc-for></div>
 </sc-if>
 <main style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; background: var(--surface);">
-<sc-if value="{{showNoKey}}" hint-placeholder-val="{{false}}">
-<div role="status" style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; margin: {{bannerMargin}}; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--warning); color: var(--warning-foreground);"><span style="display: inline-flex; flex-shrink: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 13px;">Add an AI key to let the agent edit boards.</span><button type="button" style="height: 30px; padding: 0 10px; flex-shrink: 0; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Add key</button></div>
-</sc-if>
 <sc-if value="{{showStorageFull}}" hint-placeholder-val="{{false}}">
 <div role="status" style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; margin: {{bannerMargin}}; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--destructive-tint); color: var(--destructive);"><span style="display: inline-flex; flex-shrink: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3z"></path><path d="M3 12h18"></path><path d="M7 15h.01"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 13px;">This workspace has used 100 MB of 100 MB. Delete files to upload more.</span><button type="button" style="height: 30px; padding: 0 10px; flex-shrink: 0; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Manage storage</button></div>
 </sc-if>
@@ -49,7 +46,7 @@ body{margin:0}
 </main>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"width":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"empty":{"editor":"enum","default":"false","options":["false","true"]},"banner":{"editor":"enum","default":"none","options":["none","no-key","storage-full"]},"$preview":{"width":1280,"height":800}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"width":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"empty":{"editor":"enum","default":"false","options":["false","true"]},"banner":{"editor":"enum","default":"none","options":["none","storage-full"]},"$preview":{"width":1280,"height":800}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, width, empty, banner } = this.props
@@ -78,7 +75,6 @@ class Component extends BoardLogic {
       bannerMargin: isPhone ? '12px 12px 0' : '16px 24px 0',
       emptyMargin: isPhone ? '48px' : '96px',
       sidebarStorage: banner === 'storage-full' ? 'full' : 'low',
-      showNoKey: banner === 'no-key',
       showStorageFull: banner === 'storage-full',
       hasPages: !isEmpty,
       isEmpty,
