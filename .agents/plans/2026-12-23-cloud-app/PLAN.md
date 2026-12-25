@@ -8,25 +8,31 @@ Every change is kept as a version that a person can compare and restore.
 
 The local app stays free, works without an account, and does not depend on the cloud.
 
-This is a plan. No app code is written until the owner answers the decisions below, except the slices marked "can start now".
+This is a plan. The owner answered five decisions on 2026-12-25, and three are open. The build table says which pieces can start now.
 
-## Decisions for the owner
+## Decisions
 
-| # | Question | Options | Recommendation and consequence |
+### Decided by the owner on 2026-12-25
+
+| Topic | Decision | What follows |
+|---|---|---|
+| Workspace content | A workspace holds several projects. Each project equals one `design/` folder | The boards need a project list and a project switcher |
+| Editing together | Canvas, comments, approvals and versions. No live code editor | Agents and the local app change board HTML. No text merging library such as Yjs |
+| Roles | Owner, Editor, Viewer | The Members boards change |
+| Repository and cloud | They stay in step by pull and push on request | Nothing changes in a repository without a command |
+| License of the hosted server | A private repository, not the `ee/` folder | The server cannot import code from this repository. See "Two repositories" |
+
+### Open
+
+| | Question | Options | Recommendation and consequence |
 |---|---|---|---|
-| 1 | Does a workspace hold one design folder or several projects? | A. Several projects, each one equal to one `design/` folder. B. One design folder per workspace, as the boards show now. | **A.** Two repositories can both have a board named `Home` without a clash. The boards need a project list and a project switcher. Moving from B to A later changes every URL and key. |
-| 2 | What do people edit together in the browser? | A. The canvas: positions, sections, pages, comments, approvals and versions. Board HTML is changed by agents and by the local app. B. The same, plus a live code editor for board HTML. | **A.** This is what the local canvas does today, and it needs no text merging library. B can be added later for one board at a time, and would then add Yjs. |
-| 3 | Which roles exist? | A. Owner, Editor and Viewer. B. One role with equal permissions, as the boards show. C. The five roles of the first plan. | **A.** With one role, every member can delete the workspace and remove the others. Three roles prevent that and give reviewers read access. The Members boards change. |
-| 4 | When an agent changes a board, does it apply at once? | A. At once, as a new version. A person can restore the old one. B. As a proposal that a person accepts first. | **A.** It works like the local app, where the agent writes the file and a person approves the board afterwards. B is safer for large teams but adds a step to each change, and can be a project setting later. |
-| 5 | Does the first release have API keys, and who owns them? | A. Yes, each key belongs to one person. B. Yes, each key belongs to the workspace. C. No keys, only sign-in through MCP. | **A.** Harness plugins and scripts cannot always open a sign-in page. A personal key stops working when the person leaves, and each change shows who made it. Workspace keys for CI can follow. |
-| 6 | When a repository is linked to a cloud project, how does data move? | A. On request, with `irsim cloud pull` and `irsim cloud push`, like git. B. All the time, in both directions. C. The cloud is the only copy, and the local app only shows it. | **A.** Nothing changes in a repository without a command, and conflicts appear when someone is there to solve them. A watch mode can be added on top later. |
-| 7 | Which code is commercial? | A. The whole hosted server goes in `ee/`. The canvas, file format, CLI and plugins stay AGPL. B. The hosted app is AGPL too, and only billing goes in `ee/`. C. The hosted server lives in a private repository. | **A.** It matches `ee/README.md`, and nobody can host the cloud app without a license. Before release, Kafbit needs written permission from outside contributors and a legal check (issue #55). With B, others can host the same service. |
-| 8 | How does it open? | A. By invitation, free, with 100 MB per workspace and no billing code. B. Open sign-up, free, with the same limit. C. Paid from the first day. | **A.** The first plan sold AI use with the customer's own key, and that is gone, so its $5 price has to be checked again. A small group shows what teams use before billing and abuse protection are built. |
-
-If the owner accepts all recommendations, the build order below holds as written.
+| A | When an agent changes a board in the cloud, what happens? | 1. The change shows at once, as a new version that anyone who can edit can undo. 2. The change waits until a person accepts it. 3. Each project chooses, and starts with 1. | **1.** It works like the local app: the agent changes the board, and a person approves it afterwards. With 2, nobody sees unreviewed work, but every small fix needs a click. 3 can be added later without rework. |
+| B | How may an agent or a script connect without a sign-in page? | 1. With a key that belongs to one person. 2. With a key that belongs to the workspace. 3. Not at all: every agent signs in through the browser. | **1.** The key can do no more than its person, stops when the person leaves, and shows who made each change. With 2, a key keeps working after people leave, so someone must look after it. With 3, scripts and some agent plugins cannot connect. |
+| C | Who can use the cloud when it opens? | 1. Only teams that Kafbit invites, free. 2. Anyone, free, with a size limit. 3. Anyone who pays. | **1.** Kafbit learns what teams use before it sets a price. The earlier $5 price assumed AI use with the customer's own key, and that is gone. 2 needs protection against abuse first. 3 needs billing first. |
 
 ### Needed from the owner before the first deploy
 
+- A private repository for the server, and who may read it. This plan creates none. It is needed before piece 7.
 - The app domain. The boards show `irsim.app`; this plan does not know whether Kafbit owns it.
 - A second registered domain only for board content, for example a name ending in `usercontent`. A subdomain of the app domain is not enough separation.
 - An AWS account and a Cloudflare account for the project, and approval of about $54 a month (see Hosting).
@@ -55,9 +61,15 @@ It covers:
 - history kept for 7 days on the free plan and 90 days on paid plans,
 - three-way merging for agents and for local and cloud sync, with a conflict shown as a variant.
 
-It does not cover a version of a whole project, named versions, a baseline to compare with, or a link that stays on one version. Issues #51 and #50 ask for the last two. This plan adds all four.
+It does not cover a version of a whole project, named versions, a baseline to compare with, or a link that stays on one version. This plan adds them for the cloud.
 
-The local app has a small related feature: `.irsim/baseline.json` stores one hash per board to show New and Changed (`app/src/lib/board-status.ts`). It stores no old content, so it cannot show what a board looked like before. Local history is git.
+Since this plan was first written, the local app got a part of this, for issue #51:
+
+- `compareDesigns` compares two sets of design files and reads no disk (#121, merged).
+- The change views show a board before and after, with fade and a heat map (#134, #135, #136, #138, merged). Their screens take two frame addresses and know nothing about git, so the cloud can use them.
+- An approval keeps the files of the approved version in `.irsim/approved/` (#137, merged). It keeps only the last one per board, on one machine.
+
+Local history is still git. There is no history panel, no named version and no restore.
 
 ### How the local app stores and moves data
 
@@ -66,7 +78,7 @@ The local app has a small related feature: `.irsim/baseline.json` stores one has
 | Boards | `design/<Board>.html`, one flat folder, names unique | `app/src/lib/closure.ts` resolves imports |
 | Pages, positions, sections | `design/canvas.json`, one file | `app/src/lib/canvas-file.ts`, one in-process lock |
 | Shared styles, modules, images | `design/shared/` | `app/src/lib/shared-folder.ts` |
-| Comments, replies, approvals, sessions | `.irsim/*.json`, not in git | `app/src/lib/comments-store.ts`, one in-process write queue |
+| Comments, replies, approvals, sessions, last approved files | `.irsim/`, not in git | `app/src/lib/comments-store.ts`, one in-process write queue |
 | Undo | One browser tab | `app/src/canvas/history.ts` |
 | Live updates | Server-sent events on `/api/events`, started by a file watcher | `app/src/lib/events.ts` |
 
@@ -77,7 +89,7 @@ The cloud cannot reuse four things as they are:
 1. The API has no sign-in. It trusts a request because it is local.
 2. State is one folder and one process, held in `globalThis`.
 3. The file path is the contract. An outside agent has no path to write to, so it needs tools to read and write a board.
-4. Board frames run with `allow-scripts allow-same-origin` on the origin of the app (`app/src/canvas/frame.tsx:140`). A board script can call the app API as the user. That is acceptable for your own files on your own machine, and unsafe for boards from other people.
+4. Board frames run with `allow-scripts allow-same-origin` on the origin of the app (`app/src/canvas/frame.tsx` and four other files). A board script can call the app API as the user. That is acceptable for your own files on your own machine, and unsafe for boards from other people.
 
 ### What holds, and what drops
 
@@ -91,10 +103,11 @@ The cloud cannot reuse four things as they are:
 | Conflict becomes a variant | Yes | Holds for sync by a person. An agent first gets the conflict back and retries |
 | Shared AI key, Mastra, AI providers, model settings, `ENCRYPTION_KEY`, credits | Yes | Drops |
 | Agent or AI chat inside the cloud app | Yes | Drops |
-| Yjs and Hocuspocus | Yes | Drops from the first release, if decision 2 is A |
-| Five roles, or one role | Both | Three roles, if decision 3 is A |
+| Yjs and Hocuspocus | Yes | Drops. There is no live code editor |
+| Five roles, or one role | Both | Three roles: Owner, Editor, Viewer |
 | Visibility per page and per board | Yes | Later. Access is per workspace, plus share links |
 | Polar billing, seats, Cloud AI plan | Yes | Later. The AI parts drop |
+| Cloud code in `ee/`, under the Kafbit Commercial License | Yes | Drops. The server is in a private repository |
 | Monorepo move of `app/`, `bin/` and `plugin/` | Yes | Drops. It would break every open branch for little gain |
 
 ## Boards
@@ -120,6 +133,8 @@ New boards, by area:
 - **Versions:** history panel, empty history, name a version, compare two versions (added, changed, removed), restore confirmation, a conflict shown as a variant.
 - **Share:** create a link to one version, choose who can open it, the public page, revoked and expired links.
 
+Where the boards live: screens of the canvas (shared canvas, comments, versions, share dialog) stay in this repository, next to the code that draws them. Screens of the server (sign-in, workspace, members, agents, keys, storage, audit log) move to the design folder of the private repository when it exists. The boards that are public today stay in the public git history.
+
 Each has light, dark and phone states where the layout differs. `irsim-workflow` applies: boards first, then the owner's approval, then app code.
 
 ## Architecture
@@ -130,23 +145,56 @@ Agent (MCP client) ─ HTTPS /mcp, OAuth or API key ───────┤
 Harness plugin / irsim CLI ─ HTTPS /api/v1, API key ─────┤
 Browser agent ─ WebMCP tools in the open page ───────────┤
                                                          ▼
-                                         ee/cloud: one service layer
-                                         can(actor, action, resource)
-                                          │          │           │
-                                     Postgres       R2      render worker
-                                  (metadata)   (content)   (Chromium, no secrets)
+PRIVATE                              irsim server: one service layer
+                                     can(actor, action, resource)
+                                      │          │           │
+                                  Postgres       R2          │ HTTP, files in, result out
+                                (metadata)   (content)       ▼
+PUBLIC, AGPL     canvas app (pages for the browser)    irsim engine
+                                                       (layout, checks, frames,
+                                                        pictures; no secrets)
 
 Board frames load from the content domain, which has no session and no API.
 ```
 
 Every way in calls the same service functions. No tool, route or socket has its own permission logic or its own write path.
 
-### Code layout
+### Two repositories
 
-- `app/`, `bin/` and `plugin/` stay where they are, under AGPL.
-- `ee/cloud/` is a separate Next.js app that imports the canvas components and `app/src/lib` from the core. The core never imports `ee/`; a lint rule in CI enforces it.
-- The core gets a `ProjectStore` interface: read a file, write a set of files with an expected version, list, subscribe. `FsProjectStore` is today's behaviour. `CloudProjectStore` lives in `ee/cloud`.
-- The canvas client gets its API address and project from a provider. Today about 20 places call `/api/...` directly.
+| Public repository (this one) | Private repository |
+|---|---|
+| **Canvas app**, for local and for cloud projects, with history, compare, presence and the share dialog. AGPL | **Server:** accounts, workspaces, projects, roles, invitations, `can()` |
+| **Engine:** layout, lint, imports of a board, compare, the frame document, `check`, pictures. AGPL | **Storage:** Postgres schema, R2, versions, quota, audit log |
+| **CLI** with the `irsim cloud` commands, and the harness **plugins**. AGPL | **Ways in:** the API and event stream, API keys, OAuth, MCP server |
+| **Protocol:** the written description of the API and the engine calls, with schemas and types. MIT | **Pages of the server:** sign-in, settings, members, keys, public share page |
+| `irsim export` and the static preview of a pull request | Deploy files, operations, billing later |
+
+**The boundary has two sides, and both are network calls:**
+
+1. *Client to server.* The canvas app, the CLI and the plugins call the server through the documented protocol. The local app answers the same project calls, so the canvas has one client.
+2. *Server to engine.* The server sends a set of files over HTTP and gets a result: placed boards, a list of problems, a frame document, a picture. The engine keeps nothing, and has no database, no secret and no knowledge of accounts.
+
+The rules that keep the boundary real:
+
+- The server never imports, copies or bundles code from this repository, except the protocol folder. A CI check in the private repository looks for it. This includes "only one function".
+- The canvas app and the engine run in the cloud as released builds of this repository, without private changes. A fix is merged and released here first.
+- The protocol describes files and results. It does not expose internal objects of the canvas.
+- The server's own pages are built with libraries under permissive licenses. They do not import `app/src/ui`.
+- Text merging in the server uses a permissively licensed library. The result is checked by the engine.
+
+**What AGPL means for this boundary** (issue #55; not legal advice)
+
+- If the server imported AGPL code, the two would very likely be one program. Its users could then ask for the source of the whole server, as far as the code belongs to others. That is why an import is not allowed.
+- Separate programs that talk over a network are normally separate works. The FSF also says that very close communication, such as exchanging complex internal data, can make them one program, and that containers alone change nothing [F1]. So a small, documented protocol matters more than two repositories do.
+- A browser that opens the canvas receives a copy of AGPL code. The canvas therefore shows a "Source" link to the exact public release it was built from. Section 13 asks the same for a modified version that people use over a network. Because every change is released here first, the link leads to the full source of what runs.
+- Kafbit may use its own code under any license. It may not do that with code from others. The git history shows two outside accounts, `ox-youssef` and `aelaraby6`. Their changes are mostly in the bridge, the plugins and scripts. With this boundary none of that code enters the server, so the server does not wait for their permission.
+- The protocol folder is new code by Kafbit under MIT, so both sides may use its types. Contributions to it are accepted under MIT only.
+- Others may run the public parts, and may write their own server for the protocol. What stays private is the server, not the idea.
+- A lawyer reads this boundary before the first outside user.
+
+**The `ee/` folder** has only a license and a README today. Both describe a plan that no longer holds. A small pull request removes the folder and its sentence in the main README.
+
+**This repository is public, and so is this plan.** Detailed plans for the server, prices and operations go in the private repository once it exists.
 
 ### Tenancy and permissions
 
@@ -210,7 +258,7 @@ Every way in calls the same service functions. No tool, route or socket has its 
 A board write always names the version it started from:
 
 1. The board did not change since: it is stored.
-2. It changed, but in other lines: the server merges the three texts, renders the result, and stores it if it renders without errors.
+2. It changed, but in other lines: the server merges the three texts, asks the engine to render the result, and stores it if it renders without errors.
 3. It changed in the same lines, or the merged board fails to render: nothing is stored. An agent gets both texts back and tries again. A person who pushes gets the choice to keep one, or to add theirs as a variant.
 
 No case overwrites a change silently or writes conflict markers into a board.
@@ -222,13 +270,13 @@ No case overwrites a change silently or writes conflict markers into a board.
 - A person can name a version, for example "Sent for review". A named version is kept until its name is removed.
 - Unnamed versions older than 90 days are removed, oldest first, in the beta. A price plan can change this later.
 - Restore makes a new version with the old content, for one board or the whole project. Nothing is erased, so a restore can be undone.
-- Compare takes any two versions, or an approved board and its current state. It lists added, changed, removed and renamed boards, and opens before and after side by side in the compare view that exists for variants.
-- The compare logic is in the AGPL core, because issue #51 needs it in the local app. There, the baseline is a git commit or an export folder.
+- Compare takes any two versions, or an approved board and its current state. It lists added, changed, removed and renamed boards, and opens one board with before and after, fade and the heat map.
+- The compare logic is the merged `compareDesigns`. The canvas shows the result in the change views that exist. Both are public.
 - A share link points to one version and never moves to a newer one (issue #50).
 
 ### MCP
 
-- One address, `/mcp`, over Streamable HTTP. The current specification is 2026-07-28. It has no sessions and no handshake, and each request carries its own version [M1]. That suits this server, because no state is kept between calls. Older clients are answered by the official SDK in the older protocol where it supports that.
+- The MCP server is in the private repository. One address, `/mcp`, over Streamable HTTP. The current specification is 2026-07-28. It has no sessions and no handshake, and each request carries its own version [M1]. That suits this server, because no state is kept between calls. Older clients are answered by the official SDK in the older protocol where it supports that.
 - Sign-in uses OAuth with Client ID Metadata Documents. The 2026-07-28 specification deprecates Dynamic Client Registration [M1, M2]. Better Auth has an MCP plugin for this profile, and it does not turn on the deprecated method by itself [A1].
 - A client that cannot do this sends an API key in the `Authorization` header. Claude Code and Codex both support a header or bearer token for remote servers [C1, C3].
 
@@ -264,10 +312,10 @@ Status on 23 December 2026:
 
 What this means for irsim:
 
-- WebMCP is an addition, and nothing depends on it. It is the last feature slice.
+- WebMCP is an addition, and nothing depends on it. It is the last feature piece.
 - It registers a small set of tools for the open page: read the selected board, list comments, write a reply, and select a board. They call the same API as the buttons, with the session and role of the signed-in person.
 - Tools that write ask the person in the page before they run. Board text and comments are marked as untrusted content.
-- One adapter file holds the browser API behind a feature check, so a change in the draft touches one file. It uses only the new API.
+- The adapter is part of the canvas app, so it is public. One file holds the browser API behind a feature check, so a change in the draft touches one file. It uses only the new API.
 - A frame from another origin cannot offer tools unless the page that embeds it allows it [W1]. irsim never allows it for board frames, so a board cannot offer tools to an agent.
 
 ### API and keys
@@ -298,14 +346,14 @@ What this means for irsim:
 - Frames load from the content domain with `sandbox="allow-scripts"` and without `allow-same-origin`. The browser then gives each board its own separate origin. The HTML standard warns that both flags together let a same-origin page remove its own sandbox [H1].
 - The frame address holds a short-lived signature for one board version. The content domain sets no cookies and has no API.
 - A content security policy blocks requests to other servers from board scripts. Images, fonts and styles over HTTPS stay allowed.
-- One feature must change first: touch mode in Play reaches into the frame document (`app/src/canvas/play-view.tsx:198`). It moves into the board runtime and uses messages, like comment picking.
-- The render worker opens boards in Chromium for thumbnails and `check_board`. It is a separate container with no secrets, no access to the database, the cloud metadata address or private networks, and a time and memory limit. It renders one board at a time.
+- One feature must change first: touch mode in Play reaches into the frame document (`contentDocument` in `app/src/canvas/play-view.tsx`). It moves into the board runtime and uses messages, like comment picking.
+- The engine opens boards in Chromium for thumbnails and `check_board`. This part runs in its own container with no secrets, no access to the database, the cloud metadata address or private networks, and a time and memory limit. It renders one board at a time.
 
 ### Hosting
 
 | Part | Choice | Price (checked 23 December 2026) |
 |---|---|---|
-| App, event stream, WebSocket, render worker | One Lightsail Linux box, 4 GB memory, 2 vCPU, Docker Compose, Caddy | $24 a month [L1] |
+| Server, canvas app, engine | One Lightsail Linux box, 4 GB memory, 2 vCPU, Docker Compose, Caddy | $24 a month [L1] |
 | Database | Lightsail managed Postgres, 2 GB, the smallest size with encryption | $30 a month [L1], with backups of the last 7 days [L2] |
 | Files | Cloudflare R2 | 10 GB free, then $0.015 per GB a month. New subscriptions from 1 January 2027, and existing ones from 15 March 2027, pay $0.0185. No charge for data out [R2] |
 | Email | Resend | Free up to 100 a day [R1] |
@@ -315,25 +363,11 @@ This is about $54 a month before domains. The box and the database run in one re
 Not chosen:
 
 - **Neon:** $0.106 per CU-hour and $0.35 per GB a month [N1]. Cheap when idle, but open event streams keep the database awake during the day. A good second choice.
-- **Cloudflare Workers and Durable Objects:** good for live rooms, but the core uses Node file and process functions, and this would mean a second runtime to support.
-- **Liveblocks:** the paid plan starts at $25 a month, billed yearly, and adds $0.002 per collaboration minute after the included credit [LB]. Decision 2A needs only ordered writes and presence.
-- **Hocuspocus:** version 4 is active and MIT licensed [HP]. It is the first choice if decision 2 becomes B.
+- **Cloudflare Workers and Durable Objects:** good for live rooms, but the core uses Node file and process functions, and the engine would still need a Node host.
+- **Liveblocks:** the paid plan starts at $25 a month, billed yearly, and adds $0.002 per collaboration minute after the included credit [LB]. Editing without a code editor needs only ordered writes and presence.
+- **Hocuspocus:** version 4 is active and MIT licensed [HP]. It is the first choice if a live code editor is added later.
 
-A backup that was never restored does not count. The deploy slice restores the database into an empty server and opens a project from it.
-
-### License boundary (issue #55)
-
-| AGPL, in the core | Commercial, in `ee/` |
-|---|---|
-| Canvas, runtime, file format, layout engine, lint | Accounts, workspaces, roles, invitations |
-| `ProjectStore` and the file system version | Cloud store, quota, audit log |
-| Compare logic and local compare | Cloud history, retention, share links |
-| `irsim export` and a manual static preview (issue #50) | Automatic previews for each pull request |
-| CLI, `irsim cloud` commands, plugins, the public API description | MCP server, API server, WebMCP adapter, billing later |
-
-- The cloud app combines AGPL code with commercial code in one program. Kafbit can do that with code it owns. For code from others under AGPL it needs their permission. The git history shows two outside accounts, `ox-youssef` (12 commits) and `aelaraby6` (2 commits). Whether they work for Kafbit is not known here.
-- AGPL section 13 asks whoever runs a modified version for network users to offer them its source. The cloud app shows a "Source" link to the exact core commit it runs, whatever the legal answer is.
-- Before the first outside user: written permission or a contributor agreement for past and new contributions, a list of dependency licenses, and a review by a lawyer. This plan is not legal advice.
+A backup that was never restored does not count. The deploy piece restores the database into an empty server and opens a project from it.
 
 ## Defaults set by this plan
 
@@ -346,52 +380,56 @@ The owner can change any of these without changing the architecture.
 - Rate limit per connection: 120 calls a minute, and 20 renders a minute.
 - No tracking of board content. Error reports leave out board source and comment text.
 
-## Build slices
+## Build pieces
 
-Each slice is one pull request. A slice that shows something new starts with its boards and the owner's approval of them.
+Each piece is one pull request. A piece that shows something new starts with its boards and the owner's approval of them.
+State on 2026-12-25, read from the pull requests and `main`.
 
-| # | Slice | Check | Needs | Parallel with |
-|---|---|---|---|---|
-| 1 | **Compare logic in the core.** Two sets of files in; added, changed, removed and renamed boards out, with the import that caused a change | Tests: each case, a changed import, no baseline | nothing | 2, 3, 4 |
-| 2 | **`ProjectStore` for boards, `shared/` and `canvas.json`.** Local behaviour stays the same | Existing tests pass; one contract test that every store must pass | nothing | 1, 3, 4 |
-| 3 | **Board frames without the app origin.** Touch mode through messages, remove `allow-same-origin` | Browser test: a board script cannot read the app or call its API; Play, touch, comments and thumbnails work | nothing | 1, 2, 4 |
-| 4 | **Remove the AI key boards** and the AI tab, and edit issue #45 | `design_canvas check` on page `cloud`; no board links to a removed one | nothing | 1, 2, 3 |
-| 5 | **New and changed cloud boards** | Check passes; owner approves in irsim | decisions 1 to 6 | 6, 7 |
-| 6 | **Comments and approvals behind `ProjectStore`** | Existing tests and the contract test | 2, and #114 and #117 merged, because they edit the same files | 5, 7 |
-| 7 | **`ee/cloud` base:** app, Postgres schema, sign-in, workspaces, projects, `can()` | Permission table test; two-workspace test; CI rule that the core never imports `ee/` | decisions 1, 3, 7 | 5, 6 |
-| 8 | **Deploy:** box, database, R2, Caddy, both domains, backup | A release and a rollback on the real box; a restored backup opens | 7, owner's accounts and domains | 9 |
-| 9 | **Cloud store:** blobs, versions, quota | Contract test; two uploads at once cannot pass the limit; a failed upload leaves no version | 2, 7 | 8 |
-| 10 | **Open a cloud project,** read only, with frames from the content domain | Browser test in light, dark and phone; a hostile test board gets nothing | 3, 5, 9 | 11 |
-| 11 | **API and keys** | Two-workspace test over every route; revoked and expired keys fail; a write with an old base version is not stored | 5, 9 | 10 |
-| 12 | **Shared editing:** layout, comments and approvals with live updates | Two browsers: both changes survive; a reconnect misses nothing | 6, 10 | 13, 14, 15 |
-| 13 | **Remote MCP** and the Connect an agent screens | Claude Code and Codex each connect, read, write and answer a comment; a missing permission is refused | 11 | 12, 14, 15 |
-| 14 | **`irsim cloud` commands** | Tests with two folders: clean merge, conflict, deleted board, interrupted push | 11 | 12, 13, 15 |
-| 15 | **Render worker:** thumbnails and `check_board` | A board that loops forever is stopped; a board cannot reach a private address | 8, 9 | 12, 13, 14 |
-| 16 | **History:** panel, names, compare, restore | Restore, then undo the restore, and get equal hashes | 1, 12 | 17, 18, 19 |
-| 17 | **Comments to harness plugins** from the cloud, with a lease | A plugin killed in the middle does not lose the comment; a member cannot send to another member's agent | 12, 13 | 16, 18, 19 |
-| 18 | **Settings:** members, roles, storage, audit log | Role changes work at once in an open browser and for a connected agent | 12 | 16, 17, 19 |
-| 19 | **Presence:** people, selection, cursors | Two browsers; a closed tab disappears | 12 | 16, 17, 18 |
-| 20 | **Share links** for one version (#50) | A later edit does not change the link; a revoked link stops working | 16 | 21 |
-| 21 | **WebMCP adapter** | Works in Chrome with the trial; no error in a browser without it | 12 | 20 |
-| 22 | **Beta gate:** legal note, terms, privacy, limits, security review | Issue #55 is closed; the review has no open high finding | all above except 21 | none |
+| # | Piece | Repository | State | Check | Needs |
+|---|---|---|---|---|---|
+| 1 | **Compare two versions of a design** | public | **Built.** #121 is merged, and the local change views on top of it too (#134 to #138) | Tests in #121 | nothing |
+| 2 | **Engine functions that take files, not a folder:** imports of a board, layout, lint, frame document. The local app calls the same functions | public | Not started. #127 (open, draft) already moves the frame document and the compare code to where the CLI can use them | Existing tests pass; the same files from disk and from memory give equal results | #127 merged or closed first, because both change the same files |
+| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | Not started | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
+| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | Not started. All 34 boards are still on `main` | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
+| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | Not started | No file names `ee/` except old plans | nothing |
+| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | Not started | The local app works through the client; a contract test runs against the local server and can run against any other | nothing. #114, #117 and #122, which changed the same files, are merged |
+| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository |
+| 8 | **New and changed cloud boards** | both | Not started | Check passes; the owner approves in irsim | 4, open decisions A and B |
+| 9 | **Engine as a program:** HTTP calls, container image, Chromium with limits | public | Not started. #139 (open) has code that draws boards to pictures | A board that loops forever is stopped; a board cannot reach a private address | 2 |
+| 10 | **Deploy:** box, database, R2, both domains, backup | private | Not started | A release and a rollback on the real box; a restored backup opens | 7, the owner's accounts and domains |
+| 11 | **Cloud store:** files, versions, quota | private | Not started | Two uploads at once cannot pass the limit; a failed upload leaves no version | 7 |
+| 12 | **Open a cloud project,** read only, with frames from the content domain | both | Not started | Browser test in light, dark and phone; a hostile test board gets nothing | 3, 6, 8, 9, 11 |
+| 13 | **API and keys** | private | Not started | Two-workspace test over every route; revoked keys fail; a write with an old base version is not stored | 8, 11, open decisions A and B |
+| 14 | **Shared editing:** layout, comments and approvals with live updates | both | Not started | Two browsers: both changes survive; a reconnect misses nothing; the contract test of piece 6 passes | 12 |
+| 15 | **Remote MCP** and the Connect an agent screens | private | Not started | Claude Code and Codex each connect, read, write and answer a comment | 13 |
+| 16 | **`irsim cloud` commands:** login, link, status, pull, push | public | Not started | Two folders: clean merge, conflict, deleted board, interrupted push | 13 |
+| 17 | **History:** panel, names, compare, restore | both | Not started. The compare screens exist | Restore, then undo the restore, and get equal hashes | 14 |
+| 18 | **Comments to harness plugins** from the cloud, with a lease | both | Not started | A plugin killed in the middle does not lose the comment; a member cannot send to another member's agent | 14, 15 |
+| 19 | **Settings:** members, roles, storage, audit log | private | Not started | A role change works at once in an open browser and for a connected agent | 14 |
+| 20 | **Presence:** people, selection, cursors | both | Not started | Two browsers; a closed tab disappears | 14 |
+| 21 | **Share links** for one version | both | Not started. For pull requests, #127 and #139 build a static preview, and #126 has its boards (all open) | A later edit does not change the link; a revoked link stops working | 17 |
+| 22 | **WebMCP adapter** | public | Not started | Works in Chrome with the trial; no error in a browser without it | 14 |
+| 23 | **Beta gate:** legal check of the boundary, terms, privacy, limits, security review | both | Not started | Issue #55 is closed; the review has no open high finding | all above except 22, open decision C |
 
-Slices 1 to 4 can start before the owner answers. The owner already decided that keys go away, and the first three improve the local app too. Slice 1 is the first half of issue #51, and the local screen for it is a separate slice of that issue.
+**Can start now, in parallel:** 3, 4, 5 and 6. Piece 2 starts when #127 is merged or closed. Piece 7 starts when the private repository exists.
+Pieces 3 and 6 both edit the canvas frames, so whichever merges second needs a rebase.
 
-The first point where a team can use it is after slice 14: open a project, edit it together, connect an agent, push and pull.
+The first point where a team can use it is after piece 16: open a project, edit it together, connect an agent, pull and push.
 
 ## Risks
 
-- **Board code from strangers.** This is the largest risk. Slices 3, 10 and 15 each include a hostile board as a test.
+- **Board code from strangers.** This is the largest risk. Pieces 3, 9 and 12 each include a hostile board as a test.
 - **Two copies of the truth.** A team can edit a board in git and in the cloud. `irsim cloud status` shows both, and no command overwrites a change it cannot merge.
-- **MCP clients differ.** Some do not support the newest sign-in. API keys are the way around it, and slice 13 lists which harness was tested with which method.
+- **MCP clients differ.** Some do not support the newest sign-in. API keys are the way around it, and piece 15 lists which harness was tested with which method.
 - **Text merging can produce a board that renders but is wrong.** Every merge is a version, so it can be compared and restored.
 - **One box is one point of failure.** Acceptable for a beta by invitation, and stated to its users.
-- **Chromium and the app share 4 GB.** The worker renders one board at a time. If memory runs out, the worker moves to its own box.
-- **License.** Without contributor permission, the commercial server cannot ship on top of that code. The answer is needed before slice 22, and early is better.
+- **Chromium and the app share 4 GB.** The engine renders one board at a time. If memory runs out, the engine moves to its own box.
+- **The boundary wears away.** One import of a public function into the server is enough to weaken it. The CI check in piece 7 and the legal check in piece 23 guard it.
+- **Two repositories move at different speeds.** The server names the public release it was tested with. The protocol has a version, and the server accepts the previous one too, because people update the CLI and plugins late.
 
 ## Sources
 
-Read on 23 December 2026.
+Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived copy because the site did not answer.
 
 - [W1] WebMCP draft report: https://webmachinelearning.github.io/webmcp/
 - [W2] WebMCP on Chrome Status: https://chromestatus.com/feature/5117755740913664 and the trial: https://developer.chrome.com/docs/ai/webmcp
@@ -410,4 +448,5 @@ Read on 23 December 2026.
 - [N1] Neon prices: https://neon.com/pricing
 - [LB] Liveblocks prices: https://liveblocks.io/pricing
 - [HP] Hocuspocus releases: https://github.com/ueberdosis/hocuspocus/releases
+- [F1] FSF questions about the GPL, "mere aggregation" and containers: https://www.gnu.org/licenses/gpl-faq.html#MereAggregation
 - AGPL section 13: `LICENSE` in this repository
