@@ -8,7 +8,7 @@ Every change is kept as a version that a person can compare and restore.
 
 The local app stays free, works without an account, and does not depend on the cloud.
 
-This is a plan. The owner answered five decisions on 2026-12-25, and three are open. The build table says which pieces can start now.
+This is a plan. The owner answered eight decisions on 2026-12-25. The license of the protocol folder and the billing decisions are open. The build table says which pieces can start now.
 
 ## Decisions
 
@@ -21,14 +21,23 @@ This is a plan. The owner answered five decisions on 2026-12-25, and three are o
 | Roles | Owner, Editor, Viewer | The Members boards change |
 | Repository and cloud | They stay in step by pull and push on request | Nothing changes in a repository without a command |
 | License of the hosted server | A private repository, not the `ee/` folder | The server cannot import code from this repository. See "Two repositories" |
+| An agent changes a board | The change shows at once. Anyone who can edit can undo it | Every agent write is a version. Nothing waits for a person to accept it, and approval comes afterwards, as in the local app |
+| An agent or script that cannot open a sign-in page | It connects with a key that belongs to one person | The key can do no more than its person, stops when the person leaves, and shows who made each change |
+| Who can use the cloud when it opens | Anyone who pays | This plan had recommended teams invited by Kafbit, free. Billing must now exist before the first outside team. See "Billing" |
+| Pieces that need no answer | Start them | Pieces 3, 4, 5 and 6 |
 
 ### Open
 
-| | Question | Options | Recommendation and consequence |
-|---|---|---|---|
-| A | When an agent changes a board in the cloud, what happens? | 1. The change shows at once, as a new version that anyone who can edit can undo. 2. The change waits until a person accepts it. 3. Each project chooses, and starts with 1. | **1.** It works like the local app: the agent changes the board, and a person approves it afterwards. With 2, nobody sees unreviewed work, but every small fix needs a click. 3 can be added later without rework. |
-| B | How may an agent or a script connect without a sign-in page? | 1. With a key that belongs to one person. 2. With a key that belongs to the workspace. 3. Not at all: every agent signs in through the browser. | **1.** The key can do no more than its person, stops when the person leaves, and shows who made each change. With 2, a key keeps working after people leave, so someone must look after it. With 3, scripts and some agent plugins cannot connect. |
-| C | Who can use the cloud when it opens? | 1. Only teams that Kafbit invites, free. 2. Anyone, free, with a size limit. 3. Anyone who pays. | **1.** Kafbit learns what teams use before it sets a price. The earlier $5 price assumed AI use with the customer's own key, and that is gone. 2 needs protection against abuse first. 3 needs billing first. |
+**License of the protocol folder.** The owner is being asked again. The folder holds the written description of the API, with schemas and types. Until there is an answer it gets no license file of its own, so the AGPL license of this repository covers it, and the private server must not import it.
+
+| Option | Consequence |
+|---|---|
+| 1. MIT (recommended) | The private server, and anyone else, may use the types. Contributions to the folder are accepted under MIT |
+| 2. AGPL, like the rest of this repository | The private server cannot import the types. It needs its own description, written separately, and the contract test finds differences |
+
+Piece 6 can be built and merged without the answer. Piece 7 needs it before the server uses the folder.
+
+**Billing.** Six decisions, in the section "Billing" below. Decisions 1 to 5 are needed before the billing piece starts, and decision 6 before the first outside team.
 
 ### Needed from the owner before the first deploy
 
@@ -37,6 +46,7 @@ This is a plan. The owner answered five decisions on 2026-12-25, and three are o
 - A second registered domain only for board content, for example a name ending in `usercontent`. A subdomain of the app domain is not enough separation.
 - An AWS account and a Cloudflare account for the project, and approval of about $54 a month (see Hosting).
 - Google and GitHub sign-in apps, and an email sending account.
+- An account with the payment provider, approved for payouts. Approval can take time and is outside our control, so it starts first. See "Billing".
 
 ## What exists today
 
@@ -101,12 +111,14 @@ The cloud cannot reuse four things as they are:
 | Better Auth with the organization plugin | Yes | Holds |
 | Board content on its own domain | Yes | Holds, and is required from the first cloud release |
 | Conflict becomes a variant | Yes | Holds for sync by a person. An agent first gets the conflict back and retries |
-| Shared AI key, Mastra, AI providers, model settings, `ENCRYPTION_KEY`, credits | Yes | Drops |
+| Shared AI key, Mastra, AI providers, model settings, `ENCRYPTION_KEY` | Yes | Drops |
 | Agent or AI chat inside the cloud app | Yes | Drops |
 | Yjs and Hocuspocus | Yes | Drops. There is no live code editor |
 | Five roles, or one role | Both | Three roles: Owner, Editor, Viewer |
 | Visibility per page and per board | Yes | Later. Access is per workspace, plus share links |
-| Polar billing, seats, Cloud AI plan | Yes | Later. The AI parts drop |
+| Polar billing and seats | Yes | Holds, and moves before the first outside team. Provider and price are open, see "Billing" |
+| Cloud AI plan, credits, credit packs | Yes | Drops |
+| Cloud Free plan | Yes | Open, see billing decision 3 |
 | Cloud code in `ee/`, under the Kafbit Commercial License | Yes | Drops. The server is in a private repository |
 | Monorepo move of `app/`, `bin/` and `plugin/` | Yes | Drops. It would break every open branch for little gain |
 
@@ -131,9 +143,10 @@ New boards, by area:
 - **Shared canvas:** who is here, live cursors, reconnecting, "changed by someone else while you were dragging".
 - **Comments:** "Waiting for an agent to connect", and which connected agent gets the comment.
 - **Versions:** history panel, empty history, name a version, compare two versions (added, changed, removed), restore confirmation, a conflict shown as a variant.
+- **Billing:** choose a plan, back from the checkout, the Billing tab (plan, seats, next payment), a failed payment, a read-only workspace after the subscription ended, and what an Editor sees when only an Owner can pay.
 - **Share:** create a link to one version, choose who can open it, the public page, revoked and expired links.
 
-Where the boards live: screens of the canvas (shared canvas, comments, versions, share dialog) stay in this repository, next to the code that draws them. Screens of the server (sign-in, workspace, members, agents, keys, storage, audit log) move to the design folder of the private repository when it exists. The boards that are public today stay in the public git history.
+Where the boards live: screens of the canvas (shared canvas, comments, versions, share dialog) stay in this repository, next to the code that draws them. Screens of the server (sign-in, workspace, members, agents, keys, storage, billing, audit log) move to the design folder of the private repository when it exists. The boards that are public today stay in the public git history.
 
 Each has light, dark and phone states where the layout differs. `irsim-workflow` applies: boards first, then the owner's approval, then app code.
 
@@ -166,8 +179,8 @@ Every way in calls the same service functions. No tool, route or socket has its 
 | **Canvas app**, for local and for cloud projects, with history, compare, presence and the share dialog. AGPL | **Server:** accounts, workspaces, projects, roles, invitations, `can()` |
 | **Engine:** layout, lint, imports of a board, compare, the frame document, `check`, pictures. AGPL | **Storage:** Postgres schema, R2, versions, quota, audit log |
 | **CLI** with the `irsim cloud` commands, and the harness **plugins**. AGPL | **Ways in:** the API and event stream, API keys, OAuth, MCP server |
-| **Protocol:** the written description of the API and the engine calls, with schemas and types. MIT | **Pages of the server:** sign-in, settings, members, keys, public share page |
-| `irsim export` and the static preview of a pull request | Deploy files, operations, billing later |
+| **Protocol:** the written description of the API and the engine calls, with schemas and types. License open | **Pages of the server:** sign-in, settings, members, keys, public share page |
+| `irsim export` and the static preview of a pull request | Billing, deploy files, operations |
 
 **The boundary has two sides, and both are network calls:**
 
@@ -176,7 +189,7 @@ Every way in calls the same service functions. No tool, route or socket has its 
 
 The rules that keep the boundary real:
 
-- The server never imports, copies or bundles code from this repository, except the protocol folder. A CI check in the private repository looks for it. This includes "only one function".
+- The server never imports, copies or bundles code from this repository, except the protocol folder, and that only if its license allows it. A CI check in the private repository looks for it. This includes "only one function".
 - The canvas app and the engine run in the cloud as released builds of this repository, without private changes. A fix is merged and released here first.
 - The protocol describes files and results. It does not expose internal objects of the canvas.
 - The server's own pages are built with libraries under permissive licenses. They do not import `app/src/ui`.
@@ -188,7 +201,7 @@ The rules that keep the boundary real:
 - Separate programs that talk over a network are normally separate works. The FSF also says that very close communication, such as exchanging complex internal data, can make them one program, and that containers alone change nothing [F1]. So a small, documented protocol matters more than two repositories do.
 - A browser that opens the canvas receives a copy of AGPL code. The canvas therefore shows a "Source" link to the exact public release it was built from. Section 13 asks the same for a modified version that people use over a network. Because every change is released here first, the link leads to the full source of what runs.
 - Kafbit may use its own code under any license. It may not do that with code from others. The git history shows two outside accounts, `ox-youssef` and `aelaraby6`. Their changes are mostly in the bridge, the plugins and scripts. With this boundary none of that code enters the server, so the server does not wait for their permission.
-- The protocol folder is new code by Kafbit under MIT, so both sides may use its types. Contributions to it are accepted under MIT only.
+- The protocol folder is new code by Kafbit, and its license is open (see "Open"). Under MIT both sides may use its types, and contributions to it are accepted under MIT only. Under AGPL the server does not import it.
 - Others may run the public parts, and may write their own server for the protocol. What stays private is the server, not the idea.
 - A lawyer reads this boundary before the first outside user.
 
@@ -209,7 +222,9 @@ The rules that keep the boundary real:
 | Approve a board | yes | yes | no | with `approve`, off by default |
 | Create a share link, create or delete a project | yes | yes | no | no |
 | Members, workspace settings, delete the workspace | yes | no | no | no |
+| Choose a plan, pay, cancel, see invoices | yes | no | no | no |
 
+- `can()` also reads the state of the subscription. A workspace that is not paid is read only for everyone, and its Owner can still pay, export and delete.
 - `can()` is one table-driven function. Its test covers every row above for every way in.
 - Data access functions take the actor and filter by workspace. Postgres row-level security is not used in the first release. Instead, one test creates two workspaces and calls every route and tool of one with the credentials of the other. Each call must answer "not found".
 
@@ -217,7 +232,8 @@ The rules that keep the boundary real:
 
 - Better Auth on Postgres: email code, Google and GitHub. No passwords. The organization plugin gives workspaces, members and invitations.
 - `irsim cloud login` opens the browser for approval and stores the credential in the user's config folder with private file permissions, never in the repository.
-- Email goes through Resend. Its free plan allows 100 emails a day and 3,000 a month [R1], enough for a beta by invitation.
+- Email goes through Resend. Its free plan allows 100 emails a day and 3,000 a month [R1]. That was enough for invited teams. With open sign-up, sign-in codes can pass 100 a day, so sending is watched and the paid plan is ready before the opening.
+- Anyone can now create an account. Sign-in codes and new accounts are limited per address and per network from the first day.
 
 ### Data model
 
@@ -235,6 +251,8 @@ The rules that keep the boundary real:
 | `delivery` | comment, connection, state, lease end |
 | `share_link` | version, boards, audience, expiry, token hash |
 | `audit_event` | who, through which connection, action, target, time |
+| `subscription` | workspace, plan, seats, state, end of the paid period, id at the payment provider. No card data |
+| `billing_event` | id of each message from the payment provider, so a message that arrives twice counts once |
 | `workspace_usage` | bytes stored and bytes reserved, with a check against the limit |
 
 `canvas.json` stays a file in the version, in the same format as in a repository. Push, pull, export and the local app need no second layout format. Boards keep their relative paths.
@@ -268,7 +286,7 @@ No case overwrites a change silently or writes conflict markers into a board.
 - A version covers the whole project: a number, and the list of files that changed. Board history is the versions that touch that board or a board it imports.
 - An agent write, a push and a restore each make one version. Canvas moves by one person are grouped until 30 seconds without a move.
 - A person can name a version, for example "Sent for review". A named version is kept until its name is removed.
-- Unnamed versions older than 90 days are removed, oldest first, in the beta. A price plan can change this later.
+- Unnamed versions older than 90 days are removed, oldest first. A price plan can change this later.
 - Restore makes a new version with the old content, for one board or the whole project. Nothing is erased, so a restore can be undone.
 - Compare takes any two versions, or an approved board and its current state. It lists added, changed, removed and renamed boards, and opens one board with before and after, fade and the heat map.
 - The compare logic is the merged `compareDesigns`. The canvas shows the result in the change views that exist. Both are public.
@@ -312,7 +330,7 @@ Status on 23 December 2026:
 
 What this means for irsim:
 
-- WebMCP is an addition, and nothing depends on it. It is the last feature piece.
+- WebMCP is an addition, and nothing depends on it. It is the last piece.
 - It registers a small set of tools for the open page: read the selected board, list comments, write a reply, and select a board. They call the same API as the buttons, with the session and role of the signed-in person.
 - Tools that write ask the person in the page before they run. Board text and comments are marked as untrusted content.
 - The adapter is part of the canvas app, so it is public. One file holds the browser API behind a feature check, so a change in the draft touches one file. It uses only the new API.
@@ -349,6 +367,32 @@ What this means for irsim:
 - One feature must change first: touch mode in Play reaches into the frame document (`contentDocument` in `app/src/canvas/play-view.tsx`). It moves into the board runtime and uses messages, like comment picking.
 - The engine opens boards in Chromium for thumbnails and `check_board`. This part runs in its own container with no secrets, no access to the database, the cloud metadata address or private networks, and a time and memory limit. It renders one board at a time.
 
+### Billing
+
+The cloud opens to anyone who pays, so a team must be able to pay, change its seats, cancel and get an invoice without help.
+
+What the design needs, whatever the owner decides:
+
+- The subscription belongs to the workspace, not to a person. An Owner manages it.
+- The payment provider hosts the checkout and the page for cards and invoices. irsim stores no card data.
+- The server learns about a payment from signed messages of the provider. It checks the signature, accepts a message twice without harm, and asks the provider once a day in case one was lost. The page a person returns to after the checkout gives no access by itself.
+- A failed or ended payment does not delete work by itself. The workspace becomes read only first, as in decision 5, and export and `irsim cloud pull` keep working.
+- Billing code is in the private repository. The canvas app and the engine know only "read only, because", which the protocol carries as a reason.
+- The local app has no plan, no price and no account.
+
+**Decisions for the owner**
+
+| | Question | Options | Recommendation and consequence |
+|---|---|---|---|
+| 1 | Who sells to the customer? | 1. Polar as the seller (merchant of record). 2. Paddle as the seller. 3. Kafbit itself, with a payment service such as Stripe. | **1.** Polar collects and pays sales tax and VAT, has team seats [P3] and trials [P4], and pays out in the countries it lists [P2]. Starter costs 5% and 50 cents a payment, and $20 a month lowers that to 3.8% and 40 cents [P1]. Paddle's public price is the same 5% and 50 cents [P5], and it is the second choice if Polar does not approve the account. With 3, Kafbit must handle tax in every country it sells to. |
+| 2 | What does a team pay for? | 1. Each Owner and Editor, with Viewers free. 2. One price per workspace. 3. One price per workspace that includes some people, then a price per extra person. | **1.** The price grows with the team, and a free Viewer lets a team show work to others. 2 is simplest, but a large team pays the same as a small one. 3 has the fairest start for a small team and is the hardest to explain. |
+| 3 | Can someone try it before paying? | 1. No trial: pay first, with money back within 14 days. 2. A 14 day trial that needs a card. 3. A trial without a card. 4. A small free plan. | **2.** A team sees its own boards in the cloud before it pays, and a card keeps most abuse away. 1 is the least work, but few teams pay for something they have not seen. 3 and 4 let anyone store files for free, so protection against abuse must be built first, and 4 also changes the answer "anyone who pays". |
+| 4 | What is the price? | 1. $5 a person a month, from the older plan. 2. About $10 a person a month. 3. Decide after talking to five teams. | **2, checked with 3 before the opening.** The $5 price assumed AI use with the customer's own key, and that is gone. The fixed 50 cents takes 15% of a $5 payment by a single person, and 10% of a $10 payment. Fixed costs are about $54 a month. A year costs ten months. Price is a value in the provider's settings, so building does not wait for the number, only for the unit in decision 2. |
+| 5 | What happens when a payment fails or a team cancels? | 1. 14 days of normal use after a failed payment, then read only, and deleted 90 days after that with two emails before. 2. Read only at once. 3. Read only for ever. | **1.** A card that expired does not stop a team's work. A team that cancels keeps full use to the end of the paid period, then the same steps apply. 3 stores files for ever for people who do not pay. |
+| 6 | Do the first teams pay the full price? | 1. Everyone pays the same. 2. The first teams get a code for a lower price for a year. 3. Kafbit invites a few teams for free to test, before the opening. | **1.** It needs nothing extra. 2 is a setting at the provider and can be added on any day. 3 gives feedback before money is involved, but it is not what the owner answered, so it happens only if the owner asks for it. |
+
+Terms, the refund rule and the privacy page depend on decisions 1, 3 and 5. The lawyer who reads the boundary reads them too.
+
 ### Hosting
 
 | Part | Choice | Price (checked 23 December 2026) |
@@ -357,6 +401,7 @@ What this means for irsim:
 | Database | Lightsail managed Postgres, 2 GB, the smallest size with encryption | $30 a month [L1], with backups of the last 7 days [L2] |
 | Files | Cloudflare R2 | 10 GB free, then $0.015 per GB a month. New subscriptions from 1 January 2027, and existing ones from 15 March 2027, pay $0.0185. No charge for data out [R2] |
 | Email | Resend | Free up to 100 a day [R1] |
+| Payments | Billing decision 1 | A share of each payment, no fixed cost to start [P1] |
 
 This is about $54 a month before domains. The box and the database run in one region. Postgres, the S3 API and Docker are standard, so the service can move to another host without a rewrite.
 
@@ -389,32 +434,43 @@ State on 2026-12-25, read from the pull requests and `main`.
 |---|---|---|---|---|---|
 | 1 | **Compare two versions of a design** | public | **Built.** #121 is merged, and the local change views on top of it too (#134 to #138) | Tests in #121 | nothing |
 | 2 | **Engine functions that take files, not a folder:** imports of a board, layout, lint, frame document. The local app calls the same functions | public | Not started. #127 (open, draft) already moves the frame document and the compare code to where the CLI can use them | Existing tests pass; the same files from disk and from memory give equal results | #127 merged or closed first, because both change the same files |
-| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | Not started | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
-| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | Not started. All 34 boards are still on `main` | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
-| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | Not started | No file names `ee/` except old plans | nothing |
-| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | Not started | The local app works through the client; a contract test runs against the local server and can run against any other | nothing. #114, #117 and #122, which changed the same files, are merged |
-| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository |
-| 8 | **New and changed cloud boards** | both | Not started | Check passes; the owner approves in irsim | 4, open decisions A and B |
+| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | Started 2026-12-25 | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
+| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | Started 2026-12-25 | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
+| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | Started 2026-12-25 | No file names `ee/` except old plans | nothing |
+| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | Started 2026-12-25. No license file yet | The local app works through the client; a contract test runs against the local server and can run against any other | nothing. #114, #117 and #122, which changed the same files, are merged |
+| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository, and the license of the protocol folder |
+| 8 | **New and changed cloud boards** | both | Not started | Check passes; the owner approves in irsim | 4. The billing boards also need billing decisions 1 to 5 |
 | 9 | **Engine as a program:** HTTP calls, container image, Chromium with limits | public | Not started. #139 (open) has code that draws boards to pictures | A board that loops forever is stopped; a board cannot reach a private address | 2 |
 | 10 | **Deploy:** box, database, R2, both domains, backup | private | Not started | A release and a rollback on the real box; a restored backup opens | 7, the owner's accounts and domains |
 | 11 | **Cloud store:** files, versions, quota | private | Not started | Two uploads at once cannot pass the limit; a failed upload leaves no version | 7 |
 | 12 | **Open a cloud project,** read only, with frames from the content domain | both | Not started | Browser test in light, dark and phone; a hostile test board gets nothing | 3, 6, 8, 9, 11 |
-| 13 | **API and keys** | private | Not started | Two-workspace test over every route; revoked keys fail; a write with an old base version is not stored | 8, 11, open decisions A and B |
+| 13 | **API and keys** | private | Not started | Two-workspace test over every route; revoked keys fail; a write with an old base version is not stored | 8, 11 |
 | 14 | **Shared editing:** layout, comments and approvals with live updates | both | Not started | Two browsers: both changes survive; a reconnect misses nothing; the contract test of piece 6 passes | 12 |
 | 15 | **Remote MCP** and the Connect an agent screens | private | Not started | Claude Code and Codex each connect, read, write and answer a comment | 13 |
 | 16 | **`irsim cloud` commands:** login, link, status, pull, push | public | Not started | Two folders: clean merge, conflict, deleted board, interrupted push | 13 |
 | 17 | **History:** panel, names, compare, restore | both | Not started. The compare screens exist | Restore, then undo the restore, and get equal hashes | 14 |
 | 18 | **Comments to harness plugins** from the cloud, with a lease | both | Not started | A plugin killed in the middle does not lose the comment; a member cannot send to another member's agent | 14, 15 |
 | 19 | **Settings:** members, roles, storage, audit log | private | Not started | A role change works at once in an open browser and for a connected agent | 14 |
-| 20 | **Presence:** people, selection, cursors | both | Not started | Two browsers; a closed tab disappears | 14 |
-| 21 | **Share links** for one version | both | Not started. For pull requests, #127 and #139 build a static preview, and #126 has its boards (all open) | A later edit does not change the link; a revoked link stops working | 17 |
-| 22 | **WebMCP adapter** | public | Not started | Works in Chrome with the trial; no error in a browser without it | 14 |
-| 23 | **Beta gate:** legal check of the boundary, terms, privacy, limits, security review | both | Not started | Issue #55 is closed; the review has no open high finding | all above except 22, open decision C |
+| 20 | **Billing:** checkout, seats, the Billing tab, read only when not paid, cancel | private | Not started | With the provider's test mode: pay, add a person, fail a payment, cancel, pay again; a message that arrives twice or with a false signature changes nothing; an unpaid workspace can still export and pull | 7, 8, 13, 19, billing decisions 1 to 5, an approved provider account |
+| 21 | **Opening gate:** legal check of the boundary, terms, refunds, privacy, limits against abuse, security review | both | Not started | Issue #55 is closed; the review has no open high finding; a real payment and a refund work on the live service | 1 to 20, billing decision 6 |
+| 22 | **Presence:** people, selection, cursors | both | Not started | Two browsers; a closed tab disappears | 14 |
+| 23 | **Share links** for one version | both | Not started. For pull requests, #127 and #139 build a static preview, and #126 has its boards (all open) | A later edit does not change the link; a revoked link stops working | 17 |
+| 24 | **WebMCP adapter** | public | Not started | Works in Chrome with the trial; no error in a browser without it | 14 |
 
-**Can start now, in parallel:** 3, 4, 5 and 6. Piece 2 starts when #127 is merged or closed. Piece 7 starts when the private repository exists.
+**What the answer "anyone who pays" moves:**
+
+- Billing is a new piece, 20. It comes right after Settings (19), because seats are counted from members and roles.
+- The gate moves from the last place to 21, right after billing. No outside team gets in before both. Terms, refunds and protection against abuse now belong to it, because strangers can sign up.
+- Presence, share links and WebMCP move behind the gate, to 22, 23 and 24. A team can pay for and use the cloud without them, so they no longer delay the first income. If the owner wants one of them on the first day, it moves back before 21.
+- The Billing tab and the read-only states join the new boards in piece 8. The other boards of piece 8 do not wait for the billing decisions.
+- `can()` in piece 7 has a place for "read only" from the start, so billing does not change every route later.
+- Opening an account with the payment provider starts now, because its approval takes time.
+- Pieces 2 to 18 keep their numbers and order.
+
+**Started on 2026-12-25:** 3, 4, 5 and 6. Piece 2 starts when #127 is merged or closed. Piece 7 starts when the private repository exists.
 Pieces 3 and 6 both edit the canvas frames, so whichever merges second needs a rebase.
 
-The first point where a team can use it is after piece 16: open a project, edit it together, connect an agent, pull and push.
+The first point where Kafbit's own team can use it is after piece 16: open a project, edit it together, connect an agent, pull and push. The first outside team comes after piece 21.
 
 ## Risks
 
@@ -422,14 +478,16 @@ The first point where a team can use it is after piece 16: open a project, edit 
 - **Two copies of the truth.** A team can edit a board in git and in the cloud. `irsim cloud status` shows both, and no command overwrites a change it cannot merge.
 - **MCP clients differ.** Some do not support the newest sign-in. API keys are the way around it, and piece 15 lists which harness was tested with which method.
 - **Text merging can produce a board that renders but is wrong.** Every merge is a version, so it can be compared and restored.
-- **One box is one point of failure.** Acceptable for a beta by invitation, and stated to its users.
+- **One box is one point of failure.** People now pay for the service, so the opening gate checks a restore on the real box, and the terms state what is promised about availability.
 - **Chromium and the app share 4 GB.** The engine renders one board at a time. If memory runs out, the engine moves to its own box.
-- **The boundary wears away.** One import of a public function into the server is enough to weaken it. The CI check in piece 7 and the legal check in piece 23 guard it.
+- **The boundary wears away.** One import of a public function into the server is enough to weaken it. The CI check in piece 7 and the legal check in piece 21 guard it.
 - **Two repositories move at different speeds.** The server names the public release it was tested with. The protocol has a version, and the server accepts the previous one too, because people update the CLI and plugins late.
+- **The payment provider says no, or closes the account.** The server keeps its own record of who has paid until when, and one file talks to the provider, so a second provider does not change the rest.
+- **The first outside users are strangers who pay.** There is no friendly beta that finds problems first. Kafbit's own team uses the cloud from piece 16 on, and the gate in piece 21 is stricter for this reason.
 
 ## Sources
 
-Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived copy because the site did not answer.
+Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived copy because the site did not answer. [P1] to [P5] were read on 25 December 2026.
 
 - [W1] WebMCP draft report: https://webmachinelearning.github.io/webmcp/
 - [W2] WebMCP on Chrome Status: https://chromestatus.com/feature/5117755740913664 and the trial: https://developer.chrome.com/docs/ai/webmcp
@@ -448,5 +506,10 @@ Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived co
 - [N1] Neon prices: https://neon.com/pricing
 - [LB] Liveblocks prices: https://liveblocks.io/pricing
 - [HP] Hocuspocus releases: https://github.com/ueberdosis/hocuspocus/releases
+- [P1] Polar fees: https://polar.sh/docs/merchant-of-record/fees
+- [P2] Polar payout countries: https://polar.sh/docs/merchant-of-record/supported-countries
+- [P3] Polar seats: https://polar.sh/docs/features/seat-based-pricing
+- [P4] Polar trials: https://polar.sh/docs/features/trials
+- [P5] Paddle price: https://www.paddle.com/pricing
 - [F1] FSF questions about the GPL, "mere aggregation" and containers: https://www.gnu.org/licenses/gpl-faq.html#MereAggregation
 - AGPL section 13: `LICENSE` in this repository
