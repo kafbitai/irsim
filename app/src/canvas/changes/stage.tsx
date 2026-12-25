@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeSide } from '../../lib/changes-types'
+import { BOARD_FRAME } from '../board-frame'
 import { type Box, failureOf, fitScale, type FrameReport, reportOf, type SideNames, stageOf, themedSrc } from './model'
 
 const SETTLE_MS = 15_000
@@ -33,7 +34,7 @@ function Layer({
       title={`${side.title}, ${label}`}
       aria-hidden={opacity === 0}
       tabIndex={-1}
-      sandbox="allow-scripts allow-same-origin"
+      {...BOARD_FRAME}
       className="pointer-events-none absolute top-0 left-0 block origin-top-left border-0 bg-white"
       style={{ width: side.width, height: side.height, transform: `scale(${scale})`, opacity, filter: grey ? 'grayscale(1)' : undefined }}
     />
@@ -91,7 +92,6 @@ export function Stage({
     const settle = (src: string, report: FrameReport) =>
       setReports((current) => (current[src] ? current : { ...current, [src]: report }))
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return
       const report = reportOf(event.data)
       if (!report) return
       for (const [src, element] of frames.current) {

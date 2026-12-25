@@ -117,6 +117,15 @@ whose props changed is re-rendered in place, not remounted.
 The runtime posts `{type:'ready'|'error'|'strings', board, details}` to `parent`; the canvas
 uses `ready` to stop the loading skeleton and `strings` to fill the coverage panel.
 
+## What a board can reach
+
+A board is code, and it may come from someone else. The canvas shows it in a frame with `sandbox="allow-scripts"` and without `allow-same-origin`, and `/b/<Board>` answers with a `Content-Security-Policy: sandbox` header, so a board has an origin of its own in a frame, in a tab and in a check.
+
+- A board cannot read the canvas, its storage or the source of other boards, and it cannot call the API. `src/proxy.ts` refuses requests from the origin `null` and from other websites.
+- The canvas and a board talk through messages only. The canvas sends `comment-mode`, `pick-look`, `touch`, `measure`, `scroll-to` and `storage`, and accepts a message only from the window of one of its frames.
+- `localStorage` and `sessionStorage` work as before for the board. `runtime/prelude.js` keeps the values, the canvas saves them in one entry that all boards share, and `document.cookie` and storage in a board opened in its own tab last until it closes. There is no IndexedDB.
+- Files of `shared/` can be loaded as modules, fonts and with `fetch`. An SVG file used with `<use href="./shared/icons.svg#name">` does not load, because the browser allows it only from the same origin: put the symbol in the board.
+
 ## Shared folder
 
 `<design>/shared/` holds files that every board frame can use.

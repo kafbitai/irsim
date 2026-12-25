@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { fromFrame } from './board-frame'
 import { useMountEffect } from './use-mount-effect'
 
 type LinkMessage = { type?: unknown; board?: unknown; details?: { target?: unknown; href?: unknown } }
@@ -39,7 +40,7 @@ export function usePlayLinks(onNavigate: (from: string, target: string) => void)
   // Syncs with messages from the frames, an external system.
   useMountEffect(() => {
     const onMessage = (event: MessageEvent<LinkMessage>) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       const { type, board, details } = event.data ?? {}
       if (type === 'navigate' && typeof board === 'string' && typeof details?.target === 'string') {
         latest.current(board, details.target)

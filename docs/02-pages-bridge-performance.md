@@ -59,7 +59,7 @@ Ordered by expected gain per change.
 3. **Mount queue.** At most 2 frames boot at once, nearest to the viewport centre first.
 4. **Keep-alive with a cap.** A frame that leaves the viewport stays mounted and gets `visibility: hidden`. Past 16 live frames, the least recently visible unmounts. Panning back to a recent frame costs nothing and keeps its state.
 5. **Thumbnails below zoom 0.25.** `bun run --cwd apps/design canvas:thumbs` renders each board with Playwright (`@playwright/test`, the version `apps/web` already pins, declared again in `apps/design`) to `apps/design/.data/thumbs/<board>.<hash>.webp`, the hash taken from the closure. The placeholder shows it, and the canvas never mounts an iframe below 0.25. A missing thumbnail falls back to the grey box. The hot-reload event marks a thumbnail stale.
-6. **Measure, then decide on a shared parse cache.** Frames are same-origin, so the parent could hold parsed ASTs. Built only if parsing shows more than 30 ms per frame in a trace after 1 to 5.
+6. **Measure, then decide on a shared parse cache.** Each frame has an origin of its own, so the parent would have to send parsed ASTs as messages. Built only if parsing shows more than 30 ms per frame in a trace after 1 to 5.
 
 ## Decisions
 

@@ -61,6 +61,8 @@ export const frameDocument = (
   source: string,
   { boards, missing, shared, source: sourceBoard, props }: FrameSource,
   fileOf: (name: string) => string,
+  /** Lets the board `fetch` the files of `shared/`, see `sharedHeaders`. */
+  key: string,
 ): string => {
   const escape = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
   const imports = Object.fromEntries(Object.entries(boards).filter(([name]) => name !== board))
@@ -71,10 +73,12 @@ export const frameDocument = (
   const style = shared.css
     ? `<style data-irsim-shared>${shared.css.replace(/<\/style/gi, '<\\/style')}</style>`
     : ''
+  // Before every other script of the board.
+  const first = `${style}<script src="/runtime/prelude.js" data-key="${key}"></script>`
   const head = /<head(?:\s[^>]*)?>/i.exec(shell)
   return (
-    head && style
-      ? `${shell.slice(0, head.index + head[0].length)}${style}${shell.slice(head.index + head[0].length)}`
+    head
+      ? `${shell.slice(0, head.index + head[0].length)}${first}${shell.slice(head.index + head[0].length)}`
       : shell
   )
     .replace(
@@ -84,7 +88,7 @@ export const frameDocument = (
     .replace(
       '</head>',
       () =>
-        (head ? '' : style) +
+        (head ? '' : first) +
         `<script>window.__CANVAS_ENV__=${escape(envFor(board, Object.keys(boards), sourceBoard, fileOf, props))}</script>` +
         `<script>${ZOOM_GUARD}</script>` +
         `<script type="application/json" id="irsim-bundle">${bundle}</script>` +

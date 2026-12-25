@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { fromFrame } from './board-frame'
 import { useMountEffect } from './use-mount-effect'
 
 type EscapeMessage = { type?: unknown; board?: unknown }
@@ -13,7 +14,7 @@ export function useFrameEscape(onEscape: () => void) {
   })
   useMountEffect(() => {
     const onMessage = (event: MessageEvent<EscapeMessage>) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       if (event.data?.type === 'escape' && typeof event.data.board === 'string') latest.current()
     }
     window.addEventListener('message', onMessage)
