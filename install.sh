@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo="kafbit/irsim"
+repo="kafbitai/irsim"
 prefix="${IRSIM_PREFIX:-$HOME/.local/share/irsim}"
 bin_dir="${IRSIM_BIN_DIR:-$HOME/.local/bin}"
 requested="${IRSIM_VERSION:-latest}"
@@ -27,7 +27,7 @@ Environment:
   IRSIM_BROWSER    browser for check and thumbnails, default one found on PATH
 
 Examples:
-  curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash -s -- --version 0.2.1
+  curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash -s -- --version 0.2.1
   ./install.sh --local
 USAGE
 }
@@ -198,7 +198,7 @@ irsim_warn_no_browser() {
   else
     return 0
   fi
-  printf '%s: check and thumbnails need a browser that runs, see https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers\n' "$prefix" >&2
+  printf '%s: check and thumbnails need a browser that runs, see https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers\n' "$prefix" >&2
   printf '%s: the install finished, this is a warning only\n' "$prefix" >&2
 }
 # irsim-browser-end
@@ -358,7 +358,7 @@ finish() {
 
 next:
   irsim init
-  claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+  claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 MSG
   if command -v agy >/dev/null 2>&1; then
     echo "  irsim connect antigravity"

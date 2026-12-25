@@ -23,10 +23,10 @@ Set up irsim in this project and report back. Do not commit, push, tag or merge 
    - curl, or gh installed and authenticated
    - git
 2. Install the release:
-   curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash
    Read the whole output. The lines after "next:" are the first commands to run below. A warning that starts with "install:" at the end is not a failure; keep going and include it in your report.
 3. Make sure irsim is on PATH: run `irsim --version`. When the command is not found, add ~/.local/bin to PATH in the shell profile this machine uses, then open a new shell and check again.
-4. Install the connector for the agent harness you are running in, and only that one. The commands per harness are listed at https://github.com/kafbit/irsim/blob/main/docs/setup.md#agent-connectors. Ask before installing anything that is not listed there.
+4. Install the connector for the agent harness you are running in, and only that one. The commands per harness are listed at https://github.com/kafbitai/irsim/blob/main/docs/setup.md#agent-connectors. Ask before installing anything that is not listed there.
 5. Run `irsim init` in the project root. It writes .irsim.json, adds .irsim/ to .gitignore, and adds a managed block to AGENTS.md and CLAUDE.md. Report the files it created or changed.
 6. Check for a browser: run `irsim doctor` and read the Runtime group. When it reports no browser, report that `design_canvas check` and the thumbnails will not work, and ask the person to install Chrome, Chromium, Brave or Edge, or to set IRSIM_BROWSER to the executable of one that is already installed. Do not download a browser.
 7. Start the canvas with `irsim serve` in the background, and report the URL it prints.
@@ -37,7 +37,7 @@ Report what you ran, what it changed, the irsim version, the canvas URL, and any
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash
 ```
 
 The script downloads the release with `curl`, or with `gh` when it is installed and authenticated.
@@ -45,7 +45,7 @@ The script downloads the release with `curl`, or with `gh` when it is installed 
 Pass flags through `bash -s --`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash -s -- --version 0.2.1
+curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash -s -- --version 0.2.1
 ```
 
 Flags:
@@ -90,7 +90,7 @@ An install that fails or is stopped before the switch leaves `current` as it was
 Install the Claude Code plugin:
 
 ```bash
-claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
 ## Browsers
@@ -111,13 +111,13 @@ An executable file is all the app tests. It hands the path to Playwright and nev
 
 ```
 install: no Chrome, Chromium, Brave or Edge on PATH or in the macOS application folders
-install: check and thumbnails need a browser that runs, see https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers
+install: check and thumbnails need a browser that runs, see https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers
 install: the install finished, this is a warning only
 ```
 
 ```
 install: irsim uses /usr/bin/google-chrome, which is executable but did not answer --version (non-zero exit or over 5s)
-install: check and thumbnails need a browser that runs, see https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers
+install: check and thumbnails need a browser that runs, see https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers
 install: the install finished, this is a warning only
 ```
 
@@ -136,7 +136,7 @@ Every process that renders a board reads the variable, so set it where the canva
 Claude Code:
 
 ```bash
-claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
 Codex, OpenCode, Pi, Command Code and Antigravity CLI get the same canvas: the `design_canvas` tool, the comments delivered to the session, and the `irsim-workflow` and `irsim-design` skills. The connectors call `irsim bridge`; the installer points `irsim` at this checkout, so the command exists even when the installed release predates it. `--uninstall` restores the previous `irsim` link.
@@ -152,8 +152,8 @@ By hand:
 
 | Agent | Install | Update | Connector |
 |---|---|---|---|
-| Claude Code | `claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit` | `claude plugin update irsim@kafbit` | `plugin/` |
-| Codex | `codex plugin marketplace add kafbit/irsim && codex plugin add irsim-codex@kafbit` | `codex plugin marketplace upgrade kafbit` | `plugin/harnesses/codex` (hooks, MCP server, `/irsim` prompt, skill) |
+| Claude Code | `claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit` | `claude plugin update irsim@kafbit` | `plugin/` |
+| Codex | `codex plugin marketplace add kafbitai/irsim && codex plugin add irsim-codex@kafbit` | `codex plugin marketplace upgrade kafbit` | `plugin/harnesses/codex` (hooks, MCP server, `/irsim` prompt, skill) |
 | Pi | `pi install npm:@kafbit/irsim-connectors` | Pi shows an update notice at startup, then `pi update --extensions` | `plugin/harnesses/pi/irsim.ts`, one extension, plus the skill |
 | OpenCode | `opencode plugin add @kafbit/irsim-connectors`, then link `plugin/skills/irsim-workflow` into `~/.config/opencode/skills/` | OpenCode checks at startup, then `opencode plugin update` | `plugin/harnesses/opencode/irsim.js`, one v2 plugin |
 | Command Code | `commandcode mods add @kafbit/irsim-connectors` | no update notice, run `commandcode mods update` | `plugin/harnesses/command-code/irsim.ts`, one mod, plus the skill |

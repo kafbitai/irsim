@@ -25,7 +25,7 @@ import { pidAlive, processesOf, registerProcess, removeInstall } from './lib/ins
 import { ensureGateway, noteServer, savedHost, stateDir } from './lib/item-links.mjs'
 import { resolvePublicHost } from './lib/public-host.mjs'
 
-const REPO = 'kafbit/irsim'
+const REPO = 'kafbitai/irsim'
 const CONFIG_FILE = '.irsim.json'
 const PORT_MIN = 3200
 const PORT_COUNT = 100

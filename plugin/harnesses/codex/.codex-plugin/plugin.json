@@ -5,10 +5,10 @@
   "description": "Opens the irsim design canvas, gives Codex its design_canvas tool, and delivers the canvas comments to the session.",
   "author": {
     "name": "Kafbit",
-    "url": "https://github.com/kafbit/irsim"
+    "url": "https://github.com/kafbitai/irsim"
   },
-  "homepage": "https://github.com/kafbit/irsim",
-  "repository": "https://github.com/kafbit/irsim",
+  "homepage": "https://github.com/kafbitai/irsim",
+  "repository": "https://github.com/kafbitai/irsim",
   "license": "AGPL-3.0-only",
   "keywords": ["irsim", "design", "canvas", "boards", "hooks", "mcp", "codex"],
   "skills": "./skills/",
@@ -20,6 +20,6 @@
     "developerName": "Kafbit",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],
-    "websiteURL": "https://github.com/kafbit/irsim"
+    "websiteURL": "https://github.com/kafbitai/irsim"
   }
 }
