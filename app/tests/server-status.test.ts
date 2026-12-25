@@ -1,18 +1,58 @@
 import { describe, expect, it } from 'vitest'
 import {
-  nextServerStatus,
+  createServerConnection,
   probeServerHealth,
-  resolveToast,
-  SERVER_DOWN_MESSAGE,
   visibleQueuedThumbs,
 } from '../src/canvas/server-status'
 
-describe('nextServerStatus', () => {
-  it('marks the server down when a health probe fails and recovers on open or ok probe', () => {
-    expect(nextServerStatus('online', { type: 'probe', ok: false })).toBe('down')
-    expect(nextServerStatus('down', { type: 'open' })).toBe('online')
-    expect(nextServerStatus('down', { type: 'probe', ok: true })).toBe('online')
-    expect(nextServerStatus('online', { type: 'probe', ok: true })).toBe('online')
+describe('createServerConnection', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+  const make = async (answers: boolean) => {
+    const connection = createServerConnection(async () => answers)
+    connection.dropped()
+    await settle()
+    return connection
+  }
+
+  it('is down only when the health route fails too', async () => {
+    expect((await make(true)).isDown()).toBe(false)
+    expect((await make(false)).isDown()).toBe(true)
+  })
+
+  it('stays online when the events connection opens before the health route fails', async () => {
+    const connection = createServerConnection(async () => false)
+    connection.dropped()
+    connection.opened()
+    await settle()
+    expect(connection.isDown()).toBe(false)
+  })
+
+  it('is online again only after the loads that the revision started have ended', async () => {
+    const connection = await make(false)
+    let changes = 0
+    connection.subscribe(() => (changes += 1))
+    connection.opened()
+    expect(connection.isDown()).toBe(true)
+    let loaded = () => {}
+    connection.load(new Promise<void>((resolve) => (loaded = resolve)))
+    connection.revision()
+    expect(connection.isDown()).toBe(true)
+    loaded()
+    await settle()
+    expect(connection.isDown()).toBe(false)
+    expect(changes).toBe(1)
+  })
+
+  it('stays down when the server drops again during those loads', async () => {
+    const connection = await make(false)
+    connection.opened()
+    let loaded = () => {}
+    connection.load(new Promise<void>((resolve) => (loaded = resolve)))
+    connection.revision()
+    connection.dropped()
+    loaded()
+    await settle()
+    expect(connection.isDown()).toBe(true)
   })
 })
 
@@ -41,36 +81,6 @@ describe('probeServerHealth', () => {
     )
     expect(httpError).toBe(false)
     expect(networkError).toBe(false)
-  })
-})
-
-describe('resolveToast', () => {
-  it('shows the server-down error toast when the server is down', () => {
-    expect(
-      resolveToast({
-        serverDown: true,
-        editError: 'Could not move frame',
-        notice: { message: 'Copied', tone: 'info' },
-      }),
-    ).toEqual({ message: SERVER_DOWN_MESSAGE, tone: 'error' })
-  })
-
-  it('dismisses the server-down toast and falls back to editError or notice when online', () => {
-    expect(resolveToast({ serverDown: false, editError: null, notice: null })).toBeNull()
-    expect(
-      resolveToast({
-        serverDown: false,
-        editError: 'Could not move frame',
-        notice: { message: 'Copied', tone: 'info' },
-      }),
-    ).toEqual({ message: 'Could not move frame', tone: 'error' })
-    expect(
-      resolveToast({
-        serverDown: false,
-        editError: null,
-        notice: { message: 'Copied', tone: 'info' },
-      }),
-    ).toEqual({ message: 'Copied', tone: 'info' })
   })
 })
 

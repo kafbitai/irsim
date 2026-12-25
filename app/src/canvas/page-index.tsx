@@ -25,6 +25,8 @@ import {
   usePageItem,
 } from './page-groups-dnd'
 import { AgentComposer } from './composer'
+import { ServerStrip } from './server-strip'
+import { useServerDown } from './use-server-status'
 import { SessionRow } from './comments/session-row'
 import { useSession } from './comments/use-session'
 import { UpdateNotice } from './update-notice'
@@ -38,6 +40,7 @@ export function PageIndex() {
   const [searchOpen, setSearchOpen] = useState(false)
   return (
     <Shell>
+      <ServerStrip />
       <Index onOpenSettings={() => setSettings(true)} onSearch={() => setSearchOpen(true)} />
       <IndexSearch open={searchOpen} onOpenChange={setSearchOpen} onOpenSettings={() => setSettings(true)} />
       <SettingsDialog open={settings} onOpenChange={setSettings} />
@@ -71,7 +74,7 @@ function Index({ onOpenSettings, onSearch }: { onOpenSettings: () => void; onSea
   useLegacyRedirect(useSearchParams().get('board'))
   const pages = useApi<PageSummary[]>('/api/pages')
   usePagesRefresh(pages.refetch, pages.catchUp)
-  if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." />
+  if (pages.status !== 'ready') return <Status state={pages} missing="No canvas pages yet." onRetry={pages.refetch} />
   return <Groups pages={pages.data} onOpenSettings={onOpenSettings} onSearch={onSearch} />
 }
 
@@ -225,12 +228,13 @@ function Groups({
   const grouped = state.groups.length > 0
   const session = useSession()
   const empty = pages.length === 0
+  const serverDown = useServerDown()
 
   return (
     <main className="mx-auto max-w-6xl p-8">
       <div className="mb-6 flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
         <h1 className="m-0 shrink-0 text-2xl font-semibold">Pages</h1>
-        <div className="order-last flex w-full min-w-0 justify-center sm:order-none sm:flex-1">
+        <div inert={serverDown} className="order-last flex w-full min-w-0 justify-center inert:opacity-50 sm:order-none sm:flex-1">
           <SearchTrigger onClick={onSearch} className="max-w-none sm:max-w-105" hintClassName="hidden sm:inline" />
         </div>
         <div className="ms-auto w-44 shrink-0 sm:ms-0 sm:w-65">
@@ -244,11 +248,12 @@ function Groups({
         </div>
         <Link
           href="/design-system"
-          className="inline-flex h-8.5 shrink-0 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent"
+          inert={serverDown}
+          className="inline-flex h-8.5 shrink-0 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent inert:opacity-50"
         >
           Design system
         </Link>
-        <Button variant="secondary" size="sm" onClick={onOpenSettings} className="h-8.5 shrink-0 px-3 text-[13px]">
+        <Button variant="secondary" size="sm" disabled={serverDown} onClick={onOpenSettings} className="h-8.5 shrink-0 px-3 text-[13px]">
           Settings
         </Button>
       </div>
@@ -270,17 +275,19 @@ function Groups({
           <UpdateNotice className="mb-6 max-w-sm" />
         </>
       )}
-      <PageGroupsDnd store={store}>
-        <GroupSortable groups={state.groups.map((group) => group.id)}>
-          {state.groups.map((group) => (
-            <GroupSection key={group.id} group={group} byId={byId} store={store} />
-          ))}
-        </GroupSortable>
-        <section>
-          {grouped ? <UngroupedHeader count={state.loose.length} /> : null}
-          <Cards ids={state.loose} group={null} byId={byId} store={store} />
-        </section>
-      </PageGroupsDnd>
+      <div inert={serverDown} className="inert:opacity-50">
+        <PageGroupsDnd store={store}>
+          <GroupSortable groups={state.groups.map((group) => group.id)}>
+            {state.groups.map((group) => (
+              <GroupSection key={group.id} group={group} byId={byId} store={store} />
+            ))}
+          </GroupSortable>
+          <section>
+            {grouped ? <UngroupedHeader count={state.loose.length} /> : null}
+            <Cards ids={state.loose} group={null} byId={byId} store={store} />
+          </section>
+        </PageGroupsDnd>
+      </div>
     </main>
   )
 }

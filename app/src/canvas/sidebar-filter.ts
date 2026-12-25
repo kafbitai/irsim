@@ -47,7 +47,9 @@ export const countLabel = (
     : `${shown} ${shown === 1 ? "board" : "boards"}`;
 
 /** The line in place of the list. Without a search, a filter that keeps nothing is the good case. */
-export const emptyText = (filter: BoardFilter, query: string): string =>
-  filter === "changed" && query.trim() === ""
-    ? "No boards to review."
-    : "No boards match";
+export const emptyText = (filter: BoardFilter, query: string, total: number): string =>
+  total === 0 && query.trim() === ""
+    ? "No boards yet"
+    : filter === "changed" && query.trim() === ""
+      ? "No boards to review."
+      : "No boards match";

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Change sample: a team screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--popover:#ffffff;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa;--play-solid:#2563eb}
+.cs{position:relative;box-sizing:border-box;width:720px;height:520px;overflow:hidden;display:flex;background:var(--surface);color:var(--foreground);font-family:system-ui,sans-serif;font-size:13px}
+.cs-side{box-sizing:border-box;width:188px;padding:16px 12px;border-right:1px solid var(--border);background:var(--card);display:flex;flex-direction:column;gap:4px}
+.cs-nav{display:flex;align-items:center;justify-content:space-between;height:32px;box-sizing:border-box;padding:0 10px;border-radius:8px}
+.cs-on{background:var(--secondary);font-weight:600}
+.cs-main{flex:1;min-width:0;box-sizing:border-box;padding:24px}
+.cs-row{display:flex;align-items:center;gap:12px;height:48px;box-sizing:border-box;padding:0 14px;border-bottom:1px solid var(--border)}
+.cs-pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:9999px;background:var(--secondary);font-size:12px}
+.cs-btn{display:inline-flex;align-items:center;height:34px;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-strong);border-radius:10px;font-weight:600}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div class="cs">
+<div class="cs-side">
+<div style="height:32px;padding:0 10px;font-size:15px;font-weight:700;line-height:32px;margin-bottom:12px">Harbor</div>
+<sc-for list="{{nav}}" as="n"><div class="{{n.cls}}"><span>{{n.label}}</span><sc-if value="{{n.count}}"><span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:9999px;background:var(--info);color:var(--info-foreground)">{{n.count}}</span></sc-if></div></sc-for>
+</div>
+<div class="cs-main">
+<div style="display:flex;align-items:center;justify-content:space-between;height:36px"><span style="font-size:20px;font-weight:700">Team</span><span class="cs-btn" style="{{btn}}">{{btnText}}</span></div>
+<div style="margin-top:4px;color:var(--muted-foreground)">People who can open this workspace.</div>
+<div style="margin-top:20px;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden">
+<sc-for list="{{rows}}" as="r"><div class="cs-row"><span style="width:28px;height:28px;border-radius:50%;background:var(--border-strong);flex-shrink:0"></span><span style="flex:1;font-weight:500">{{r.who}}</span><span style="width:110px;color:var(--muted-foreground)">{{r.seen}}</span><span style="width:84px"><span class="cs-pill" style="{{r.pill}}">{{r.role}}</span></span></div></sc-for>
+</div>
+<sc-if value="{{after}}"><div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;height:44px;box-sizing:border-box;padding:0 14px;border-radius:12px;background:var(--info);color:var(--info-foreground)"><span>2 invites are waiting for an answer.</span><span style="font-weight:600">See invites</span></div></sc-if>
+</div>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"version":{"editor":"enum","default":"after","options":["before","after"]},"$preview":{"width":720,"height":520}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const after = this.props.version === 'after'
+    const nav = [
+      ['Overview'],
+      ['Projects'],
+      ['Team', true, after ? '2' : ''],
+      [after ? 'Plans and billing' : 'Billing'],
+      ['Settings'],
+    ].map(([label, on, count]) => ({ label, cls: on ? 'cs-nav cs-on' : 'cs-nav', count: count || '' }))
+    const owner = 'background: var(--success); color: var(--success-foreground); font-weight: 600'
+    return {
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      after,
+      nav,
+      btn: after ? 'background: var(--primary); border-color: var(--primary); color: var(--primary-foreground)' : 'background: var(--card)',
+      btnText: 'Invite people',
+      rows: [
+        { who: 'Person one', seen: 'Today', role: 'Owner', pill: after ? owner : '' },
+        { who: 'Person two', seen: 'Yesterday', role: 'Editor', pill: '' },
+        { who: 'Person three', seen: '3 days ago', role: 'Editor', pill: '' },
+        { who: 'Person four', seen: 'Last week', role: 'Viewer', pill: '' },
+      ],
+    }
+  }
+}
+</script>
+</body>
+</html>
