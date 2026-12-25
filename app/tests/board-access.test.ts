@@ -13,8 +13,9 @@ import { findBrowser } from '../src/lib/browser-path'
 
 const RUNTIME = resolve(__dirname, '../public/runtime')
 
-const HOSTILE = `<!doctype html><html><head><meta charset="utf-8"><script src="./support.js"></script></head><body>
-<board><p id="text">board</p></board>
+const HOSTILE = `<!doctype html><html><head><meta charset="utf-8"><script src="./support.js"></script>
+<style>@font-face{font-family:'BoardFont';src:url('./shared/fonts/board.woff2') format('woff2')}</style></head><body>
+<board><p id="text" style="font-family:'SharedFont',sans-serif">board</p><p style="font-family:'BoardFont',sans-serif">board</p></board>
 <script type="text/x-board" data-props='{}'>
 class Component extends BoardLogic {
   constructor(props) { super(props); this.attack() }
@@ -90,10 +91,13 @@ describe('a hostile board', () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'board-access-'))
     process.env.IRSIM_DESIGN_DIR = dir
-    mkdirSync(join(dir, 'shared'))
+    mkdirSync(join(dir, 'shared', 'fonts'), { recursive: true })
     writeFileSync(join(dir, 'Hostile.html'), HOSTILE)
     writeFileSync(join(dir, 'shared', 'math.js'), 'export const two = 2')
     writeFileSync(join(dir, 'shared', 'data.json'), '{"ok":true}')
+    writeFileSync(join(dir, 'shared', 'fonts.css'), "@font-face{font-family:'SharedFont';src:url('./fonts/shared.woff2') format('woff2')}")
+    writeFileSync(join(dir, 'shared', 'fonts', 'shared.woff2'), 'not-a-real-font')
+    writeFileSync(join(dir, 'shared', 'fonts', 'board.woff2'), 'not-a-real-font')
 
     const answer = async (url: URL, method: string, headers: Headers): Promise<Response> => {
       const { pathname } = url
@@ -146,6 +150,7 @@ describe('a hostile board', () => {
     const target = inFrame ? page.frames()[1] : page.mainFrame()
     if (!target) throw new Error('the page has no board frame')
     const handle = await target.waitForFunction(() => (window as unknown as { result?: Record<string, unknown> }).result)
+    await target.evaluate(() => document.fonts.ready)
     return handle.jsonValue()
   }
 
@@ -159,7 +164,23 @@ describe('a hostile board', () => {
       return
     }
     for (const inFrame of [true, false]) {
-      const result = await resultOf(await browser.newPage(), inFrame)
+      const page = await browser.newPage()
+      const corsErrors: string[] = []
+      const fontResponses: { url: string; allowOrigin: string | null }[] = []
+      page.on('console', (message) => {
+        if (message.type() === 'error' && message.text().includes('CORS') && message.text().includes('Access to font')) {
+          corsErrors.push(message.text())
+        }
+      })
+      page.on('response', (response) => {
+        if (response.url().includes('/b/shared/fonts/')) {
+          fontResponses.push({
+            url: response.url(),
+            allowOrigin: response.headers()['access-control-allow-origin'] ?? null,
+          })
+        }
+      })
+      const result = await resultOf(page, inFrame)
       expect(result).toEqual({
         page: 'refused',
         canvasStorage: 'refused',
@@ -171,6 +192,12 @@ describe('a hostile board', () => {
         json: true,
         cart: '2',
       })
+      expect(corsErrors).toEqual([])
+      expect(fontResponses.map((r) => new URL(r.url).pathname).sort()).toEqual([
+        '/b/shared/fonts/board.woff2',
+        '/b/shared/fonts/shared.woff2',
+      ])
+      expect(fontResponses.every((r) => r.allowOrigin === 'null')).toBe(true)
     }
     expect(reached).toEqual([])
   }, 30_000)
