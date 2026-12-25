@@ -1,5 +1,6 @@
 import { bad, hasUnknownImage, isText, parseImages, readBody } from '../../../../lib/comments-input'
 import { deleteComment, updateComment, type Refusal } from '../../../../lib/comments-store'
+import { wakeForQueued } from '../../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -41,7 +42,9 @@ export async function PATCH(
     status: body.status as 'resolved' | undefined,
     sessionId: body.sessionId as string | undefined,
   })
-  return result.ok ? Response.json(result.value) : refusal(result.reason)
+  if (!result.ok) return refusal(result.reason)
+  if (body.sessionId !== undefined && result.value.status === 'queued') void wakeForQueued(result.value.sessionId)
+  return Response.json(result.value)
 }
 
 export async function DELETE(
