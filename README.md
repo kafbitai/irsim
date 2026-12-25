@@ -60,4 +60,4 @@ bun test --isolate
 
 ## License
 
-irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE). The code in `ee/` is under the Kafbit Commercial License in [ee/LICENSE](ee/LICENSE).
+irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE).
