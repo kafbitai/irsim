@@ -3,7 +3,8 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import { BOARD_NAME } from './board-name'
 import { closureOf } from './closure'
-import type { DesignFiles } from './compare-designs'
+import type { DesignFiles } from './compare-designs.mjs'
+import { isRoundRef, roundFiles } from './council/council-versions'
 import { dataDir } from './data-dir'
 import { boardVersion, designAt, designNow, framesIn, FULL_COMMIT, sizeIn } from './design-versions'
 
@@ -111,11 +112,12 @@ const readApproved = async (board: string, hash: string): Promise<DesignFiles | 
   }
 }
 
-/** Whether `ref` can stand in `/b/at/<ref>/<Board>`: a full commit, or the approved version of a board. */
-export const isVersionRef = (ref: string): boolean => FULL_COMMIT.test(ref) || REF.test(ref)
+/** Whether `ref` can stand in `/b/at/<ref>/<Board>`: a full commit, the approved version of a board, or a round of a climb. */
+export const isVersionRef = (ref: string): boolean => FULL_COMMIT.test(ref) || REF.test(ref) || isRoundRef(ref)
 
 /** The design files of a version, or null when it is not known or no longer kept. */
 export const filesAt = (ref: string): Promise<DesignFiles | null> => {
+  if (isRoundRef(ref)) return roundFiles(ref)
   const [, board, hash] = REF.exec(ref) ?? []
   return board && hash ? readApproved(board, hash) : designAt(ref)
 }

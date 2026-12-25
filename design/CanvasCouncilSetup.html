@@ -84,14 +84,17 @@ body{margin:0}
 </section>
 <section class="su-sec"><h2 class="su-h">Already decided</h2><p class="su-m">Judges take no points off for these.</p><input class="su-field" aria-label="Already decided" placeholder="For example: The sidebar stays on the left." value="The sidebar stays on the left."></section>
 <div style="display:flex;flex-wrap:wrap;gap:20px"><section class="su-sec" style="flex:1;min-width:220px"><h2 class="su-h">What the judges see</h2><p class="su-m">Up to 4 images: 1440 px and 390 px, light and dark. The images go to the model provider of each seat.</p></section>
-<sc-if value="{{climb}}"><section class="su-sec" style="flex:1;min-width:220px"><h2 class="su-h">Who makes the changes</h2><p class="su-m">Claude Code, session "Team page". At most 4 rounds. It pauses after 2 rounds in a row that keep nothing.</p></section></sc-if></div>
+</div>
+<sc-if value="{{climb}}"><section class="su-sec"><h2 class="su-h">Who makes the changes</h2><p class="su-m">This agent session changes a copy of the board. Your board stays as it is until you choose a round.</p><div style="--cv-h:0;--cv-pad:0;--cv-bg:transparent"><import name="CanvasSession" state="one" size="compact" theme="{{theme}}"></import></div>
+<sc-if value="{{sameAgent}}"><p style="margin:0;padding:10px 12px;border-radius:10px;background:var(--warning);color:var(--warning-foreground);font-size:13px;line-height:20px">Claude Code has a seat and makes the changes too. Give the seat another model, so no model judges its own work.</p></sc-if></section>
+<section class="su-sec"><h2 class="su-h">Rounds</h2><p class="su-m">The most rounds to try. It pauses after 2 rounds in a row that keep nothing.</p><button type="button" class="su-sel" aria-haspopup="listbox" aria-label="Rounds" style="width:120px"><span>4</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button></section></sc-if>
 </div>
 <div class="su-foot"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px"><span style="font-size:13px;font-weight:600">{{cost}}</span><span class="su-m">{{costText}}</span></span><a class="su-btn" href="CanvasApp.html">Cancel</a><a class="{{startClass}}" aria-disabled="{{blockedText}}" href="CanvasCouncil.html">{{startLabel}}</a></div>
 </div>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked","same"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 const AGENTS = {
   codex: { label: 'Codex', model: 'Model set in Codex', effort: 'High', note: 'Installed' },
   opencode: { label: 'OpenCode', model: 'Model set in OpenCode', effort: 'Set by the model', noEffort: true, note: 'Installed. Effort is part of the model name' },
@@ -103,7 +106,7 @@ const AGENTS = {
 class Component extends BoardLogic {
   constructor(props) {
     super(props)
-    this.state = { mode: props.mode, menu: Number(props.menu), seats: props.state === 'blocked' ? [] : ['codex', 'opencode', 'pi'] }
+    this.state = { mode: props.mode, menu: Number(props.menu), seats: props.state === 'blocked' ? [] : props.state === 'same' ? ['codex', 'claude-code', 'pi'] : ['codex', 'opencode', 'pi'] }
   }
   renderVals() {
     const { theme, state, size } = this.props
@@ -119,9 +122,10 @@ class Component extends BoardLogic {
       headPad: phone ? '10px 8px 10px 12px' : '18px 16px 14px 24px',
       blocked,
       few: 'true',
-      blockedWhy: climb ? 'Only Claude Code is installed, and it makes the changes here. A judge must run another model. Install and sign in to another agent, or pick another model for the seats.' : 'Install and sign in to Codex, OpenCode, Pi or Command Code on this machine, then open this page again.',
+      blockedWhy: 'Install and sign in to Codex, OpenCode, Pi or Command Code on this machine, then open this page again.',
       blockedText: blocked ? 'true' : 'false',
       climb,
+      sameAgent: state === 'same',
       hasSeats: true,
       modes: [
         ['review', 'Council review', 'Each seat scores the board once. Nothing changes.'],

@@ -12,13 +12,14 @@ import { canvasHref } from '../variants/variants-model'
 import { ChangesView } from './changes-view'
 import { CompareMenu } from './compare-menu'
 import { baseText, changesHref } from './model'
-import { approvalHref, pairChanges, pairHref, sourceIn } from './pairs'
+import { approvalHref, pairChanges, pairHref, type Source, sourceIn } from './pairs'
+import { RoundChanges } from './round-changes'
 import { loadHeat } from './use-heat'
 
 const noop = () => {}
 const DAY = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 
-function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
+function ChangesPage({ pageId, first, source }: { pageId: string; first: string; source: Exclude<Source, { kind: 'round' }> }) {
   const branch = useApi<Changes>(`/api/changes?page=${encodeURIComponent(pageId)}`)
   const approval = useApi<ApprovalChanges>(`/api/changes?page=${encodeURIComponent(pageId)}&with=approval`)
   const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
@@ -41,7 +42,6 @@ function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
   const { theme } = useTheme()
   // Another board or source changes only the address, so the loaded comparisons stay.
   const path = usePathname()
-  const source = sourceIn(useSearchParams())
   const chosen = source.kind === 'board' ? source.board : null
   const current = path.startsWith(changesHref(pageId, '')) ? decodeURIComponent(path.split('/').at(-1) ?? first) : first
   // Each source loads on its own: two boards do not wait for the history, and the reverse.
@@ -100,15 +100,20 @@ function ChangesPage({ pageId, first }: { pageId: string; first: string }) {
   )
 }
 
+function ChangesSource({ pageId, board }: { pageId: string; board: string }) {
+  const source = sourceIn(useSearchParams())
+  return source.kind === 'round' ? <RoundChanges key={source.council} council={source.council} round={source.round} /> : <ChangesPage pageId={pageId} first={board} source={source} />
+}
+
 /**
  * `/p/<page>/changes/<Board>`: what changed in a board since the branch left the main branch, or with
  * `?with=approval` since the user approved it, or with `?with=board:<Name>` how it differs from
- * another board of the page.
+ * another board of the page, or with `?with=council:<id>:<round>` what a round of a climb changed.
  */
 export function ChangesRoute({ pageId, board }: { pageId: string; board: string }) {
   return (
     <Shell>
-      <ChangesPage key={pageId} pageId={pageId} first={board} />
+      <ChangesSource key={pageId} pageId={pageId} board={board} />
     </Shell>
   )
 }

@@ -1,5 +1,5 @@
 import type { ChangedBoard, Changes, ChangeSide, ChangeStatus } from '../../lib/changes-types'
-import type { BoardChange } from '../../lib/compare-designs'
+import type { BoardChange } from '../../lib/compare-designs.mjs'
 
 export type View = 'toggle' | 'fade' | 'heat'
 export type Side = 'before' | 'after'

@@ -12,7 +12,7 @@ const fileOf = (name: string): string => boardFileName(designDir(), name) ?? `${
 
 // Bump when the frame document's shape changes: the closure hash covers the boards, not this
 // route, and a stale 304 hands the new runtime a document it cannot read.
-const FORMAT = 'f7'
+const FORMAT = 'f8'
 
 /** A board of the design folder as the frame loads it, see `frameDocument`. */
 export async function GET(

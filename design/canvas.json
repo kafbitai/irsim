@@ -3418,6 +3418,24 @@
           "width": 288,
           "height": 900,
           "section": "inspector-variants"
+        },
+        {
+          "name": "CanvasChangesRound",
+          "title": "Changes: a round of a climb",
+          "x": -256,
+          "y": 42378,
+          "width": 1440,
+          "height": 900,
+          "section": "change-views"
+        },
+        {
+          "name": "CanvasChangesPhoneRound",
+          "title": "Changes: a round of a climb, phone",
+          "x": 1816,
+          "y": 45374,
+          "width": 390,
+          "height": 844,
+          "section": "change-views-phone"
         }
       ]
     },
@@ -3824,6 +3842,11 @@
           "parent": "council"
         },
         {
+          "id": "council-climb",
+          "title": "Climb history",
+          "parent": "council"
+        },
+        {
           "id": "council-phone",
           "title": "Phone",
           "parent": "council"
@@ -3861,7 +3884,7 @@
           "name": "CanvasCouncilReview",
           "title": "Council: council review, no climb",
           "x": 1520,
-          "y": 2136,
+          "y": 4096,
           "width": 1440,
           "height": 900,
           "section": "council"
@@ -3869,7 +3892,7 @@
         {
           "name": "CanvasCouncilReviewLimited",
           "title": "Council: review, a seat at its usage limit",
-          "x": 3040,
+          "x": 4688,
           "y": 2136,
           "width": 1440,
           "height": 900,
@@ -3905,7 +3928,7 @@
         {
           "name": "CanvasCouncilReviewSeat",
           "title": "Council: review, a verdict",
-          "x": 64,
+          "x": -1584,
           "y": 4208,
           "width": 1440,
           "height": 900,
@@ -3914,7 +3937,7 @@
         {
           "name": "CanvasCouncilReviewPhone",
           "title": "Council: review done, phone",
-          "x": 1712,
+          "x": 4624,
           "y": 4208,
           "width": 390,
           "height": 844,
@@ -3959,7 +3982,7 @@
         {
           "name": "CanvasCouncilSetupReviewPhone",
           "title": "Council setup: review, phone",
-          "x": 2182,
+          "x": 5094,
           "y": 4208,
           "width": 390,
           "height": 844,
@@ -3969,10 +3992,271 @@
           "name": "CanvasAgentMark",
           "title": "Agent marks",
           "x": 4816,
-          "y": 0,
+          "y": -436,
           "width": 900,
           "height": 180,
           "section": "parts"
+        },
+        {
+          "name": "CanvasCouncilBaseline",
+          "title": "Council: baseline",
+          "x": 0,
+          "y": 980,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilBuilding",
+          "title": "Council: the agent builds",
+          "x": 3040,
+          "y": 4096,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilBuildingLimited",
+          "title": "Council: the agent is at its limit",
+          "x": 3040,
+          "y": 5076,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilPicking",
+          "title": "Council: blind pick",
+          "x": 0,
+          "y": 5300,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilLimited",
+          "title": "Council: one seat at its usage limit",
+          "x": 1520,
+          "y": 5300,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilFailed",
+          "title": "Council: one seat failed",
+          "x": 3040,
+          "y": 6056,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilUnchanged",
+          "title": "Council: nothing changed",
+          "x": 0,
+          "y": 6280,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilPaused",
+          "title": "Council: paused after two lost rounds",
+          "x": 1520,
+          "y": 6280,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilStopped",
+          "title": "Council: stopped",
+          "x": 3040,
+          "y": 7036,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilFinished",
+          "title": "Council: finished",
+          "x": 0,
+          "y": 7260,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilUsed",
+          "title": "Council: round used",
+          "x": 1520,
+          "y": 7260,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilDark",
+          "title": "Council: running, dark",
+          "x": 3040,
+          "y": 8016,
+          "width": 1440,
+          "height": 900,
+          "section": "council"
+        },
+        {
+          "name": "CanvasCouncilSeat",
+          "title": "Council: a seat, done",
+          "x": -1584,
+          "y": 5188,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatReading",
+          "title": "Council: a seat, working",
+          "x": -1584,
+          "y": 6168,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatLimited",
+          "title": "Council: a seat at its usage limit",
+          "x": -1584,
+          "y": 7148,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatFailed",
+          "title": "Council: a seat with no verdict",
+          "x": -1584,
+          "y": 8128,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatDark",
+          "title": "Council: a seat, done, dark",
+          "x": -1584,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilPhone",
+          "title": "Council: running, phone",
+          "x": 4624,
+          "y": 5132,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneSeat",
+          "title": "Council: a seat, phone",
+          "x": 5094,
+          "y": 5132,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneFinished",
+          "title": "Council: finished, phone",
+          "x": 4624,
+          "y": 6056,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneDark",
+          "title": "Council: running, phone, dark",
+          "x": 5094,
+          "y": 6056,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilSetupSame",
+          "title": "Council setup: same agent",
+          "x": 1584,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupDark",
+          "title": "Council setup: pick an agent, dark",
+          "x": 3104,
+          "y": 2072,
+          "width": 1440,
+          "height": 900,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupPhone",
+          "title": "Council setup: phone",
+          "x": 4624,
+          "y": 6980,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilClimb",
+          "title": "Council: climb, round 2 running",
+          "x": 3104,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbPaused",
+          "title": "Council: climb, paused",
+          "x": 4624,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbFinished",
+          "title": "Council: climb, finished",
+          "x": 3104,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbDark",
+          "title": "Council: climb, finished, dark",
+          "x": 4624,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilPhoneClimb",
+          "title": "Council: climb, phone",
+          "x": 5094,
+          "y": 6980,
+          "width": 390,
+          "height": 844,
+          "section": "council-phone"
         }
       ]
     }

@@ -14,7 +14,7 @@ const FORMAT = 'v1'
 /**
  * `/b/at/<commit>/<Board>` is the board as it was at that commit, with the imports and the shared
  * files of the same commit. `<commit>` can also be `approval-<Board>-<hash>`, the approved version of a
- * board. The commit is in the path, so `./shared/<file>` in the board reaches
+ * board, or `council-<id>-<round>-<hash>`, a round of a climb. The commit is in the path, so `./shared/<file>` in the board reaches
  * `/b/at/<commit>/shared/<file>`.
  */
 export async function GET(

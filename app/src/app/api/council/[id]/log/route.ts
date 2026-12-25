@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { jobName, seatJob } from '../../../../../lib/council/climb-rule'
 import { readCouncil, seatLogDir } from '../../../../../lib/council/council-store'
 
 export const dynamic = 'force-dynamic'
@@ -10,7 +11,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const seat = Number(new URL(request.url).searchParams.get('seat'))
   const council = await readCouncil((await params).id)
   if (!council?.seats[seat]) return Response.json({ error: 'no such council or seat' }, { status: 404 })
-  const dir = seatLogDir(council.id, seat)
+  // The run that gave no answer is the one the seat still has to do.
+  const job = council.climb && seatJob(council.climb, seat)
+  const dir = seatLogDir(council.id, seat, council.climb ? (job ? jobName(job) : 'none') : 'review')
   const [errors, output] = await Promise.all(
     ['errors.txt', 'output.jsonl'].map((name) => readFile(join(dir, name), 'utf8').catch(() => '')),
   )
