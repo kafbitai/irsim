@@ -9,7 +9,7 @@ A board is the screen a change starts from. You accept it on the canvas, and the
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash
 ```
 
 Node 22 or newer is required. The script installs into `~/.local/share/irsim`, links `~/.local/bin/irsim` and prints the next commands. Versions, `--local`, `--force` and the variables are in [docs/setup.md](docs/setup.md#install).
@@ -17,7 +17,7 @@ Node 22 or newer is required. The script installs into `~/.local/share/irsim`, l
 Install the connector for your agent, Claude Code here:
 
 ```bash
-claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
 Codex, OpenCode, Pi, Command Code and Antigravity CLI are in [docs/setup.md](docs/setup.md#agent-connectors).
