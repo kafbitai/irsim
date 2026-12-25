@@ -2,18 +2,29 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { type Council, CRITERIA, type Criterion, MAX_CRITERIA, MAX_SEATS, MIN_CRITERIA, type SeatSetup } from '../../lib/council/council-types'
+import { type Council, CRITERIA, type Criterion, MAX_CRITERIA, MAX_ROUNDS, MAX_SEATS, MIN_CRITERIA, type SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import { cn } from '../../ui'
-import { Plus, X } from '../../ui/icons'
+import { ChevronDown, Plus, X } from '../../ui/icons'
+import { AGENT_NAMES } from '../../lib/agents'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../ui'
+import { SessionRow } from '../comments/session-row'
+import { useSession } from '../comments/use-session'
 import { postCouncil } from './api'
+import { mostRuns } from './climb-model'
 import { agentNames, firstSeats, plural } from './model'
 import { Action, actionClass, AgentDisc, ICON_BUTTON } from './parts'
-import { FIELD, SeatFields } from './seat-fields'
+import { FIELD, MENU_BUTTON, SeatFields } from './seat-fields'
 
 const TITLE = 'm-0 text-[13px] font-semibold'
 const NOTE = 'm-0 text-xs leading-[18px] text-muted-foreground'
 const SECTION = 'flex flex-col gap-2'
+
+export type CouncilMode = 'review' | 'climb'
+const MODES: { mode: CouncilMode; label: string; text: string }[] = [
+  { mode: 'review', label: 'Council review', text: 'Each seat scores the board once. Nothing changes.' },
+  { mode: 'climb', label: 'Full climb', text: 'An agent improves a copy of the board in rounds. Only better versions stay.' },
+]
 
 /** An id for a row, so removing one keeps the text in the others. */
 let rows = 0
@@ -25,6 +36,7 @@ export function CouncilSetup({
   title,
   width,
   agents,
+  mode: firstMode,
   last,
   backHref,
   onStarted,
@@ -35,6 +47,7 @@ export function CouncilSetup({
   /** The width of the board, which is the first picture the judges see. */
   width: number
   agents: readonly FoundAgent[]
+  mode: CouncilMode
   /** The council before this one, whose setup is offered again. */
   last: Council | null
   backHref: string
@@ -49,6 +62,14 @@ export function CouncilSetup({
   })
   const [criteria, setCriteria] = useState(() => (last?.criteria ?? CRITERIA).map(row))
   const [decided, setDecided] = useState(last?.decided.join('\n') ?? '')
+  const [mode, setMode] = useState(firstMode)
+  const [rounds, setRounds] = useState(last?.climb?.budget ?? MAX_ROUNDS)
+  const { sessions, loaded, sessionId, pick } = useSession()
+  const session = sessions.find(({ id }) => id === sessionId)
+  const climb = mode === 'climb'
+  const builder = session?.agent ?? 'claude-code'
+  // irsim knows the agent of a session but not its model, so it can only warn.
+  const judgesItself = climb && session !== undefined && seats.some(({ value }) => value.agent === builder && !value.model)
   const [state, setState] = useState<'ready' | 'starting'>('ready')
   const [error, setError] = useState<string | null>(null)
   const blocked = installed.length === 0
@@ -67,6 +88,7 @@ export function CouncilSetup({
         seats: seats.map(({ value }) => value),
         criteria: criteria.map(({ value }) => value),
         decided: decided.split('\n').filter((line) => line.trim()),
+        ...(climb ? { climb: { sessionId, rounds } } : {}),
       })
       onStarted()
     } catch (reason) {
@@ -93,6 +115,20 @@ export function CouncilSetup({
               this machine, then open this page again.
             </div>
           ) : null}
+          <div role="group" aria-label="What the council does" className="flex gap-2.5">
+            {MODES.map((item) => (
+              <button
+                key={item.mode}
+                type="button"
+                aria-pressed={mode === item.mode}
+                onClick={() => setMode(item.mode)}
+                className="flex flex-1 cursor-pointer flex-col gap-1 rounded-xl border border-border bg-transparent p-3 text-start text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset"
+              >
+                <span className="font-semibold">{item.label}</span>
+                <span className={NOTE}>{item.text}</span>
+              </button>
+            ))}
+          </div>
           <section className={SECTION}>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className={TITLE}>Seats</h2>
@@ -197,6 +233,39 @@ export function CouncilSetup({
               each seat.
             </p>
           </section>
+          {climb ? (
+            <>
+              <section className={SECTION}>
+                <h2 className={TITLE}>Who makes the changes</h2>
+                <p className={NOTE}>This agent session changes a copy of the board. Your board stays as it is until you choose a round.</p>
+                <SessionRow sessions={sessions} loaded={loaded} sessionId={sessionId} onPick={pick} compact />
+                {judgesItself ? (
+                  <p role="status" className="m-0 rounded-[10px] bg-warning px-3 py-2.5 text-[13px] leading-5 text-warning-foreground">
+                    {AGENT_NAMES[builder]} has a seat and makes the changes too. Give the seat another model, so no model judges its own work.
+                  </p>
+                ) : null}
+              </section>
+              <section className={SECTION}>
+                <h2 className={TITLE}>Rounds</h2>
+                <p className={NOTE}>The most rounds to try. It pauses after 2 rounds in a row that keep nothing.</p>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={`Rounds: ${rounds}`} className={cn(MENU_BUTTON, 'w-[120px]')}>
+                      {rounds}
+                      <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent lang="en" align="start">
+                    {Array.from({ length: MAX_ROUNDS }, (_, index) => index + 1).map((count) => (
+                      <DropdownMenuItem key={count} onSelect={() => setRounds(count)} className={cn('text-[13px]', count === rounds && 'bg-accent')}>
+                        {count}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </section>
+            </>
+          ) : null}
         </div>
         {error ? (
           <p role="alert" className="m-0 border-t border-border px-3 py-2.5 text-[13px] text-destructive lg:px-6">
@@ -205,14 +274,22 @@ export function CouncilSetup({
         ) : null}
         <div className="sticky bottom-0 flex shrink-0 flex-wrap items-center gap-3 border-t border-border bg-card p-3 lg:rounded-b-2xl lg:px-6 lg:py-3.5">
           <span className="flex min-w-[200px] flex-1 flex-col gap-0.5 max-lg:basis-full">
-            <span className="text-[13px] font-semibold">{seats.length === 0 ? 'No judge runs yet' : plural(seats.length, 'judge run')}</span>
-            <span className={NOTE}>{seats.length === 0 ? 'Add a seat to start' : 'One for each seat, from the plan of its agent'}</span>
+            <span className="text-[13px] font-semibold">{seats.length === 0
+                ? 'No judge runs yet'
+                : climb
+                  ? `At most ${mostRuns(seats.length, rounds)} judge runs and ${plural(rounds, 'build turn')}`
+                  : plural(seats.length, 'judge run')}</span>
+            <span className={NOTE}>{seats.length === 0
+                ? 'Add a seat to start'
+                : climb
+                  ? `${seats.length * 2} for the baseline, then ${seats.length * 2} each round. Retries are extra`
+                  : 'One for each seat, from the plan of its agent'}</span>
           </span>
           <Link href={backHref} className={cn(actionClass(), 'max-lg:flex-1')}>
             Cancel
           </Link>
-          <Action main className="max-lg:flex-1" disabled={seats.length === 0 || !complete || state === 'starting'} onClick={() => void start()}>
-            {state === 'starting' ? 'Starting' : 'Start review'}
+          <Action main className="max-lg:flex-1" disabled={seats.length === 0 || (climb && !session) || !complete || state === 'starting'} onClick={() => void start()}>
+            {state === 'starting' ? 'Starting' : climb ? 'Start climb' : 'Start review'}
           </Action>
         </div>
       </div>

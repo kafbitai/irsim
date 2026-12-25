@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Add AI key: ok</title>
+<title>Council: running, dark</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -10,9 +10,9 @@
 <helmet>
 <style>body{margin:0}</style>
 </helmet>
-<import name="CloudSettingsAddKey" provider="anthropic" test="ok" theme="{{theme}}" hint-size="560px,720px"></import>
+<import name="CanvasCouncil" theme="{{theme}}" hint-size="1440px,900px"></import>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":560,"height":720}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
     return { theme: this.props.theme }

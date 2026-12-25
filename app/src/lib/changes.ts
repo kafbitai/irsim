@@ -2,7 +2,7 @@ import { approvedVersion, filesAt } from './approved-versions'
 import { readCanvasPages } from './canvas-pages'
 import type { ApprovalChanges, ChangedBoard, Changes, ChangeSide } from './changes-types'
 import { closureOf } from './closure'
-import { compareDesigns, type ComparedBoard, type DesignComparison, type DesignFiles } from './compare-designs'
+import { compareDesigns, type ComparedBoard, type DesignComparison, type DesignFiles } from './compare-designs.mjs'
 import { designDir } from './design-dir'
 import { boardVersion, branchBase, designAt, designNow, framesIn, sizeIn } from './design-versions'
 

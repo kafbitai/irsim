@@ -3,11 +3,14 @@ import { join } from 'node:path'
 import { emit } from '../events'
 import { RESET_GRACE_MS } from '../session-limit'
 import { reviewBrief } from './brief'
+import { keptIndex, seatJob } from './climb-rule'
+import { type Builder, captureVersion, type ClimbHost, climbWork, dropPrompt, finish, forgetSeat, goOn, newClimb, nextStep, pause, reasonOf, useRound, watchBuilder } from './climb-run'
 import { evidenceDir, newCouncilId, readCouncil, saveCouncil, seatLogDir } from './council-store'
 import type { Council, SeatRun, SeatSetup } from './council-types'
 import { captureBoard } from './evidence'
 import { judgeAgent } from './judge-agents'
 import { startJudge } from './judge-run'
+import type { SeatWork } from './seat-work'
 import { readVerdict, verdictSchema } from './verdict'
 
 const MAX_AT_ONCE = 3
@@ -18,10 +21,14 @@ const MAX_TIMER_MS = 2 ** 31 - 1
 
 type Live = {
   council: Council
+  /** The address of this server, for the pictures. */
+  base: string
   /** Stops the judge of a seat that runs. */
   stops: Map<number, () => void>
   retries: Map<number, ReturnType<typeof setTimeout>>
   queue: number[]
+  /** Set while a climb moves to its next step. Two seats can finish at the same moment. */
+  moving?: boolean
   /** Writes go one after another, so an older state never lands on a newer one. */
   saving: Promise<void>
 }
@@ -32,7 +39,13 @@ const live = ((globalThis as { irsimCouncils?: Map<string, Live> }).irsimCouncil
 const save = (entry: Live): Promise<void> => {
   const { council } = entry
   const states = council.seats.map(({ run }) => run.state)
-  if (council.state !== 'stopped' && council.state !== 'failed' && council.state !== 'capturing') {
+  if (council.climb) {
+    const judges = !['capture', 'build'].includes(council.climb.step)
+    if (judges && (council.state === 'running' || council.state === 'waiting')) {
+      const held = states.some((state) => state === 'limit' || state === 'failed' || state === 'stopped')
+      council.state = held && !states.some((state) => state === 'working' || state === 'waiting') ? 'waiting' : 'running'
+    }
+  } else if (council.state !== 'stopped' && council.state !== 'failed' && council.state !== 'capturing') {
     council.state = states.some((state) => state === 'working' || state === 'waiting')
       ? 'running'
       : states.every((state) => state === 'done')
@@ -52,6 +65,60 @@ const setRun = (entry: Live, seat: number, run: SeatRun): void => {
   if (target) target.run = run
 }
 
+const hostOf = (entry: Live): ClimbHost | null => {
+  const { council, base } = entry
+  if (!council.climb) return null
+  const { climb } = council
+  return {
+    council,
+    climb,
+    base,
+    save: () => save(entry),
+    startSeats: () => council.seats.forEach((_, seat) => seatJob(climb, seat) && enqueue(entry, seat)),
+  }
+}
+
+/** Runs one part of a climb. An error pauses it, so it never waits for something that will not come. */
+const drive = async (host: ClimbHost, part: (host: ClimbHost) => Promise<void>): Promise<void> => {
+  try {
+    await part(host)
+  } catch (error) {
+    pause(host, 'The climb could not go on', reasonOf(error))
+  }
+}
+
+const reviewWork = (council: Council, seat: number): SeatWork => {
+  const criteria = council.criteria.map(({ name }) => name)
+  return {
+    brief: reviewBrief(council),
+    images: council.images.map((name) => join(evidenceDir(council.id), name)),
+    schema: verdictSchema(criteria),
+    logDir: seatLogDir(council.id, seat, 'review'),
+    parse: (value) => {
+      const verdict = readVerdict(value, criteria)
+      return () => verdict
+    },
+  }
+}
+
+const allDone = ({ seats }: Council): boolean => seats.every(({ run }) => run.state === 'done')
+
+/** After a run: the next run of the same seat, or the next step when it was the last one. */
+const afterRun = async (entry: Live, seat: number): Promise<void> => {
+  const host = hostOf(entry)
+  if (!host || entry.council.state === 'stopped' || entry.council.seats[seat]?.run.state !== 'done') return
+  if (seatJob(host.climb, seat)) return enqueue(entry, seat)
+  await moveOn(entry, host)
+}
+
+const moveOn = async (entry: Live, host: ClimbHost): Promise<void> => {
+  const judged = host.climb.step !== 'capture' && host.climb.step !== 'build'
+  if (entry.moving || !judged || entry.council.state !== 'running' || !allDone(entry.council)) return
+  entry.moving = true
+  await drive(host, nextStep)
+  entry.moving = false
+}
+
 const runSeat = async (entry: Live, seat: number): Promise<void> => {
   const { council } = entry
   const setup = council.seats[seat]
@@ -60,16 +127,21 @@ const runSeat = async (entry: Live, seat: number): Promise<void> => {
     setRun(entry, seat, { state: 'failed', message: 'irsim cannot run this agent as a judge.' })
     return void save(entry)
   }
+  // The seat takes its place before the first wait, so no more than the allowed number start.
+  let cancelled = false
+  entry.stops.set(seat, () => (cancelled = true))
+  const work = council.climb ? await climbWork(council, council.climb, seat).catch(reasonOf) : reviewWork(council, seat)
+  if (cancelled || !work || typeof work === 'string') {
+    entry.stops.delete(seat)
+    const message = typeof work === 'string' ? work : 'This seat has nothing to do.'
+    setRun(entry, seat, cancelled ? { state: 'stopped' } : { state: 'failed', message })
+    return void save(entry)
+  }
   const startedAt = new Date().toISOString()
   const working = (opened: number): SeatRun => ({ state: 'working', startedAt, ...(agent.reportsImages ? { opened } : {}) })
-  const criteria = council.criteria.map(({ name }) => name)
   const judge = startJudge({
+    ...work,
     agent,
-    brief: reviewBrief(council),
-    images: council.images.map((name) => join(evidenceDir(council.id), name)),
-    schema: verdictSchema(criteria),
-    parse: (value) => readVerdict(value, criteria),
-    logDir: seatLogDir(council.id, seat),
     model: setup.model,
     effort: setup.effort,
     onProgress: ({ opened }) => {
@@ -84,11 +156,12 @@ const runSeat = async (entry: Live, seat: number): Promise<void> => {
   const result = await judge.done
   entry.stops.delete(seat)
   const facts = { startedAt, ...(result.tokens ? { tokens: result.tokens } : {}) }
-  if (result.state === 'done') setRun(entry, seat, { state: 'done', verdict: result.answer, ...facts })
+  if (result.state === 'done') setRun(entry, seat, { state: 'done', verdict: result.answer(), ...facts })
   else if (result.state === 'failed') setRun(entry, seat, { state: 'failed', message: result.message, ...facts })
   else if (result.state === 'stopped') setRun(entry, seat, { state: 'stopped', ...facts })
   else setRun(entry, seat, { state: 'limit', ...(result.resetsAt ? retryLater(entry, seat, result.resetsAt) : {}), ...facts })
   await save(entry)
+  await afterRun(entry, seat)
 }
 
 const pump = (entry: Live): void => {
@@ -121,7 +194,7 @@ const retryLater = (entry: Live, seat: number, resetsAt: string): { resetsAt: st
 }
 
 /** Loads a council. A run that another process started is over, so its seat has no verdict and waits for a person. */
-const open = async (id: string): Promise<Live | null> => {
+const open = async (id: string, base = ''): Promise<Live | null> => {
   const known = live.get(id)
   if (known) return known
   const council = await readCouncil(id)
@@ -129,10 +202,29 @@ const open = async (id: string): Promise<Live | null> => {
   // Another request can have opened it while the file was read.
   const now = live.get(id)
   if (now) return now
-  return { council: afterRestart(council), stops: new Map(), retries: new Map(), queue: [], saving: Promise.resolve() }
+  const entry = newEntry(afterRestart(council), base)
+  resume(entry)
+  return entry
+}
+
+const newEntry = (council: Council, base: string): Live => ({ council, base, stops: new Map(), retries: new Map(), queue: [], saving: Promise.resolve() })
+
+/** Goes on with a climb that a restart left between two judge runs. */
+const resume = (entry: Live): void => {
+  const host = hostOf(entry)
+  if (!host || entry.council.state !== 'running' || !entry.base) return
+  live.set(entry.council.id, entry)
+  if (host.climb.step === 'build') watchBuilder(host)
+  else void moveOn(entry, host)
 }
 
 const afterRestart = (council: Council): Council => {
+  const { climb } = council
+  if (climb?.step === 'capture' && council.state === 'running') {
+    const problem = { title: 'The pictures are not ready', text: 'irsim restarted before the pictures were ready.', again: 'capture' as const }
+    return { ...council, state: 'paused', climb: { ...climb, problem } }
+  }
+  if (climb?.step === 'build') return council
   const cut = council.seats.some(({ run }) => run.state === 'working' || run.state === 'waiting')
   return {
     ...council,
@@ -149,15 +241,19 @@ const afterRestart = (council: Council): Council => {
 }
 
 /** The council as it is now: the live state of this process, or the file corrected for a restart. */
-export const councilNow = async (id: string): Promise<Council | null> => (await open(id))?.council ?? null
+export const councilNow = async (id: string, base?: string): Promise<Council | null> => (await open(id, base))?.council ?? null
 
 export type NewCouncil = Pick<Council, 'page' | 'board' | 'title' | 'criteria' | 'decided'> & {
   seats: SeatSetup[]
   size: { width: number; height: number }
+  /** Set for a full climb: who makes the changes, and the most rounds to try. */
+  climb?: { builder: Builder; rounds: number }
 }
 
-/** Starts a council review. It returns at once, and the pictures and the judges follow. */
-export const startCouncil = async (base: string, { seats, size, ...input }: NewCouncil): Promise<Council> => {
+/** Starts a review or a climb. It returns at once, and the pictures and the judges follow. A text says why it cannot start. */
+export const startCouncil = async (base: string, { seats, size, climb: wanted, ...input }: NewCouncil): Promise<Council | string> => {
+  const climb = wanted && (await newClimb(input.page, input.board, seats.length, wanted.builder, wanted.rounds))
+  if (typeof climb === 'string') return climb
   const council: Council = {
     ...input,
     id: newCouncilId(),
@@ -165,11 +261,17 @@ export const startCouncil = async (base: string, { seats, size, ...input }: NewC
     images: [],
     seats: seats.map((seat) => ({ ...seat, run: { state: 'waiting' } })),
     runs: 0,
-    state: 'capturing',
+    state: climb ? 'running' : 'capturing',
+    ...(climb ? { climb } : {}),
   }
-  const entry: Live = { council, stops: new Map(), retries: new Map(), queue: [], saving: Promise.resolve() }
+  const entry = newEntry(council, base)
   live.set(council.id, entry)
   await save(entry)
+  const host = hostOf(entry)
+  if (host) {
+    void drive(host, captureVersion)
+    return council
+  }
   void captureBoard(base, { name: council.board, ...size }, evidenceDir(council.id), Date.parse(council.createdAt)).then(
     (images) => {
       if (council.state === 'stopped') return
@@ -202,6 +304,7 @@ export const stopCouncil = async (id: string): Promise<Council | null> => {
     if (run.state === 'waiting') setRun(entry, seat, { state: 'stopped' })
     if (run.state === 'limit') setRun(entry, seat, { state: 'limit', ...(run.resetsAt ? { resetsAt: run.resetsAt } : {}) })
   })
+  if (entry.council.climb) await dropPrompt(entry.council.climb)
   await save(entry)
   return entry.council
 }
@@ -210,11 +313,38 @@ export const stopCouncil = async (id: string): Promise<Council | null> => {
 export const runSeatAgain = async (id: string, seat: number, setup?: SeatSetup): Promise<Council | 'busy' | null> => {
   const entry = await open(id)
   const target = entry?.council.seats[seat]
-  if (!entry || !target || entry.council.images.length === 0) return null
+  const climb = entry?.council.climb
+  if (!entry || !target || (climb ? climb.end || climb.used !== undefined : entry.council.images.length === 0)) return null
+  if (climb && !seatJob(climb, seat)) return 'busy'
   if (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting') return 'busy'
   live.set(id, entry)
-  if (setup) entry.council.seats[seat] = { ...setup, run: target.run }
+  if (setup) {
+    const same = setup.agent === target.agent && setup.model === target.model && setup.effort === target.effort
+    if (climb && !same) forgetSeat(climb, seat)
+    entry.council.seats[seat] = { ...setup, run: target.run }
+  }
   enqueue(entry, seat)
   await entry.saving
   return entry.council
+}
+
+/** What a person decides about a climb: go on after a pause, finish it, or use a round. A text says why it cannot be done. */
+export const decideClimb = async (id: string, base: string, choice: 'continue' | 'finish' | { use: number }): Promise<Council | string | null> => {
+  const entry = await open(id, base)
+  const host = entry && hostOf(entry)
+  if (!entry || !host) return null
+  const { council, climb } = host
+  live.set(id, entry)
+  if (choice === 'continue' || choice === 'finish') {
+    if (council.state !== 'paused') return 'This climb does not wait for a decision.'
+    if (choice === 'finish') await finish(host, 'person')
+    else {
+      council.state = 'running'
+      void drive(host, goOn)
+    }
+    return council
+  }
+  if ((council.state !== 'done' && council.state !== 'stopped') || climb.used !== undefined) return 'This climb has no round to use now.'
+  if (choice.use !== 0 && choice.use !== keptIndex(climb)) return 'Only the last kept round can be used.'
+  return (await useRound(host, choice.use)) ?? council
 }

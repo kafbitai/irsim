@@ -73,6 +73,18 @@ export const readVerdict = (value: unknown, criteria: readonly string[]): Verdic
   }
 }
 
+export type Choice = { better: 'A' | 'B' | 'same'; reason: string }
+
+export const choiceSchema = object({ better: { type: 'string', enum: ['A', 'B', 'same'] }, reason: text })
+
+/** Reads a blind pick, or throws with the reason a person sees. */
+export const readChoice = (value: unknown): Choice => {
+  if (!isRecord(value) || (value.better !== 'A' && value.better !== 'B' && value.better !== 'same'))
+    throw new Error('The answer did not pick A, B or same.')
+  if (typeof value.reason !== 'string' || !value.reason.trim()) throw new Error('The answer gave no reason.')
+  return { better: value.better, reason: value.reason.trim() }
+}
+
 /** The JSON object in an answer: the whole text, a fenced block, or the outermost braces. */
 export const jsonOf = (answer: string): unknown => {
   const fenced = answer.match(/```(?:json)?\s*\n([^]*?)\n```/)?.[1]
