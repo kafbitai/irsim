@@ -251,12 +251,14 @@ describe('the message when a limit ends', () => {
     )
   })
 
-  it('says that an idle Codex, which left the list at its reset time, needs a prompt', () => {
+  it('says that an idle Codex needs a prompt after its reset time', () => {
     const codex = (resetsAt: number) =>
       limited({ agent: 'codex', limit: { ...limit, queued: 1, resetsAt: new Date(resetsAt).toISOString() } })
     expect(messages([[codex(now - 60_000)], [], []]).at(-1)).toBe(
       'The usage limit of Codex has reset. Your next prompt there delivers its queued comments.',
     )
+    const idle = session({ agent: 'codex' })
+    expect(messages([[codex(now - 60_000)], [idle], [idle]]).at(-1)).toContain('has reset')
     expect(messages([[codex(now + 60_000)], [], []])).toEqual([null, null, null])
   })
 })

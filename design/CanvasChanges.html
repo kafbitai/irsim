@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Changes: heat map</title>
+<title>Changes: before / after</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -46,6 +46,9 @@ body{margin:0}
 .ch-phone .ch-stage{flex:0 0 auto}
 .ch-phone .ch-side{width:auto;flex:1;min-height:0;border-left:0;border-top:1px solid var(--border);padding:14px 12px;gap:14px}
 .ch-phone .ch-item{min-height:44px}
+.ch-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:300px;max-height:70vh;overflow:auto;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--popover);box-shadow:0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1);font-size:13px;white-space:normal}
+.ch-find{display:block;width:calc(100% - 16px);height:34px;margin:4px 8px 6px;padding:0 10px;border:1px solid var(--input);border-radius:10px;background:var(--card);color:var(--foreground);font:inherit}
+.ch-phone .ch-find{height:44px;font-size:16px}
 @keyframes ch-pulse{50%{opacity:0.45}}
 .ch-load{animation:ch-pulse 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.ch-load{animation:none}}
@@ -54,72 +57,80 @@ body{margin:0}
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}">
 <div class="{{rootClass}}" ref="{{keepRoot}}">
 <header class="ch-head">
-<a class="ch-btn ch-back" href="CanvasApp.html" aria-label="Back to canvas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>Back to canvas</span></sc-if></a>
-<h1 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600"><sc-if value="{{wide}}">Team</sc-if><sc-if value="{{phone}}"><button type="button" class="ch-btn" aria-haspopup="dialog" aria-label="Team, show the changed boards" style="border-color:transparent;background:transparent;padding:0 8px;font-size:16px;font-weight:600">Team<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if></h1>
-<sc-if value="{{hasBase}}"><span class="ch-tag">Changed</span></sc-if>
+<a class="ch-btn ch-back" href="{{backHref}}" aria-label="{{backLabel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>{{backLabel}}</span></sc-if></a>
+<h1 style="position:relative;margin:0;min-width:0;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600"><sc-if value="{{wide}}">{{title}}</sc-if><sc-if value="{{phone}}"><button type="button" class="ch-btn" aria-haspopup="dialog" aria-expanded="{{listExpanded}}" onClick="{{toggleList}}" aria-label="{{title}}, show the changed boards" style="border-color:transparent;background:transparent;padding:0 8px;font-size:16px;font-weight:600">{{title}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{listOpen}}"><div role="dialog" aria-label="Changed boards" style="position:absolute;left:0;top:48px;z-index:20;width:320px;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--popover);box-shadow:0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1);font-size:14px;font-weight:400;white-space:normal"><sc-for list="{{groups}}" as="g"><h2 class="ch-h" style="padding:8px 8px 4px">{{g.label}}</h2><sc-for list="{{g.items}}" as="i"><button type="button" class="ch-item" aria-current="{{i.on}}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
+<sc-if value="{{hasHidden}}"><p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">{{hiddenText}}</p></sc-if>
+</div></sc-if></sc-if></h1>
+<sc-if value="{{hasTag}}"><span class="ch-tag" style="background:{{tagBg}};color:{{tagColor}}">{{tag}}</span></sc-if>
 <span style="flex:1"></span>
 <sc-if value="{{wide}}">
-<sc-if value="{{ready}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{showViews}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
 <span style="flex:1"></span>
 </sc-if>
-<button type="button" class="ch-btn" aria-haspopup="menu" aria-label="Compare with: {{base}}"><sc-if value="{{wide}}"><span style="color:var(--muted-foreground);font-weight:400">Compare with</span></sc-if>{{base}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{round}}"><span style="flex-shrink:0;padding-right:4px;font-size:13px;font-weight:500;white-space:nowrap"><sc-if value="{{wide}}"><span style="font-weight:400;color:var(--muted-foreground)">Compared with </span></sc-if>{{oldLabel}}</span></sc-if>
+<sc-if value="{{hasMenu}}"><div style="position:relative;flex-shrink:0"><button type="button" class="ch-btn" aria-haspopup="dialog" aria-expanded="{{menuExpanded}}" aria-label="Compare with {{base}}" onClick="{{toggleMenu}}"><sc-if value="{{wide}}"><span style="color:var(--muted-foreground);font-weight:400">Compare with</span></sc-if>{{base}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{menuOpen}}"><div role="dialog" aria-label="Compare with" class="ch-menu">
+<sc-for list="{{sources}}" as="g"><h2 class="ch-h" style="padding:8px 8px 4px">{{g.label}}</h2>
+<sc-if value="{{g.search}}"><input type="search" placeholder="Find a board" aria-label="Find a board" class="ch-find"></sc-if>
+<sc-for list="{{g.items}}" as="i"><button type="button" class="ch-item" aria-current="{{i.on}}" disabled="{{i.off}}" style="opacity:{{i.opacity}}"><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{i.label}}</span><sc-if value="{{i.note}}"><span style="font-size:12px;font-weight:400;color:var(--muted-foreground)">{{i.note}}</span></sc-if></span><sc-if value="{{i.picked}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button></sc-for></sc-for>
+</div></sc-if></div></sc-if>
 </header>
 <div class="ch-body">
 <sc-if value="{{wide}}">
 <nav class="ch-list" aria-label="Changed boards">
 <sc-for list="{{groups}}" as="g"><h2 class="ch-h" style="padding:8px 8px 4px">{{g.label}}</h2><sc-for list="{{g.items}}" as="i"><button type="button" class="ch-item" aria-current="{{i.on}}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
-<sc-if value="{{hasBase}}"><p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">14 unchanged boards are hidden.</p></sc-if>
+<sc-if value="{{hasHidden}}"><p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">{{hiddenText}}</p></sc-if>
 </nav>
 </sc-if>
 <main class="ch-stage">
 <sc-if value="{{phoneReady}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
 <sc-if value="{{showFrame}}">
 <div class="ch-frame" style="width:{{fw}}px;height:{{fh}}px">
-<div class="ch-layer" aria-hidden="{{beforeHidden}}" style="transform:scale({{scale}});filter:{{dim}}"><import name="CanvasChangeSample" version="before" theme="{{theme}}"></import></div>
+<sc-if value="{{resized}}"><div style="position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;border-top:1px dashed var(--border-strong);background:repeating-linear-gradient(135deg,var(--secondary) 0 8px,var(--card) 8px 16px);font-size:12px;font-weight:500">Only in the new version: 56 px at the bottom</div></sc-if>
+<div class="ch-layer" aria-hidden="{{beforeHidden}}" style="transform:scale({{scale}});opacity:{{beforeOpacity}};filter:{{dim}}"><import name="CanvasChangeSample" version="before" theme="{{theme}}"></import></div>
 <div class="ch-layer ch-after" aria-hidden="{{afterHidden}}" style="transform:scale({{scale}});opacity:{{afterOpacity}};filter:{{dim}}"><import name="CanvasChangeSample" version="after" theme="{{theme}}"></import></div>
 <sc-if value="{{isHeat}}"><div class="ch-layer" role="img" aria-label="Heat map: 5 changed areas" style="transform:scale({{scale}})"><sc-for list="{{cells}}" as="c"><span style="position:absolute;left:{{c.x}}px;top:{{c.y}}px;width:16px;height:16px;background:var(--highlight);opacity:{{c.o}}"></span></sc-for></div></sc-if>
 <sc-if value="{{hasArea}}"><div class="ch-layer" style="transform:scale({{scale}});pointer-events:none"><span class="ch-area" style="left:{{area.x}}px;top:{{area.y}}px;width:{{area.w}}px;height:{{area.h}}px"></span></div></sc-if>
 <sc-if value="{{isToggle}}"><span style="position:absolute;left:12px;bottom:12px;padding:3px 8px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:12px;font-weight:600">{{shown}}</span></sc-if>
-<sc-if value="{{resized}}"><div style="position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;border-top:1px dashed var(--border-strong);background:repeating-linear-gradient(135deg,var(--secondary) 0 8px,var(--card) 8px 16px);font-size:12px;font-weight:500">Only in the new version: 56 px at the bottom</div></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{rendering}}"><div class="ch-frame ch-load" role="status" style="display:flex;align-items:center;justify-content:center;width:{{fw}}px;height:{{fh}}px;color:var(--muted-foreground)">Rendering both versions</div></sc-if>
 <sc-if value="{{hasMsg}}"><div class="ch-msg" role="status"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><sc-if value="{{msg.action}}"><button type="button" class="ch-btn" style="margin-top:8px">{{msg.action}}</button></sc-if></div></sc-if>
 <sc-if value="{{ready}}">
-<sc-if value="{{isToggle}}"><div class="ch-tools"><div class="ch-seg" role="group" aria-label="Version"><button type="button" aria-pressed="{{beforeOn}}" onClick="{{showBefore}}">Before</button><button type="button" aria-pressed="{{afterOn}}" onClick="{{showAfter}}">After</button></div><sc-if value="{{wide}}"><span style="font-size:12px;color:var(--muted-foreground)">Press B to switch</span></sc-if></div></sc-if>
-<sc-if value="{{isFade}}"><div class="ch-tools"><span style="font-size:13px;font-weight:500">Before</span><input type="range" min="0" max="100" value="{{fade}}" aria-label="Fade from before to after" aria-valuetext="{{fade}}% after" onInput="{{setFade}}" style="flex:1;min-width:150px;width:{{sliderW}};height:28px;margin:0;accent-color:var(--primary)"><span style="font-size:13px;font-weight:500">After</span><span class="ch-pct" style="width:40px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)">{{fade}}%</span><button type="button" class="ch-btn" aria-pressed="{{blinking}}" onClick="{{toggleBlink}}">{{blinkLabel}}</button></div></sc-if>
-<sc-if value="{{isHeat}}"><div class="ch-tools"><span style="font-size:12px;color:var(--muted-foreground)">Pixels changed in each square</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><span>Few</span><sc-for list="{{legend}}" as="l"><span style="width:18px;height:14px;border-radius:3px;background:var(--highlight);opacity:{{l}}"></span></sc-for><span>All</span></span><div class="ch-seg" role="group" aria-label="Version under the heat map"><button type="button" aria-pressed="{{beforeOn}}" onClick="{{showBefore}}">On before</button><button type="button" aria-pressed="{{afterOn}}" onClick="{{showAfter}}">On after</button></div></div></sc-if>
+<sc-if value="{{isToggle}}"><div class="ch-tools"><div class="ch-seg" role="group" aria-label="Version"><button type="button" aria-pressed="{{beforeOn}}" onClick="{{showBefore}}">{{oldLabel}}</button><button type="button" aria-pressed="{{afterOn}}" onClick="{{showAfter}}">{{newLabel}}</button></div><sc-if value="{{wide}}"><span style="font-size:12px;color:var(--muted-foreground)">Press B to switch</span></sc-if></div></sc-if>
+<sc-if value="{{isFade}}"><div class="ch-tools"><span style="font-size:13px;font-weight:500">{{oldLabel}}</span><input type="range" min="0" max="100" value="{{fade}}" aria-label="Fade from {{oldLabel}} to {{newLabel}}" aria-valuetext="{{fade}}% {{newLabel}}" onInput="{{setFade}}" style="flex:1;min-width:150px;width:{{sliderW}};height:28px;margin:0;accent-color:var(--primary)"><span style="font-size:13px;font-weight:500">{{newLabel}}</span><span class="ch-pct" style="width:40px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)">{{fade}}%</span><button type="button" class="ch-btn" aria-pressed="{{blinking}}" onClick="{{toggleBlink}}">{{blinkLabel}}</button></div></sc-if>
+<sc-if value="{{isHeat}}"><div class="ch-tools"><span style="font-size:12px;color:var(--muted-foreground)">Pixels changed in each square</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><span>Few</span><sc-for list="{{legend}}" as="l"><span style="width:18px;height:14px;border-radius:3px;background:var(--highlight);opacity:{{l}}"></span></sc-for><span>All</span></span><div class="ch-seg" role="group" aria-label="Version under the heat map"><button type="button" aria-pressed="{{beforeOn}}" onClick="{{showBefore}}">{{onOld}}</button><button type="button" aria-pressed="{{afterOn}}" onClick="{{showAfter}}">{{onNew}}</button></div></div></sc-if>
 </sc-if>
 </main>
 <sc-if value="{{showSide}}">
 <aside class="ch-side" aria-label="What changed">
-<section style="display:flex;flex-direction:column;gap:6px"><h2 class="ch-h">Why it changed</h2><p style="margin:0;font-size:13px;line-height:20px">Its own file, and the imported board TeamSidebar.</p></section>
-<section style="display:flex;flex-direction:column;gap:4px"><h2 class="ch-h" style="display:flex;justify-content:space-between"><span>{{areasTitle}}</span><span>{{pct}}</span></h2>
+<section style="display:flex;flex-direction:column;gap:6px"><h2 class="ch-h">{{whyTitle}}</h2><p style="margin:0;font-size:13px;line-height:20px">{{why}}</p></section>
+<sc-if value="{{hasAreas}}"><section style="display:flex;flex-direction:column;gap:4px"><h2 class="ch-h" style="display:flex;justify-content:space-between"><span>{{areasTitle}}</span><span>{{pct}}</span></h2>
 <sc-for list="{{areas}}" as="a"><button type="button" class="ch-item" style="padding:6px" aria-current="{{a.on}}" aria-pressed="{{a.on}}" onClick="{{a.pick}}"><span class="ch-num">{{a.n}}</span><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="font-weight:500">{{a.what}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground)">{{a.how}}</span></span></button></sc-for>
-</section>
+</section></sc-if>
 </aside>
 </sc-if>
 </div>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"heat","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","failed","resized"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","noHeat","failed","resized","new","removed","unchanged","noApproval"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"with":{"editor":"enum","default":"main","options":["main","approval","variant","board","round"]},"menu":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":900}}'>
 // Squares of 16 px that differ between the two renders of CanvasChangeSample, as column.row.level.
 // Level 1 to 4 is the share of changed pixels in the square, in quarters.
 const CELLS = '35.1.1 36.1.2 37.1.2 38.1.2 39.1.2 40.1.2 41.1.2 42.1.2 43.1.1 35.2.2 36.2.4 37.2.4 38.2.4 39.2.4 40.2.4 41.2.4 42.2.4 43.2.2 35.3.1 36.3.3 37.3.3 38.3.3 39.3.3 40.3.3 41.3.3 42.3.3 43.3.2 37.7.3 38.7.4 39.7.4 40.7.4 41.7.1 37.8.1 38.8.2 39.8.2 40.8.2 9.9.1 1.11.1 2.11.2 3.11.2 4.11.2 5.11.2 6.11.2 7.11.2 1.12.1 2.12.1 3.12.1 4.12.1 5.12.1 6.12.1 7.12.1 13.19.2 14.19.3 15.19.3 16.19.3 17.19.3 18.19.3 19.19.3 20.19.3 21.19.3 22.19.3 23.19.3 24.19.3 25.19.3 26.19.3 27.19.3 28.19.3 29.19.3 30.19.3 31.19.3 32.19.3 33.19.3 34.19.3 35.19.3 36.19.3 37.19.3 38.19.3 39.19.3 40.19.3 41.19.3 42.19.3 43.19.1 13.20.3 14.20.4 15.20.4 16.20.4 17.20.4 18.20.4 19.20.4 20.20.4 21.20.4 22.20.4 23.20.4 24.20.4 25.20.4 26.20.4 27.20.4 28.20.4 29.20.4 30.20.4 31.20.4 32.20.4 33.20.4 34.20.4 35.20.4 36.20.4 37.20.4 38.20.4 39.20.4 40.20.4 41.20.4 42.20.4 43.20.2 13.21.3 14.21.4 15.21.4 16.21.4 17.21.4 18.21.4 19.21.4 20.21.4 21.21.4 22.21.4 23.21.4 24.21.4 25.21.4 26.21.4 27.21.4 28.21.4 29.21.4 30.21.4 31.21.4 32.21.4 33.21.4 34.21.4 35.21.4 36.21.4 37.21.4 38.21.4 39.21.4 40.21.4 41.21.4 42.21.4 43.21.2 13.22.1 14.22.1 15.22.1 16.22.1 17.22.1 18.22.1 19.22.1 20.22.1 21.22.1 22.22.1 23.22.1 24.22.1 25.22.1 26.22.1 27.22.1 28.22.1 29.22.1 30.22.1 31.22.1 32.22.1 33.22.1 34.22.1 35.22.1 36.22.1 37.22.1 38.22.1 39.22.1 40.22.1 41.22.1 42.22.1'
 const OPACITY = [0.22, 0.38, 0.54, 0.7]
 const AREAS = [
-  { what: 'Invite people button', how: 'Fill and text color', x: 564, y: 20, w: 136, h: 42 },
-  { what: 'Owner pill', how: 'Fill, text color and weight', x: 590, y: 112, w: 66, h: 32 },
-  { what: 'Team count', how: 'New element', x: 138, y: 144, w: 36, h: 28 },
-  { what: 'Billing nav item', how: 'Text: "Plans and billing"', x: 14, y: 172, w: 126, h: 30 },
-  { what: 'Invites notice', how: 'New element', x: 206, y: 308, w: 496, h: 52 },
+  { what: 'Invite people', how: 'Fill, border and text color', x: 566, y: 21, w: 134, h: 42 },
+  { what: 'Owner', how: 'Fill, border, text color and text weight', x: 593, y: 109, w: 68, h: 30 },
+  { what: '2', how: 'New element', x: 146, y: 144, w: 16, h: 16 },
+  { what: 'Billing', how: 'Text: "Plans and billing"', x: 19, y: 179, w: 113, h: 21 },
+  { what: '2 invites are waiting for an answer. Se…', how: 'New element', x: 208, y: 305, w: 492, h: 52 },
 ]
 class Component extends BoardLogic {
   constructor(props) {
     super(props)
     this.fade = Number(props.fade)
-    this.state = { view: props.view, side: props.side, area: Number(props.area), blinking: false }
+    this.state = { view: props.view, side: props.side, area: Number(props.area), blinking: false, list: props.list === 'open', menu: props.menu === 'open' }
   }
   componentWillUnmount() {
     clearInterval(this.timer)
@@ -132,7 +143,7 @@ class Component extends BoardLogic {
     if (!layer || !label || !slider) return
     layer.style.opacity = value / 100
     label.textContent = `${value}%`
-    slider.setAttribute('aria-valuetext', `${value}% after`)
+    slider.setAttribute('aria-valuetext', `${value}% ${{ variant: 'Compact', board: 'Members', round: 'Round 2' }[this.props.with] || 'After'}`)
     if (Number(slider.value) !== value) slider.value = value
   }
   stopBlink() {
@@ -141,9 +152,15 @@ class Component extends BoardLogic {
   }
   renderVals() {
     const { theme, state, size } = this.props
-    const { view, side, area, blinking } = this.state
+    const { view, side, area, blinking, list, menu } = this.state
+    const source = this.props.with
+    const round = source === 'round'
+    const pair = source === 'variant' || source === 'board' || round
+    const approval = source === 'approval'
+    const [oldLabel, newLabel] = { main: ['Before', 'After'], approval: ['Before', 'After'], variant: ['Original', 'Compact'], board: ['Team', 'Members'], round: ['Round 1', 'Round 2'] }[source]
     const fade = this.fade
     const phone = size === 'phone'
+    const single = state === 'new' || state === 'removed'
     const ready = state === 'ready' || state === 'resized'
     const same = state === 'same'
     const scale = phone ? 0.5 : 1
@@ -155,10 +172,13 @@ class Component extends BoardLogic {
     const heat = view === 'heat'
     const isFade = view === 'fade'
     const messages = {
-      noBaseline: { title: 'Nothing to compare with yet', text: 'This project has no commit with boards, and Team was never approved. Commit the design folder or approve the board. Later changes then show here.', action: '' },
-      same: { title: 'The picture is the same', text: 'The file changed, but both versions look the same at 720 x 520 in the light theme. Check the dark theme or another width.', action: 'Show the dark theme' },
+      noBaseline: { title: 'Nothing to compare with yet', text: 'This project has no commit with boards. Commit the design folder. Later changes then show here.', action: '' },
+      same: { title: 'The picture is the same', text: 'The file changed, but both versions look the same at 720 x 520 in the light theme.', action: 'Show the dark theme' },
+      noHeat: { title: 'The heat map could not be made', text: 'No Chromium-based browser found: install Chrome, Chromium, Brave or Edge, or set IRSIM_BROWSER to its executable', action: 'Try again' },
       failed: { title: 'The old version did not render', text: 'TeamSidebar, which it imports, is missing in the version you compare with. The new version renders.', action: 'Try again' },
     }
+    messages.noApproval = { title: 'No approved version', text: 'Nobody approved Team yet, or its approval is from before irsim kept approved versions. Approve the board. Later changes then show here.', action: '' }
+    messages.unchanged = { title: 'This board did not change', text: 'Team is the same as in main, 3159acc. Pick a changed board in the list.', action: '' }
     const hasBase = state !== 'noBaseline'
     const pct = '7.3% of pixels'
     return {
@@ -168,34 +188,67 @@ class Component extends BoardLogic {
       wide: !phone,
       phone,
       ready,
-      phoneReady: phone && ready,
+      showViews: ready || same || state === 'noHeat',
+      phoneReady: phone && (ready || same || state === 'noHeat'),
       rendering: state === 'rendering',
-      showFrame: ready,
+      showFrame: ready || single,
+      listOpen: list,
+      listExpanded: list ? 'true' : 'false',
+      toggleList: go({ list: !list, menu: false }),
       resized: state === 'resized',
       hasMsg: state in messages,
       msg: messages[state] || {},
       hasBase,
-      base: hasBase ? (phone ? 'main' : 'main, 3159acc') : 'Nothing',
+      round,
+      hasMenu: !round,
+      backHref: round ? 'CanvasCouncilClimb.html' : 'CanvasApp.html',
+      backLabel: round ? 'Back to council' : 'Back to canvas',
+      base: pair ? oldLabel : approval ? 'Last approval' : hasBase ? (phone ? 'main' : 'main, 3159acc') : 'nothing',
+      title: { main: 'Team', approval: 'Team', variant: 'Team compact', board: 'Members', round: 'Team' }[source],
+      oldLabel,
+      newLabel,
+      onOld: pair ? `On ${oldLabel}` : 'On before',
+      onNew: pair ? `On ${newLabel}` : 'On after',
+      whyTitle: pair ? 'What you compare' : 'Why it changed',
+      hasHidden: hasBase && !pair,
+      hiddenText: approval ? '9 unchanged boards are hidden. 8 boards have no approved version.' : '14 unchanged boards are hidden.',
+      menuOpen: menu,
+      menuExpanded: menu ? 'true' : 'false',
+      toggleMenu: go({ menu: !menu, list: false }),
+      sources: [
+        { label: 'Version', items: [hasBase ? { label: 'main, 3159acc', note: 'Where this branch started', picked: source === 'main' } : { label: 'No version yet', note: 'No commit holds boards', off: true }, state === 'noApproval' ? { label: 'Last approval', note: 'No approved version', off: !approval, picked: approval } : { label: 'Last approval', note: 'Approved on Dec 20, 2026', picked: approval }] },
+        source === 'variant'
+          ? { label: 'Variants', items: [{ label: 'Original', picked: true }, { label: 'Cards' }] }
+          : source !== 'board' ? { label: 'Variants', items: [{ label: 'Compact' }, { label: 'Cards' }] } : null,
+        { label: 'Boards of this page', search: true, items: [source === 'board' ? { label: 'Team', picked: true } : { label: 'Members' }, { label: 'Plans' }, { label: 'Projects' }, { label: 'TeamInvite' }] },
+      ].filter(Boolean).map((group) => ({ search: false, ...group, items: group.items.map((item) => ({ note: '', picked: false, off: false, opacity: item.off ? 0.5 : 1, on: item.picked ? 'true' : 'false', ...item })) })),
       views: [['toggle', 'Before / After'], ['fade', 'Fade'], ['heat', 'Heat map']].map(([id, label]) => ({ label, on: view === id ? 'true' : 'false', pick: go({ view: id }) })),
-      groups: hasBase
+      groups: round
+        ? [{ label: 'Rounds of this climb', items: [{ label: 'Round 1', note: heat ? '4.0%' : '' }, { label: 'Round 2', note: heat ? '7.3%' : '', on: 'true' }] }]
+        : pair
+        ? [source === 'variant' ? { label: 'Variants of Team', items: [{ label: 'Compact', note: heat ? '7.3%' : '', on: 'true' }, { label: 'Cards', note: heat ? '12.4%' : '' }] } : { label: 'Compared with Team', items: [{ label: 'Members', note: heat ? '7.3%' : '', on: 'true' }] }]
+        : approval
+        ? [{ label: 'Changed', items: [{ label: 'Team', note: heat ? '7.3%' : '', on: 'true' }, { label: 'Projects', note: heat ? '1.1%' : '' }].slice(state === 'noApproval' ? 1 : 0) }]
+        : hasBase
         ? [
-            { label: 'Changed', items: [{ label: 'Team', note: same ? '0%' : '7.3%', on: 'true' }, { label: 'Projects', note: '1.1%' }, { label: 'TeamSidebar', note: '4.0%' }] },
+            { label: 'Changed', items: [{ label: 'Team', note: same ? '0%' : '7.3%', on: state in { new: 1, removed: 1, unchanged: 1 } ? 'false' : 'true' }, { label: 'Projects', note: '1.1%' }, { label: 'TeamSidebar', note: '4.0%' }] },
             { label: 'Renamed', items: [{ label: 'Plans', note: 'was Billing' }] },
-            { label: 'New', items: [{ label: 'TeamInvite', note: '' }] },
-            { label: 'Removed', items: [{ label: 'TeamOld', note: '' }] },
+            { label: 'New', items: [{ label: 'TeamInvite', note: '', on: state === 'new' ? 'true' : 'false' }] },
+            { label: 'Removed', items: [{ label: 'TeamOld', note: '', on: state === 'removed' ? 'true' : 'false' }] },
           ]
         : [],
       fw: phone ? 360 : 720,
       fh: Math.round(520 * scale) + (state === 'resized' ? 56 : 0),
       scale,
       dim: heat ? 'grayscale(1)' : 'none',
-      afterOpacity: isFade ? fade / 100 : side === 'after' ? 1 : 0,
+      afterOpacity: single ? (state === 'new' ? 1 : 0) : isFade ? fade / 100 : side === 'after' ? 1 : 0,
+      beforeOpacity: single ? (state === 'new' ? 0 : 1) : isFade || side === 'before' ? 1 : 0,
       beforeHidden: !isFade && side === 'after' ? 'true' : 'false',
       afterHidden: !isFade && side === 'before' ? 'true' : 'false',
-      isToggle: toggle,
+      isToggle: toggle && ready,
       isFade,
       isHeat: heat,
-      shown: side === 'after' ? 'After' : 'Before',
+      shown: side === 'after' ? newLabel : oldLabel,
       beforeOn: side === 'before' ? 'true' : 'false',
       afterOn: side === 'after' ? 'true' : 'false',
       showBefore: go({ side: 'before' }),
@@ -225,7 +278,13 @@ class Component extends BoardLogic {
         return { x: x * 16, y: y * 16, o: OPACITY[level - 1] }
       }),
       legend: OPACITY,
-      showSide: ready,
+      showSide: ready || single || same || state === 'noHeat',
+      hasAreas: ready,
+      why: { new: 'It is new, so there is no old version.', removed: 'It was removed, so there is no new version.', resized: 'Its own file, and its size, from 720 x 520 to 720 x 576.' }[state] || { main: 'Its own file, and the imported board TeamSidebar.', approval: 'Its own file, and the imported board TeamSidebar.', variant: 'Compact is a variant of Team.', board: 'Team and Members are two boards of this page.', round: 'Round 2 was reverted: most seats did not pick it, and Pi fell by 2.' }[source],
+      hasTag: hasBase && state !== 'unchanged' && state !== 'noApproval' && !pair,
+      tag: { new: 'New', removed: 'Removed' }[state] || 'Changed',
+      tagBg: { new: 'var(--info)', removed: 'var(--destructive-tint)' }[state] || 'var(--warning)',
+      tagColor: { new: 'var(--info-foreground)', removed: 'var(--destructive)' }[state] || 'var(--warning-foreground)',
       areasTitle: '5 changed areas',
       pct,
       areas: AREAS.map((item, index) => ({ ...item, n: index + 1, on: area === index + 1 ? 'true' : 'false', pick: () => this.setState({ area: area === index + 1 ? 0 : index + 1 }) })),

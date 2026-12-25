@@ -5,6 +5,7 @@ import type { SessionLimit } from '../../lib/comments-types'
 import { Badge } from '../../ui'
 import { AgentLogo } from '../../ui/agent-logo'
 import { Check, ChevronsUpDown, CircleAlert, GitBranch } from '../../ui/icons'
+import { useServerDown } from '../use-server-status'
 import { sessionLimitText } from './limit'
 import type { Session } from './types'
 
@@ -51,6 +52,7 @@ export function SessionRow({
   compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const serverDown = useServerDown()
   const [active, setActive] = useState(0)
   const listId = useId()
   const several = sessions.length > 1
@@ -117,13 +119,14 @@ export function SessionRow({
       <button
         type="button"
         aria-label="Agent session"
+        disabled={serverDown}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center gap-2.5 border border-border bg-card px-2.5 text-start ${compact ? 'rounded-lg py-[5px]' : 'rounded-[10px] py-2'}  text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer`}
+        className={`flex w-full items-center gap-2.5 border border-border bg-card px-2.5 text-start ${compact ? 'rounded-lg py-[5px]' : 'rounded-[10px] py-2'}  text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {current ? <AgentLogo agent={current.agent} /> : null}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

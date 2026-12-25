@@ -13,11 +13,11 @@ export const DEFAULT_RESPONSIVE: Size = { width: 720, height: 520 }
 const PAD = 24
 
 /** The scale that fits `board` in `space`, never above 1: a board larger than the window shrinks. */
-export const playScale = (board: Size, space: Size): number =>
+export const playScale = (board: Size, space: Size, pad = PAD): number =>
   Math.min(
     1,
-    Math.max(0.05, (space.width - PAD * 2) / Math.max(board.width, 1)),
-    Math.max(0.05, (space.height - PAD * 2) / Math.max(board.height, 1)),
+    Math.max(0.05, (space.width - pad * 2) / Math.max(board.width, 1)),
+    Math.max(0.05, (space.height - pad * 2) / Math.max(board.height, 1)),
   )
 
 export type ZoomMode = 'normal' | 'fit-width' | 'contain'
@@ -26,13 +26,14 @@ export const ZOOM_MODES: readonly ZoomMode[] = ['normal', 'fit-width', 'contain'
 export const isZoomMode = (value: unknown): value is ZoomMode =>
   typeof value === 'string' && (ZOOM_MODES as readonly string[]).includes(value)
 
-export const readZoom = (raw: string | null): ZoomMode => (isZoomMode(raw) ? raw : 'normal')
+/** Null until the person picks a zoom: the default then depends on the window. */
+export const readZoom = (raw: string | null): ZoomMode | null => (isZoomMode(raw) ? raw : null)
 
 /** The scale of the board in the stage: normal is 1, fit-width fills the width, contain shows it all. */
-export const zoomScale = (mode: ZoomMode, size: Size, space: Size): number => {
+export const zoomScale = (mode: ZoomMode, size: Size, space: Size, pad = PAD): number => {
   if (mode === 'normal') return 1
-  if (mode === 'contain') return playScale(size, space)
-  return Math.min(1, Math.max(0.05, (space.width - PAD * 2) / Math.max(size.width, 1)))
+  if (mode === 'contain') return playScale(size, space, pad)
+  return Math.min(1, Math.max(0.05, (space.width - pad * 2) / Math.max(size.width, 1)))
 }
 
 export const clampSide = (value: number): number =>

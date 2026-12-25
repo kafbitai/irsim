@@ -1,5 +1,6 @@
 import { bad, hasUnknownImage, isText, parseImages, readBody } from '../../../../../lib/comments-input'
 import { addReply } from '../../../../../lib/comments-store'
+import { wakeForQueued } from '../../../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -33,5 +34,6 @@ export async function POST(
     const [error, status] = refusal[result.reason]
     return Response.json({ error }, { status })
   }
+  if (author === 'user') void wakeForQueued(result.value.sessionId)
   return Response.json(result.value)
 }

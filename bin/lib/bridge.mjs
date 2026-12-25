@@ -18,6 +18,8 @@ const FAST_LEAVE_TIMEOUT_MS = 1_000
 const HEARTBEAT_MS = 15_000
 const POLL_MS = 2_000
 const WAKE_TIMEOUT_MS = 10_000
+/** The prompt that the canvas queues in Codex for new comments, see `WAKE_PROMPT` in `app/src/lib/wake-codex.ts`. */
+const CODEX_WAKE_PROMPT = 'Take the new irsim design canvas comments and prompts.'
 const RECOVERY_MAX_FAILURES = 5
 const RECOVERY_MAX_BACKOFF_MS = 300_000
 
@@ -244,7 +246,7 @@ const ensureServer = async (root, { shouldStop } = {}) => {
         cwd: root,
         detached: true,
         stdio: 'ignore',
-        env: { ...process.env, IRSIM_DETACHED: '1' },
+        env: { ...process.env, IRSIM_DETACHED: '1', IRSIM_AUTO_STARTED: '1' },
       })
       child.on('error', markFailed)
       child.on('exit', (code) => {
@@ -629,7 +631,7 @@ const parseHookInput = async () => {
 }
 
 const SESSION_CONTEXT =
-  'This project keeps its screens as irsim boards. Load the `irsim-design` skill before you create or edit a board file or design/canvas.json, and the `irsim-workflow` skill before you change what a screen shows. Run `irsim lint` and design_canvas check before you say you are done.'
+  'This project keeps its screens as irsim boards. Load the `irsim-design` skill before you create or edit a board file or design/canvas.json, and the `irsim-workflow` skill before you change what a screen shows. Run `irsim lint` and design_canvas check before you say you are done. When the work has an Orca work item, put the address that `irsim link` prints on it, as the workflow skill says.'
 
 const LINT_REPORTS_PER_SESSION = 2
 
@@ -751,6 +753,10 @@ const codexHook = async (event) => {
   if (event === 'Stop') await reportTurn(port, session, { finished: true }).catch(() => undefined)
   if (event === 'Stop' && payload.stop_hook_active === true) return {}
   const result = await claim(port, session).catch(() => null)
+  // A turn that was running took the comments, so this turn would have nothing to do.
+  if (event === 'UserPromptSubmit' && result?.count === 0 && payload.prompt?.trim?.() === CODEX_WAKE_PROMPT) {
+    return { decision: 'block', reason: 'irsim: the design canvas comments were already delivered.' }
+  }
   if (!result || !result.count || !result.text) {
     if (event !== 'Stop' || lintReportCount(root, session) >= LINT_REPORTS_PER_SESSION) return {}
     if (!designChangedSinceStart(root, session)) return {}
@@ -1098,7 +1104,7 @@ const mcpTool = (agent) => {
         page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
         board: { type: 'string', description: 'Board name, for open, approve and check.' },
         target: { type: 'string', description: 'Page id or board name to resolve, for open.' },
-        open: { type: 'boolean', description: 'Open the canvas in a browser, for open.' },
+        open: { type: 'boolean', description: 'For open: true also opens the canvas in a browser on this computer. Leave it out unless the user asks for that. Without it the canvas URL is only returned.' },
         status: {
           type: 'string',
           enum: ['draft', 'queued', 'delivered', 'resolved'],
@@ -1469,6 +1475,7 @@ export const runBridge = async (args) => {
           '  turn --session <id> --failed <error json>              report a failed turn, prints "limited" for a usage limit',
           '  leave --session <id>                                   unregister a session',
           '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, doctor)',
+          '  tool --action open --open                              also open the canvas in a browser (IRSIM_OPEN=1 does it on every open)',
           '  hook codex <Event>                                     serve one Codex hook (stdin JSON)',
           '  hook antigravity <Event>                               serve one Antigravity hook (stdin JSON)',
           '  mcp [--agent <id>]                                     serve design_canvas over MCP (stdio)',

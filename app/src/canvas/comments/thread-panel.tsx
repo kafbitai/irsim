@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
 import { CommentCard } from './comment-card'
 import { groupComments, resolvedHeading, waitsForEndedSession } from './model'
+import { useServerDown } from '../use-server-status'
 import { SendFooter } from './send-footer'
 import type { Comment } from './types'
 import { useScrollToThread } from './use-scroll-to-thread'
@@ -100,6 +101,7 @@ export function ThreadPanel({
   useScrollToThread(activeId, comments)
   // The latest thread is at the end of the list. Drafts wait for the user at its start, so they win.
   const list = useRef<HTMLDivElement>(null)
+  const serverDown = useServerDown()
   const placed = useRef(false)
   useEffect(() => {
     // The session row takes its height once the sessions are known.
@@ -118,18 +120,20 @@ export function ThreadPanel({
             {composer ? ' Or write a prompt below.' : ''}
           </p>
         ) : null}
-        {sections.map(([title, list]) =>
-          list.length === 0 ? null : (
-            <section key={title} className="flex flex-col gap-2">
-              <h3 className="m-0 text-xs font-semibold text-muted-foreground">
-                {title} ({list.length})
-              </h3>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {list.map(card)}
-              </ul>
-            </section>
-          ),
-        )}
+        <fieldset disabled={serverDown} className="contents">
+          {sections.map(([title, list]) =>
+            list.length === 0 ? null : (
+              <section key={title} className="flex flex-col gap-2">
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">
+                  {title} ({list.length})
+                </h3>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {list.map(card)}
+                </ul>
+              </section>
+            ),
+          )}
+        </fieldset>
         {error ? <p className="m-0 text-xs text-destructive">{error}</p> : null}
       </div>
       <SendFooter
@@ -160,7 +164,9 @@ export function ThreadPanel({
           </button>
           {resolvedOpen ? (
             <ul className="m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto px-4 pt-0 pb-4">
-              {groups.resolved.map(card)}
+              <fieldset disabled={serverDown} className="contents">
+                {groups.resolved.map(card)}
+              </fieldset>
             </ul>
           ) : null}
         </section>
