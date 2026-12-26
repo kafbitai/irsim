@@ -3837,6 +3837,15 @@
           "title": "Council round table"
         },
         {
+          "id": "council-fewer",
+          "title": "Fewer seats",
+          "parent": "council",
+          "layout": {
+            "mode": "grid",
+            "columns": 3
+          }
+        },
+        {
           "id": "council-seat",
           "title": "A seat",
           "parent": "council"
@@ -3928,7 +3937,7 @@
         {
           "name": "CanvasCouncilReviewSeat",
           "title": "Council: review, a verdict",
-          "x": -1584,
+          "x": -3232,
           "y": 4208,
           "width": 1440,
           "height": 900,
@@ -4108,7 +4117,7 @@
         {
           "name": "CanvasCouncilSeat",
           "title": "Council: a seat, done",
-          "x": -1584,
+          "x": -3232,
           "y": 5188,
           "width": 1440,
           "height": 900,
@@ -4117,7 +4126,7 @@
         {
           "name": "CanvasCouncilSeatReading",
           "title": "Council: a seat, working",
-          "x": -1584,
+          "x": -3232,
           "y": 6168,
           "width": 1440,
           "height": 900,
@@ -4126,7 +4135,7 @@
         {
           "name": "CanvasCouncilSeatLimited",
           "title": "Council: a seat at its usage limit",
-          "x": -1584,
+          "x": -3232,
           "y": 7148,
           "width": 1440,
           "height": 900,
@@ -4135,7 +4144,7 @@
         {
           "name": "CanvasCouncilSeatFailed",
           "title": "Council: a seat with no verdict",
-          "x": -1584,
+          "x": -3232,
           "y": 8128,
           "width": 1440,
           "height": 900,
@@ -4144,7 +4153,7 @@
         {
           "name": "CanvasCouncilSeatDark",
           "title": "Council: a seat, done, dark",
-          "x": -1584,
+          "x": -3232,
           "y": 9108,
           "width": 1440,
           "height": 900,
@@ -4256,6 +4265,285 @@
           "y": 6980,
           "width": 390,
           "height": 844,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilBaselineFailed",
+          "title": "Council: a seat failed in the baseline",
+          "x": -1584,
+          "y": 10312,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilTwoFailed",
+          "title": "Council: two seats without a verdict",
+          "x": -64,
+          "y": 10312,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilSkipped",
+          "title": "Council: a seat skipped for this round",
+          "x": 1456,
+          "y": 10312,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilDropped",
+          "title": "Council: a seat dropped",
+          "x": -1584,
+          "y": 11292,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilTooFew",
+          "title": "Council: too few seats for the round",
+          "x": -64,
+          "y": 11292,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilTooFewFinished",
+          "title": "Council: finished with too few seats",
+          "x": 1456,
+          "y": 11292,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilFewer",
+          "title": "Council: finished with 2 of 3 seats",
+          "x": -1584,
+          "y": 12272,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilReviewFewer",
+          "title": "Council: review done with 2 of 3 verdicts",
+          "x": -64,
+          "y": 12272,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilReviewNone",
+          "title": "Council: review, no seat gave a verdict",
+          "x": 1456,
+          "y": 12272,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilSkippedDark",
+          "title": "Council: a seat skipped for this round, dark",
+          "x": -1584,
+          "y": 13252,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilTooFewDark",
+          "title": "Council: too few seats for the round, dark",
+          "x": -64,
+          "y": 13252,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilClimbFewer",
+          "title": "Council: climb, rounds with fewer seats",
+          "x": 6144,
+          "y": 9108,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilClimbTooFew",
+          "title": "Council: climb, a round that was not decided",
+          "x": 6144,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-climb"
+        },
+        {
+          "name": "CanvasCouncilSeatConnection",
+          "title": "Council: a seat, connection reset",
+          "x": -3232,
+          "y": 10088,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatSignedOut",
+          "title": "Council: a seat, not signed in",
+          "x": -3232,
+          "y": 11068,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatLimitUnknown",
+          "title": "Council: a seat, usage limit with no reset time",
+          "x": -3232,
+          "y": 12048,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatSkipped",
+          "title": "Council: a skipped seat",
+          "x": -3232,
+          "y": 13028,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatDropped",
+          "title": "Council: a dropped seat",
+          "x": -3232,
+          "y": 14008,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatTooFew",
+          "title": "Council: a seat that cannot be skipped",
+          "x": -3232,
+          "y": 14988,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilSeatFailedDark",
+          "title": "Council: a seat with no verdict, dark",
+          "x": -3232,
+          "y": 15968,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilReviewWaiting",
+          "title": "Council: review waits for a seat, no seat open",
+          "x": 1456,
+          "y": 13252,
+          "width": 1440,
+          "height": 900,
+          "section": "council-fewer"
+        },
+        {
+          "name": "CanvasCouncilReviewSeatSkipped",
+          "title": "Council: review, a skipped seat",
+          "x": -3232,
+          "y": 16948,
+          "width": 1440,
+          "height": 900,
+          "section": "council-seat"
+        },
+        {
+          "name": "CanvasCouncilPhoneFailed",
+          "title": "Council: one seat failed, phone",
+          "x": 5564,
+          "y": 4208,
+          "width": 390,
+          "height": 1282,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneSeatFailed",
+          "title": "Council: a seat with no verdict, phone",
+          "x": 5564,
+          "y": 5570,
+          "width": 390,
+          "height": 1025,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneSeatLimited",
+          "title": "Council: a seat at its usage limit, phone",
+          "x": 5564,
+          "y": 6675,
+          "width": 390,
+          "height": 1043,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneSkipped",
+          "title": "Council: a seat skipped for this round, phone",
+          "x": 6034,
+          "y": 4208,
+          "width": 390,
+          "height": 1089,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneDropped",
+          "title": "Council: a dropped seat, phone",
+          "x": 6034,
+          "y": 5377,
+          "width": 390,
+          "height": 904,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneTooFew",
+          "title": "Council: too few seats for the round, phone",
+          "x": 6034,
+          "y": 6361,
+          "width": 390,
+          "height": 1374,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilPhoneTooFewDark",
+          "title": "Council: too few seats for the round, phone, dark",
+          "x": 6504,
+          "y": 4208,
+          "width": 390,
+          "height": 1374,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilReviewFailedPhone",
+          "title": "Council: review, a seat with no verdict, phone",
+          "x": 6504,
+          "y": 5662,
+          "width": 390,
+          "height": 1359,
+          "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilReviewFewerPhone",
+          "title": "Council: review done with 2 of 3 verdicts, phone",
+          "x": 6504,
+          "y": 7101,
+          "width": 390,
+          "height": 1290,
           "section": "council-phone"
         }
       ]
