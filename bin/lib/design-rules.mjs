@@ -7,7 +7,83 @@ export const RULE_CHECKS = {
   'support-light-dark-themes': 'board-theme',
 }
 
+/** Allowed levels for automatic checks in `design/rules.json`. */
+export const CHECK_LEVELS = new Set(['error', 'warning', 'note', 'off'])
+
+/** Default level and description for every automatic check. */
+export const CHECK_DEFAULTS = {
+  'board-raw-value': {
+    level: 'warning',
+    ruleId: 'use-design-tokens-only',
+    title: 'Use design tokens only',
+    description:
+      'Take every color and radius from the project tokens. Do not write a hex color in a board.',
+  },
+  'board-theme': {
+    level: 'warning',
+    ruleId: 'support-light-dark-themes',
+    title: 'Support light and dark',
+    description: 'Give every board a theme option and pass it to the components it imports.',
+  },
+}
+
+/** The starter rules that apply when a project has no `design/rules.json`. */
+export const STARTER_RULES = [
+  {
+    id: 'reuse-repeated-elements',
+    title: 'Reuse repeated elements',
+    category: 'Components',
+    severity: 'warning',
+    enforcement: 'agent-only',
+    enabled: true,
+    description: 'Draw an element once as a component when two or more boards need it, then import it.',
+  },
+  {
+    id: 'use-design-tokens-only',
+    title: 'Use design tokens only',
+    category: 'Tokens',
+    severity: 'error',
+    enforcement: 'auto-lint',
+    enabled: true,
+    description:
+      'Take every color and radius from the project tokens. Do not write a hex color in a board.',
+    lintCode: RULE_CHECKS['use-design-tokens-only'],
+  },
+  {
+    id: 'support-light-dark-themes',
+    title: 'Support light and dark',
+    category: 'Tokens',
+    severity: 'error',
+    enforcement: 'auto-lint',
+    enabled: true,
+    description: 'Give every board a theme option and pass it to the components it imports.',
+    lintCode: RULE_CHECKS['support-light-dark-themes'],
+  },
+  {
+    id: 'keep-within-preview-bounds',
+    title: 'Fit the frame',
+    category: 'Layout',
+    severity: 'warning',
+    enforcement: 'agent-only',
+    enabled: false,
+    description: 'Keep the content inside the frame so nothing is cut off.',
+  },
+  {
+    id: 'no-decorative-slop',
+    title: 'Keep surfaces calm',
+    category: 'Visual identity',
+    severity: 'guidance',
+    enforcement: 'agent-only',
+    enabled: true,
+    description: 'Use thin borders and light shadows. Do not add decorative gradients.',
+  },
+]
+
 const BOARD_CODES = new Set(Object.values(RULE_CHECKS))
+const RULE_ID_FOR_CODE = new Map(Object.entries(RULE_CHECKS).map(([id, code]) => [code, id]))
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+const severityToLevel = (severity) =>
+  severity === 'error' ? 'error' : severity === 'warning' ? 'warning' : severity === 'guidance' ? 'note' : undefined
 const COMMENT = /<!--[\s\S]*?-->/g
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//g
 const LINE_COMMENT = /(?<=^|\s)\/\/.*$/gm
@@ -251,17 +327,210 @@ const themeProblems = (board, { byName, shared, sharedThemed, themedTokens }) =>
   return problems
 }
 
+/** Reads `design/rules.json` without throwing. Missing file means defaults apply. */
+export const parseRulesFile = (designDir) => {
+  let text
+  try {
+    text = readFileSync(join(designDir, 'rules.json'), 'utf8')
+  } catch {
+    return { exists: false, rules: null, checks: {}, exceptions: [], error: null }
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(text)
+  } catch (error) {
+    return {
+      exists: true,
+      rules: null,
+      checks: {},
+      exceptions: [],
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+  if (Array.isArray(parsed)) {
+    return { exists: true, rules: parsed, checks: {}, exceptions: [], error: null }
+  }
+  if (!isObject(parsed)) {
+    return {
+      exists: true,
+      rules: null,
+      checks: {},
+      exceptions: [],
+      error: 'expected a JSON object or rules array',
+    }
+  }
+  return {
+    exists: true,
+    rules: Array.isArray(parsed.rules) ? parsed.rules : null,
+    checks: isObject(parsed.checks) ? parsed.checks : {},
+    exceptions: Array.isArray(parsed.exceptions) ? parsed.exceptions.filter(isObject) : [],
+    error: null,
+  }
+}
+
+const parseCheckEntry = (entry, fallbackLevel) => {
+  if (typeof entry === 'string' && CHECK_LEVELS.has(entry)) return { level: entry }
+  if (isObject(entry)) {
+    const level = CHECK_LEVELS.has(entry.level) ? entry.level : fallbackLevel
+    return { ...entry, level }
+  }
+  return { level: fallbackLevel }
+}
+
+/** Resolves rules, checks (with defaults filled in), exceptions, and summary line for `designDir`. */
+export const resolveDesignRules = (designDir) => {
+  const file = parseRulesFile(designDir)
+  const rules = file.rules ?? STARTER_RULES.map((rule) => ({ ...rule }))
+  const ruleByCheck = new Map()
+  for (const rule of rules) {
+    const code = checkOf(rule)
+    if (code) ruleByCheck.set(code, rule)
+  }
+  const hasRulesList = file.rules !== null
+  const checks = {}
+  const checkCodes = new Set([...Object.keys(CHECK_DEFAULTS), ...Object.keys(file.checks)])
+  for (const code of checkCodes) {
+    const meta = CHECK_DEFAULTS[code] ?? {
+      title: code,
+      description: '',
+      level: 'warning',
+    }
+    if (Object.hasOwn(file.checks, code)) {
+      const parsed = parseCheckEntry(file.checks[code], meta.level)
+      checks[code] = {
+        ...parsed,
+        title: meta.title,
+        description: meta.description,
+        ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+        source: 'file',
+      }
+      continue
+    }
+    if (RULE_ID_FOR_CODE.has(code) && hasRulesList) {
+      const rule = ruleByCheck.get(code)
+      const level =
+        rule && rule.enabled ? (severityToLevel(rule.severity) ?? meta.level) : 'off'
+      checks[code] = {
+        level,
+        title: meta.title,
+        description: meta.description,
+        ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+        source: 'rule',
+      }
+      continue
+    }
+    checks[code] = {
+      level: meta.level,
+      title: meta.title,
+      description: meta.description,
+      ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+      source: 'default',
+    }
+  }
+  const values = Object.values(checks)
+  const on = values.filter((one) => one.level !== 'off').length
+  const off = values.length - on
+  const exc = file.exceptions.length
+  const summary = `Rules: ${on} ${on === 1 ? 'check' : 'checks'} on, ${off} off, ${exc} ${exc === 1 ? 'exception' : 'exceptions'}.`
+  return {
+    exists: file.exists,
+    rules,
+    checks,
+    exceptions: file.exceptions,
+    summary,
+    ...(file.error ? { error: file.error } : {}),
+  }
+}
+
+/** One-line summary of active checks and exceptions. */
+export const rulesSummary = (designDir) => resolveDesignRules(designDir).summary
+
+/** Formats resolved design rules, checks, and exceptions as readable text for agents. */
+export const formatRulesText = (resolved) => {
+  const lines = []
+  if (resolved.error) {
+    lines.push(`Warning: design/rules.json could not be read (${resolved.error}); using defaults.`)
+  } else if (!resolved.exists) {
+    lines.push('No design/rules.json found; showing starter defaults.')
+  }
+  lines.push('Checks:')
+  for (const [code, entry] of Object.entries(resolved.checks)) {
+    const extra = Object.entries(entry)
+      .filter(([key]) => !['level', 'title', 'description', 'ruleId', 'source'].includes(key))
+      .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+      .join(', ')
+    const tail = extra ? ` (${extra})` : ''
+    lines.push(`  ${code} [${entry.level}]${tail}: ${entry.title}`)
+  }
+  const enabledRules = resolved.rules.filter((rule) => rule?.enabled)
+  const disabledRules = resolved.rules.filter((rule) => rule && !rule.enabled)
+  if (enabledRules.length > 0) {
+    lines.push('Rules:')
+    for (const rule of enabledRules) {
+      const check = checkOf(rule)
+      const level = (check && resolved.checks[check]?.level) || severityToLevel(rule.severity) || rule.severity
+      const kind = check ? `check: ${check}` : 'agent-only'
+      lines.push(`  ${rule.id} [${level}] (${kind}): ${rule.description || rule.title}`)
+    }
+  }
+  if (disabledRules.length > 0) {
+    lines.push(`Disabled rules: ${disabledRules.map((rule) => rule.id).join(', ')}`)
+  }
+  if (resolved.exceptions.length > 0) {
+    lines.push('Exceptions:')
+    for (const ex of resolved.exceptions) {
+      const scope = [ex.board ? `on ${ex.board}` : '', ex.match ? `matching "${ex.match}"` : '']
+        .filter(Boolean)
+        .join(' ')
+      const reason = typeof ex.reason === 'string' && ex.reason.trim() ? ` — ${ex.reason.trim()}` : ' — (missing reason)'
+      lines.push(`  ${ex.check}${scope ? ` ${scope}` : ''}${reason}`)
+    }
+  }
+  lines.push(resolved.summary)
+  return lines.join('\n')
+}
+
+/**
+ * Groups problems that share `(severity, rule, source)` when `source` is present.
+ * Findings without a `source` field are kept as they are.
+ */
+export const groupProblems = (problems) => {
+  const out = []
+  const byKey = new Map()
+  for (const problem of problems) {
+    if (!problem.source) {
+      out.push(problem)
+      continue
+    }
+    const key = `${problem.severity}\0${problem.rule}\0${problem.source}`
+    const existing = byKey.get(key)
+    if (!existing) {
+      const boards = problem.file ? [problem.file] : []
+      const entry = { ...problem, boards }
+      byKey.set(key, entry)
+      out.push(entry)
+    } else if (problem.file && !existing.boards.includes(problem.file)) {
+      existing.boards.push(problem.file)
+    }
+  }
+  return out.map((entry) => {
+    if (!entry.boards || entry.boards.length <= 1) return entry
+    const count = entry.boards.length
+    return {
+      ...entry,
+      message: `${entry.message} (seen on ${count} boards)`,
+    }
+  })
+}
+
 /** The codes of the board checks that are on. Without a readable `rules.json` the starter rules apply, and they are on. */
 export const activeChecks = (designDir) => {
-  let rules
-  try {
-    const parsed = JSON.parse(readFileSync(join(designDir, 'rules.json'), 'utf8'))
-    rules = Array.isArray(parsed) ? parsed : parsed?.rules
-  } catch {
-    return BOARD_CODES
-  }
-  if (!Array.isArray(rules)) return BOARD_CODES
-  return new Set(rules.filter((rule) => rule?.enabled).map(checkOf).filter((code) => BOARD_CODES.has(code)))
+  const { checks } = resolveDesignRules(designDir)
+  return new Set(
+    Object.entries(checks)
+      .filter(([code, entry]) => BOARD_CODES.has(code) && entry.level !== 'off')
+      .map(([code]) => code),
+  )
 }
 
 /** The lint code that checks a design rule, or `undefined` for a rule only agents read. */
@@ -269,47 +538,105 @@ export const checkOf = (rule) =>
   (Object.hasOwn(RULE_CHECKS, rule.id) ? RULE_CHECKS[rule.id] : undefined) ??
   (rule.enforcement === 'agent-only' ? undefined : rule.lintCode)
 
+const exceptionMatches = (ex, check, board, message) => {
+  if (ex.check !== check) return false
+  if (typeof ex.board === 'string' && ex.board !== '' && ex.board !== '*') {
+    if (ex.board !== board.name && ex.board !== board.file) return false
+  }
+  if (typeof ex.match === 'string' && ex.match !== '') {
+    if (!message.toLowerCase().includes(ex.match.toLowerCase())) return false
+  }
+  return true
+}
+
 /**
- * Warns once per board and rule. `boards` holds the name, file, source and parsed `data-props` of
- * each board. A value that no token of the folder holds is not reported: there is nothing to replace it with.
+ * Checks board design rules with resolved levels and exceptions. `boards` holds the name, file,
+ * source and parsed `data-props` of each board. A value that no token of the folder holds is not
+ * reported: there is nothing to replace it with.
  */
 export const lintDesignRules = (designDir, boards, add) => {
-  const active = activeChecks(designDir)
-  if (active.size === 0) return
-  const read = boards.map(readBoard)
-  const sharedRules = cssRules(sharedCss(join(designDir, 'shared')))
-  const shared = tokensOf(sharedRules)
-  const sources = [shared, ...read.map((board) => board.tokens)]
+  const resolved = resolveDesignRules(designDir)
+  const rawLevel = resolved.checks['board-raw-value']?.level ?? 'off'
+  const themeLevel = resolved.checks['board-theme']?.level ?? 'off'
+  const activeExceptions = resolved.exceptions.map((ex, index) => ({ ex, index, used: false }))
 
-  if (active.has('board-raw-value')) {
-    const values = valuesOf(sources)
-    for (const board of read) {
-      const raw = rawValues(board, values)
-      if (raw.length === 0) continue
-      const text = listed(raw.map(({ written, token, count }) => `${written} (${token}${count > 1 ? `, ${count} times` : ''})`))
-      add('warning', board.file, '', 'board-raw-value', `${board.file} writes raw values that have a token: ${text}`, 'write var(--token) instead of the value')
+  for (const { ex, index } of activeExceptions) {
+    if (typeof ex.check !== 'string' || ex.check.trim() === '') continue
+    if (typeof ex.reason !== 'string' || ex.reason.trim() === '') {
+      add(
+        'warning',
+        'rules.json',
+        `exceptions[${index}]`,
+        'exception-no-reason',
+        `exception for ${ex.check}${ex.board ? ` on ${ex.board}` : ''} has no reason`,
+        'add a "reason" explaining why this exception exists',
+      )
     }
   }
 
-  if (!active.has('board-theme') || !read.some((board) => board.option)) return
-  // The base values of each token that another place gives a different value in the other theme.
-  const themedTokens = new Map()
-  for (const { base, themed } of sources) {
-    for (const [name, value] of base) {
-      if (!themed.has(name) || themed.get(name) === value) continue
-      if (!themedTokens.has(name)) themedTokens.set(name, new Set())
-      themedTokens.get(name).add(value)
+  const report = (level, board, code, message, fix) => {
+    let suppressed = false
+    for (const item of activeExceptions) {
+      if (exceptionMatches(item.ex, code, board, message)) {
+        item.used = true
+        suppressed = true
+      }
+    }
+    if (!suppressed) add(level, board.file, '', code, message, fix)
+  }
+
+  if (rawLevel !== 'off' || themeLevel !== 'off') {
+    const read = boards.map(readBoard)
+    const sharedRules = cssRules(sharedCss(join(designDir, 'shared')))
+    const shared = tokensOf(sharedRules)
+    const sources = [shared, ...read.map((board) => board.tokens)]
+
+    if (rawLevel !== 'off') {
+      const values = valuesOf(sources)
+      for (const board of read) {
+        const raw = rawValues(board, values)
+        if (raw.length === 0) continue
+        const text = listed(raw.map(({ written, token, count }) => `${written} (${token}${count > 1 ? `, ${count} times` : ''})`))
+        report(rawLevel, board, 'board-raw-value', `${board.file} writes raw values that have a token: ${text}`, 'write var(--token) instead of the value')
+      }
+    }
+
+    if (themeLevel !== 'off' && read.some((board) => board.option)) {
+      // The base values of each token that another place gives a different value in the other theme.
+      const themedTokens = new Map()
+      for (const { base, themed } of sources) {
+        for (const [name, value] of base) {
+          if (!themed.has(name) || themed.get(name) === value) continue
+          if (!themedTokens.has(name)) themedTokens.set(name, new Set())
+          themedTokens.get(name).add(value)
+        }
+      }
+      const project = {
+        byName: new Map(read.map((board) => [board.name, board])),
+        shared,
+        sharedThemed: sharedRules.some((rule) => isThemed(rule.selector)),
+        themedTokens,
+      }
+      for (const board of read) {
+        const problems = themeProblems(board, project)
+        if (problems.length === 0) continue
+        report(themeLevel, board, 'board-theme', `${board.file} ${problems.join(', and ')}`, 'give the board a theme option with light and dark, a dark value for each color token, and pass the option to its imports')
+      }
     }
   }
-  const project = {
-    byName: new Map(read.map((board) => [board.name, board])),
-    shared,
-    sharedThemed: sharedRules.some((rule) => isThemed(rule.selector)),
-    themedTokens,
-  }
-  for (const board of read) {
-    const problems = themeProblems(board, project)
-    if (problems.length === 0) continue
-    add('warning', board.file, '', 'board-theme', `${board.file} ${problems.join(', and ')}`, 'give the board a theme option with light and dark, a dark value for each color token, and pass the option to its imports')
+
+  for (const { ex, index, used } of activeExceptions) {
+    if (used || !BOARD_CODES.has(ex.check)) continue
+    const level = resolved.checks[ex.check]?.level ?? 'off'
+    if (level === 'off') continue
+    const scope = [ex.board ? ` on ${ex.board}` : '', ex.match ? ` matching "${ex.match}"` : ''].join('')
+    add(
+      'warning',
+      'rules.json',
+      `exceptions[${index}]`,
+      'exception-unused',
+      `exception for ${ex.check}${scope} matches nothing`,
+      'remove this exception from design/rules.json',
+    )
   }
 }

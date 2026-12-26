@@ -1,10 +1,10 @@
-import { CanvasError, api, boardNameOf, checkLintLines, doctorLines, lintLines, oneLine, runDoctor } from './api'
-import type { CheckResult, Comment, Engine, LintReport, Page } from './api'
+import { CanvasError, api, boardNameOf, checkLintLines, doctorLines, lintLines, oneLine, rulesLines, runDoctor } from './api'
+import type { CheckResult, Comment, Engine, LintReport, Page, RulesReport } from './api'
 import { openCanvas } from './canvas'
 
 export const TOOL_NAME = 'design_canvas'
 export const TOOL_DESCRIPTION =
-  'Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, and checks the project. Actions: open, page, comments, reply, resolve, approve, check, lint, doctor. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
+  'Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, resolve, approve, check, lint, rules, doctor. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
 
 export const TOOL_MATCH = /^mcp__.*__design_canvas$/
 
@@ -13,7 +13,7 @@ export const TOOL_SCHEMA = {
   properties: {
     action: {
       type: 'string',
-      enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'doctor'],
+      enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
     },
     page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
     board: { type: 'string', description: 'Board name, for open, approve and check.' },
@@ -95,11 +95,17 @@ async function check($: Engine, board?: string, page?: string): Promise<string> 
     ? `/api/boards/${encodeURIComponent(board)}/check`
     : `/api/pages/${encodeURIComponent(page ?? '')}/check`
   const lint = await api<LintReport>($, '/api/lint').catch(() => null)
+  const rules = await api<RulesReport>($, '/api/rules').catch(() => null)
   const checked = await api<CheckResult[]>($, path, { method: 'POST' })
   const results = checkLines(checked)
-  if (!lint || !Array.isArray(lint.problems)) return results
-  const problems = checkLintLines(lint, checked.map((one) => boardNameOf(one.board)))
-  return problems === '' ? results : `Format problems:\n${problems}\n${results}`
+  const withLint = (() => {
+    if (!lint || !Array.isArray(lint.problems)) return results
+    const problems = checkLintLines(lint, checked.map((one) => boardNameOf(one.board)))
+    return problems === '' ? results : `Format problems:\n${problems}\n${results}`
+  })()
+  return typeof rules?.summary === 'string' && rules.summary
+    ? `${withLint}\n${rules.summary}`
+    : withLint
 }
 
 function need(args: Record<string, unknown>, key: string): string {
@@ -165,6 +171,8 @@ export async function runTool($: Engine, args: Record<string, unknown>): Promise
       return check($, optional(args, 'board'), optional(args, 'page'))
     case 'lint':
       return lintLines(await api<LintReport>($, '/api/lint'))
+    case 'rules':
+      return rulesLines(await api<RulesReport>($, '/api/rules'))
     case 'doctor':
       return doctorLines(await runDoctor($))
     default:
