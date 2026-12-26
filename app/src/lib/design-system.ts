@@ -484,8 +484,20 @@ export const readDesignRules = (dir: string = designDir()): DesignRule[] => {
 export const writeDesignRules = (rules: DesignRule[], dir: string = designDir()): void => {
   mkdirSync(dir, { recursive: true })
   const target = rulesFilePath(dir)
+  let extra: Record<string, unknown> = {}
+  if (existsSync(target)) {
+    try {
+      const existing = JSON.parse(readFileSync(target, 'utf8')) as unknown
+      if (typeof existing === 'object' && existing !== null && !Array.isArray(existing)) {
+        const { version: _v, rules: _r, ...rest } = existing as Record<string, unknown>
+        extra = rest
+      }
+    } catch {
+      // Malformed files are refused before writeDesignRules is called from the API.
+    }
+  }
   const tmp = join(dir, `.rules.json.${process.pid}.${Date.now()}.tmp`)
-  writeFileSync(tmp, `${JSON.stringify({ version: 1, rules }, null, 2)}\n`, 'utf8')
+  writeFileSync(tmp, `${JSON.stringify({ version: 1, rules, ...extra }, null, 2)}\n`, 'utf8')
   renameSync(tmp, target)
 }
 

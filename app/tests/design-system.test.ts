@@ -85,6 +85,18 @@ describe('design-system', () => {
     expect(readDesignRules(dir)).toEqual(custom)
   })
 
+  test('writeDesignRules preserves checks and exceptions in rules.json', () => {
+    const dir = makeTemp()
+    const checks = { 'tap-size': { level: 'error', min: 44 }, 'generic-look': 'off' }
+    const exceptions = [{ check: 'tap-size', board: 'Map', match: 'pin', reason: 'Fixed by map' }]
+    writeFileSync(join(dir, 'rules.json'), JSON.stringify({ version: 1, rules: [], checks, exceptions }))
+    writeDesignRules(DEFAULT_DESIGN_RULES, dir)
+    const saved = JSON.parse(readFileSync(join(dir, 'rules.json'), 'utf8'))
+    expect(saved.rules).toEqual(DEFAULT_DESIGN_RULES)
+    expect(saved.checks).toEqual(checks)
+    expect(saved.exceptions).toEqual(exceptions)
+  })
+
   test('checkDesignRules counts only rules that are on and name a lint code', async () => {
     const dir = makeTemp()
     writeFileSync(join(dir, 'canvas.json'), '{broken')
