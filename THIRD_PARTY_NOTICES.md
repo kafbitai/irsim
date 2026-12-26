@@ -16,10 +16,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## axe-core
 
-The page checks in `app/src/lib/page-checks.ts` use [axe-core](https://github.com/dequelabs/axe-core) (unchanged npm package `axe-core`) to measure contrast, accessible control names, and target size in headless Chromium.
+The page checks in `app/src/lib/page-checks.ts` use [axe-core](https://github.com/dequelabs/axe-core) (unchanged npm package `axe-core` 4.14.1) to measure contrast, accessible control names, and target size in headless Chromium.
 
 Mozilla Public License Version 2.0 (MPL-2.0)
 
 Copyright Deque Systems, Inc.
 
-Full license text is distributed with the `axe-core` package (`app/node_modules/axe-core/LICENSE`).
+Full license text is distributed in `app/node_modules/axe-core/LICENSE` in this repository and `server/node_modules/axe-core/LICENSE` in release archives, or at https://www.mozilla.org/en-US/MPL/2.0/.
+Third-party notices for code bundled inside `axe-core` are in `LICENSE-3RD-PARTY.txt` next to `LICENSE`.
+Source code for version 4.14.1 is available at https://github.com/dequelabs/axe-core/tree/v4.14.1.

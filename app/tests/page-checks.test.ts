@@ -243,4 +243,120 @@ describe('page-checks in Chromium', () => {
     expect(result?.warnings.filter((w) => w.startsWith('tap-size:'))).toEqual([])
     expect(result?.ok).toBe(true)
   }, 30_000)
+
+  it('captures the screenshot before focus-visible mutates focus styles', async () => {
+    const { chromium } = await import('playwright-core')
+    const { findBrowser } = await import('../src/lib/browser-path')
+    const { inspectBoard } = await import('../src/lib/board-check')
+    const { createServer: createHttp } = await import('node:http')
+    const sharp = (await import('sharp')).default
+    const temp = createHttp((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+      if (url.pathname.startsWith('/runtime/')) {
+        const file = join(RUNTIME_DIR, url.pathname.slice('/runtime/'.length))
+        res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
+        res.end(readFileSync(file))
+        return
+      }
+      const boardHtml =
+        '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><title>FocusShot</title><script src="./support.js"></script></head>' +
+        '<body><board><style>body{margin:0;background:#ffffff}</style><button id="b" type="button" style="padding:12px">Focus me</button>' +
+        '<script>document.getElementById("b")?.addEventListener("focus",()=>{document.body.style.background="#ff0000"})</script></board>' +
+        '<script type="text/x-board" data-props=\'{"$preview":{"width":200,"height":120}}\'></script></body></html>'
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(
+        frameDocument(
+          'FocusShot',
+          boardHtml,
+          { boards: { FocusShot: boardHtml }, missing: [], shared: { css: '', modules: [] }, source: 'FocusShot' },
+          (board) => `${board}.html`,
+          'test-key',
+        ),
+      )
+    })
+    await new Promise<void>((r) => temp.listen(0, '127.0.0.1', () => r()))
+    const addr = temp.address()
+    const port = typeof addr === 'object' && addr ? addr.port : 0
+    const browser = await chromium.launch({ executablePath: findBrowser() })
+    try {
+      const inspection = await inspectBoard(
+        browser,
+        `http://127.0.0.1:${port}`,
+        { name: 'FocusShot', width: 200, height: 120 },
+        undefined,
+        { pageChecks: defaultConfig() },
+      )
+      expect(inspection.png).toBeDefined()
+      const { data, info } = await sharp(inspection.png!).raw().toBuffer({ resolveWithObject: true })
+      const corner = (info.width * (info.height - 2) + (info.width - 2)) * info.channels
+      expect(data[corner]).toBeGreaterThan(240)
+      expect(data[corner + 1]).toBeGreaterThan(240)
+      expect(data[corner + 2]).toBeGreaterThan(240)
+    } finally {
+      await browser.close()
+      await new Promise<void>((r) => temp.close(() => r()))
+    }
+  }, 30_000)
+
+  it('merges runtime errors from the second theme and counts unparseable Arabic colors', async () => {
+    const { chromium } = await import('playwright-core')
+    const { findBrowser } = await import('../src/lib/browser-path')
+    const { runPageChecks } = await import('../src/lib/page-checks')
+    const { createServer: createHttp } = await import('node:http')
+    const temp = createHttp((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+      if (url.pathname.startsWith('/runtime/')) {
+        const file = join(RUNTIME_DIR, url.pathname.slice('/runtime/'.length))
+        res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
+        res.end(readFileSync(file))
+        return
+      }
+      const theme = url.searchParams.get('theme')
+      const boardHtml =
+        '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>DarkErr</title><script src="./support.js"></script></head>' +
+        '<body><board><style>body{margin:0;background:#fff}</style>' +
+        '<p style="color:oklch(0.85 0 0);font-size:14px">نص غير مقاس</p>' +
+        '<div style="opacity:0.5;background:#000;color:#fff;padding:8px">نص شفاف على خلفية سوداء</div>' +
+        '</board><script type="text/x-board" data-props=\'{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":320,"height":160}}\'>' +
+        `class Component extends BoardLogic { renderVals() { if ('${theme}' === 'dark') console.error('dark boom'); return {} } }</script></body></html>`
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(
+        frameDocument(
+          'DarkErr',
+          boardHtml,
+          { boards: { DarkErr: boardHtml }, missing: [], shared: { css: '', modules: [] }, source: 'DarkErr', props: theme === 'dark' || theme === 'light' ? { theme } : undefined },
+          (board) => `${board}.html`,
+          'test-key',
+        ),
+      )
+    })
+    await new Promise<void>((r) => temp.listen(0, '127.0.0.1', () => r()))
+    const addr = temp.address()
+    const port = typeof addr === 'object' && addr ? addr.port : 0
+    const browser = await chromium.launch({ executablePath: findBrowser() })
+    try {
+      const [result] = await checkBoards(
+        `http://127.0.0.1:${port}`,
+        [{ name: 'DarkErr', width: 320, height: 160, themes: ['light', 'dark'] }],
+        defaultConfig(),
+      )
+      expect(result?.errors.some((e) => e.includes('dark boom'))).toBe(true)
+
+      const ctx = await browser.newContext({ viewport: { width: 320, height: 160 } })
+      const page = await ctx.newPage()
+      await page.setContent(
+        '<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#fff">' +
+          '<p style="color:oklch(0.85 0 0);font-size:14px">نص فاتح جداً</p>' +
+          '<div style="opacity:0.5;background:#000;color:#fff;padding:8px">نص شفاف على خلفية</div>' +
+          '</body></html>',
+      )
+      const out = await runPageChecks(page, 'ArEdge', defaultConfig(), {})
+      expect(out.notMeasuredContrast).toBeGreaterThanOrEqual(1)
+      expect(out.findings.some((f) => f.check === 'disabled-not-marked' && f.message.includes('on #808080'))).toBe(true)
+      await ctx.close()
+    } finally {
+      await browser.close()
+      await new Promise<void>((r) => temp.close(() => r()))
+    }
+  }, 30_000)
 })

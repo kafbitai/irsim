@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { POST as checkBoard } from '../src/app/api/boards/[board]/check/route'
 import { POST as checkPage } from '../src/app/api/pages/[pageId]/check/route'
 import { overflowWarnings, summarize, type Signals } from '../src/lib/board-check'
-import { selfBase, targetOf } from '../src/lib/check-route'
+import { selfBase, targetOf, themesOf } from '../src/lib/check-route'
 
 const clean: Signals = {
   problems: [],
@@ -123,6 +123,19 @@ describe('check helpers', () => {
     const forwarded = new Request('http://example.test:8080/api/boards/A/check')
     expect(selfBase(forwarded, '3238')).toBe('http://localhost:3238')
     expect(selfBase(forwarded, '')).toBe('http://localhost:8080')
+  })
+
+  it('decodes HTML entities in data-props when detecting theme options', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'themes-ent-'))
+    try {
+      writeFileSync(
+        join(tmp, 'Enc.html'),
+        '<board></board><script type="text/x-board" data-props="{&#34;theme&#34;:{&#x22;options&#x22;:[&quot;light&quot;,&quot;dark&quot;]}}"></script>',
+      )
+      expect(themesOf('Enc', undefined, tmp)).toEqual(['light', 'dark'])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
   })
 })
 

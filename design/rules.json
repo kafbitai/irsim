@@ -73,13 +73,13 @@
       "check": "focus-visible",
       "board": "*",
       "match": "CanvasInspector:47",
-      "reason": "Known baseline: color swatch removes outline; fix with app/src/canvas in a paired UI PR."
+      "reason": "Known baseline: selected color swatch sets a permanent inline outline so focus shows no change; fix with app/src/canvas in a paired UI PR."
     },
     {
       "check": "focus-visible",
       "board": "*",
       "match": "CloudWorkspaceCreate:25",
-      "reason": "Known baseline: color swatch removes outline; fix in a cloud board UI PR."
+      "reason": "Known baseline: selected color swatch sets a permanent inline outline so focus shows no change; fix in a cloud board UI PR."
     },
     {
       "check": "disabled-not-marked",
@@ -133,7 +133,7 @@
       "check": "disabled-not-marked",
       "board": "*",
       "match": "CanvasPromptThread:43",
-      "reason": "Known baseline: dimmed Reply to reopen button in resolved thread; fix in a paired UI PR."
+      "reason": "Known baseline: active Reply to reopen button inside a faded resolved prompt article; fix opacity/contrast in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",

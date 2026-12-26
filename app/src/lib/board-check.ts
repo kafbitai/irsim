@@ -301,6 +301,13 @@ export const inspectBoard = async (
       width: target.width,
       height: target.height,
     })
+    await still?.read?.(page)
+    const png = checkOptions?.skipScreenshot
+      ? undefined
+      : await page.screenshot({
+          type: 'png',
+          ...(still === undefined ? {} : { animations: 'disabled' as const }),
+        })
     if (checkOptions?.pageChecks) {
       const pageOut = await runPageChecks(page, target.name, checkOptions.pageChecks, {
         ...(checkOptions.theme ? { theme: checkOptions.theme } : {}),
@@ -309,10 +316,7 @@ export const inspectBoard = async (
       signals.findings = resolvePageFindings(pageOut.findings, checkOptions.pageChecks)
       signals.notMeasuredContrast = pageOut.notMeasuredContrast
     }
-    await still?.read?.(page)
-    if (checkOptions?.skipScreenshot) return snapshot(signals)
-    const png = await page.screenshot({ type: 'png', ...(still === undefined ? {} : { animations: 'disabled' as const }) })
-    return { ...snapshot(signals), png }
+    return png ? { ...snapshot(signals), png } : snapshot(signals)
   } finally {
     await context.close()
   }
@@ -426,6 +430,11 @@ export const checkBoards = async (
                 })
                 allFindings.push(...(second.findings ?? []))
                 notMeasured += second.notMeasuredContrast ?? 0
+                if (!inspection.fatal && second.fatal) inspection.fatal = second.fatal
+                inspection.problems.push(...second.problems)
+                inspection.pageErrors.push(...second.pageErrors)
+                inspection.consoleErrors.push(...second.consoleErrors)
+                inspection.failedRequests.push(...second.failedRequests)
               }
               inspection.findings = allFindings
               inspection.notMeasuredContrast = notMeasured

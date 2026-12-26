@@ -40,7 +40,7 @@ export type PageCheckConfig = {
 }
 
 type AxeResultNode = {
-  target?: string[]
+  target?: Array<string | string[]>
   html?: string
   failureSummary?: string
   any?: Array<{ id?: string; message?: string; data?: Record<string, unknown> }>
@@ -55,6 +55,7 @@ type AxeRuleResult = {
 type AxeRunResults = {
   violations: AxeRuleResult[]
   incomplete: AxeRuleResult[]
+  passes: AxeRuleResult[]
 }
 
 type RawFinding = Omit<PageCheckFinding, 'level' | 'board' | 'theme'>
@@ -137,21 +138,30 @@ export const runPageChecks = async (
         }).axe
         const results = await axe.run(document, {
           runOnly: { type: 'rule', values: rules },
-          resultTypes: ['violations', 'incomplete'],
+          resultTypes: ['violations', 'incomplete', 'passes'],
         })
 
         const CONTROL_SEL =
           'button, input, select, textarea, a[href], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="option"]'
 
-        const resolveNode = (target?: string[]): Element | null => {
+        const resolveNode = (target?: Array<string | string[]>): Element | null => {
           if (!target || target.length === 0) return null
-          const sel = target[target.length - 1]
-          if (!sel) return null
-          try {
-            return document.querySelector(sel)
-          } catch {
-            return null
+          let root: ParentNode = document
+          for (let i = 0; i < target.length; i++) {
+            const sel = target[i]
+            if (typeof sel !== 'string' || !sel) return null
+            let el: Element | null = null
+            try {
+              el = root.querySelector(sel)
+            } catch {
+              return null
+            }
+            if (!el) return null
+            if (i === target.length - 1) return el
+            if (!el.shadowRoot) return null
+            root = el.shadowRoot
           }
+          return null
         }
 
         const sourceOf = (el: Element | null): string | undefined => {
@@ -200,7 +210,7 @@ export const runPageChecks = async (
         }
 
         const checkedByAxe = new Set<Element>()
-        for (const group of [results.violations, results.incomplete]) {
+        for (const group of [results.violations, results.incomplete, results.passes]) {
           for (const rule of group) {
             if (rule.id !== 'color-contrast') continue
             for (const node of rule.nodes) {
@@ -332,30 +342,68 @@ export const runPageChecks = async (
           }
           const toHex = ([r, g, b]: [number, number, number]) =>
             `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
-          const effectiveBg = (el: Element): [number, number, number] | 'image' => {
-            const layers: Array<[number, number, number, number]> = []
-            for (let cur: Element | null = el; cur; cur = cur.parentElement) {
-              const s = getComputedStyle(cur)
-              if (s.backgroundImage && s.backgroundImage !== 'none') return 'image'
-              const rgba = parseRgba(s.backgroundColor)
-              if (rgba && rgba[3] > 0) {
-                layers.push(rgba)
-                if (rgba[3] >= 0.99) break
-              }
-            }
-            let base: [number, number, number] = [255, 255, 255]
-            for (let i = layers.length - 1; i >= 0; i--) {
-              base = blend(layers[i]!, base)
-            }
-            return base
+          const over = (
+            src: [number, number, number, number],
+            dst: [number, number, number, number],
+          ): [number, number, number, number] => {
+            const outA = src[3] + dst[3] * (1 - src[3])
+            if (outA <= 0) return [0, 0, 0, 0]
+            return [
+              (src[0] * src[3] + dst[0] * dst[3] * (1 - src[3])) / outA,
+              (src[1] * src[3] + dst[1] * dst[3] * (1 - src[3])) / outA,
+              (src[2] * src[3] + dst[2] * dst[3] * (1 - src[3])) / outA,
+              outA,
+            ]
           }
-          const effectiveOpacity = (el: Element): number => {
-            let op = 1
-            for (let cur: Element | null = el; cur && cur !== document.documentElement; cur = cur.parentElement) {
-              const v = Number.parseFloat(getComputedStyle(cur).opacity)
-              if (Number.isFinite(v)) op *= v
+          const computePair = (
+            el: Element,
+            fgRgba: [number, number, number, number],
+          ): { bg: [number, number, number]; fg: [number, number, number] } | 'image' | 'unknown' => {
+            const chain: Element[] = []
+            for (let cur: Element | null = el; cur; cur = cur.parentElement) {
+              chain.push(cur)
+              const cs = getComputedStyle(cur)
+              if (cs.backgroundImage && cs.backgroundImage !== 'none') return 'image'
+              const opVal = Number.parseFloat(cs.opacity)
+              const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
+              const rawBg = cs.backgroundColor
+              const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
+              if (rawBg && rawBg !== 'transparent' && !bg) return 'unknown'
+              if (bg && bg[3] >= 0.99 && op >= 0.99) break
             }
-            return op
+            chain.reverse()
+            const layers: Array<{ bg: [number, number, number, number] | null; op: number }> = []
+            for (const cur of chain) {
+              const cs = getComputedStyle(cur)
+              const rawBg = cs.backgroundColor
+              const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
+              const opVal = Number.parseFloat(cs.opacity)
+              const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
+              layers.push({ bg: bg && bg[3] > 0 ? bg : null, op })
+            }
+            const composite = (withText: boolean): [number, number, number] => {
+              const renderGroup = (
+                i: number,
+                bg: [number, number, number, number] | null,
+              ): [number, number, number, number] => {
+                const base: [number, number, number, number] = bg ?? [0, 0, 0, 0]
+                if (i + 1 >= layers.length) return withText ? over(fgRgba, base) : base
+                const next = layers[i + 1]!
+                const child = renderGroup(i + 1, next.bg)
+                return over([child[0], child[1], child[2], child[3] * next.op], base)
+              }
+              const render = (i: number, backdrop: [number, number, number]): [number, number, number] => {
+                if (i >= layers.length) return withText ? blend(fgRgba, backdrop) : backdrop
+                const layer = layers[i]!
+                if (layer.op >= 0.99) {
+                  return render(i + 1, layer.bg ? blend(layer.bg, backdrop) : backdrop)
+                }
+                const inner = renderGroup(i, layer.bg)
+                return blend([inner[0], inner[1], inner[2], inner[3] * layer.op], backdrop)
+              }
+              return render(0, [255, 255, 255])
+            }
+            return { bg: composite(false), fg: composite(true) }
           }
           const seenAr = new Set<Element>()
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -369,24 +417,25 @@ export const runPageChecks = async (
             if (rect.width <= 0 || rect.height <= 0) continue
             const s = getComputedStyle(el)
             if (s.display === 'none' || s.visibility === 'hidden') continue
-            const bg = effectiveBg(el)
-            if (bg === 'image') {
+            const rawFg = parseRgba(s.color)
+            if (!rawFg) {
               incompleteContrast += 1
               continue
             }
-            const rawFg = parseRgba(s.color)
-            if (!rawFg) continue
-            const op = effectiveOpacity(el)
-            const fg = blend([rawFg[0], rawFg[1], rawFg[2], rawFg[3] * op], bg)
-            const l1 = luminance(fg)
-            const l2 = luminance(bg)
+            const pair = computePair(el, rawFg)
+            if (pair === 'image' || pair === 'unknown') {
+              incompleteContrast += 1
+              continue
+            }
+            const l1 = luminance(pair.fg)
+            const l2 = luminance(pair.bg)
             const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
             const fontSize = Number.parseFloat(s.fontSize) || 14
             const weight = Number.parseInt(s.fontWeight, 10) || 400
             const large = fontSize >= 24 || (fontSize >= 18.66 && weight >= 700)
             const needed = large ? 3 : 4.5
             if (ratio < needed) {
-              pushContrast(el, `${ratio.toFixed(2)}:1 on ${toHex(bg)}, needs ${needed}:1`)
+              pushContrast(el, `${ratio.toFixed(2)}:1 on ${toHex(pair.bg)}, needs ${needed}:1`)
             }
           }
         }
@@ -676,7 +725,7 @@ export const resolvePageFindings = (
   return resolved
 }
 
-/** Groups findings that share `(check, level, source, message-head)` across boards. */
+/** Groups findings that share `(check, level, source, theme)` across boards. */
 export const groupPageFindings = (findings: PageCheckFinding[]): PageCheckFinding[] => {
   const out: PageCheckFinding[] = []
   const byKey = new Map<string, PageCheckFinding>()
