@@ -39,7 +39,7 @@ export type CheckResult = {
   screenshot?: string
 }
 export type LintProblem = {
-  severity: 'error' | 'warning'
+  severity: 'error' | 'warning' | 'note'
   file: string
   path: string
   rule: string
@@ -47,6 +47,22 @@ export type LintProblem = {
   fix?: string
 }
 export type LintReport = { ok: boolean; problems: LintProblem[] }
+export type RulesReport = {
+  exists: boolean
+  rules: Array<{
+    id: string
+    title: string
+    description: string
+    severity: string
+    enforcement: string
+    enabled: boolean
+    lintCode?: string
+  }>
+  checks: Record<string, { level: string; title: string; description: string; [option: string]: unknown }>
+  exceptions: Array<{ check: string; board?: string; match?: string; reason?: string }>
+  summary: string
+  error?: string
+}
 type ClaimedReply = { at: string }
 export type Claim = {
   count: number
@@ -262,8 +278,14 @@ export function lintLines(report: LintReport): string {
     ),
   )
   const errors = problems.filter((one) => one.severity === 'error').length
-  const warnings = problems.length - errors
-  lines.push(`${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`)
+  const warnings = problems.filter((one) => one.severity === 'warning').length
+  const notes = problems.filter((one) => one.severity === 'note').length
+  const counts = [
+    `${errors} ${errors === 1 ? 'error' : 'errors'}`,
+    `${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`,
+    ...(notes > 0 ? [`${notes} ${notes === 1 ? 'note' : 'notes'}`] : []),
+  ]
+  lines.push(counts.join(', '))
   return lines.join('\n')
 }
 
@@ -274,18 +296,64 @@ const problemLine = (one: LintProblem): string =>
     `${one.severity} ${one.file} ${one.path} ${one.rule}: ${one.message}${one.fix ? ` (fix: ${one.fix})` : ''}`,
   )
 
-/** The lint errors, the warnings of the checked boards and a count of the other warnings, or `''` when there is nothing to print. */
+/** The lint errors, the warnings/notes of the checked boards and a count of the others, or `''` when there is nothing to print. */
 export function checkLintLines(report: LintReport, checked: string[]): string {
   const names = new Set(checked)
   const shown: string[] = []
-  let other = 0
+  let otherWarnings = 0
+  let otherNotes = 0
   for (const one of report.problems ?? []) {
     if (one.severity === 'error') shown.push(problemLine(one))
     else if (names.has(boardNameOf(one.file.split('/').pop() ?? ''))) shown.push(problemLine(one))
-    else other += 1
+    else if (one.severity === 'note') otherNotes += 1
+    else otherWarnings += 1
   }
-  if (other > 0) shown.push(`${other} other ${other === 1 ? 'warning' : 'warnings'}, run design_canvas lint to list them`)
+  if (otherWarnings > 0) shown.push(`${otherWarnings} other ${otherWarnings === 1 ? 'warning' : 'warnings'}, run design_canvas lint to list them`)
+  if (otherNotes > 0) shown.push(`${otherNotes} other ${otherNotes === 1 ? 'note' : 'notes'}, run design_canvas lint to list them`)
   return shown.join('\n')
+}
+
+/** Formats the active design rules, checks and exceptions returned by `GET /api/rules`. */
+export function rulesLines(report: RulesReport): string {
+  const lines: string[] = []
+  if (report.error) {
+    lines.push(`Warning: design/rules.json could not be read (${report.error}); using defaults.`)
+  } else if (!report.exists) {
+    lines.push('No design/rules.json found; showing starter defaults.')
+  }
+  lines.push('Checks:')
+  for (const [code, entry] of Object.entries(report.checks ?? {})) {
+    const extra = Object.entries(entry)
+      .filter(([key]) => !['level', 'title', 'description', 'ruleId', 'source'].includes(key))
+      .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+      .join(', ')
+    lines.push(`  ${code} [${entry.level}]${extra ? ` (${extra})` : ''}: ${entry.title}`)
+  }
+  const enabled = (report.rules ?? []).filter((rule) => rule.enabled)
+  const disabled = (report.rules ?? []).filter((rule) => !rule.enabled)
+  if (enabled.length > 0) {
+    lines.push('Rules:')
+    for (const rule of enabled) {
+      const level = (rule.lintCode && report.checks?.[rule.lintCode]?.level) || rule.severity
+      const kind = rule.lintCode ? `check: ${rule.lintCode}` : 'agent-only'
+      lines.push(`  ${rule.id} [${level}] (${kind}): ${rule.description || rule.title}`)
+    }
+  }
+  if (disabled.length > 0) {
+    lines.push(`Disabled rules: ${disabled.map((rule) => rule.id).join(', ')}`)
+  }
+  if ((report.exceptions ?? []).length > 0) {
+    lines.push('Exceptions:')
+    for (const ex of report.exceptions) {
+      const scope = [ex.board ? `on ${ex.board}` : '', ex.match ? `matching "${ex.match}"` : '']
+        .filter(Boolean)
+        .join(' ')
+      const reason = typeof ex.reason === 'string' && ex.reason.trim() ? ` — ${ex.reason.trim()}` : ' — (missing reason)'
+      lines.push(`  ${ex.check}${scope ? ` ${scope}` : ''}${reason}`)
+    }
+  }
+  if (report.summary) lines.push(report.summary)
+  return lines.join('\n')
 }
 
 export async function runDoctor($: Engine): Promise<DoctorReport> {
