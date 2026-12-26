@@ -1,5 +1,5 @@
 import { AGENT_NAMES } from '../../lib/agents'
-import { canLeaveRound, comparedWith, isDropped, isSkipped, judgingSeats, keptIndex, majorityOf, newPicks, seatJob, tooFewSeats } from '../../lib/council/climb-rule'
+import { canLeaveRound, comparedWith, dropsOf, isDropped, isSkipped, judgingSeats, keptIndex, majorityOf, newPicks, seatJob, tooFewSeats } from '../../lib/council/climb-rule'
 import type { Climb, ClimbVersion, Council, Pick } from '../../lib/council/council-types'
 import type { BadgeTone } from '../../ui'
 import { clock, limitText, openSeat, plural, problemSeats } from './model'

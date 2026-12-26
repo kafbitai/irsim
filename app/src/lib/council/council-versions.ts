@@ -64,6 +64,7 @@ export const roundChanges = async (id: string): Promise<{ page: string; board: s
     const about = {
       kept: `${nameOf(round)} was kept.`,
       reverted: `${nameOf(round)} was reverted${why ? `: ${why}` : ''}.`,
+      undecided: `${nameOf(round)} was not decided${why ? `: ${why}` : ''}.`,
       open: `The seats have not decided on round ${round} yet.`,
       baseline: '',
     }[result]

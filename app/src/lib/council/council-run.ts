@@ -422,7 +422,7 @@ export const decideClimb = async (
       if (sessionId) {
         const picked = (await listSessions()).find((session) => session.id === sessionId)
         if (!picked) return 'That agent session is not connected.'
-        climb.builder = { sessionId: picked.id, title: picked.title, agent: picked.agent }
+        climb.builder = { sessionId: picked.id, title: picked.title ?? picked.label, agent: picked.agent ?? 'claude-code' }
       }
       council.state = 'running'
       void drive(host, goOn)
