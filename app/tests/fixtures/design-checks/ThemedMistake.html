@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>Themed mistake</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      .card {
+        font-family: "Helvetica Neue", Helvetica, sans-serif;
+        padding: 24px;
+        min-height: 100vh;
+        box-sizing: border-box;
+        background: #ffffff;
+        color: #14161a;
+      }
+      .card.dark {
+        background: #111827;
+        color: #1f2937;
+      }
+    </style>
+    <main class="card {{theme}}">
+      <h1>Dashboard</h1>
+      <p>Readable in light mode, low contrast in dark mode.</p>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":640,"height":320}}'></script>
+</body>
+</html>

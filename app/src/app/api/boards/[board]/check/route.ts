@@ -1,11 +1,12 @@
 import { BOARD_NAME, boardExists, boardNameOf } from '../../../../../lib/board-name'
 import { readCanvasPages } from '../../../../../lib/canvas-pages'
 import { runChecks, targetOf } from '../../../../../lib/check-route'
+import { designDir } from '../../../../../lib/design-dir'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-/** Renders one board in headless Chromium: errors, an empty-render warning and a screenshot path. */
+/** Renders one board in headless Chromium: errors, page check findings, an empty-render warning and a screenshot path. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ board: string }> },
@@ -16,5 +17,5 @@ export async function POST(
   const placed = (await readCanvasPages())
     .flatMap((page) => page.boards)
     .find((board) => board.name === name)
-  return runChecks(request, [targetOf(name, placed)])
+  return runChecks(request, [targetOf(name, placed, designDir())])
 }

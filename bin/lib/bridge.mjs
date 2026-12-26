@@ -385,11 +385,13 @@ const checkLines = (results) => {
   const lines = results.flatMap((result) => {
     const head = `${result.board} ${result.ok ? 'ok' : 'FAIL'} ${result.ms} ms`
     const shot = result.screenshot ? `screenshot: ${result.screenshot}` : 'no screenshot'
-    if (result.ok) return [`${head} · ${shot}`]
+    const notes = Array.isArray(result.notes) ? result.notes : []
+    if (result.ok && notes.length === 0) return [`${head} · ${shot}`]
     return [
       head,
       ...result.errors.map((error) => `  error: ${oneLine(error)}`),
       ...result.warnings.map((warning) => `  warning: ${oneLine(warning)}`),
+      ...notes.map((note) => `  note: ${oneLine(note)}`),
       `  ${shot}`,
     ]
   })

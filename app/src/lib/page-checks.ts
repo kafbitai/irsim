@@ -1,0 +1,769 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import type { Page } from 'playwright-core'
+import { resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type RuleException } from './design-rules.mjs'
+
+export const PAGE_CHECK_CODES = [
+  'text-contrast',
+  'disabled-not-marked',
+  'control-name',
+  'tap-size',
+  'focus-visible',
+  'text-cut',
+  'font-count',
+] as const
+
+export type PageCheckCode = (typeof PAGE_CHECK_CODES)[number]
+
+export type PageCheckFinding = {
+  check: PageCheckCode
+  level: Exclude<CheckLevel, 'off'>
+  board: string
+  theme?: 'light' | 'dark'
+  source?: string
+  message: string
+  fix: string
+  /** Distinguishes an unmarked dimmed control from a deliberately dimmed area. */
+  kind?: 'control' | 'area'
+  boards?: string[]
+}
+
+export type PageCheckOutput = {
+  findings: PageCheckFinding[]
+  notMeasuredContrast: number
+}
+
+export type PageCheckConfig = {
+  levels: Record<PageCheckCode, CheckLevel>
+  tapMin: number
+  exceptions: RuleException[]
+}
+
+type AxeResultNode = {
+  target?: Array<string | string[]>
+  html?: string
+  failureSummary?: string
+  any?: Array<{ id?: string; message?: string; data?: Record<string, unknown> }>
+}
+
+type AxeRuleResult = {
+  id: string
+  help?: string
+  nodes: AxeResultNode[]
+}
+
+type AxeRunResults = {
+  violations: AxeRuleResult[]
+  incomplete: AxeRuleResult[]
+  passes: AxeRuleResult[]
+}
+
+type RawFinding = Omit<PageCheckFinding, 'level' | 'board' | 'theme'>
+
+const require = createRequire(import.meta.url)
+let cachedAxeSource: string | null = null
+
+const loadAxeSource = (): string => {
+  if (cachedAxeSource !== null) return cachedAxeSource
+  const axePath = require.resolve('axe-core/axe.min.js')
+  cachedAxeSource = readFileSync(axePath, 'utf8')
+  return cachedAxeSource
+}
+
+export const pageCheckConfigFrom = (resolved: ResolvedDesignRules): PageCheckConfig => {
+  const levels = {} as Record<PageCheckCode, CheckLevel>
+  for (const code of PAGE_CHECK_CODES) {
+    levels[code] = resolved.checks[code]?.level ?? 'warning'
+  }
+  const tapEntry = resolved.checks['tap-size']
+  const rawMin = typeof tapEntry?.min === 'number' && Number.isFinite(tapEntry.min) ? tapEntry.min : 24
+  return {
+    levels,
+    tapMin: Math.max(1, rawMin),
+    exceptions: resolved.exceptions,
+  }
+}
+
+export const loadPageCheckConfig = (designDir: string): PageCheckConfig =>
+  pageCheckConfigFrom(resolveDesignRules(designDir))
+
+const CONTROL_NAME_RULES = ['button-name', 'link-name', 'label', 'select-name', 'image-alt']
+
+const isPhoneSize = (width: number): boolean => width <= 500
+
+const cleanText = (value: string, max = 48): string => {
+  const compact = value.replace(/\s+/g, ' ').trim()
+  return compact.length > max ? `${compact.slice(0, max - 1)}…` : compact
+}
+
+/**
+ * Runs the enabled rendered checks inside a loaded Playwright page.
+ * Returns raw findings (with `board` and `theme` filled in) and the count of
+ * contrast checks axe could not decide.
+ */
+export const runPageChecks = async (
+  page: Page,
+  board: string,
+  config: PageCheckConfig,
+  opts: { theme?: 'light' | 'dark'; width?: number } = {},
+): Promise<PageCheckOutput> => {
+  const { levels, tapMin } = config
+  const needContrast = levels['text-contrast'] !== 'off' || levels['disabled-not-marked'] !== 'off'
+  const needControlName = levels['control-name'] !== 'off'
+  const needTapSize = levels['tap-size'] !== 'off'
+  const needFocus = levels['focus-visible'] !== 'off'
+  const needTextCut = levels['text-cut'] !== 'off'
+  const needFontCount = levels['font-count'] !== 'off'
+
+  const axeRules: string[] = []
+  if (needContrast) axeRules.push('color-contrast')
+  if (needControlName) axeRules.push(...CONTROL_NAME_RULES)
+  if (needTapSize && tapMin <= 24) axeRules.push('target-size')
+
+  const findings: RawFinding[] = []
+  let notMeasuredContrast = 0
+
+  if (axeRules.length > 0) {
+    const axeSource = loadAxeSource()
+    await page.addScriptTag({ content: axeSource })
+    const axeOutput = await page.evaluate(
+      async ({ rules, checkContrast, checkDisabled, checkControlName, checkTap }) => {
+        const axe = (window as unknown as {
+          axe: {
+            run: (
+              context: Element | Document,
+              options: { runOnly: { type: 'rule'; values: string[] }; resultTypes: string[] },
+            ) => Promise<AxeRunResults>
+          }
+        }).axe
+        const results = await axe.run(document, {
+          runOnly: { type: 'rule', values: rules },
+          resultTypes: ['violations', 'incomplete', 'passes'],
+        })
+
+        const CONTROL_SEL =
+          'button, input, select, textarea, a[href], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="option"]'
+
+        const resolveNode = (target?: Array<string | string[]>): Element | null => {
+          if (!target || target.length === 0) return null
+          let root: ParentNode = document
+          for (let i = 0; i < target.length; i++) {
+            const sel = target[i]
+            if (typeof sel !== 'string' || !sel) return null
+            let el: Element | null = null
+            try {
+              el = root.querySelector(sel)
+            } catch {
+              return null
+            }
+            if (!el) return null
+            if (i === target.length - 1) return el
+            if (!el.shadowRoot) return null
+            root = el.shadowRoot
+          }
+          return null
+        }
+
+        const sourceOf = (el: Element | null): string | undefined => {
+          const stamped = el?.closest('[data-irsim-at]')
+          return stamped?.getAttribute('data-irsim-at') || undefined
+        }
+
+        const isCovered = (el: Element): boolean => {
+          const rect = el.getBoundingClientRect()
+          if (rect.width <= 0 || rect.height <= 0) return true
+          const cx = rect.left + rect.width / 2
+          const cy = rect.top + rect.height / 2
+          if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return true
+          const hit = document.elementFromPoint(cx, cy)
+          if (!hit) return false
+          return hit !== el && !el.contains(hit) && !hit.contains(el)
+        }
+
+        const hasOpacityUnderOne = (el: Element): boolean => {
+          let cur: Element | null = el
+          while (cur && cur !== document.documentElement) {
+            const opacity = Number.parseFloat(getComputedStyle(cur).opacity)
+            if (Number.isFinite(opacity) && opacity < 0.99) return true
+            cur = cur.parentElement
+          }
+          return false
+        }
+
+        const controlAncestor = (el: Element): Element | null => el.closest(CONTROL_SEL)
+
+        const isMarkedDisabled = (el: Element): boolean => {
+          const ctrl = controlAncestor(el) ?? el
+          if (ctrl.hasAttribute('disabled')) return true
+          if (ctrl.getAttribute('aria-disabled') === 'true') return true
+          if (ctrl.hasAttribute('data-disabled')) return true
+          return false
+        }
+
+        const labelOf = (el: Element | null): string => {
+          if (!el) return 'element'
+          const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if (text) return `"${text.length > 36 ? `${text.slice(0, 35)}…` : text}"`
+          const aria = el.getAttribute('aria-label')?.trim()
+          if (aria) return `"${aria}"`
+          return `<${el.tagName.toLowerCase()}>`
+        }
+
+        const checkedByAxe = new Set<Element>()
+        for (const group of [results.violations, results.incomplete, results.passes]) {
+          for (const rule of group) {
+            if (rule.id !== 'color-contrast') continue
+            for (const node of rule.nodes) {
+              const el = resolveNode(node.target)
+              if (el) checkedByAxe.add(el)
+            }
+          }
+        }
+
+        const out: Array<{
+          check: 'text-contrast' | 'disabled-not-marked' | 'control-name' | 'tap-size'
+          source?: string
+          message: string
+          fix: string
+          kind?: 'control' | 'area'
+        }> = []
+        let incompleteContrast = 0
+
+        for (const inc of results.incomplete) {
+          if (inc.id === 'color-contrast') incompleteContrast += inc.nodes.length
+        }
+
+        const pushContrast = (
+          el: Element | null,
+          ratioText: string,
+        ) => {
+          const source = sourceOf(el)
+          const name = labelOf(el)
+          if (el && hasOpacityUnderOne(el)) {
+            if (isMarkedDisabled(el)) return
+            if (!checkDisabled) return
+            const isCtrl = controlAncestor(el) !== null
+            out.push({
+              check: 'disabled-not-marked',
+              ...(source ? { source } : {}),
+              kind: isCtrl ? 'control' : 'area',
+              message: isCtrl
+                ? `control ${name} is dimmed with opacity (${ratioText}) and not marked disabled`
+                : `dimmed area ${name} has low contrast (${ratioText})`,
+              fix: isCtrl
+                ? 'add disabled or aria-disabled="true" if it is disabled, or raise its contrast'
+                : 'keep dimmed areas intentional or raise text contrast',
+            })
+            return
+          }
+          if (!checkContrast) return
+          out.push({
+            check: 'text-contrast',
+            ...(source ? { source } : {}),
+            message: `text ${name} is ${ratioText}`,
+            fix: 'raise text or background contrast to meet WCAG AA',
+          })
+        }
+
+        for (const violation of results.violations) {
+          if (violation.id === 'color-contrast') {
+            for (const node of violation.nodes) {
+              const el = resolveNode(node.target)
+              const data = node.any?.[0]?.data ?? {}
+              const ratio = typeof data.contrastRatio === 'number' ? data.contrastRatio.toFixed(2) : null
+              const expected =
+                typeof data.expectedContrastRatio === 'string'
+                  ? data.expectedContrastRatio.replace(/:1$/, '')
+                  : '4.5'
+              const bg = typeof data.bgColor === 'string' ? data.bgColor : null
+              const fg = typeof data.fgColor === 'string' ? data.fgColor : null
+              const ratioText = ratio
+                ? `${ratio}:1${bg ? ` on ${bg}` : ''}, needs ${expected}:1`
+                : `low contrast${fg && bg ? ` (${fg} on ${bg})` : ''}, needs ${expected}:1`
+              pushContrast(el, ratioText)
+            }
+          } else if (checkControlName && ['button-name', 'link-name', 'label', 'select-name', 'image-alt'].includes(violation.id)) {
+            for (const node of violation.nodes) {
+              const el = resolveNode(node.target)
+              const source = sourceOf(el)
+              const tag = el ? el.tagName.toLowerCase() : 'control'
+              const ruleHint =
+                violation.id === 'image-alt'
+                  ? 'add an alt attribute (or alt="" if decorative)'
+                  : violation.id === 'label'
+                    ? 'add a <label> or aria-label for this form control'
+                    : 'add visible text or aria-label'
+              out.push({
+                check: 'control-name',
+                ...(source ? { source } : {}),
+                message: `<${tag}> has no accessible name (${violation.id})`,
+                fix: ruleHint,
+              })
+            }
+          } else if (checkTap && violation.id === 'target-size') {
+            for (const node of violation.nodes) {
+              const el = resolveNode(node.target)
+              if (!el || isCovered(el)) continue
+              const source = sourceOf(el)
+              const rect = el.getBoundingClientRect()
+              const w = Math.round(rect.width)
+              const h = Math.round(rect.height)
+              out.push({
+                check: 'tap-size',
+                ...(source ? { source } : {}),
+                message: `target ${labelOf(el)} is ${w}x${h} px with too little spacing (needs at least 24x24 px)`,
+                fix: 'increase the target size or add spacing around it',
+              })
+            }
+          }
+        }
+
+        // axe-core skips some Arabic text nodes in color-contrast; check them directly.
+        if (checkContrast || checkDisabled) {
+          const parseRgba = (raw: string): [number, number, number, number] | null => {
+            const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/i.exec(raw)
+            if (!m) return null
+            return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])]
+          }
+          const blend = (
+            fg: [number, number, number, number],
+            bg: [number, number, number],
+          ): [number, number, number] => [
+            fg[0] * fg[3] + bg[0] * (1 - fg[3]),
+            fg[1] * fg[3] + bg[1] * (1 - fg[3]),
+            fg[2] * fg[3] + bg[2] * (1 - fg[3]),
+          ]
+          const luminance = ([r, g, b]: [number, number, number]): number => {
+            const chan = (c: number) => {
+              const s = c / 255
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+            }
+            return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b)
+          }
+          const toHex = ([r, g, b]: [number, number, number]) =>
+            `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
+          const over = (
+            src: [number, number, number, number],
+            dst: [number, number, number, number],
+          ): [number, number, number, number] => {
+            const outA = src[3] + dst[3] * (1 - src[3])
+            if (outA <= 0) return [0, 0, 0, 0]
+            return [
+              (src[0] * src[3] + dst[0] * dst[3] * (1 - src[3])) / outA,
+              (src[1] * src[3] + dst[1] * dst[3] * (1 - src[3])) / outA,
+              (src[2] * src[3] + dst[2] * dst[3] * (1 - src[3])) / outA,
+              outA,
+            ]
+          }
+          const computePair = (
+            el: Element,
+            fgRgba: [number, number, number, number],
+          ): { bg: [number, number, number]; fg: [number, number, number] } | 'image' | 'unknown' => {
+            const chain: Element[] = []
+            for (let cur: Element | null = el; cur; cur = cur.parentElement) {
+              chain.push(cur)
+              const cs = getComputedStyle(cur)
+              if (cs.backgroundImage && cs.backgroundImage !== 'none') return 'image'
+              const opVal = Number.parseFloat(cs.opacity)
+              const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
+              const rawBg = cs.backgroundColor
+              const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
+              if (rawBg && rawBg !== 'transparent' && !bg) return 'unknown'
+              if (bg && bg[3] >= 0.99 && op >= 0.99) break
+            }
+            chain.reverse()
+            const layers: Array<{ bg: [number, number, number, number] | null; op: number }> = []
+            for (const cur of chain) {
+              const cs = getComputedStyle(cur)
+              const rawBg = cs.backgroundColor
+              const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
+              const opVal = Number.parseFloat(cs.opacity)
+              const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
+              layers.push({ bg: bg && bg[3] > 0 ? bg : null, op })
+            }
+            const composite = (withText: boolean): [number, number, number] => {
+              const renderGroup = (
+                i: number,
+                bg: [number, number, number, number] | null,
+              ): [number, number, number, number] => {
+                const base: [number, number, number, number] = bg ?? [0, 0, 0, 0]
+                if (i + 1 >= layers.length) return withText ? over(fgRgba, base) : base
+                const next = layers[i + 1]!
+                const child = renderGroup(i + 1, next.bg)
+                return over([child[0], child[1], child[2], child[3] * next.op], base)
+              }
+              const render = (i: number, backdrop: [number, number, number]): [number, number, number] => {
+                if (i >= layers.length) return withText ? blend(fgRgba, backdrop) : backdrop
+                const layer = layers[i]!
+                if (layer.op >= 0.99) {
+                  return render(i + 1, layer.bg ? blend(layer.bg, backdrop) : backdrop)
+                }
+                const inner = renderGroup(i, layer.bg)
+                return blend([inner[0], inner[1], inner[2], inner[3] * layer.op], backdrop)
+              }
+              return render(0, [255, 255, 255])
+            }
+            return { bg: composite(false), fg: composite(true) }
+          }
+          const seenAr = new Set<Element>()
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent?.trim() ?? ''
+            if (text.length < 2 || !/[\u0600-\u06FF]/.test(text)) continue
+            const el = node.parentElement
+            if (!el || seenAr.has(el) || checkedByAxe.has(el)) continue
+            seenAr.add(el)
+            const rect = el.getBoundingClientRect()
+            if (rect.width <= 0 || rect.height <= 0) continue
+            const s = getComputedStyle(el)
+            if (s.display === 'none' || s.visibility === 'hidden') continue
+            const rawFg = parseRgba(s.color)
+            if (!rawFg) {
+              incompleteContrast += 1
+              continue
+            }
+            const pair = computePair(el, rawFg)
+            if (pair === 'image' || pair === 'unknown') {
+              incompleteContrast += 1
+              continue
+            }
+            const l1 = luminance(pair.fg)
+            const l2 = luminance(pair.bg)
+            const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+            const fontSize = Number.parseFloat(s.fontSize) || 14
+            const weight = Number.parseInt(s.fontWeight, 10) || 400
+            const large = fontSize >= 24 || (fontSize >= 18.66 && weight >= 700)
+            const needed = large ? 3 : 4.5
+            if (ratio < needed) {
+              pushContrast(el, `${ratio.toFixed(2)}:1 on ${toHex(pair.bg)}, needs ${needed}:1`)
+            }
+          }
+        }
+
+        return { out, incompleteContrast }
+      },
+      {
+        rules: axeRules,
+        checkContrast: levels['text-contrast'] !== 'off',
+        checkDisabled: levels['disabled-not-marked'] !== 'off',
+        checkControlName: needControlName,
+        checkTap: needTapSize && tapMin <= 24,
+      },
+    )
+    findings.push(...axeOutput.out)
+    notMeasuredContrast = axeOutput.incompleteContrast
+  }
+
+  // Custom DOM checks: tap-size > 24, focus-visible, text-cut, font-count.
+  const customFindings = await page.evaluate(
+    ({ checkTapLarge, tapMin, checkFocus, checkTextCut, checkFontCount, isPhone }) => {
+      const out: Array<{
+        check: 'tap-size' | 'focus-visible' | 'text-cut' | 'font-count'
+        source?: string
+        message: string
+        fix: string
+      }> = []
+
+      const sourceOf = (el: Element | null): string | undefined => {
+        const stamped = el?.closest('[data-irsim-at]')
+        return stamped?.getAttribute('data-irsim-at') || undefined
+      }
+
+      const labelOf = (el: Element): string => {
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+        if (text) return `"${text.length > 36 ? `${text.slice(0, 35)}…` : text}"`
+        const aria = el.getAttribute('aria-label')?.trim()
+        if (aria) return `"${aria}"`
+        return `<${el.tagName.toLowerCase()}>`
+      }
+
+      const isVisible = (el: Element): boolean => {
+        const rect = el.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return false
+        const style = getComputedStyle(el)
+        return style.display !== 'none' && style.visibility !== 'hidden'
+      }
+
+      const isCovered = (el: Element): boolean => {
+        const rect = el.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return true
+        const cx = rect.left + rect.width / 2
+        const cy = rect.top + rect.height / 2
+        if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return true
+        const hit = document.elementFromPoint(cx, cy)
+        if (!hit) return false
+        return hit !== el && !el.contains(hit) && !hit.contains(el)
+      }
+
+      if (checkTapLarge && (isPhone || tapMin > 24)) {
+        const controls = document.querySelectorAll(
+          'button:not([disabled]), a[href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), [role="button"], [role="link"], [role="tab"]',
+        )
+        for (const el of controls) {
+          if (!isVisible(el) || isCovered(el)) continue
+          const rect = el.getBoundingClientRect()
+          if (rect.width < tapMin || rect.height < tapMin) {
+            const source = sourceOf(el)
+            out.push({
+              check: 'tap-size',
+              ...(source ? { source } : {}),
+              message: `target ${labelOf(el)} is ${Math.round(rect.width)}x${Math.round(rect.height)} px, needs at least ${tapMin}x${tapMin} px`,
+              fix: `increase the target size to at least ${tapMin}x${tapMin} px`,
+            })
+          }
+        }
+      }
+
+      if (checkFocus) {
+        const snapshot = (el: Element) => {
+          const s = getComputedStyle(el)
+          return [
+            s.outlineStyle,
+            s.outlineWidth,
+            s.outlineColor,
+            s.boxShadow,
+            s.borderTopColor,
+            s.borderRightColor,
+            s.borderBottomColor,
+            s.borderLeftColor,
+            s.backgroundColor,
+          ].join('|')
+        }
+        const focusable = [
+          ...document.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ].filter((el) => {
+          if (!(el instanceof HTMLElement)) return false
+          if (el.getAttribute('aria-disabled') === 'true') return false
+          if (!isVisible(el) || isCovered(el)) return false
+          return true
+        }) as HTMLElement[]
+
+        const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        for (const el of focusable.slice(0, 60)) {
+          const parent = el.parentElement
+          const beforeSelf = snapshot(el)
+          const beforeParent = parent ? snapshot(parent) : ''
+          try {
+            el.focus({ focusVisible: true } as FocusOptions)
+          } catch {
+            el.focus()
+          }
+          if (document.activeElement === el) {
+            const afterSelf = snapshot(el)
+            const afterParent = parent ? snapshot(parent) : ''
+            if (afterSelf === beforeSelf && afterParent === beforeParent) {
+              const source = sourceOf(el)
+              out.push({
+                check: 'focus-visible',
+                ...(source ? { source } : {}),
+                message: `control ${labelOf(el)} shows no visible focus indicator`,
+                fix: 'add a :focus-visible outline, box-shadow, border, or background change',
+              })
+            }
+          }
+          el.blur()
+        }
+        prev?.focus?.()
+      }
+
+      if (checkTextCut) {
+        const isScreenReaderOnly = (el: Element): boolean => {
+          const s = getComputedStyle(el)
+          const r = el.getBoundingClientRect()
+          if (r.width <= 1 && r.height <= 1) return true
+          if (s.clip === 'rect(0px, 0px, 0px, 0px)') return true
+          if (s.clipPath && s.clipPath.includes('inset(50%')) return true
+          return false
+        }
+        const reported = new Set<Element>()
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent || node.textContent.trim() === '') continue
+          const el = node.parentElement
+          if (!el || reported.has(el)) continue
+          if (el.closest('[aria-hidden="true"]')) continue
+          if (isScreenReaderOnly(el)) continue
+          const s = getComputedStyle(el)
+          if (s.display === 'none' || s.visibility === 'hidden') continue
+          if (s.textOverflow === 'ellipsis') continue
+          if (s.webkitLineClamp && s.webkitLineClamp !== 'none') continue
+          const clipsX = s.overflowX === 'hidden' || s.overflowX === 'clip'
+          const clipsY = s.overflowY === 'hidden' || s.overflowY === 'clip'
+          if (!clipsX && !clipsY) continue
+          // Skip scrollable carousels / scroll containers.
+          if (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.overflowY === 'auto' || s.overflowY === 'scroll') {
+            continue
+          }
+          const cutX = clipsX && el.scrollWidth > el.clientWidth + 2
+          const cutY = clipsY && el.scrollHeight > el.clientHeight + 2
+          if (cutX || cutY) {
+            reported.add(el)
+            const source = sourceOf(el)
+            const lost = cutX
+              ? `${Math.round(el.scrollWidth - el.clientWidth)} px wide`
+              : `${Math.round(el.scrollHeight - el.clientHeight)} px tall`
+            out.push({
+              check: 'text-cut',
+              ...(source ? { source } : {}),
+              message: `text ${labelOf(el)} is cut off (${lost}) with no ellipsis or line clamp`,
+              fix: 'widen or grow the box, allow wrapping, or add text-overflow: ellipsis',
+            })
+          }
+        }
+      }
+
+      if (checkFontCount) {
+        const MONO = /\b(?:mono|monospace|courier|consolas|menlo|monaco|fira code|jetbrains)\b/i
+        const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'inherit'])
+        const primaryFont = (family: string): string => {
+          const first = family.split(',')[0]?.trim().replace(/^['"]|['"]$/g, '').toLowerCase() ?? ''
+          return first
+        }
+        const families = new Set<string>()
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent || node.textContent.trim() === '') continue
+          const el = node.parentElement
+          if (!el || !isVisible(el)) continue
+          const raw = getComputedStyle(el).fontFamily
+          const primary = primaryFont(raw)
+          if (!primary || MONO.test(raw) || GENERIC.has(primary)) continue
+          families.add(primary)
+        }
+        if (families.size > 2) {
+          out.push({
+            check: 'font-count',
+            message: `${families.size} font families used (${[...families].slice(0, 4).join(', ')}), more than 2 non-monospace families`,
+            fix: 'use at most 2 non-monospace font families on a board',
+          })
+        }
+        const bodyFont = primaryFont(getComputedStyle(document.body).fontFamily)
+        const defaults = new Set(['arial', 'times new roman', 'sans-serif', 'serif'])
+        if (bodyFont && !GENERIC.has(bodyFont) && !defaults.has(bodyFont)) {
+          const controls = document.querySelectorAll('button, input, select, textarea')
+          for (const el of controls) {
+            if (!isVisible(el) || isCovered(el)) continue
+            const font = primaryFont(getComputedStyle(el).fontFamily)
+            if (font && defaults.has(font) && font !== bodyFont) {
+              const source = sourceOf(el)
+              out.push({
+                check: 'font-count',
+                ...(source ? { source } : {}),
+                message: `control ${labelOf(el)} uses browser default font "${font}" instead of "${bodyFont}"`,
+                fix: 'set font-family: inherit on form controls',
+              })
+            }
+          }
+        }
+      }
+
+      return out
+    },
+    {
+      checkTapLarge: needTapSize && tapMin > 24,
+      tapMin,
+      checkFocus: needFocus,
+      checkTextCut: needTextCut,
+      checkFontCount: needFontCount,
+      isPhone: opts.width !== undefined ? isPhoneSize(opts.width) : false,
+    },
+  )
+
+  findings.push(...customFindings)
+
+  return {
+    findings: findings.map((f) => ({
+      ...f,
+      level: 'warning',
+      board,
+      ...(opts.theme ? { theme: opts.theme } : {}),
+    })),
+    notMeasuredContrast,
+  }
+}
+
+const exceptionMatches = (ex: RuleException, finding: PageCheckFinding): boolean => {
+  if (ex.check !== finding.check) return false
+  if (typeof ex.board === 'string' && ex.board !== '' && ex.board !== '*') {
+    if (ex.board !== finding.board && ex.board !== `${finding.board}.html`) return false
+  }
+  if (typeof ex.match === 'string' && ex.match !== '') {
+    const needle = ex.match.toLowerCase()
+    const hay = `${finding.source ?? ''} ${finding.message}`.toLowerCase()
+    if (!hay.includes(needle)) return false
+  }
+  return true
+}
+
+/** Formats a single finding line with source location and theme when present. */
+export const formatFindingLine = (finding: PageCheckFinding): string => {
+  const prefix = finding.source ? `${finding.source} ` : ''
+  const theme = finding.theme ? ` [${finding.theme}]` : ''
+  const seen =
+    finding.boards && finding.boards.length > 1 ? ` (seen on ${finding.boards.length} boards)` : ''
+  return `${finding.check}: ${prefix}${finding.message}${theme}${seen} (fix: ${finding.fix})`
+}
+
+/** Applies check levels, exceptions, and downgrades dimmed non-control areas to note. */
+export const resolvePageFindings = (
+  findings: PageCheckFinding[],
+  config: PageCheckConfig,
+): PageCheckFinding[] => {
+  const resolved: PageCheckFinding[] = []
+  for (const finding of findings) {
+    const configured = config.levels[finding.check] ?? 'warning'
+    if (configured === 'off') continue
+    if (config.exceptions.some((ex) => exceptionMatches(ex, finding))) continue
+    const level: Exclude<CheckLevel, 'off'> =
+      finding.check === 'disabled-not-marked' && finding.kind === 'area' && configured === 'warning'
+        ? 'note'
+        : configured
+    resolved.push({ ...finding, level })
+  }
+  return resolved
+}
+
+/** Groups findings that share `(check, level, source, theme)` across boards. */
+export const groupPageFindings = (findings: PageCheckFinding[]): PageCheckFinding[] => {
+  const out: PageCheckFinding[] = []
+  const byKey = new Map<string, PageCheckFinding>()
+  for (const finding of findings) {
+    if (!finding.source) {
+      out.push(finding)
+      continue
+    }
+    const key = `${finding.check}\0${finding.level}\0${finding.source}\0${finding.theme ?? ''}`
+    const existing = byKey.get(key)
+    if (!existing) {
+      const entry: PageCheckFinding = { ...finding, boards: [finding.board] }
+      byKey.set(key, entry)
+      out.push(entry)
+    } else if (existing.boards && !existing.boards.includes(finding.board)) {
+      existing.boards.push(finding.board)
+    }
+  }
+  return out
+}
+
+export const splitFindingsByLevel = (
+  findings: PageCheckFinding[],
+  notMeasuredContrast: number,
+): { errors: string[]; warnings: string[]; notes: string[] } => {
+  const errors: string[] = []
+  const warnings: string[] = []
+  const notes: string[] = []
+  for (const finding of findings) {
+    const line = cleanText(formatFindingLine(finding), 300)
+    if (finding.level === 'error') errors.push(line)
+    else if (finding.level === 'note') notes.push(line)
+    else warnings.push(line)
+  }
+  if (notMeasuredContrast > 0) {
+    notes.push(
+      `text-contrast: ${notMeasuredContrast} ${notMeasuredContrast === 1 ? 'text' : 'texts'} on a picture or gradient not measured`,
+    )
+  }
+  return { errors, warnings, notes }
+}
