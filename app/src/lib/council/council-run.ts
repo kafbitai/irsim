@@ -1,9 +1,10 @@
 import { freemem } from 'node:os'
 import { join } from 'node:path'
+import { listSessions } from '../comments-store'
 import { emit } from '../events'
 import { RESET_GRACE_MS } from '../session-limit'
 import { reviewBrief } from './brief'
-import { keptIndex, seatJob } from './climb-rule'
+import { canLeaveRound, isDropped, isOut, isSkipped, judgingSeats, keptIndex, seatJob, tooFewSeats } from './climb-rule'
 import { type Builder, captureVersion, type ClimbHost, climbWork, dropPrompt, finish, forgetSeat, goOn, newClimb, nextStep, pause, reasonOf, useRound, watchBuilder } from './climb-run'
 import { evidenceDir, newCouncilId, readCouncil, saveCouncil, seatLogDir } from './council-store'
 import type { Council, SeatRun, SeatSetup } from './council-types'
@@ -42,13 +43,14 @@ const save = (entry: Live): Promise<void> => {
   if (council.climb) {
     const judges = !['capture', 'build'].includes(council.climb.step)
     if (judges && (council.state === 'running' || council.state === 'waiting')) {
-      const held = states.some((state) => state === 'limit' || state === 'failed' || state === 'stopped')
-      council.state = held && !states.some((state) => state === 'working' || state === 'waiting') ? 'waiting' : 'running'
+      const active = judgingSeats(council, council.climb).map((seat) => states[seat])
+      const held = active.some((state) => state === 'limit' || state === 'failed' || state === 'stopped')
+      council.state = held && !active.some((state) => state === 'working' || state === 'waiting') ? 'waiting' : 'running'
     }
   } else if (council.state !== 'stopped' && council.state !== 'failed' && council.state !== 'capturing') {
     council.state = states.some((state) => state === 'working' || state === 'waiting')
       ? 'running'
-      : states.every((state) => state === 'done')
+      : states.every((state) => state === 'done' || state === 'skipped') && states.some((state) => state === 'done')
         ? 'done'
         : 'waiting'
   }
@@ -101,7 +103,10 @@ const reviewWork = (council: Council, seat: number): SeatWork => {
   }
 }
 
-const allDone = ({ seats }: Council): boolean => seats.every(({ run }) => run.state === 'done')
+const allDone = (council: Council): boolean =>
+  council.climb
+    ? judgingSeats(council, council.climb).every((seat) => council.seats[seat]?.run.state === 'done')
+    : council.seats.every(({ run }) => run.state === 'done' || run.state === 'skipped')
 
 /** After a run: the next run of the same seat, or the next step when it was the last one. */
 const afterRun = async (entry: Live, seat: number): Promise<void> => {
@@ -309,18 +314,27 @@ export const stopCouncil = async (id: string): Promise<Council | null> => {
   return entry.council
 }
 
-/** Runs one seat again, with another agent or model when `setup` is given. A seat with a verdict or a running judge stays. */
+/** Runs one seat again, with another agent or model when `setup` is given. A seat that is skipped or dropped rejoins. */
 export const runSeatAgain = async (id: string, seat: number, setup?: SeatSetup): Promise<Council | 'busy' | null> => {
   const entry = await open(id)
   const target = entry?.council.seats[seat]
   const climb = entry?.council.climb
   if (!entry || !target || (climb ? climb.end || climb.used !== undefined : entry.council.images.length === 0)) return null
-  if (climb && !seatJob(climb, seat)) return 'busy'
-  if (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting') return 'busy'
+  const dropped = Boolean(climb && isDropped(climb, seat))
+  const skipped = Boolean(climb && isSkipped(climb, seat))
+  if (climb && !dropped && !skipped && !seatJob(climb, seat)) return 'busy'
+  if (!dropped && !skipped && (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting')) return 'busy'
   live.set(id, entry)
+  if (climb && dropped) {
+    if (climb.dropped) climb.dropped[seat] = null
+    forgetSeat(climb, seat)
+  } else if (climb && skipped) {
+    const version = climb.versions.at(-1)
+    if (version?.skipped) version.skipped[seat] = false
+  }
   if (setup) {
     const same = setup.agent === target.agent && setup.model === target.model && setup.effort === target.effort
-    if (climb && !same) forgetSeat(climb, seat)
+    if (climb && !same && !dropped) forgetSeat(climb, seat)
     entry.council.seats[seat] = { ...setup, run: target.run }
   }
   enqueue(entry, seat)
@@ -328,17 +342,88 @@ export const runSeatAgain = async (id: string, seat: number, setup?: SeatSetup):
   return entry.council
 }
 
+/** Skips a seat for the current round of a climb, or skips it in a review. Scores already given stay readable. */
+export const skipSeat = async (id: string, seat: number): Promise<Council | string | null> => {
+  const entry = await open(id)
+  const target = entry?.council.seats[seat]
+  if (!entry || !target) return null
+  const { council } = entry
+  const { climb } = council
+  if (climb) {
+    if (climb.end || climb.used !== undefined || climb.step === 'capture' || climb.step === 'build')
+      return 'This round is not waiting for seats.'
+    if (climb.step === 'baseline') return 'There is no round to skip in the baseline. Drop the seat instead.'
+    if (isOut(climb, seat)) return 'This seat is already out of this round.'
+    if (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting')
+      return 'This seat has a verdict or is working.'
+    if (!canLeaveRound(council, climb)) return 'A round needs at least 2 seats.'
+    const version = climb.versions.at(-1)
+    if (!version) return null
+    live.set(id, entry)
+    version.skipped ??= Array.from({ length: council.seats.length }, () => false)
+    version.skipped[seat] = true
+    await save(entry)
+    const host = hostOf(entry)
+    if (host) await moveOn(entry, host)
+    return council
+  }
+  if (council.images.length === 0 || council.state === 'done' || council.state === 'stopped' || council.state === 'failed')
+    return 'This review cannot skip a seat now.'
+  if (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting' || target.run.state === 'skipped')
+    return 'This seat has a verdict, is working, or is already skipped.'
+  if (!council.seats.some(({ run }, index) => index !== seat && run.state === 'done'))
+    return 'No verdict is in yet, and a review needs at least 1.'
+  live.set(id, entry)
+  setRun(entry, seat, { state: 'skipped' })
+  await save(entry)
+  return council
+}
+
+/** Drops a seat from a climb so it judges no more rounds. It can be brought back later. */
+export const dropSeat = async (id: string, seat: number): Promise<Council | string | null> => {
+  const entry = await open(id)
+  const target = entry?.council.seats[seat]
+  const climb = entry?.council.climb
+  if (!entry || !target || !climb) return null
+  const { council } = entry
+  if (climb.end || climb.used !== undefined || climb.step === 'capture' || climb.step === 'build')
+    return 'This round is not waiting for seats.'
+  if (isDropped(climb, seat)) return 'This seat is already dropped.'
+  if (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting')
+    return 'This seat has a verdict or is working.'
+  if (!canLeaveRound(council, climb)) return 'A round needs at least 2 seats.'
+  live.set(id, entry)
+  climb.dropped ??= Array.from({ length: council.seats.length }, () => null)
+  climb.dropped[seat] = climb.versions.length - 1
+  await save(entry)
+  const host = hostOf(entry)
+  if (host) await moveOn(entry, host)
+  return council
+}
+
 /** What a person decides about a climb: go on after a pause, finish it, or use a round. A text says why it cannot be done. */
-export const decideClimb = async (id: string, base: string, choice: 'continue' | 'finish' | { use: number }): Promise<Council | string | null> => {
+export const decideClimb = async (
+  id: string,
+  base: string,
+  choice: 'continue' | 'finish' | { use: number },
+  sessionId?: string,
+): Promise<Council | string | null> => {
   const entry = await open(id, base)
   const host = entry && hostOf(entry)
   if (!entry || !host) return null
   const { council, climb } = host
   live.set(id, entry)
   if (choice === 'continue' || choice === 'finish') {
-    if (council.state !== 'paused') return 'This climb does not wait for a decision.'
-    if (choice === 'finish') await finish(host, 'person')
-    else {
+    const canFinishWaiting = choice === 'finish' && council.state === 'waiting' && tooFewSeats(council, climb)
+    if (council.state !== 'paused' && !canFinishWaiting) return 'This climb does not wait for a decision.'
+    if (choice === 'finish') {
+      await finish(host, 'person')
+    } else {
+      if (sessionId) {
+        const picked = (await listSessions()).find((session) => session.id === sessionId)
+        if (!picked) return 'That agent session is not connected.'
+        climb.builder = { sessionId: picked.id, title: picked.title, agent: picked.agent }
+      }
       council.state = 'running'
       void drive(host, goOn)
     }

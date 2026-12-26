@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
-import { comparedWith, seatJob } from '../../lib/council/climb-rule'
+import { comparedWith, isDropped, isSkipped, seatJob } from '../../lib/council/climb-rule'
 import type { Council, Pick, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import type { Finding, Verdict } from '../../lib/council/verdict'
 import { Badge, cn } from '../../ui'
 import { X } from '../../ui/icons'
-import { climbSeat, signed, versionName } from './climb-model'
+import { climbSeat, roundOf, signed, versionName, waysOutFor, type WaysOut } from './climb-model'
 import { clock, limitText, modelText, plural, SEVERITY } from './model'
 import { Action, actionClass, AgentDisc, HEADING, ICON_BUTTON } from './parts'
 import { SeatFields } from './seat-fields'
@@ -100,20 +100,49 @@ function VerdictText({ verdict, criteria, old, since, pick }: { verdict: Verdict
   )
 }
 
+export function WaysSection({
+  ways,
+  busy,
+  onWay,
+}: {
+  ways: WaysOut
+  busy: boolean
+  onWay: (does: 'skip' | 'drop') => void
+}) {
+  return (
+    <section className={cn(SECTION, 'gap-3')}>
+      <h2 className={HEADING}>{ways.title}</h2>
+      {ways.list.map((way) => (
+        <div key={way.label} className="flex items-start gap-3">
+          <Action className="w-[124px] shrink-0 px-2" disabled={busy || way.disabled} onClick={() => onWay(way.does)}>
+            {way.label}
+          </Action>
+          <span className="flex-1 text-[13px] leading-[18px] text-muted-foreground">{way.text}</span>
+        </div>
+      ))}
+      {ways.blocked ? <p className="m-0 text-[13px] leading-[18px]">{ways.blocked}</p> : null}
+    </section>
+  )
+}
+
 /** What one seat is doing or has said, with the ways out when it has no verdict. */
 export function SeatPanel({
   council,
   seat,
   agents,
+  busy = false,
   onRun,
-  onStop,
+  onSkip,
+  onDrop,
   onClose,
 }: {
   council: Council
   seat: number
   agents: readonly FoundAgent[]
+  busy?: boolean
   onRun: (seat: number, setup?: SeatSetup) => void
-  onStop: () => void
+  onSkip: (seat: number) => void
+  onDrop: (seat: number) => void
   onClose: () => void
 }) {
   const [draft, setDraft] = useState<SeatSetup | null>(null)
@@ -121,28 +150,55 @@ export function SeatPanel({
   if (!shown) return null
   const { run, ...setup } = shown
   const name = AGENT_NAMES[setup.agent]
-  const problem =
-    run.state === 'limit'
-      ? {
-          title: limitText(run),
-          text: `${name} stopped before it wrote a verdict.${run.retryAt ? ` irsim runs this seat again at ${clock(run.retryAt)}.` : ''}`,
-          tone: 'bg-warning text-warning-foreground',
-        }
-      : run.state === 'failed'
-        ? { title: 'No verdict', text: run.message, tone: 'bg-destructive-tint text-destructive' }
-        : run.state === 'stopped'
-          ? { title: 'Stopped', text: 'This seat was stopped before it wrote a verdict.', tone: 'bg-secondary' }
-          : null
-  // Without pictures no seat can run.
   const { climb } = council
-  const canRun = climb ? climb.used === undefined && !climb.end && seatJob(climb, seat) !== null : council.images.length > 0
+  const dropped = Boolean(climb && isDropped(climb, seat))
+  const skipped = climb ? isSkipped(climb, seat) : run.state === 'skipped'
+  const round = climb ? roundOf(climb) : 0
+  const droppedFrom = climb?.dropped?.[seat]
+  const open = climb ? climb.used === undefined && !climb.end : council.state !== 'done' && council.state !== 'stopped' && council.state !== 'failed'
+  const problem = dropped
+    ? {
+        title: droppedFrom ? `Dropped in round ${droppedFrom}` : 'Dropped',
+        text: climb?.end
+          ? `This seat did not judge round ${round}.`
+          : 'This seat judges no more rounds. When you bring it back, it first scores the last kept version twice, as every seat did at the start.',
+        tone: 'bg-secondary text-foreground',
+      }
+    : skipped
+      ? {
+          title: climb ? `Skipped in round ${round}` : 'Skipped',
+          text: climb
+            ? climb.end
+              ? `This seat did not count in round ${round}.`
+              : `This seat does not count in round ${round} and is back in round ${round + 1}. Run it again to put it back into round ${round}.`
+            : 'The review ended without this seat. Run it again to add its verdict and findings.',
+          tone: 'bg-secondary text-foreground',
+        }
+      : run.state === 'limit'
+        ? {
+            title: limitText(run),
+            text: run.resetsAt
+              ? `${name} stopped before it wrote a verdict.${run.retryAt ? ` irsim runs this seat again at ${clock(run.retryAt)}.` : ''}`
+              : `${name} reached its usage limit. irsim does not know when it ends, so run this seat again yourself.`,
+            tone: 'bg-warning text-warning-foreground',
+          }
+        : run.state === 'failed'
+          ? { title: 'No verdict', text: run.message, tone: 'bg-destructive-tint text-destructive' }
+          : run.state === 'stopped'
+            ? { title: 'Stopped', text: 'This seat was stopped before it wrote a verdict.', tone: 'bg-secondary' }
+            : null
+  // Without pictures no seat can run.
+  const canRun = climb ? open && (dropped || skipped || seatJob(climb, seat) !== null) : council.images.length > 0
+  const showWays = !dropped && !skipped && open && (run.state === 'failed' || run.state === 'limit' || run.state === 'stopped')
+  const ways = showWays ? waysOutFor(council, seat) : null
+  const showLog = !dropped && !skipped && run.startedAt && (run.state === 'failed' || (run.state === 'limit' && !run.resetsAt))
   const now = climb && climbSeat(council, climb, seat)
   const version = climb?.versions.at(-1)
   const against = climb && comparedWith(climb)
   const verdict = climb ? version?.verdicts[seat] : run.state === 'done' ? run.verdict : null
   const old = against?.version.verdicts[seat]
   const pick = version?.picks[seat]
-  const waits = run.state === 'waiting' || run.state === 'working' || (climb !== undefined && !problem && !verdict)
+  const waits = !dropped && !skipped && (run.state === 'waiting' || run.state === 'working' || (climb !== undefined && !problem && !verdict))
   return (
     <>
       <div className="flex items-center gap-3">
@@ -159,24 +215,34 @@ export function SeatPanel({
         <div className={cn('flex flex-col gap-2.5 rounded-xl p-3 text-[13px] leading-[18px]', problem.tone)}>
           <span className="font-semibold">{problem.title}</span>
           <span className="break-words">{problem.text}</span>
-          <span className="flex flex-wrap gap-2">
-            {canRun ? (
-              <>
-                <Action onClick={() => onRun(seat)}>{run.state === 'limit' ? 'Try now' : 'Run again'}</Action>
-                <Action aria-expanded={draft !== null} onClick={() => setDraft(draft ? null : setup)}>
-                  Change seat
-                </Action>
-              </>
-            ) : null}
-            {run.state === 'limit' && council.state !== 'stopped' ? <Action onClick={onStop}>{climb ? 'Stop the climb' : 'Stop the review'}</Action> : null}
-            {run.state === 'failed' && run.startedAt ? (
-              <a href={localUrl(`/council/${council.id}/log`, { seat: String(seat) })} target="_blank" rel="noreferrer" className={actionClass()}>
-                Open the log
-              </a>
-            ) : null}
-          </span>
+          {canRun || showLog ? (
+            <span className="flex flex-wrap gap-2">
+              {canRun ? (
+                dropped ? (
+                  <Action disabled={busy} onClick={() => onRun(seat)}>
+                    Bring back
+                  </Action>
+                ) : (
+                  <>
+                    <Action disabled={busy} onClick={() => onRun(seat)}>
+                      Run again
+                    </Action>
+                    <Action aria-expanded={draft !== null} disabled={busy} onClick={() => setDraft(draft ? null : setup)}>
+                      Change seat
+                    </Action>
+                  </>
+                )
+              ) : null}
+              {showLog ? (
+                <a href={localUrl(`/council/${council.id}/log`, { seat: String(seat) })} target="_blank" rel="noreferrer" className={actionClass()}>
+                  Open the log
+                </a>
+              ) : null}
+            </span>
+          ) : null}
         </div>
       ) : null}
+      {ways ? <WaysSection ways={ways} busy={busy} onWay={(does) => (does === 'skip' ? onSkip(seat) : onDrop(seat))} /> : null}
       {problem && draft ? (
         <section className={SECTION} aria-label="Change seat">
           <SeatFields seat={draft} name="this seat" agents={agents} onChange={setDraft} />

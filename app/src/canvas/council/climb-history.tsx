@@ -19,8 +19,8 @@ const onWidth = (listener: () => void) => {
 }
 
 const CARD = 'absolute flex w-[156px] flex-col gap-1.5 rounded-xl border-2 bg-card p-1.5 text-start text-foreground'
-const BORDER = { kept: 'border-success-foreground', reverted: 'border-dashed border-destructive', baseline: 'border-border-strong', open: 'border-border-strong' }
-const LINE = { kept: 'var(--success-foreground)', reverted: 'var(--destructive)', open: 'var(--play)' }
+const BORDER = { kept: 'border-success-foreground', reverted: 'border-dashed border-destructive', baseline: 'border-border-strong', open: 'border-border-strong', undecided: 'border-border-strong' }
+const LINE = { kept: 'var(--success-foreground)', reverted: 'var(--destructive)', open: 'var(--play)', undecided: 'var(--border-strong)' }
 const CELL = 'border-b border-border px-3 py-2.5 align-middle'
 
 /** The versions of a climb: a kept round is one step up, and a reverted one drops below the last kept version. */

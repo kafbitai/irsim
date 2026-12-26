@@ -14,8 +14,10 @@ mock.module('../src/lib/council/evidence', () => ({
     return ['light-1440.png']
   },
 }))
-const { councilNow, runSeatAgain, startCouncil, stopCouncil } = await import('../src/lib/council/council-run')
+const { councilNow, decideClimb, dropSeat, runSeatAgain, skipSeat, startCouncil, stopCouncil } = await import('../src/lib/council/council-run')
 const { latestCouncil, saveCouncil } = await import('../src/lib/council/council-store')
+const { isAtGoal, isKept, judgingSeats, tooFewSeats, whyLost } = await import('../src/lib/council/climb-rule')
+const { codex } = await import('../src/lib/council/agents/codex')
 const { POST } = await import('../src/app/api/council/route')
 
 const criteria = ['Clarity', 'Layout', 'Trust'].map((name) => ({ name, text: `${name} is good.` }))
@@ -125,5 +127,170 @@ describe('a council review', () => {
     expect((await from({ host: 'box.example.com:3000' })).status).toBe(403)
     expect((await from({ host: 'localhost:3000', origin: 'https://example.com' })).status).toBe(403)
     expect((await from({ host: 'localhost:3000' })).status).toBe(400)
+  })
+
+  it('skips a failed seat in a review only when another verdict is in, and can run it again', async () => {
+    standIn('codex', LIMIT)
+    const { id } = await start()
+    const waiting = await until(id, ({ state }) => state === 'waiting')
+    expect(waiting.seats.map(({ run }) => run.state)).toEqual(['done', 'limit'])
+    const done = await skipSeat(id, 1)
+    expect(typeof done).toBe('object')
+    expect((done as Council).state).toBe('done')
+    expect((done as Council).seats[1]?.run.state).toBe('skipped')
+
+    const rerun = await runSeatAgain(id, 1, { agent: 'pi', effort: 'high' })
+    expect(rerun).not.toBe('busy')
+    const finished = await until(id, ({ state, seats }) => state === 'done' && seats[1]?.run.state === 'done')
+    expect(finished.seats[1]?.run.state).toBe('done')
+  })
+
+  it('refuses to skip the only failing seat in a review when no verdict is in', async () => {
+    const council: Council = {
+      id: 'k_none1',
+      page: 'app',
+      board: 'Team',
+      title: 'Team',
+      createdAt: '',
+      criteria,
+      decided: [],
+      images: ['light-1440.png'],
+      seats: [
+        { agent: 'pi', run: { state: 'failed', message: 'boom' } },
+        { agent: 'codex', run: { state: 'limit' } },
+      ],
+      runs: 2,
+      state: 'waiting',
+    }
+    await saveCouncil(council)
+    const refusal = await skipSeat('k_none1', 0)
+    expect(typeof refusal).toBe('string')
+  })
+})
+
+describe('climb seats, rules, and codex effort flag', () => {
+  const verdict = (overall: number, scores = { Clarity: overall, Layout: overall, Trust: overall }) => ({
+    sentence: 'ok',
+    scores,
+    overall,
+    findings: [],
+    strengths: [],
+  })
+
+  const makeClimbCouncil = (id: string, seats = 3): Council => ({
+    id,
+    page: 'app',
+    board: 'Team',
+    title: 'Team',
+    createdAt: '2026-12-26T12:00:00.000Z',
+    criteria,
+    decided: [],
+    images: [],
+    seats: Array.from({ length: seats }, (_, i) => ({
+      agent: (['codex', 'opencode', 'pi'] as const)[i] ?? 'pi',
+      run: { state: 'done' as const, verdict: verdict(8) },
+    })),
+    runs: 6,
+    state: 'waiting',
+    climb: {
+      copy: 'TeamClimb',
+      original: 'abc',
+      builder: { sessionId: 's_old', title: 'Old session', agent: 'claude-code' },
+      budget: 4,
+      step: 'pick',
+      again: Array.from({ length: seats }, () => verdict(7)),
+      noise: 1,
+      lost: 0,
+      versions: [
+        {
+          result: 'baseline',
+          images: ['light-1440.png'],
+          changes: [],
+          verdicts: Array.from({ length: seats }, () => verdict(7)),
+          picks: Array.from({ length: seats }, () => null),
+          newIsA: Array.from({ length: seats }, () => true),
+        },
+        {
+          result: 'open',
+          images: ['light-1440.png'],
+          changes: ['Fix button'],
+          verdicts: Array.from({ length: seats }, () => verdict(8)),
+          picks: Array.from({ length: seats }, () => ({ choice: 'new' as const, reason: 'better' })),
+          newIsA: Array.from({ length: seats }, () => true),
+        },
+      ],
+    },
+  })
+
+  it('keeps scores readable after skipping a seat and counts only judging seats', async () => {
+    const council = makeClimbCouncil('k_skip1', 3)
+    council.seats[1]!.run = { state: 'failed', message: 'pick failed' }
+    const round = council.climb!.versions[1]!
+    round.picks[1] = null
+    round.verdicts[1] = verdict(4) // would be a drop if it counted
+    await saveCouncil(council)
+
+    const after = await skipSeat('k_skip1', 1)
+    expect(typeof after).toBe('object')
+    const updated = (await councilNow('k_skip1'))!
+    const climb = updated.climb!
+    expect(climb.versions[1]?.skipped?.[1]).toBe(true)
+    // Score stays readable!
+    expect(climb.versions[1]?.verdicts[1]?.overall).toBe(4)
+    // Only the 2 judging seats count, and both picked new, with no drop among them.
+    expect(judgingSeats(updated, climb, 1)).toEqual([0, 2])
+    expect(isKept({ ...climb, versions: [climb.versions[0]!, { ...climb.versions[1]!, result: 'open' }] })).toBe(true)
+    expect(whyLost(updated, climb, 1)).toBe('')
+    expect(isAtGoal({ ...climb.versions[1]!, verdicts: [verdict(9), verdict(4), verdict(9)] }, [0, 2])).toBe(true)
+  })
+
+  it('requires 2 seats to decide, and disables skip or drop with 2 seats left', async () => {
+    const council = makeClimbCouncil('k_two1', 2)
+    council.seats[1]!.run = { state: 'failed', message: 'boom' }
+    await saveCouncil(council)
+    expect(tooFewSeats(council, council.climb!)).toBe(true)
+    expect(typeof (await skipSeat('k_two1', 1))).toBe('string')
+    expect(typeof (await dropSeat('k_two1', 1))).toBe('string')
+
+    // Finish here on too few seats leaves the open round as undecided.
+    const finished = await decideClimb('k_two1', 'http://localhost:1', 'finish')
+    expect(typeof finished).toBe('object')
+    expect((finished as Council).state).toBe('done')
+    expect((finished as Council).climb?.versions[1]?.result).toBe('undecided')
+  })
+
+  it('allows dropping a seat from a 3-seat climb and bringing it back resets its scores', async () => {
+    const council = makeClimbCouncil('k_drop1', 3)
+    council.seats[1]!.run = { state: 'failed', message: 'boom' }
+    council.climb!.versions[1]!.verdicts[1] = null
+    council.climb!.versions[1]!.picks[1] = null
+    await saveCouncil(council)
+
+    const dropped = await dropSeat('k_drop1', 1)
+    expect(typeof dropped).toBe('object')
+    const now = (await councilNow('k_drop1'))!
+    expect(now.climb?.dropped?.[1]).toBe(1)
+
+    standIn('opencode', DONE)
+    const back = await runSeatAgain('k_drop1', 1)
+    expect(back).not.toBe('busy')
+    const brought = (await councilNow('k_drop1'))!
+    expect(brought.climb?.dropped?.[1]).toBeNull()
+    expect(brought.climb?.again[1]).toBeNull()
+  })
+
+  it('passes --effort to codex exec instead of deprecated -c model_reasoning_effort', () => {
+    const cmd = codex.start({
+      dir: '/tmp/x',
+      brief: 'hi',
+      images: ['a.png'],
+      schemaFile: '/tmp/x/answer.schema.json',
+      schema: {},
+      model: 'gpt-5',
+      effort: 'high',
+    })
+    expect(cmd.args).toContain('--effort')
+    expect(cmd.args).toContain('high')
+    expect(cmd.args.join(' ')).not.toContain('model_reasoning_effort')
   })
 })

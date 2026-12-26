@@ -1,5 +1,5 @@
 import { AGENT_NAMES } from '../agents'
-import { type Climb, type ClimbVersion, type Council, GOAL } from './council-types'
+import { type Climb, type ClimbVersion, type Council, GOAL, MIN_DECIDING_SEATS } from './council-types'
 import type { Verdict } from './verdict'
 
 /** The index of the last kept version. The copy goes back to it when a round is lost. */
@@ -16,12 +16,45 @@ export const comparedWith = (climb: Climb, round = climb.versions.length - 1): {
 /** One run of one seat. A `score` run goes to the version `of`, and `again` is the second score of the kept version. */
 export type SeatJob = { kind: 'score'; of: number; again?: true } | { kind: 'pick'; of: number }
 
+/** Whether a seat was dropped in or before `round`. */
+export const isDropped = (climb: Climb, seat: number, round = climb.versions.length - 1): boolean => {
+  const from = climb.dropped?.[seat]
+  return typeof from === 'number' && from <= round
+}
+
+/** Whether a seat was skipped in `round`. */
+export const isSkipped = (climb: Climb, seat: number, round = climb.versions.length - 1): boolean =>
+  Boolean(climb.versions[round]?.skipped?.[seat])
+
+/** Whether a seat does not judge `round` (skipped in this round or dropped). */
+export const isOut = (climb: Climb, seat: number, round = climb.versions.length - 1): boolean =>
+  isDropped(climb, seat, round) || isSkipped(climb, seat, round)
+
+/** Seat indices that judge `round`. */
+export const judgingSeats = ({ seats }: Pick<Council, 'seats'>, climb: Climb, round = climb.versions.length - 1): number[] =>
+  seats.map((_, index) => index).filter((index) => !isOut(climb, index, round))
+
+/** Whether one more seat can be skipped or dropped while leaving enough seats to decide. */
+export const canLeaveRound = (council: Pick<Council, 'seats'>, climb: Climb, round = climb.versions.length - 1): boolean =>
+  judgingSeats(council, climb, round).length > MIN_DECIDING_SEATS
+
+/** Whether a climb waits because fewer than 2 judging seats remain able to decide. */
+export const tooFewSeats = (council: Pick<Council, 'seats'>, climb: Climb): boolean => {
+  if (council.seats.length < MIN_DECIDING_SEATS || climb.step === 'capture' || climb.step === 'build') return false
+  const active = judgingSeats(council, climb)
+  const held = (seat: number) => {
+    const state = council.seats[seat]?.run.state
+    return state === 'failed' || state === 'limit' || state === 'stopped'
+  }
+  return active.some(held) && active.filter((seat) => !held(seat)).length < MIN_DECIDING_SEATS
+}
+
 /**
- * What a seat has to do next in this step, or null when it is done. A seat that changed its agent has no scores left,
- * so it first scores the last kept version twice, as every seat did at the start.
+ * What a seat has to do next in this step, or null when it is done or out of this round. A seat that changed its agent
+ * or was brought back has no scores left, so it first scores the last kept version twice, as every seat did at the start.
  */
 export const seatJob = (climb: Climb, seat: number): SeatJob | null => {
-  if (climb.step === 'capture' || climb.step === 'build') return null
+  if (climb.step === 'capture' || climb.step === 'build' || isOut(climb, seat)) return null
   const kept = keptIndex(climb)
   const last = climb.versions.length - 1
   if (!climb.versions[kept]?.verdicts[seat]) return { kind: 'score', of: kept }
@@ -44,8 +77,9 @@ export const movement = (first: Verdict, again: Verdict): number =>
 export type Drop = { seat: number; criterion: string; from: number; to: number }
 
 /** The scores that fell by more than the noise, for each seat the deepest one. */
-export const dropsOf = (kept: ClimbVersion, next: ClimbVersion, noise: number): Drop[] =>
+export const dropsOf = (kept: ClimbVersion, next: ClimbVersion, noise: number, active?: readonly number[]): Drop[] =>
   next.verdicts.flatMap((verdict, seat) => {
+    if (active && !active.includes(seat)) return []
     const old = kept.verdicts[seat]
     if (!verdict || !old) return []
     const falls = [
@@ -56,31 +90,38 @@ export const dropsOf = (kept: ClimbVersion, next: ClimbVersion, noise: number): 
     return deepest ? [{ seat, ...deepest }] : []
   })
 
-/** How many seats must pick the new version: more than half of the full council, so a tie is not enough. */
+/** How many seats must pick the new version: more than half of the seats that judge the round, so a tie is not enough. */
 export const majorityOf = (seats: number): number => Math.floor(seats / 2) + 1
 
-export const newPicks = ({ picks }: ClimbVersion): number => picks.filter((pick) => pick?.choice === 'new').length
+export const newPicks = ({ picks }: ClimbVersion, active?: readonly number[]): number =>
+  picks.filter((pick, seat) => (!active || active.includes(seat)) && pick?.choice === 'new').length
 
-/** Whether a round is kept, or null while a verdict or a pick is missing. */
+/** Whether a round is kept, or null while a verdict or a pick from a judging seat is missing. */
 export const isKept = (climb: Climb): boolean | null => {
-  const next = climb.versions.at(-1)
+  const round = climb.versions.length - 1
+  const next = climb.versions[round]
   const kept = climb.versions[keptIndex(climb)]
   if (!next || !kept || next.result !== 'open') return null
-  if ([...next.verdicts, ...next.picks, ...kept.verdicts].includes(null)) return null
-  return newPicks(next) >= majorityOf(next.verdicts.length) && dropsOf(kept, next, climb.noise).length === 0
+  const active = next.verdicts.map((_, seat) => seat).filter((seat) => !isOut(climb, seat, round))
+  if (active.length === 0) return null
+  if (active.some((seat) => next.verdicts[seat] === null || next.picks[seat] === null || kept.verdicts[seat] === null)) return null
+  return newPicks(next, active) >= majorityOf(active.length) && dropsOf(kept, next, climb.noise, active).length === 0
 }
 
-export const isAtGoal = ({ verdicts }: ClimbVersion): boolean =>
-  verdicts.every((verdict) => verdict !== null && verdict.overall >= GOAL && !verdict.findings.some(({ severity }) => severity === 'high'))
+export const isAtGoal = ({ verdicts }: ClimbVersion, active?: readonly number[]): boolean => {
+  const list = active ? active.map((seat) => verdicts[seat] ?? null) : verdicts
+  return list.length > 0 && list.every((verdict) => verdict !== null && verdict.overall >= GOAL && !verdict.findings.some(({ severity }) => severity === 'high'))
+}
 
 /** Why a round was reverted, such as "most seats did not pick it, and Pi fell by 2". */
 export const whyLost = ({ seats }: Pick<Council, 'seats'>, climb: Climb, round: number): string => {
   const next = climb.versions[round]
   const kept = comparedWith(climb, round)?.version
   if (!next || !kept) return ''
-  const drops = dropsOf(kept, next, climb.noise).map(({ seat, criterion, from, to }) => {
+  const active = judgingSeats({ seats }, climb, round)
+  const drops = dropsOf(kept, next, climb.noise, active).map(({ seat, criterion, from, to }) => {
     const agent = seats[seat]?.agent
     return `${agent ? AGENT_NAMES[agent] : 'a seat'} fell by ${from - to}${criterion === 'Overall' ? '' : ` in ${criterion}`}`
   })
-  return [...(newPicks(next) < majorityOf(next.verdicts.length) ? ['most seats did not pick it'] : []), ...drops].join(', and ')
+  return [...(newPicks(next, active) < majorityOf(active.length) ? ['most seats did not pick it'] : []), ...drops].join(', and ')
 }

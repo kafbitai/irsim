@@ -41,7 +41,7 @@ export const codex: JudgeAgent = {
       ...option('-s', 'read-only'),
       ...option('--output-schema', schemaFile),
       ...option('-m', model ?? userModel()),
-      ...(effort ? ['-c', `model_reasoning_effort="${effort}"`] : []),
+      ...option('--effort', effort),
       ...images.flatMap((name) => ['-i', join(dir, name)]),
       '-',
     ],

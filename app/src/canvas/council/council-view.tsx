@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
 import { AgentLogo } from '../../ui/agent-logo'
+import { judgingSeats, tooFewSeats } from '../../lib/council/climb-rule'
 import type { Climb, Council, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import { Badge, cn } from '../../ui'
@@ -15,11 +16,11 @@ import { roundHref } from '../changes/pairs'
 import { Segments } from '../segments'
 import { postCouncil } from './api'
 import { ClimbHistory } from './climb-history'
-import { builderName, type ClimbAction, climbSteps, climbSummary, climbTone, limitUntil, mostRuns, roundOf, rulesOf, runsText } from './climb-model'
-import { allFindings, findingsPrompt, openSeat, plural, type SeatFinding, SEVERITY, toneOf } from './model'
+import { builderName, type ClimbAction, climbSteps, climbSummary, climbTone, limitUntil, mostRuns, roundOf, rulesOf, runsText, waysOutFor } from './climb-model'
+import { allFindings, doneCount, findingsPrompt, limitText, openSeat, plural, problemSeats, type SeatFinding, SEVERITY, toneOf } from './model'
 import { Action, actionClass, HEADING } from './parts'
 import { RoundTable } from './round-table'
-import { FINDING, FindingText, SeatPanel, SECTION } from './seat-panel'
+import { FINDING, FindingText, SeatPanel, SECTION, WaysSection } from './seat-panel'
 import { localUrl } from '../project'
 
 function Steps({ council }: { council: Council }) {
@@ -137,6 +138,18 @@ function summaryOf(council: Council): { title: string; text: string; actions?: C
   }
   if (council.state === 'stopped') return { title: 'The review is stopped', text: 'Nothing runs. The verdicts that are in stay.' }
   if (council.state === 'failed') return { title: 'The board gave no pictures', text: council.problem ?? 'The board did not render.' }
+  if (council.state === 'waiting') {
+    const held = problemSeats(council)
+    if (doneCount(council) === 0 && held.length > 0) {
+      return { title: 'No seat gave a verdict', text: 'The review waits. It needs at least 1 verdict to end.' }
+    }
+    const seat = council.seats[openSeat(council)]
+    const name = seat ? AGENT_NAMES[seat.agent] : 'A seat'
+    const stay = council.seats.some(({ run }) => run.state === 'done') ? 'The review waits, and the verdicts that are in stay.' : 'The review waits.'
+    if (seat?.run.state === 'failed') return { title: `${name} gave no verdict`, text: `${seat.run.message} ${stay}` }
+    if (seat?.run.state === 'limit') return { title: `${name} reached its usage limit`, text: stay }
+    return { title: 'A seat was stopped', text: stay }
+  }
   const seat = council.seats[openSeat(council)]
   const name = seat ? AGENT_NAMES[seat.agent] : 'A seat'
   const stay = council.seats.some(({ run }) => run.state === 'done') ? 'The review waits, and the verdicts that are in stay.' : 'The review waits.'
@@ -184,10 +197,13 @@ export function CouncilView({
   const stop = () => act(() => postCouncil(localUrl(`/council/${council.id}`), { action: 'stop' }))
   const run = (seat: number, setup?: SeatSetup) =>
     act(() => postCouncil(localUrl(`/council/${council.id}`), { action: 'run', seat, ...(setup ? { setup } : {}) }))
+  const skip = (seat: number) => act(() => postCouncil(localUrl(`/council/${council.id}`), { action: 'skip', seat }))
+  const dropSeat = (seat: number) => act(() => postCouncil(localUrl(`/council/${council.id}`), { action: 'drop', seat }))
 
   const post = (body: unknown) => act(() => postCouncil(localUrl(`/council/${council.id}`), body))
   const { climb } = council
   const builder = climb && sessions.find(({ id }) => id === climb.builder.sessionId)
+  const builderMissing = Boolean(climb && climb.problem?.again === 'ask' && council.state === 'paused' && loaded && !builder)
   const builderNote =
     !climb || climb.step !== 'build' || council.state !== 'running' || !loaded
       ? null
@@ -201,7 +217,11 @@ export function CouncilView({
       ? run(waitsFor)
       : does === 'seat'
         ? setOpen(waitsFor)
-        : post(typeof does === 'string' ? { action: does } : { action: 'use', round: does.use })
+        : typeof does === 'object' && 'runSeat' in does
+          ? run(does.runSeat)
+          : typeof does === 'string'
+            ? post({ action: does, ...(does === 'continue' && builderMissing && sessionId ? { sessionId } : {}) })
+            : post({ action: 'use', round: does.use })
 
   const tabs = climb ? (
     <Segments
@@ -221,6 +241,14 @@ export function CouncilView({
   const done = council.state === 'done' && !climb
   const canStop = council.state === 'paused' || council.state === 'capturing' || council.state === 'running' || council.state === 'waiting'
   const waitsFor = council.state === 'waiting' ? openSeat(council) : -1
+  const heldSeats =
+    council.state === 'waiting'
+      ? problemSeats(council).filter((seat) => !climb || judgingSeats(council, climb).includes(seat))
+      : []
+  const tooFew = Boolean(climb && tooFewSeats(council, climb))
+  const reviewNone = !climb && council.state === 'waiting' && doneCount(council) === 0 && heldSeats.length > 0
+  const showOpenList = (Boolean(climb) && heldSeats.length >= 2) || reviewNone
+  const ways = council.state === 'waiting' && !showOpenList && waitsFor >= 0 ? waysOutFor(council, tooFew ? heldSeats[0] ?? waitsFor : waitsFor) : null
   const drop = (id: string) =>
     setDropped((old) => {
       const next = new Set(old)
@@ -304,7 +332,17 @@ export function CouncilView({
           className="flex flex-col gap-[18px] border-border bg-card px-3 py-4 max-lg:flex-1 max-lg:border-t lg:w-[372px] lg:shrink-0 lg:overflow-auto lg:border-s lg:p-[18px]"
         >
           {open !== null ? (
-            <SeatPanel key={open} council={council} seat={open} agents={agents} onRun={(seat, setup) => void run(seat, setup)} onStop={() => void stop()} onClose={() => setOpen(null)} />
+            <SeatPanel
+              key={open}
+              council={council}
+              seat={open}
+              agents={agents}
+              busy={busy}
+              onRun={(seat, setup) => void run(seat, setup)}
+              onSkip={(seat) => void skip(seat)}
+              onDrop={(seat) => void dropSeat(seat)}
+              onClose={() => setOpen(null)}
+            />
           ) : (
             <>
               <section className={SECTION}>
@@ -315,21 +353,29 @@ export function CouncilView({
                     {builderNote}
                   </p>
                 ) : null}
+                {builderMissing ? <SessionRow sessions={sessions} loaded={loaded} sessionId={sessionId} onPick={pick} compact /> : null}
                 {summary.actions && summary.actions.length > 0 ? (
                   <span className="mt-1 flex flex-wrap gap-2">
                     {summary.actions.map((action) => (
-                      <Action key={action.label} main={action.main ?? false} disabled={busy} onClick={() => void decide(action)}>
+                      <Action
+                        key={action.label}
+                        main={action.main ?? false}
+                        disabled={busy || (action.does === 'continue' && builderMissing && !session)}
+                        onClick={() => void decide(action)}
+                      >
                         {action.label}
                       </Action>
                     ))}
                   </span>
                 ) : null}
-                {waitsFor >= 0 && !climb ? (
+                {waitsFor >= 0 && !climb && !reviewNone ? (
                   <span className="mt-1 flex flex-wrap gap-2">
                     <Action main disabled={busy} onClick={() => void run(waitsFor)}>
-                      {council.seats[waitsFor]?.run.state === 'limit' ? 'Try now' : 'Run this seat again'}
+                      Run again
                     </Action>
-                    <Action onClick={() => setOpen(waitsFor)}>Change this seat</Action>
+                    <Action disabled={busy} onClick={() => setOpen(waitsFor)}>
+                      Change seat
+                    </Action>
                   </span>
                 ) : null}
                 {done ? (
@@ -361,6 +407,34 @@ export function CouncilView({
                   </>
                 ) : null}
               </section>
+              {showOpenList ? (
+                <section className={SECTION}>
+                  <h2 className={HEADING}>Seats without a verdict</h2>
+                  {heldSeats.map((index) => {
+                    const seat = council.seats[index]
+                    if (!seat) return null
+                    const name = AGENT_NAMES[seat.agent]
+                    const text = seat.run.state === 'failed' ? seat.run.message : seat.run.state === 'limit' ? limitText(seat.run) : 'Stopped before it wrote a verdict.'
+                    return (
+                      <div key={index} className={cn(FINDING, 'gap-2')}>
+                        <span className="flex flex-col gap-0.5">
+                          <span className="font-semibold">{name}</span>
+                          <span className="text-muted-foreground">{text}</span>
+                        </span>
+                        <span className="flex flex-wrap gap-2">
+                          <Action aria-label={`Run ${name} again`} disabled={busy} onClick={() => void run(index)}>
+                            Run again
+                          </Action>
+                          <Action aria-label={`Open the seat of ${name}`} disabled={busy} onClick={() => setOpen(index)}>
+                            Open seat
+                          </Action>
+                        </span>
+                      </div>
+                    )
+                  })}
+                </section>
+              ) : null}
+              {ways ? <WaysSection ways={ways} busy={busy} onWay={(does) => (does === 'skip' ? void skip(tooFew ? heldSeats[0] ?? waitsFor : waitsFor) : void dropSeat(tooFew ? heldSeats[0] ?? waitsFor : waitsFor))} /> : null}
               {climb ? <RoundFacts council={council} climb={climb} /> : null}
               {findings.length > 0 && !climb ? <Findings findings={findings} dropped={dropped} {...(done ? { onDrop: drop } : {})} /> : null}
               <section className={SECTION}>
