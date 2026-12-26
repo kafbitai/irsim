@@ -4,6 +4,14 @@ import type { Browser, Page } from 'playwright-core'
 import { BOARD_NAME } from './board-name'
 import { findBrowser } from './browser-path'
 import { dataDir } from './data-dir'
+import {
+  groupPageFindings,
+  resolvePageFindings,
+  runPageChecks,
+  splitFindingsByLevel,
+  type PageCheckConfig,
+  type PageCheckFinding,
+} from './page-checks'
 
 export const READY_TIMEOUT_MS = 15_000
 const SETTLE_MS = 300
@@ -18,7 +26,13 @@ export const EMPTY_WARNING = 'the board renders no text and no image'
 /** Content this many pixels over the frame is not reported: subpixel layout and a 1 px border. */
 export const OVERFLOW_TOLERANCE = 2
 
-export type BoardTarget = { name: string; width: number; height: number }
+export type BoardTarget = {
+  name: string
+  width: number
+  height: number
+  /** Themes to measure page checks in. Empty/omitted means render the board URL once without a theme query. */
+  themes?: Array<'light' | 'dark'>
+}
 
 /** What the page reported while the board booted. `fatal` is set when the board never became ready. */
 export type Signals = {
@@ -30,6 +44,10 @@ export type Signals = {
   empty: boolean
   /** Layout warnings: the rendered content does not fit the frame. */
   layout: string[]
+  /** Findings from rendered page checks (already resolved against rules.json). */
+  findings?: PageCheckFinding[]
+  /** Count of text elements whose contrast axe could not decide. */
+  notMeasuredContrast?: number
 }
 
 export type Inspection = Signals & { png?: Buffer }
@@ -40,6 +58,7 @@ export type CheckResult = {
   ms: number
   errors: string[]
   warnings: string[]
+  notes?: string[]
   screenshot?: string
 }
 
@@ -108,21 +127,25 @@ export const summarize = (
   const known = (message: string): boolean =>
     signals.problems.some((problem) => problem.endsWith(`: ${message}`))
   const fatal = signals.fatal?.replace(/^board error: /, '')
+  const pageSplit = splitFindingsByLevel(signals.findings ?? [], signals.notMeasuredContrast ?? 0)
   const errors = unique([
     ...(signals.fatal && fatal !== undefined && !known(fatal) ? [signals.fatal] : []),
     ...signals.problems,
     ...signals.pageErrors.filter((message) => !known(message)),
     ...signals.consoleErrors.filter((message) => !isEcho(message)),
     ...signals.failedRequests,
+    ...pageSplit.errors,
   ])
   const emptyWarning = signals.empty ? [EMPTY_WARNING] : []
-  const warnings = unique([...signals.layout, ...emptyWarning])
+  const warnings = unique([...signals.layout, ...emptyWarning, ...pageSplit.warnings])
+  const notes = unique(pageSplit.notes)
   return {
     board,
     ok: errors.length === 0 && warnings.length === 0,
     ms,
     errors,
     warnings,
+    ...(notes.length > 0 ? { notes } : {}),
     ...(screenshot ? { screenshot } : {}),
   }
 }
@@ -144,6 +167,11 @@ export const inspectBoard = async (
   base: string,
   target: BoardTarget,
   still?: { at: number; read?: (page: Page) => Promise<void> },
+  checkOptions?: {
+    theme?: 'light' | 'dark'
+    pageChecks?: PageCheckConfig
+    skipScreenshot?: boolean
+  },
 ): Promise<Inspection> => {
   const signals = noSignals()
   const context = await browser.newContext({
@@ -199,7 +227,8 @@ export const inspectBoard = async (
       if (response.status() >= 400)
         signals.failedRequests.push(`${response.status()} ${response.url()}`)
     })
-    await page.goto(`${base}/b/${target.name}`, { waitUntil: 'load' })
+    const themeQuery = checkOptions?.theme ? `?theme=${checkOptions.theme}` : ''
+    await page.goto(`${base}/b/${target.name}${themeQuery}`, { waitUntil: 'load' })
     try {
       await page.waitForFunction(() => (window as unknown as BootState).__checkDone, undefined, {
         timeout: READY_TIMEOUT_MS,
@@ -272,7 +301,16 @@ export const inspectBoard = async (
       width: target.width,
       height: target.height,
     })
+    if (checkOptions?.pageChecks) {
+      const pageOut = await runPageChecks(page, target.name, checkOptions.pageChecks, {
+        ...(checkOptions.theme ? { theme: checkOptions.theme } : {}),
+        width: target.width,
+      })
+      signals.findings = resolvePageFindings(pageOut.findings, checkOptions.pageChecks)
+      signals.notMeasuredContrast = pageOut.notMeasuredContrast
+    }
     await still?.read?.(page)
+    if (checkOptions?.skipScreenshot) return snapshot(signals)
     const png = await page.screenshot({ type: 'png', ...(still === undefined ? {} : { animations: 'disabled' as const }) })
     return { ...snapshot(signals), png }
   } finally {
@@ -354,11 +392,15 @@ const firstLine = (error: unknown): string =>
   (error instanceof Error ? error.message.split('\n')[0] : String(error)) || 'check failed'
 
 /** Checks the boards, three at a time, and writes a PNG per rendered board to `checksDir()`. */
-export const checkBoards = async (base: string, targets: BoardTarget[]): Promise<CheckResult[]> =>
+export const checkBoards = async (
+  base: string,
+  targets: BoardTarget[],
+  pageChecks?: PageCheckConfig,
+): Promise<CheckResult[]> =>
   withBrowser(async (browser) => {
     const dir = checksDir()
     await mkdir(dir, { recursive: true })
-    const results: CheckResult[] = []
+    const raw: Array<{ target: BoardTarget; inspection: Inspection; screenshot?: string; ms: number }> = []
     const queue = [...targets]
     const worker = async (): Promise<void> => {
       for (let target = queue.shift(); target; target = queue.shift()) {
@@ -367,8 +409,27 @@ export const checkBoards = async (base: string, targets: BoardTarget[]): Promise
         if (!BOARD_NAME.test(target.name)) {
           inspection = { ...noSignals(), fatal: `invalid board name ${target.name}` }
         } else {
+          const themes = target.themes && target.themes.length > 0 ? target.themes : [undefined]
           try {
-            inspection = await inspectBoard(browser, base, target)
+            inspection = await inspectBoard(browser, base, target, undefined, {
+              ...(themes[0] ? { theme: themes[0] } : {}),
+              ...(pageChecks ? { pageChecks } : {}),
+            })
+            if (pageChecks && !inspection.fatal && themes.length > 1) {
+              const allFindings = [...(inspection.findings ?? [])]
+              let notMeasured = inspection.notMeasuredContrast ?? 0
+              for (const extraTheme of themes.slice(1)) {
+                const second = await inspectBoard(browser, base, target, undefined, {
+                  ...(extraTheme ? { theme: extraTheme } : {}),
+                  pageChecks,
+                  skipScreenshot: true,
+                })
+                allFindings.push(...(second.findings ?? []))
+                notMeasured += second.notMeasuredContrast ?? 0
+              }
+              inspection.findings = allFindings
+              inspection.notMeasuredContrast = notMeasured
+            }
           } catch (error) {
             inspection = { ...noSignals(), fatal: firstLine(error) }
           }
@@ -382,10 +443,23 @@ export const checkBoards = async (base: string, targets: BoardTarget[]): Promise
           await rename(temporary, screenshot)
         }
         const ms = Math.round(performance.now() - started)
-        results.push(summarize(target.name, inspection, ms, screenshot))
+        raw.push({ target, inspection, ...(screenshot ? { screenshot } : {}), ms })
       }
     }
     await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()))
     const order = new Map(targets.map((target, index) => [target.name, index]))
-    return results.sort((a, b) => (order.get(a.board) ?? 0) - (order.get(b.board) ?? 0))
+    raw.sort((a, b) => (order.get(a.target.name) ?? 0) - (order.get(b.target.name) ?? 0))
+    if (raw.length > 1 && pageChecks) {
+      const grouped = groupPageFindings(raw.flatMap((one) => one.inspection.findings ?? []))
+      const byBoard = new Map<string, PageCheckFinding[]>()
+      for (const finding of grouped) {
+        const list = byBoard.get(finding.board) ?? []
+        list.push(finding)
+        byBoard.set(finding.board, list)
+      }
+      for (const one of raw) {
+        one.inspection.findings = byBoard.get(one.target.name) ?? []
+      }
+    }
+    return raw.map((one) => summarize(one.target.name, one.inspection, one.ms, one.screenshot))
   })

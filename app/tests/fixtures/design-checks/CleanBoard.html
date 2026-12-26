@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>Clean board</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      body { margin: 0; }
+      .clean {
+        font-family: "Helvetica Neue", Helvetica, sans-serif;
+        background: #ffffff;
+        color: #14161a;
+        padding: 24px;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      .clean h1 { font-size: 20px; margin: 0 0 12px; }
+      .clean p { font-size: 14px; color: #3a3f4a; margin: 0 0 16px; }
+      .clean button {
+        font-family: inherit;
+        font-size: 14px;
+        padding: 8px 16px;
+        min-height: 36px;
+        border: 1px solid #1d4ed8;
+        border-radius: 6px;
+        background: #1d4ed8;
+        color: #ffffff;
+        cursor: pointer;
+      }
+      .clean button:focus-visible { outline: 2px solid #14161a; outline-offset: 2px; }
+      .clean button:disabled { opacity: 0.45; }
+    </style>
+    <main class="clean">
+      <h1>Account settings</h1>
+      <p>Update your display name and email preferences.</p>
+      <button type="button">Save changes</button>
+      <button type="button" disabled style="margin-left: 8px;">Archive account</button>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"$preview":{"width":640,"height":400}}'></script>
+</body>
+</html>

@@ -36,6 +36,7 @@ export type CheckResult = {
   ms: number
   errors: string[]
   warnings: string[]
+  notes?: string[]
   screenshot?: string
 }
 export type LintProblem = {

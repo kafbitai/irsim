@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "reuse-repeated-elements",
+      "title": "Reuse repeated elements",
+      "category": "Components",
+      "severity": "warning",
+      "enforcement": "agent-only",
+      "enabled": true,
+      "description": "Draw an element once as a component when two or more boards need it, then import it."
+    },
+    {
+      "id": "use-design-tokens-only",
+      "title": "Use design tokens only",
+      "category": "Tokens",
+      "severity": "error",
+      "enforcement": "auto-lint",
+      "enabled": true,
+      "description": "Take every color and radius from the project tokens. Do not write a hex color in a board.",
+      "lintCode": "board-raw-value"
+    },
+    {
+      "id": "support-light-dark-themes",
+      "title": "Support light and dark",
+      "category": "Tokens",
+      "severity": "error",
+      "enforcement": "auto-lint",
+      "enabled": true,
+      "description": "Give every board a theme option and pass it to the components it imports.",
+      "lintCode": "board-theme"
+    },
+    {
+      "id": "keep-within-preview-bounds",
+      "title": "Fit the frame",
+      "category": "Layout",
+      "severity": "warning",
+      "enforcement": "agent-only",
+      "enabled": false,
+      "description": "Keep the content inside the frame so nothing is cut off."
+    },
+    {
+      "id": "no-decorative-slop",
+      "title": "Keep surfaces calm",
+      "category": "Visual identity",
+      "severity": "guidance",
+      "enforcement": "agent-only",
+      "enabled": true,
+      "description": "Use thin borders and light shadows. Do not add decorative gradients."
+    }
+  ],
+  "checks": {},
+  "exceptions": [
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasFrame:48",
+      "reason": "Known baseline: Play label is 4.48:1 on #efefed; fix with app/src/canvas in a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasAppMobile:62",
+      "reason": "Known baseline: sample dialog body stays light in dark state board; fix with a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasAppMobile:66",
+      "reason": "Known baseline: sample dialog Delete button contrast; fix with a paired UI PR."
+    },
+    {
+      "check": "focus-visible",
+      "board": "*",
+      "match": "CanvasInspector:47",
+      "reason": "Known baseline: color swatch removes outline; fix with app/src/canvas in a paired UI PR."
+    },
+    {
+      "check": "focus-visible",
+      "board": "*",
+      "match": "CloudWorkspaceCreate:25",
+      "reason": "Known baseline: color swatch removes outline; fix in a cloud board UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasComposer:34",
+      "reason": "Known baseline: disabled Send control styled with opacity only; add disabled/aria-disabled in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasContextMenu:23",
+      "reason": "Known baseline: disabled menu item styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasContextMenu:26",
+      "reason": "Known baseline: disabled Copy as HTML item styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasPages:25",
+      "reason": "Known baseline: dimmed search bar in server-stopped state board; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasPages:28",
+      "reason": "Known baseline: dimmed Design system button in server-stopped state board; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasPages:29",
+      "reason": "Known baseline: dimmed Settings button in server-stopped state board; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasPlayView:43",
+      "reason": "Known baseline: dimmed Comment button in server-stopped state board; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasPromptThread:41",
+      "reason": "Known baseline: dimmed Reply button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasPromptThread:43",
+      "reason": "Known baseline: dimmed Reply to reopen button in resolved thread; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasSession:29",
+      "reason": "Known baseline: dimmed session row button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasSession:31",
+      "reason": "Known baseline: dimmed session picker button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasThread:100",
+      "reason": "Known baseline: dimmed Send comments button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasThread:80",
+      "reason": "Known baseline: dimmed Reply button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasTopBar:26",
+      "reason": "Known baseline: dimmed Approve all and build button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "disabled-not-marked",
+      "board": "*",
+      "match": "CanvasTopBar:39",
+      "reason": "Known baseline: dimmed Reorganize frames button styled with opacity only; fix in a paired UI PR."
+    }
+  ]
+}

@@ -25,6 +25,41 @@ export const CHECK_DEFAULTS = {
     title: 'Support light and dark',
     description: 'Give every board a theme option and pass it to the components it imports.',
   },
+  'text-contrast': {
+    level: 'warning',
+    title: 'Text contrast',
+    description: 'Keep text contrast at least 4.5:1, or 3:1 for large text, in light and dark.',
+  },
+  'disabled-not-marked': {
+    level: 'warning',
+    title: 'Disabled controls marked',
+    description: 'Mark dimmed controls with disabled or aria-disabled so they are not flagged as low contrast.',
+  },
+  'control-name': {
+    level: 'warning',
+    title: 'Controls have names',
+    description: 'Give every button, link, input, select, and image an accessible name or alt text.',
+  },
+  'tap-size': {
+    level: 'warning',
+    title: 'Tap target size',
+    description: 'Keep interactive targets at least 24 px with enough spacing (or set min: 44 for phone boards).',
+  },
+  'focus-visible': {
+    level: 'warning',
+    title: 'Visible focus indicator',
+    description: 'Show a visible outline, shadow, border, or background change when a control has keyboard focus.',
+  },
+  'text-cut': {
+    level: 'warning',
+    title: 'Text not cut off',
+    description: 'Do not clip text inside a hidden-overflow box without an ellipsis or line clamp.',
+  },
+  'font-count': {
+    level: 'warning',
+    title: 'Font families',
+    description: 'Use at most 2 non-monospace font families, and avoid controls in the browser default font.',
+  },
 }
 
 /** The starter rules that apply when a project has no `design/rules.json`. */

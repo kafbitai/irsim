@@ -114,7 +114,7 @@ describe('irsim rules', () => {
     const result = runRules()
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('board-raw-value [warning]')
-    expect(result.stdout).toContain('Rules: 2 checks on, 0 off, 0 exceptions.')
+    expect(result.stdout).toContain('Rules: 9 checks on, 0 off, 0 exceptions.')
   })
 
   it('prints JSON with checks overrides and exceptions', () => {
@@ -131,6 +131,6 @@ describe('irsim rules', () => {
     const parsed = JSON.parse(result.stdout)
     expect(parsed.checks['board-raw-value'].level).toBe('error')
     expect(parsed.checks['board-theme'].level).toBe('off')
-    expect(parsed.summary).toBe('Rules: 1 check on, 1 off, 1 exception.')
+    expect(parsed.summary).toBe('Rules: 8 checks on, 1 off, 1 exception.')
   })
 })
