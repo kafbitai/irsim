@@ -242,6 +242,26 @@ export const climbSummary = (council: Council, climb: Climb): { title: string; t
   }
   const title = `Round ${round}`
   if (climb.step === 'build') return { title, text: `${builder} has the findings and changes the copy of the board. The seats start when it answers that it is done.`, actions: [] }
+  const active = judgingSeats(council, climb, round)
+  const skipped = council.seats.flatMap((seat, index) => (isSkipped(climb, index, round) ? [AGENT_NAMES[seat.agent]] : []))
+  const dropped = council.seats.flatMap((seat, index) => (isDropped(climb, index, round) ? [AGENT_NAMES[seat.agent]] : []))
+  const leftNames = listNames(active.map((index) => (council.seats[index] ? AGENT_NAMES[council.seats[index].agent] : 'a seat')))
+  if (skipped.length > 0) {
+    const names = listNames(skipped)
+    return {
+      title: `Round ${round}, without ${names}`,
+      text: `You skipped ${names} in this round, so ${skipped.length === 1 ? 'its answers do' : 'their answers do'} not count. ${leftNames} decide the round. ${names} ${skipped.length === 1 ? 'is' : 'are'} back in round ${round + 1}.`,
+      actions: [],
+    }
+  }
+  if (dropped.length > 0) {
+    const names = listNames(dropped)
+    return {
+      title: `Round ${round}, without ${names}`,
+      text: `You dropped ${names}, so ${leftNames} judge from here on. Open ${dropped.length === 1 ? 'its seat' : 'their seats'} to bring ${dropped.length === 1 ? 'it' : 'them'} back.`,
+      actions: [],
+    }
+  }
   if (climb.step === 'pick') return { title, text: 'Each seat sees the last kept version and the new one as A and B, in random order.', actions: [] }
   const changes = climb.versions[round]?.changes.length ?? 0
   return { title, text: `${changes > 0 ? `${builder} made ${plural(changes, 'change')}. ` : ''}The seats score the new version now. No seat sees the scores of another.`, actions: [] }
