@@ -16,6 +16,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
+import { WAKE_PROMPT } from '../src/lib/wake-codex'
 import type { AddressInfo, Socket } from 'node:net'
 
 import { fileURLToPath } from 'node:url'
@@ -312,6 +313,20 @@ describe('bridge', () => {
       JSON.stringify({ session_id: 'abc123def', cwd: ROOT, stop_hook_active: true }),
     )
     expect(JSON.parse(out)).toEqual({})
+  })
+
+  it('drops a Codex wake only when nothing is queued any more', async () => {
+    const wake = async (prompt: string) =>
+      JSON.parse(
+        await bridge(
+          ['hook', 'codex', 'UserPromptSubmit'],
+          JSON.stringify({ session_id: 'abc123def', cwd: ROOT, prompt }),
+        ),
+      )
+    expect((await wake(WAKE_PROMPT)).hookSpecificOutput.additionalContext).toBe(claimText)
+    claimed = false
+    expect((await wake(WAKE_PROMPT)).decision).toBe('block')
+    expect(await wake('go on')).toEqual({})
   })
 
   it('adds comments to a Codex user prompt as context', async () => {

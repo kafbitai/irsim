@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import type { BoardApproval, PageApprovals } from '../../lib/comments-types'
+import { projectUrl } from '../project'
 import { useMountEffect } from '../use-mount-effect'
 
 export type { BoardApproval }
@@ -35,7 +36,7 @@ export function useApprovals(pageId: string) {
   const refetch = useCallback(async () => {
     const ticket = ++latest.current
     try {
-      const response = await fetch(`/api/approvals?page=${encodeURIComponent(pageId)}`, {
+      const response = await fetch(projectUrl('approvals.list', {}, { page: pageId }), {
         cache: 'no-store',
       })
       if (!response.ok || ticket !== latest.current) return
@@ -60,7 +61,7 @@ export function useApprovals(pageId: string) {
     async ({ board, sessionId, note }: ApproveInput) => {
       const hash = hashes.current[board]
       if (!hash) throw new Error('The board is still loading. Try again.')
-      const response = await fetch('/api/approvals', {
+      const response = await fetch(projectUrl('approvals.create'), {
         method: 'POST',
         cache: 'no-store',
         headers: { 'content-type': 'application/json' },
@@ -81,7 +82,7 @@ export function useApprovals(pageId: string) {
     async ({ boards, sessionId, note }: { boards: string[]; sessionId: string; note: string }) => {
       const entries = boards.map((board) => ({ board, hash: hashes.current[board] }))
       if (entries.some((entry) => !entry.hash)) throw new Error('The boards are still loading. Try again.')
-      const response = await fetch('/api/approvals', {
+      const response = await fetch(projectUrl('approvals.create'), {
         method: 'POST',
         cache: 'no-store',
         headers: { 'content-type': 'application/json' },

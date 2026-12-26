@@ -6,5 +6,6 @@ export function currentFormOf(source: string): string
 export function legacyFormOf(source: string): string
 export function hasLegacyForm(source: string): boolean
 export function keepsScriptTag(source: string): boolean
+export function importsOf(source: string): string[]
 export function boardFileName(dir: string, name: string): string | null
 export function listBoards(dir: string): { name: string; file: string; legacy: boolean }[]

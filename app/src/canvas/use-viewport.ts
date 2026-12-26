@@ -9,6 +9,7 @@ type Options = {
   layout: Layout
   pageId: string
   focus: string | null
+  phone: boolean
   hand: boolean
   marquee: boolean
   marqueeRef: RefObject<HTMLDivElement | null>
@@ -25,6 +26,7 @@ export function useViewport({
   layout,
   pageId,
   focus,
+  phone,
   hand,
   marquee,
   marqueeRef,
@@ -42,6 +44,7 @@ export function useViewport({
     layout,
     pageId,
     focus,
+    phone,
     onCommit,
   })
   const { wheelRef, setSpace, handlers } = useGestures({

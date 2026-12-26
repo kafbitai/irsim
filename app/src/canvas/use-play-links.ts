@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { fromFrame } from './board-frame'
+import { projectUrl } from './project'
 import { useMountEffect } from './use-mount-effect'
 
 type LinkMessage = { type?: unknown; board?: unknown; details?: { target?: unknown; href?: unknown } }
@@ -15,7 +17,7 @@ export const playHref = (page: string, board: string, mode: PlayMode) =>
 
 /** The page that holds `board`; `null` when no page lists it. Throws when the server cannot answer. */
 export async function findBoardPage(board: string): Promise<string | null> {
-  const response = await fetch(`/api/boards/${encodeURIComponent(board)}`, { cache: 'no-store' })
+  const response = await fetch(projectUrl('boards.find', { board }), { cache: 'no-store' })
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = (await response.json()) as { page?: unknown }
@@ -39,7 +41,7 @@ export function usePlayLinks(onNavigate: (from: string, target: string) => void)
   // Syncs with messages from the frames, an external system.
   useMountEffect(() => {
     const onMessage = (event: MessageEvent<LinkMessage>) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       const { type, board, details } = event.data ?? {}
       if (type === 'navigate' && typeof board === 'string' && typeof details?.target === 'string') {
         latest.current(board, details.target)

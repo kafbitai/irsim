@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import type { Camera } from './camera'
-import { boardRegion, boundsOf, fitRect, layoutOf } from './geometry'
+import { boardRegion, boundsOf, fitPage, fitRect, layoutOf } from './geometry'
 import type { Selection } from './selection'
 import type { PlacedSection } from './sections'
 import type { useBoardLayout } from './use-board-layout'
@@ -35,6 +35,7 @@ export function useBoardEditing({
   edit,
   selection,
   moving,
+  phone,
   onSelect,
   dropAreas,
   onTarget,
@@ -45,6 +46,7 @@ export function useBoardEditing({
   edit: Edit
   selection: Selection
   moving: boolean
+  phone: boolean
   onSelect: (name: string) => void
   dropAreas?: (() => PlacedSection[]) | undefined
   onTarget?: ((id: string | null) => void) | undefined
@@ -73,7 +75,7 @@ export function useBoardEditing({
   const actions = useMemo(
     () => ({
       ...cameraActions,
-      fit: () => camera.go(fitRect(placedLayout.all, camera.size)),
+      fit: () => camera.go(fitPage(placedLayout, camera.size, phone)),
       focusBoard: (name: string) => {
         const board = boards.find((candidate) => candidate.name === name)
         if (board) camera.go(fitRect(boardRegion(board), camera.size, FOCUS_PADDING))
@@ -85,7 +87,7 @@ export function useBoardEditing({
         if (region) camera.go(fitRect(region, camera.size, FOCUS_PADDING))
       },
     }),
-    [boards, camera, cameraActions, placedLayout],
+    [boards, camera, cameraActions, phone, placedLayout],
   )
 
   const nudges = useMemo(() => {

@@ -5,8 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../ui'
 import { ChevronLeft } from '../ui/icons'
+import { BOARD_FRAME } from './board-frame'
+import { storageName, useBoardStorage } from './board-storage'
 import { Shell, Status } from './canvas'
+import { frameUrl, projectUrl } from './project'
 import type { ManifestBoard, PageManifest } from './types'
+import { pairHref } from './changes/pairs'
 import { useEvents } from './comments/use-events'
 import { useApi } from './use-api'
 import { useTheme } from './use-theme'
@@ -75,6 +79,7 @@ function Pills<T extends string>({
 
 function Column({
   board,
+  differencesHref,
   base,
   width,
   narrow,
@@ -87,6 +92,8 @@ function Column({
   onChoose,
 }: {
   board: ManifestBoard
+  /** The address that shows how a variant differs from its original, or null for the original. */
+  differencesHref: string | null
   base: boolean
   width: number
   narrow: boolean
@@ -138,7 +145,6 @@ function Column({
   useEffect(() => {
     if (!mount) return
     const onMessage = (event: MessageEvent<{ type?: unknown }>) => {
-      if (event.origin !== window.location.origin) return
       if (event.source !== frame.current?.contentWindow) return
       if (event.data?.type === 'ready' || event.data?.type === 'error') settle()
     }
@@ -175,7 +181,17 @@ function Column({
             </span>
           ) : null}
         </div>
-        <span className="max-w-full truncate text-xs text-muted-foreground">{board.name}</span>
+        <div className="flex max-w-full items-center justify-center gap-2 text-xs">
+          <span className="min-w-0 truncate text-muted-foreground">{board.name}</span>
+          {differencesHref ? (
+            <Link
+              href={differencesHref}
+              className="shrink-0 font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              Show differences
+            </Link>
+          ) : null}
+        </div>
       </div>
       <div ref={measure} className="min-h-0 flex-1">
         <div
@@ -190,9 +206,10 @@ function Column({
               <iframe
                 ref={frame}
                 key={board.hash}
-                src={`/b/${encodeURIComponent(board.name)}?h=${board.hash}`}
+                src={frameUrl(board.name, { h: board.hash })}
                 title={board.name}
-                sandbox="allow-scripts allow-same-origin"
+                name={storageName()}
+                {...BOARD_FRAME}
                 className="absolute top-0 left-0 block origin-top-left border-0 bg-white"
                 style={{ width, height, transform: `scale(${k})` }}
               />
@@ -286,7 +303,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
     setPending(true)
     setError(null)
     try {
-      const response = await fetch('/api/variants/choose', {
+      const response = await fetch(projectUrl('variants.choose'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ page: manifest.id, base: base.name, pick }),
@@ -362,6 +379,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
           <Column
             key={board.name}
             board={board}
+            differencesHref={index === 0 ? null : pairHref(manifest.id, base, board)}
             base={index === 0}
             width={width}
             narrow={narrow}
@@ -381,7 +399,8 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
 
 /** `/p/<page>/compare/<base>`: the base board and its variants side by side, live, with a Choose for each. */
 export function CompareRoute({ pageId, base }: { pageId: string; base: string }) {
-  const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
+  useBoardStorage()
+  const manifest = useApi<PageManifest>(projectUrl('pages.read', { page: pageId }))
   const { refetch, catchUp } = manifest
   const refresh = useCallback(() => refetch(), [refetch])
   useEvents({ onBoard: refresh, onComments: noop, onShared: refresh, onCanvas: refresh, onRevision: catchUp })
@@ -394,6 +413,7 @@ export function CompareRoute({ pageId, base }: { pageId: string; base: string })
         <Status
           state={manifest.status === 'ready' ? { status: 'missing' } : manifest}
           missing={`No board named ${base} on ${pageId}.`}
+          onRetry={refresh}
         />
       )}
     </Shell>

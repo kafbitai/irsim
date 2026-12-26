@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { fromFrame } from './board-frame'
 import { type Command, commandFor, modChord, zoomChord } from './keymap'
 
 /** A handler that returns `false` did not handle the key, so the browser keeps its default action. */
@@ -64,7 +65,7 @@ export function useShortcuts(handlers: CommandHandlers, onSpace: (held: boolean)
     const onBlur = () => onSpace(false)
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; details?: { command?: string } } | null
-      if (data?.type !== 'zoom-chord') return
+      if (data?.type !== 'zoom-chord' || !fromFrame(event)) return
       const command = data.details?.command
       if (command === 'zoom-in' || command === 'zoom-out') handlers[command]?.()
     }

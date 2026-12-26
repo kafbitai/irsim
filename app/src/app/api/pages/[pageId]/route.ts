@@ -1,4 +1,4 @@
-import { readCanvasPages } from '../../../../lib/canvas-pages'
+import { readCanvasPages, withCanvasProblem } from '../../../../lib/canvas-pages'
 import { boardFileName } from '../../../../lib/board-file.mjs'
 import { closureOf } from '../../../../lib/closure'
 import { designRevision, REVISION_HEADER } from '../../../../lib/design-revision'
@@ -11,11 +11,7 @@ import { fillsWindow } from '../../../../lib/page-fill'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ pageId: string }> },
-): Promise<Response> {
-  const { pageId } = await params
+const answer = async (pageId: string): Promise<Response> => {
   const revision = await designRevision()
   const page = (await readCanvasPages()).find((candidate) => candidate.id === pageId)
   if (!page) return Response.json({ error: `no page named ${pageId}` }, { status: 404 })
@@ -68,4 +64,12 @@ export async function GET(
     { id: page.id, title: page.title, sections, boards },
     { headers: { [REVISION_HEADER]: revision } },
   )
+}
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ pageId: string }> },
+): Promise<Response> {
+  const { pageId } = await params
+  return withCanvasProblem(() => answer(pageId))
 }

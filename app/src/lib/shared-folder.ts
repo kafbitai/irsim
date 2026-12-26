@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { designDir } from './design-dir'
+import { inlineSharedCss } from './shared-css.mjs'
 
 export type Shared = { css: string; modules: string[]; stamp: string; content: string }
 
@@ -47,6 +48,7 @@ export const readShared = async (): Promise<Shared> => {
   const stamp = files.length === 0 ? 'none' : digest(files.map((file) => file.stamp).join('\n'))
   const cached = cache.get(root)
   if (cached && cached.stamp === stamp) return cached
+  const known = new Set(files.map((file) => file.path))
   const parts: Buffer[] = []
   let css = ''
   const modules: string[] = []
@@ -58,7 +60,7 @@ export const readShared = async (): Promise<Shared> => {
       continue
     }
     parts.push(Buffer.from(`${path}\0`), bytes)
-    if (path.endsWith('.css')) css += `/* ${path} */\n${bytes.toString('utf8')}\n`
+    if (path.endsWith('.css')) css += `/* ${path} */\n${inlineSharedCss(bytes.toString('utf8'), path, known)}\n`
     else if (path.endsWith('.js') || path.endsWith('.mjs')) modules.push(path)
   }
   const shared = { css, modules, stamp, content: digest(parts) }

@@ -1,10 +1,10 @@
-import { readCanvasPages } from '../../../lib/canvas-pages'
+import { readCanvasPages, withCanvasProblem } from '../../../lib/canvas-pages'
 import { designRevision, REVISION_HEADER } from '../../../lib/design-revision'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-export async function GET(): Promise<Response> {
+const answer = async (): Promise<Response> => {
   const revision = await designRevision()
   const pages = await readCanvasPages()
   return Response.json(
@@ -18,3 +18,5 @@ export async function GET(): Promise<Response> {
     { headers: { [REVISION_HEADER]: revision } },
   )
 }
+
+export const GET = (): Promise<Response> => withCanvasProblem(answer)

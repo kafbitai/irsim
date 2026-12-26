@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -15,7 +16,7 @@ import { cn } from '../ui/cn'
 import { DEVICE_PRESETS, presetLabel } from '../lib/view-label'
 import { clampSide, type PresetId, type ViewportState, type ZoomMode } from './viewport'
 
-type Entry = { id: PresetId; label: string; hint: string }
+export type Entry = { id: PresetId; label: string; hint: string }
 
 const size = (width: number, height: number) => `${width} × ${height}`
 
@@ -30,6 +31,47 @@ const DEVICES: Entry[] = DEVICE_PRESETS.map((preset) => ({
   label: preset.label,
   hint: size(preset.width, preset.height),
 }))
+
+/** The sizes of the compact sheet. Responsive is left out: its edges are too thin to drag by touch. */
+export const sizeEntries = (board: { width: number; height: number }): Entry[] => [
+  { id: 'fit', label: 'Fit window', hint: '' },
+  ...DEVICES,
+  { id: 'board', label: 'Board size', hint: size(board.width, board.height) },
+]
+
+/** The zoom choices, opened by `children`. */
+export function ZoomMenu({
+  zoom,
+  onZoom,
+  children,
+}: {
+  zoom: ZoomMode
+  onZoom: (mode: ZoomMode) => void
+  children: ReactNode
+}) {
+  return (
+    <DropdownMenu dir="ltr">
+      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      <DropdownMenuContent lang="en" align="end" aria-label="Zoom" className="w-62 p-1">
+        {ZOOMS.map((entry) => (
+          <DropdownMenuItem
+            key={entry.id}
+            role="menuitemradio"
+            aria-checked={zoom === entry.id}
+            className="min-h-8 gap-2 px-2 text-[13px]"
+            onSelect={() => onZoom(entry.id)}
+          >
+            <span className="inline-flex w-3.5 shrink-0">
+              {zoom === entry.id ? <Check className="size-3.5" /> : null}
+            </span>
+            <span className="flex-1">{entry.label}</span>
+            <span className="text-xs text-muted-foreground">{entry.hint}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 function SideInput({
   label,
@@ -175,37 +217,18 @@ export function ViewportBar({
         onClick={onTouch}
         className={cn('size-8', touch ? 'bg-secondary text-foreground' : '')}
       />
-      <DropdownMenu dir="ltr">
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Zoom"
-            disabled={zoomDisabled}
-            className="text-muted-foreground tabular-nums aria-expanded:bg-secondary"
-          >
-            {`${Math.round(scale * 100)}%`}
-            <ChevronDown className="size-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent lang="en" align="end" aria-label="Zoom" className="w-62 p-1">
-          {ZOOMS.map((entry) => (
-            <DropdownMenuItem
-              key={entry.id}
-              role="menuitemradio"
-              aria-checked={zoom === entry.id}
-              className="min-h-8 gap-2 px-2 text-[13px]"
-              onSelect={() => onZoom(entry.id)}
-            >
-              <span className="inline-flex w-3.5 shrink-0">
-                {zoom === entry.id ? <Check className="size-3.5" /> : null}
-              </span>
-              <span className="flex-1">{entry.label}</span>
-              <span className="text-xs text-muted-foreground">{entry.hint}</span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ZoomMenu zoom={zoom} onZoom={onZoom}>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Zoom"
+          disabled={zoomDisabled}
+          className="text-muted-foreground tabular-nums aria-expanded:bg-secondary"
+        >
+          {`${Math.round(scale * 100)}%`}
+          <ChevronDown className="size-3.5" />
+        </Button>
+      </ZoomMenu>
     </div>
   )
 }

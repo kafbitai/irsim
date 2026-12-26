@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { boardFileName, legacyFormOf } from './board-file.mjs'
+import { boardFileName, importsOf, legacyFormOf } from './board-file.mjs'
 import { BOARD_NAME } from './board-name'
+import { stableJson } from './compare-designs.mjs'
 import { designDir } from './design-dir'
 import { readShared, type Shared } from './shared-folder'
+
+export { importsOf }
 
 /**
  * `hash` follows file stamps (mtime and size), cheap for caching. `content` follows the sources
@@ -32,22 +35,11 @@ type Entry = {
   propsKey: string
 }
 
-const IMPORT = /<(?:dc-import|import)\s+name=(?:"([^"]*)"|'([^']*)')/g
-
 const cache = new Map<string, Entry>()
 const canvasCache = new Map<string, CanvasIndex>()
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-
-export const stableJson = (value: unknown): string => {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value)
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, entry]) => entry !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-  return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(',')}}`
-}
 
 const frameConfigOf = async (dir: string, board: string): Promise<FrameConfig> => {
   const file = join(dir, 'canvas.json')
@@ -88,16 +80,6 @@ const frameConfigOf = async (dir: string, board: string): Promise<FrameConfig> =
     canvasCache.set(dir, index)
   }
   return index.frames.get(board) ?? { source: board, propsKey: '' }
-}
-
-/** The `name` of every `<import>` or `<dc-import>` in a board source, unique, in order of first use. */
-export const importsOf = (source: string): string[] => {
-  const names = new Set<string>()
-  for (const match of source.matchAll(IMPORT)) {
-    const name = match[1] ?? match[2]
-    if (name) names.add(name)
-  }
-  return [...names]
 }
 
 const stampOf = async (dir: string, name: string): Promise<string> => {

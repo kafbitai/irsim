@@ -1,91 +1,85 @@
 import type { Camera } from '../camera'
-import { wheelView } from '../wheel'
 
 const FORWARDED_KEYS = new Set([' ', 'c', 'v', 'h'])
-const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
+
+type InputMessage = { type?: unknown; details?: unknown }
+
+type Point = { x: number; y: number }
+type Drag = { screen: Point; client: Point; view: Point; scale: number; ownProcess: boolean | null }
+
+const DECIDES = 4
+
+const pointOf = (x: unknown, y: unknown): Point | null =>
+  typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null
 
 /**
- * A live frame in comment mode takes the pointer, so the wheel, a middle-button drag and the tool
- * keys would never reach the canvas. This hands them to the camera and the window shortcuts.
- * Pointerdown and mousedown are captured because the frame's picker stops them at the document.
+ * Whether the frame runs in a process of its own. There the browser does not know that the canvas scales
+ * the frame, and `screenX` moves as far as `clientX` does. Null when the pointer moved too little to tell.
  */
-export function attachFrameInput(win: Window, camera: Camera, viewport: HTMLElement): () => void {
-  const doc = win.document
-  const frame = win.frameElement
-  if (!frame) return () => {}
+export const inOwnProcess = (screen: number, client: number, scale: number): boolean | null =>
+  Math.abs(client) < DECIDES ? null : Math.abs(screen - client) <= Math.abs(screen - client * scale)
 
-  const screenPoint = (event: MouseEvent) => {
-    const box = frame.getBoundingClientRect()
-    const area = viewport.getBoundingClientRect()
-    return {
-      x: box.left + event.clientX * camera.view.k - area.left,
-      y: box.top + event.clientY * camera.view.k - area.top,
+/** How far the pointer moved on the screen since the drag started, on one axis. */
+export const movedBy = (screen: number, client: number, scale: number, ownProcess: boolean): number =>
+  ownProcess ? screen - client * (1 - scale) : screen
+
+/**
+ * A live frame in comment mode takes the pointer, so a middle-button drag and the tool keys would never
+ * reach the canvas. The frame sends them as messages (see `public/runtime/input.js`), and this hands
+ * them to the camera and the window shortcuts. The wheel takes the path it has outside comment mode.
+ */
+export function frameInput(camera: Camera): (message: InputMessage, frame: HTMLIFrameElement) => void {
+  let drag: Drag | null = null
+
+  const pan = ({ phase, x, y, clientX, clientY }: Record<string, unknown>, frame: HTMLIFrameElement) => {
+    const screen = pointOf(x, y)
+    const client = pointOf(clientX, clientY)
+    if (phase === 'end') {
+      if (!drag) return
+      drag = null
+      camera.settle()
+      return
     }
-  }
-
-  const onWheel = (event: WheelEvent) => {
-    event.preventDefault()
-    const { x, y } = screenPoint(event)
-    camera.move(wheelView(camera.view, event, x, y))
-  }
-
-  let drag: { sx: number; sy: number; vx: number; vy: number } | null = null
-  const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 1) return
-    event.preventDefault()
-    camera.stop()
-    drag = { sx: event.screenX, sy: event.screenY, vx: camera.view.x, vy: camera.view.y }
-    ;(event.target as Element).setPointerCapture(event.pointerId)
-  }
-  const onPointerMove = (event: PointerEvent) => {
-    if (!drag) return
+    if (!screen || !client) return
+    if (phase === 'start') {
+      camera.stop()
+      const scale = frame.offsetWidth ? frame.getBoundingClientRect().width / frame.offsetWidth : 1
+      drag = { screen, client, view: { x: camera.view.x, y: camera.view.y }, scale, ownProcess: null }
+      return
+    }
+    if (phase !== 'move' || !drag) return
+    const { scale, view } = drag
+    const dx = [screen.x - drag.screen.x, client.x - drag.client.x] as const
+    const dy = [screen.y - drag.screen.y, client.y - drag.client.y] as const
+    // The camera has not moved yet, so the first clear step tells how to read the others.
+    drag.ownProcess ??= inOwnProcess(...dx, scale) ?? inOwnProcess(...dy, scale)
+    if (drag.ownProcess === null) return
     camera.move({
       ...camera.view,
-      x: drag.vx + event.screenX - drag.sx,
-      y: drag.vy + event.screenY - drag.sy,
+      x: view.x + movedBy(...dx, scale, drag.ownProcess),
+      y: view.y + movedBy(...dy, scale, drag.ownProcess),
     })
   }
-  const onPointerUp = () => {
-    if (!drag) return
-    drag = null
-    camera.settle()
-  }
 
-  const onMouseDown = (event: MouseEvent) => event.button === 1 && event.preventDefault()
-
-  const forward = (event: KeyboardEvent) => {
-    if (!FORWARDED_KEYS.has(event.key.toLowerCase())) return
-    if (event.target instanceof Element && event.target.closest(EDITABLE)) return
-    event.preventDefault()
+  const press = ({ event, key, code, shiftKey, ctrlKey, metaKey, altKey, repeat }: Record<string, unknown>) => {
+    if (event !== 'keydown' && event !== 'keyup') return
+    if (typeof key !== 'string' || !FORWARDED_KEYS.has(key.toLowerCase())) return
     window.dispatchEvent(
-      new KeyboardEvent(event.type, {
-        key: event.key,
-        code: event.code,
-        shiftKey: event.shiftKey,
-        ctrlKey: event.ctrlKey,
-        metaKey: event.metaKey,
-        altKey: event.altKey,
-        repeat: event.repeat,
+      new KeyboardEvent(event, {
+        key,
+        code: typeof code === 'string' ? code : '',
+        shiftKey: shiftKey === true,
+        ctrlKey: ctrlKey === true,
+        metaKey: metaKey === true,
+        altKey: altKey === true,
+        repeat: repeat === true,
       }),
     )
   }
 
-  doc.addEventListener('wheel', onWheel, { passive: false })
-  doc.addEventListener('mousedown', onMouseDown, true)
-  doc.addEventListener('pointerdown', onPointerDown, true)
-  doc.addEventListener('pointermove', onPointerMove)
-  doc.addEventListener('pointerup', onPointerUp)
-  doc.addEventListener('pointercancel', onPointerUp)
-  doc.addEventListener('keydown', forward)
-  doc.addEventListener('keyup', forward)
-  return () => {
-    doc.removeEventListener('wheel', onWheel)
-    doc.removeEventListener('mousedown', onMouseDown, true)
-    doc.removeEventListener('pointerdown', onPointerDown, true)
-    doc.removeEventListener('pointermove', onPointerMove)
-    doc.removeEventListener('pointerup', onPointerUp)
-    doc.removeEventListener('pointercancel', onPointerUp)
-    doc.removeEventListener('keydown', forward)
-    doc.removeEventListener('keyup', forward)
+  return ({ type, details }, frame) => {
+    if (typeof details !== 'object' || details === null) return
+    if (type === 'pan') pan(details as Record<string, unknown>, frame)
+    else if (type === 'tool-key') press(details as Record<string, unknown>)
   }
 }

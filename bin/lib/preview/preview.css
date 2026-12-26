@@ -378,6 +378,24 @@ a {
   background: var(--pv-surface);
 }
 
+.pv-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--pv-surface);
+  cursor: pointer;
+}
+
+.pv-frame.is-ready .pv-picture,
+.pv-frame.is-error .pv-picture {
+  display: none;
+}
+
+.pv-frame.has-picture .pv-cap-state {
+  background: #2f9e5b;
+}
+
 .pv-veil {
   position: absolute;
   inset: 0;

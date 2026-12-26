@@ -1,5 +1,6 @@
 import { bad, isText, readBody } from '../../../../lib/comments-input'
 import { sendDrafts } from '../../../../lib/comments-store'
+import { wakeForQueued } from '../../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -12,5 +13,7 @@ export async function POST(request: Request): Promise<Response> {
   if (page !== undefined && !isText(page)) return bad('page must be text')
   if (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || !ids.every(isText)))
     return bad('ids must be a list of comment ids')
-  return Response.json(await sendDrafts({ sessionId, page, ids: ids as string[] | undefined }))
+  const sent = await sendDrafts({ sessionId, page, ids: ids as string[] | undefined })
+  if (sent.count > 0) void wakeForQueued(sessionId)
+  return Response.json(sent)
 }

@@ -302,7 +302,9 @@ export const SectionLayer = memo(function SectionLayer({
             }}
           >
             <div
-              className="absolute flex origin-bottom-left items-center gap-2"
+              className={`absolute flex origin-bottom-left items-center gap-2 ${
+                depth > 0 && !selectedHere ? 'in-data-labels-off:invisible' : ''
+              }`}
               style={{
                 insetInlineStart: 'calc(var(--inv, 1) * 1px)',
                 bottom: 'calc(100% + var(--inv, 1) * 7px)',

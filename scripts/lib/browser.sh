@@ -86,6 +86,6 @@ irsim_warn_no_browser() {
   else
     return 0
   fi
-  printf '%s: check and thumbnails need a browser that runs, see https://github.com/kafbit/irsim/blob/main/docs/setup.md#browsers\n' "$prefix" >&2
+  printf '%s: check and thumbnails need a browser that runs, see https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers\n' "$prefix" >&2
   printf '%s: the install finished, this is a warning only\n' "$prefix" >&2
 }

@@ -59,7 +59,7 @@ Ordered by expected gain per change.
 3. **Mount queue.** At most 2 frames boot at once, nearest to the viewport centre first.
 4. **Keep-alive with a cap.** A frame that leaves the viewport stays mounted and gets `visibility: hidden`. Past 16 live frames, the least recently visible unmounts. Panning back to a recent frame costs nothing and keeps its state.
 5. **Thumbnails below zoom 0.25.** `bun run --cwd apps/design canvas:thumbs` renders each board with Playwright (`@playwright/test`, the version `apps/web` already pins, declared again in `apps/design`) to `apps/design/.data/thumbs/<board>.<hash>.webp`, the hash taken from the closure. The placeholder shows it, and the canvas never mounts an iframe below 0.25. A missing thumbnail falls back to the grey box. The hot-reload event marks a thumbnail stale.
-6. **Measure, then decide on a shared parse cache.** Frames are same-origin, so the parent could hold parsed ASTs. Built only if parsing shows more than 30 ms per frame in a trace after 1 to 5.
+6. **Measure, then decide on a shared parse cache.** Each frame has an origin of its own, so the parent would have to send parsed ASTs as messages. Built only if parsing shows more than 30 ms per frame in a trace after 1 to 5.
 
 ## Decisions
 
@@ -151,8 +151,10 @@ type Comment = {
   replies: { author: 'claude' | 'user'; body: string; at: string }[]
   createdAt: string
 }
-type Session = { id: string; label: string; cwd: string; lastSeen: string }  // live while lastSeen < 30 s ago
+type Session = { id: string; label: string; cwd: string; lastSeen: string }  // live while lastSeen < 30 s ago, 24 h for Codex
 ```
+
+The routes the canvas uses for a project have schemas in [the project protocol](../app/src/protocol/README.md), and `app/src/canvas/project.ts` holds their addresses.
 
 | Route | Does |
 | --- | --- |
@@ -169,6 +171,9 @@ type Session = { id: string; label: string; cwd: string; lastSeen: string }  // 
 | `POST /api/comments/send` `{ sessionId, page? }` | Drafts (of the page, or all) → `queued` with one new `batch`; `{ batch, count }` |
 | `POST /api/comments/claim` `{ sessionId }` | Sets `lastSeen`; takes that session's `queued` comments → `delivered`; `{ batch, count, text, comments }`, `count` 0 when none |
 | `POST /api/comments/<id>/reply` `{ body, author }` | Appends a reply |
+| `GET /api/changes?page=<id>` | The boards of the page that differ from the commit where the branch left the main branch, each with the frame address and the size of both versions. With `&with=approval`: the boards that differ from their last approved version |
+| `GET /api/changes/heat?before=&after=&beforeSize=&afterSize=&theme=` | Renders two frame addresses of this canvas and returns the changed squares, the changed areas with the element that changed in each, and the share of changed pixels |
+| `GET /b/at/<commit>/<Board>` | The board as it was at that commit. `/b/at/<commit>/shared/<path>` is a shared file of it. `<commit>` can also name a kept version: `approval-<Board>-<hash>` or `council-<id>-<round>-<hash>` |
 | `GET /api/events` | SSE: `event: board` `{ board }` when `design/<board>.html` changes; `event: comments` `{ ids }` on any comment write |
 
 `text` from `claim`, the turn the session receives, written once on the server so the plugin and the CLI agree:

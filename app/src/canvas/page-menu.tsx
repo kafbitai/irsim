@@ -30,6 +30,7 @@ import { PageIcon } from '../ui/page-icon'
 import { useSession } from './comments/use-session'
 import { IconPickerContent } from './icon-picker'
 import { sendPageRequest } from './page-requests'
+import { projectUrl } from './project'
 import type { usePageGroups } from './use-page-groups'
 import { Toast, useNotice } from './toast'
 import { useEvents } from './comments/use-events'
@@ -51,7 +52,7 @@ export function usePagesRefresh(refetch: () => void, catchUp: (revision: string)
 }
 
 export async function patchPage(body: { page: string; title?: string; icon?: string | null }) {
-  const response = await fetch('/api/canvas', {
+  const response = await fetch(projectUrl('layout.edit'), {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

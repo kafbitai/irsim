@@ -12,10 +12,10 @@
   ],
   "author": {
     "name": "Kafbit",
-    "url": "https://github.com/kafbit/irsim"
+    "url": "https://github.com/kafbitai/irsim"
   },
-  "homepage": "https://github.com/kafbit/irsim",
-  "repository": "https://github.com/kafbit/irsim",
+  "homepage": "https://github.com/kafbitai/irsim",
+  "repository": "https://github.com/kafbitai/irsim",
   "license": "AGPL-3.0-only",
   "keywords": ["irsim", "design", "canvas", "boards", "hooks", "mcp"]
 }

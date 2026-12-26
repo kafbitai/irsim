@@ -34,6 +34,15 @@ body {
 
 /* `dark:` follows the theme chosen in the canvas, not the system theme. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* The room above a frame is less than the height of its name (NAME_HEIGHT in canvas/geometry.ts). */
+@custom-variant frame-name-cramped {
+  @container frame-name (height < 20px) {
+    @slot;
+  }
+}
+@utility frame-name {
+  container: frame-name / size;
+}
 
 /*
  * The canvas chrome in dark. Dark is the default and light is the stored exception, see

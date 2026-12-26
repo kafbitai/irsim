@@ -196,7 +196,8 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       moved: false,
       board: boardOf(event.target),
       mode: panning ? 'pan' : 'marquee',
-      tappable: event.button === 0 && !hand && !space.current,
+      // A phone starts in the Hand tool, and a tap is the only way there to see the name of a board.
+      tappable: event.button === 0 && !space.current && (!hand || event.pointerType === 'touch'),
       additive: event.shiftKey,
     }
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -270,6 +271,7 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
     const now = performance.now()
     const previous = lastTap.current
     const double =
+      !hand &&
       current.board !== null &&
       previous?.board === current.board &&
       now - previous.at < DOUBLE_TAP_MS

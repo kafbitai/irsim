@@ -5,8 +5,10 @@ import { useSearchParams } from 'next/navigation'
 import { type ReactNode, Suspense, useCallback } from 'react'
 import { useEvents } from './comments/use-events'
 import { KeepDrafts } from './kept-drafts'
+import { LoadError } from './load-error'
 import { PageCanvas } from './page-canvas'
 import { usePagesChanged } from './page-menu'
+import { projectUrl } from './project'
 import { useMountEffect } from './use-mount-effect'
 import type { PageManifest, PageSummary } from './types'
 import { type ApiState, useApi } from './use-api'
@@ -47,8 +49,8 @@ function PageData({ pageId }: { pageId: string }) {
   const params = useSearchParams()
   const board = params.get('board')
   const play = params.get('play')
-  const manifest = useApi<PageManifest>(`/api/pages/${encodeURIComponent(pageId)}`)
-  const pages = useApi<PageSummary[]>('/api/pages')
+  const manifest = useApi<PageManifest>(projectUrl('pages.read', { page: pageId }))
+  const pages = useApi<PageSummary[]>(projectUrl('pages.list'))
   usePagesChanged(pages.refetch)
   const refetchManifest = manifest.refetch
   const refetchPages = pages.refetch
@@ -84,7 +86,7 @@ function PageData({ pageId }: { pageId: string }) {
   return (
     <>
       {manifest.status === 'loading' ? null : <PageReturn onChange={onCanvasChange} onRevision={onRevision} />}
-      <Status state={manifest} missing={`No page named ${pageId}.`} />
+      <Status state={manifest} missing={`No page named ${pageId}.`} onRetry={onCanvasChange} />
     </>
   )
 }
@@ -97,10 +99,18 @@ function PageReturn({ onChange, onRevision }: { onChange: () => void; onRevision
   return null
 }
 
-export function Status({ state, missing }: { state: ApiState<unknown>; missing: string }) {
+export function Status({
+  state,
+  missing,
+  onRetry,
+}: {
+  state: ApiState<unknown>
+  missing: string
+  onRetry: () => void
+}) {
   if (state.status === 'loading') return <div className={STATUS_TEXT}>Loading</div>
   if (state.status === 'failed') {
-    return <div className={`${STATUS_TEXT} text-destructive`}>Could not load: {state.message}</div>
+    return <LoadError message={state.message} url={state.url} problem={state.problem} onRetry={onRetry} />
   }
   return (
     <div className={STATUS_TEXT}>

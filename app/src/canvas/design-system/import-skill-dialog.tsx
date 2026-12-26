@@ -7,8 +7,9 @@ import { Input, Textarea } from '../../ui'
 import { Btn, CODE, Dialog, FIELD, FieldError, HELP, LABEL, LinkButton } from './parts'
 import type { SkillsData } from './skills-tab'
 import { call, reasonOf } from './use-resource'
+import { localUrl } from '../project'
 
-const URL = '/api/design-system/skills'
+const SKILLS = localUrl('/design-system/skills')
 
 /** The folder the server saves pasted text to. */
 const nameIn = (text: string): string =>
@@ -40,7 +41,7 @@ export function ImportSkillDialog({
     setError(null)
     try {
       const mode = /^[a-z][a-z\d+.-]*:\/\//i.test(value) ? 'url' : 'local'
-      const data = await call<{ found: SkillPreview }>(URL, 'POST', { action: 'find', mode, value })
+      const data = await call<{ found: SkillPreview }>(SKILLS, 'POST', { action: 'find', mode, value })
       setFound(data.found)
     } catch (reason) {
       setError(reasonOf(reason))
@@ -55,7 +56,7 @@ export function ImportSkillDialog({
     setError(null)
     try {
       onImported(
-        await call<SkillsData>(URL, 'POST', {
+        await call<SkillsData>(SKILLS, 'POST', {
           action: 'import',
           mode: 'paste',
           value: paste ? text : found?.content,

@@ -1,11 +1,12 @@
 'use client'
 
-/* oxlint-disable next/no-img-element -- comment images come from /api/comments/images, no optimiser */
+/* oxlint-disable next/no-img-element -- comment images come from the project, no optimiser */
 
 import { IconButton } from '../../ui'
 import { X } from '../../ui/icons'
+import { projectUrl } from '../project'
 
-export const imageUrl = (id: string): string => `/api/comments/images/${id}`
+export const imageUrl = (id: string): string => projectUrl('images.read', { image: id })
 
 /** The thumbnails of a comment being written, each with a remove button, and the upload status line. */
 export function ImageStrip({

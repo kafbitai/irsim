@@ -2,6 +2,7 @@ import { readCanvasPages } from '../../../lib/canvas-pages'
 import { bad, hasUnknownImage, isText, parseImages, readBody } from '../../../lib/comments-input'
 import { createPageRequest, createPrompt } from '../../../lib/comments-store'
 import type { AskScopeKind } from '../../../lib/comments-types'
+import { wakeForQueued } from '../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -55,9 +56,11 @@ export async function POST(request: Request): Promise<Response> {
       },
     })
     if (queued === 'no_session') return Response.json({ error: NO_SESSION }, { status: 409 })
+    void wakeForQueued(sessionId)
     return Response.json({ id: queued.id })
   }
   const queued = await createPageRequest({ page: page as string, kind, sessionId })
   if (queued === 'no_session') return Response.json({ error: NO_SESSION }, { status: 409 })
+  void wakeForQueued(sessionId)
   return Response.json({ id: queued.id })
 }

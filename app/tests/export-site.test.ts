@@ -166,10 +166,23 @@ class Component extends BoardLogic { renderVals() { return {} } }
     expect(run().status).toBe(0)
     const frame = read('b/Root.html')
 
-    expect(frame).toContain('<head><style data-irsim-shared>/* base.css */\n.a{color:red}\n</style>')
+    expect(frame).toContain('<head><link rel="stylesheet" href="./shared.css" data-irsim-shared>')
+    expect(read('b/shared.css')).toBe('/* base.css */\n.a{color:red}\n')
     expect(frame).toContain('"shared":["ui/format.js"]')
     expect(read('b/shared/logo.svg')).toBe('<svg></svg>')
     expect(existsSync(join(out, 'b', 'shared', 'ui', 'format.js'))).toBe(true)
+  })
+
+  it('stores the source of a board that many boards import once', () => {
+    add('Leaf', 'Leaf part')
+    add('One', 'One', { imports: ['Leaf'] })
+    add('Two', 'Two', { imports: ['Leaf'] })
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('One', 'One'), page('Two', 'Two', 900)] }])
+
+    expect(run().status).toBe(0)
+    const sources = ['One', 'Two'].map((name) => /"sources":\{"Leaf":"\.\.\/(src\/[0-9a-f]+\.txt)"\}/.exec(read(`b/${name}.html`))?.[1] ?? '')
+    expect(sources[0]).toBe(sources[1])
+    expect(read(sources[0] ?? '')).toBe(board('Leaf part'))
   })
 
   it('adds a board that canvas.json does not list to an Unsorted page', () => {

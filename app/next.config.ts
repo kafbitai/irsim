@@ -32,9 +32,14 @@ const config: NextConfig = {
   // The board check loads playwright-core with a dynamic import, which the tracer does not follow.
   outputFileTracingIncludes: {
     '/api/**/check': ['./node_modules/playwright-core/**'],
+    '/api/changes/heat': ['./node_modules/playwright-core/**'],
     '/api/thumbs/**': ['./node_modules/playwright-core/**'],
     '/api/thumbs': ['./node_modules/playwright-core/**'],
   },
+  // A board has an origin of its own, and the browser loads a module for it only with this header.
+  headers: async () => [
+    { source: '/runtime/:path*', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },
+  ],
   reactStrictMode: true,
   // Next writes AGENTS.md and CLAUDE.md next to the config; this package is a dev tool with no
   // agent instructions of its own, and the files are noise in every diff.

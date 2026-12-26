@@ -1,10 +1,12 @@
 export type Problem = {
-  severity: 'error' | 'warning'
+  severity: 'error' | 'warning' | 'note'
   file: string
   path: string
   rule: string
   message: string
   fix: string
+  source?: string
+  boards?: string[]
 }
 export function lintDesign(designDir: string): { ok: boolean; problems: Problem[] }
 export function readBoardMeta(source: string): { title: string; width: number; height: number }

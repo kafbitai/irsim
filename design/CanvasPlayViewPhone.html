@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Play on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-solid:#2563eb}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div role="dialog" aria-label="Playing Landing page" style="position: relative; display: flex; flex-direction: column; height: 100%;">
+<sc-if value="{{header}}" hint-placeholder-val="{{true}}"><header style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; height: 52px; box-sizing: border-box; padding: 0 4px; border-bottom: 1px solid var(--border); background: var(--card);">
+<button type="button" aria-label="Back to canvas" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); cursor: pointer; background: transparent;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m15 18-6-6 6-6"/></svg></button>
+<span dir="auto" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;">Landing page</span>
+<button type="button" aria-label="Screen size and zoom" aria-haspopup="dialog" aria-expanded="{{sizing}}" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); cursor: pointer; background: {{sizeBg}};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
+<button type="button" aria-label="Comment" aria-pressed="{{commenting}}" style="opacity: {{commentOpacity}}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); cursor: pointer; background: {{commentBg}};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></button>
+<button type="button" aria-label="Show 4 comments" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); cursor: pointer; width: auto; min-width: 44px; padding: 0 10px; background: {{threadBg}}; font: inherit; font-size: 13px; font-weight: 600;"><span style="display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px;">4</span></button>
+</header></sc-if>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" narrow="yes" hint-size="390px,84px"></import></sc-if>
+<div style="position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--mock-bg);">
+<sc-if value="{{header}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; justify-content: space-between; height: 56px; box-sizing: border-box; padding: 0 20px; background: var(--mock-ink);"><span style="width: 84px; height: 14px; border-radius: 4px; background: var(--mock-card);"></span><span style="width: 24px; height: 10px; border-radius: 3px; background: var(--mock-bar);"></span></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 24px 20px;">
+<div style="width: 78%; height: 24px; border-radius: 4px; background: var(--mock-ink);"></div>
+<div style="width: 94%; height: 10px; border-radius: 3px; background: var(--mock-bar); opacity: 1;"></div><div style="width: 80%; height: 10px; border-radius: 3px; background: var(--mock-bar); opacity: 1;"></div>
+<div style="position: relative; width: 148px; height: 44px; border-radius: 10px; background: var(--mock-ink);">
+<sc-if value="{{commenting}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="position: absolute; inset: -5px; border: 2px solid var(--play); border-radius: 12px;"></span></sc-if>
+</div>
+<sc-for list="{{cards}}" as="card"><div style="display: flex; flex-direction: column; gap: 12px; height: 180px; box-sizing: border-box; padding: 20px; border: 1px solid var(--mock-line); border-radius: 12px; background: var(--mock-card);"><div style="width: {{card.w}}%; height: 14px; border-radius: 3px; background: var(--mock-ink);"></div><div style="width: 90%; height: 10px; border-radius: 3px; background: var(--mock-bar); opacity: 1;"></div><div style="width: 76%; height: 10px; border-radius: 3px; background: var(--mock-bar); opacity: 1;"></div><div style="width: 60%; height: 10px; border-radius: 3px; background: var(--mock-bar); opacity: 1;"></div></div></sc-for>
+</div>
+</div>
+<sc-if value="{{sizing}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 4; background: color-mix(in srgb, var(--pick) 32%, transparent);"></div>
+<section role="dialog" aria-label="Screen size and zoom" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; border-top: 1px solid var(--border); border-radius: 14px 14px 0 0; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); gap: 4px; padding: 8px 16px 20px;">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px;"><h2 style="margin: 0; font-size: 16px; font-weight: 600;">Screen size</h2><button type="button" aria-label="Close" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); cursor: pointer; margin-right: -12px; background: transparent;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<sc-for list="{{presets}}" as="item"><div role="radio" aria-checked="{{item.on}}" style="display: flex; align-items: center; gap: 8px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; background: {{item.bg}};"><span style="width: 16px;">{{item.mark}}</span><span style="flex: 1;">{{item.label}}</span><span style="font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted-foreground);">{{item.size}}</span></div></sc-for>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-top: 4px; padding: 0 12px; border-top: 1px solid var(--border);"><span>Touch input</span><span role="switch" aria-checked="false" style="position: relative; width: 40px; height: 24px; border-radius: 9999px; background: var(--input);"><span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9999px; background: var(--card);"></span></span></div>
+<div style="display: flex; gap: 8px;">
+<button type="button" aria-disabled="true" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; flex: 1; height: 44px; opacity: 0.5; cursor: not-allowed;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>Rotate</button>
+<button type="button" aria-disabled="true" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; flex: 1; height: 44px; opacity: 0.5; cursor: not-allowed;">Zoom 100%<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></button>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{commenting}}" hint-placeholder-val="{{false}}">
+<section role="dialog" aria-label="New comment" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; border-top: 1px solid var(--border); border-radius: 14px 14px 0 0; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); left: {{formLeft}}; bottom: {{formBottom}}; gap: 8px; padding: 8px 16px 12px 4px;">
+<div style="display: flex; align-items: center; gap: 4px; height: 44px;"><button type="button" aria-label="Close and keep the draft" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); cursor: pointer; background: transparent;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><h2 style="flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600;">Comment on “Start now”</h2><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; flex-shrink: 0; height: 44px; padding: 0 16px; border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); font-size: 14px; font-weight: 600;">Save</button></div>
+<div role="textbox" aria-label="Comment" style="min-height: {{fieldH}}px; margin-left: 12px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--ring); border-radius: 10px; background: var(--background); font-size: 16px; line-height: 24px;">Make this button full width on a phone.</div>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; margin-left: 12px;"><span role="checkbox" aria-checked="false" style="flex-shrink: 0; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid var(--input); border-radius: 5px;"></span><span>Send to the active agent</span></label>
+</section>
+<sc-if value="{{keyboard}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: {{keyH}}px;"><div aria-hidden="true" style="display: grid; place-items: center; background: var(--muted); font-size: 13px; color: var(--muted-foreground); height: 100%;">Phone keyboard</div></div></sc-if>
+</sc-if>
+<sc-if value="{{thread}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 4; background: color-mix(in srgb, var(--pick) 32%, transparent);"></div>
+<section role="dialog" aria-label="Comments" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; border-top: 1px solid var(--border); border-radius: 14px 14px 0 0; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); height: 640px; overflow: hidden; --cv-h: 640px; --cv-w: 100%;">
+<import name="CanvasThread" theme="{{theme}}" state="open" viewing="yes" hint-size="390px,640px"></import>
+</section>
+</sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"playing","options":["playing","size","comment","thread","keyboard","landscape"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, view } = this.props
+    const on = (name) => (view === name ? 'var(--secondary)' : 'transparent')
+    return {
+      theme,
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      stopped: this.props.server === 'stopped',
+      commentOpacity: this.props.server === 'stopped' ? 0.5 : 1,
+      sizing: view === 'size',
+      commenting: ['comment', 'keyboard', 'landscape'].includes(view),
+      keyboard: view === 'keyboard' || view === 'landscape',
+      header: view !== 'landscape',
+      keyH: view === 'landscape' ? 176 : 300,
+      formLeft: view === 'landscape' ? '45%' : '0',
+      formBottom: view === 'landscape' ? '176px' : view === 'keyboard' ? '300px' : '0',
+      fieldH: view === 'comment' ? 96 : 68,
+      thread: view === 'thread',
+      sizeBg: on('size'),
+      commentBg: view === 'keyboard' ? 'var(--secondary)' : on('comment'),
+      threadBg: on('thread'),
+      cards: [{ w: 48 }, { w: 60 }, { w: 40 }],
+      presets: [['Fit window', ''], ['Phone', '390 × 844'], ['Large phone', '430 × 932'], ['Tablet', '768 × 1024'], ['Laptop', '1280 × 800'], ['Desktop', '1440 × 900'], ['Board size', '960 × 600']].map(([label, size], index) => ({
+        label,
+        size,
+        on: index === 0 ? 'true' : 'false',
+        mark: index === 0 ? '✓' : '',
+        bg: index === 0 ? 'var(--secondary)' : 'transparent',
+      })),
+    }
+  }
+}
+</script>
+</body>
+</html>

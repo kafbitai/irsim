@@ -35,6 +35,7 @@ body{margin:0}
 </div>
 </section>
 <sc-if value="{{showNote}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">No agent session listening. Run /irsim in your coding agent.</p></sc-if>
+<sc-if value="{{showStopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">Your text stays here. You can send it when irsim runs again.</p></sc-if>
 <sc-if value="{{limited}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--warning-foreground);">{{limitNote}}</p></sc-if>
 </sc-if>
 <sc-if value="{{compact}}" hint-placeholder-val="{{false}}">
@@ -48,19 +49,20 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"empty","options":["empty","typed","options","images","nosession"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"scope":{"editor":"enum","default":"none","options":["none","page","section","board","boards","boards-rtl"]},"target":{"editor":"text","default":"Dialog"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"note":{"editor":"enum","default":"shown","options":["shown","hidden"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":640,"height":300}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"empty","options":["empty","typed","options","images","nosession","stopped"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"scope":{"editor":"enum","default":"none","options":["none","page","section","board","boards","boards-rtl"]},"target":{"editor":"text","default":"Dialog"},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"note":{"editor":"enum","default":"shown","options":["shown","hidden"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":640,"height":300}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state, size, scope, narrow, target } = this.props
     const tight = narrow === 'yes'
     const compact = size === 'compact'
     const noSession = state === 'nosession'
-    const typed = state === 'typed' || state === 'options' || state === 'images'
+    const stopped = state === 'stopped'
+    const typed = state === 'typed' || state === 'options' || state === 'images' || stopped
     const options = scope === 'board' && state === 'options'
     const rtl = scope === 'boards-rtl'
     const names = {
       none: ['All pages'],
-      page: ['Checkout page'],
+      page: [target && target !== 'Dialog' ? target : 'Checkout page'],
       section: ['Payment'],
       board: [target || 'Dialog'],
       boards: ['Button', 'Dialog', 'Table'],
@@ -109,8 +111,9 @@ class Component extends BoardLogic {
       hint: tight || noSession || scope !== 'none' ? '' : 'Enter sends, Shift+Enter adds a line',
       showNote: noSession && this.props.note !== 'hidden',
       sendLabel: options ? 'Generate 3 variants' : 'Send',
-      sendOpacity: typed ? 1 : 0.5,
-      sendCursor: typed ? 'pointer' : 'not-allowed',
+      showStopped: stopped && this.props.note !== 'hidden',
+      sendOpacity: typed && !stopped ? 1 : 0.5,
+      sendCursor: typed && !stopped ? 'pointer' : 'not-allowed',
     }
   }
 }

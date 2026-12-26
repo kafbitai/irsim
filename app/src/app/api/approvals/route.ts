@@ -3,6 +3,7 @@ import { readCanvasPages } from '../../../lib/canvas-pages'
 import { bad, isText, readBody } from '../../../lib/comments-input'
 import { baselineOf, statusOf } from '../../../lib/board-status'
 import { createApproval, createApprovals, listApprovals, recordApprovals } from '../../../lib/comments-store'
+import { wakeForQueued } from '../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -103,6 +104,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     const made = await createApprovals({ page, boards: entries, sessionId, note: (note ?? '').trim() })
     if (typeof made === 'string') return Response.json({ error: REFUSED[made] }, { status: 409 })
+    void wakeForQueued(sessionId)
     return Response.json(made, { status: 201 })
   }
   if (!isText(board)) return bad('board must be text')
@@ -117,5 +119,6 @@ export async function POST(request: Request): Promise<Response> {
   if (!known) return Response.json({ error: `board ${board} is not on page ${page}` }, { status: 404 })
   const result = await createApproval({ page, board, sessionId, hash, note: (note ?? '').trim() })
   if (typeof result === 'string') return Response.json({ error: REFUSED[result] }, { status: 409 })
+  void wakeForQueued(sessionId)
   return Response.json(result, { status: 201 })
 }

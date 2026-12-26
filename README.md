@@ -9,7 +9,7 @@ A board is the screen a change starts from. You accept it on the canvas, and the
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kafbit/irsim/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/kafbitai/irsim/main/install.sh | bash
 ```
 
 Node 22 or newer is required. The script installs into `~/.local/share/irsim`, links `~/.local/bin/irsim` and prints the next commands. Versions, `--local`, `--force` and the variables are in [docs/setup.md](docs/setup.md#install).
@@ -17,7 +17,7 @@ Node 22 or newer is required. The script installs into `~/.local/share/irsim`, l
 Install the connector for your agent, Claude Code here:
 
 ```bash
-claude plugin marketplace add kafbit/irsim && claude plugin install irsim@kafbit
+claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
 Codex, OpenCode, Pi, Command Code and Antigravity CLI are in [docs/setup.md](docs/setup.md#agent-connectors).
@@ -40,6 +40,7 @@ irsim serve
 | [docs/setup.md](docs/setup.md) | prerequisites, browsers, agent connectors, a remote box, sections and variants, doctor and settings, update and uninstall, review setup, troubleshooting |
 | [docs/01-runtime.md](docs/01-runtime.md) | the board file format, Play, device frames |
 | [docs/03-preview-site.md](docs/03-preview-site.md) | `irsim export` and the static preview |
+| [docs/05-host-preview.md](docs/05-host-preview.md) | Host the preview, with a link on every pull request |
 | [docs/04-reference.md](docs/04-reference.md) | import props, CLI commands, lint rules, `design_canvas` |
 | [AGENTS.md](AGENTS.md) | this repository's canvas app and its board table |
 
@@ -59,4 +60,4 @@ bun test --isolate
 
 ## License
 
-irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE). The code in `ee/` is under the Kafbit Commercial License in [ee/LICENSE](ee/LICENSE).
+irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE). Only the project protocol in `app/src/protocol/` is under MIT, see [its LICENSE](app/src/protocol/LICENSE).

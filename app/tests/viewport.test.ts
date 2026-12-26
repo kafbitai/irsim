@@ -15,6 +15,7 @@ import {
   writeViewport,
   zoomScale,
 } from '../src/canvas/viewport'
+import { keyboardInset } from '../src/canvas/use-keyboard-inset'
 
 const board = { width: 960, height: 600 }
 
@@ -160,10 +161,10 @@ describe('viewOf and stateFromView', () => {
 })
 
 describe('readZoom', () => {
-  it('defaults to normal for nothing or garbage', () => {
-    expect(readZoom(null)).toBe('normal')
-    expect(readZoom('')).toBe('normal')
-    expect(readZoom('huge')).toBe('normal')
+  it('has no value for nothing or garbage, so the window picks the default', () => {
+    expect(readZoom(null)).toBeNull()
+    expect(readZoom('')).toBeNull()
+    expect(readZoom('huge')).toBeNull()
   })
 
   it('accepts the three modes', () => {
@@ -173,8 +174,23 @@ describe('readZoom', () => {
   })
 })
 
+describe('keyboardInset', () => {
+  it('is the part of the window below the visual viewport', () => {
+    expect(keyboardInset(844, { height: 544, offsetTop: 0, scale: 1 })).toBe(300)
+    expect(keyboardInset(844, { height: 544, offsetTop: 120, scale: 1 })).toBe(180)
+  })
+
+  it('is 0 for a pinch zoom, which also shrinks the visual viewport', () => {
+    expect(keyboardInset(844, { height: 422, offsetTop: 0, scale: 2 })).toBe(0)
+  })
+})
+
 describe('zoomScale', () => {
   const space = { width: 1440, height: 852 }
+
+  it('fills a phone from edge to edge without the margin', () => {
+    expect(zoomScale('fit-width', { width: 390, height: 844 }, { width: 390, height: 792 }, 0)).toBe(1)
+  })
 
   it('keeps normal at 1 even for a tall board', () => {
     expect(zoomScale('normal', { width: 390, height: 5200 }, space)).toBe(1)

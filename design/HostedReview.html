@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Hosted review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--popover:#ffffff;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa;--play-solid:#2563eb}
+.hr{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;background:var(--shell);font-family:system-ui,sans-serif;color:var(--foreground);font-size:14px}
+.hr *{box-sizing:border-box}
+.hr button,.hr a{font:inherit;color:inherit;cursor:pointer}
+.hr button:focus-visible,.hr a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.hr-head{display:flex;align-items:center;gap:12px;flex-shrink:0;min-height:56px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.hr-title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600}
+.hr-note{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
+.hr .hr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;margin:0;padding:0 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none}
+.hr-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.hr-seg button{display:inline-flex;align-items:center;justify-content:center;height:30px;margin:0;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:var(--muted-foreground);white-space:nowrap}
+.hr-seg button[aria-pressed="true"]{background:var(--secondary);font-weight:600;color:var(--foreground)}
+.hr-body{display:flex;flex:1;min-height:0}
+.hr-list{width:248px;flex-shrink:0;overflow:auto;padding:12px 8px;border-right:1px solid var(--border);background:var(--card)}
+.hr-h{margin:0;padding:8px 8px 4px;font-size:12px;font-weight:500;color:var(--muted-foreground)}
+.hr-item{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:transparent;font-size:13px;text-align:left}
+.hr-item[aria-current="true"]{background:var(--accent);font-weight:600}
+.hr-cut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr-feed{display:flex;flex-direction:column;gap:16px;flex:1;min-width:0;overflow:auto;padding:16px}
+.hr-card{display:flex;flex-direction:column;flex-shrink:0;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.hr-top{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--border)}
+.hr-name{margin:0;font-size:14px;font-weight:600;white-space:nowrap}
+.hr-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:9999px;font-size:11px;font-weight:600;white-space:nowrap}
+.hr-pair{display:flex;gap:20px;padding:12px 16px 16px}
+.hr-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hr-frame{position:relative;overflow:hidden;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--border-strong)}
+.hr-layer{position:absolute;left:0;top:0;width:720px;height:520px;transform-origin:0 0}
+.hr-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px 6px 16px;border-top:1px solid var(--border)}
+.hr-intro{display:flex;flex-direction:column;gap:2px;padding:12px 16px}
+.hr-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:24px;text-align:center}
+.hr-dot{width:8px;height:8px;flex-shrink:0;border-radius:9999px}
+.hr .hr-find{display:inline-flex;align-items:center;gap:8px;width:280px;height:34px;margin:0;padding:0 8px 0 10px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);font-size:13px;color:var(--muted-foreground);white-space:nowrap;text-align:left}
+.hr-key{flex-shrink:0;padding:1px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--muted-foreground)}
+.hr-canvas{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--surface)}
+.hr-spot{position:absolute;display:flex;flex-direction:column;gap:6px}
+.hr-cap{display:flex;align-items:center;gap:6px;height:20px;font-size:12px;font-weight:500;white-space:nowrap}
+.hr-zoom{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px}
+.hr-zoom button{height:30px;min-width:30px;margin:0;padding:0 8px;border:0;border-radius:8px;background:transparent}
+.hr-one{display:flex;flex-direction:column;flex:1;min-width:0}
+.hr-bar{display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:52px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.hr-stage{position:relative;display:flex;flex:1;align-items:center;justify-content:center;min-height:0;background:var(--surface)}
+.hr-over{position:fixed;inset:0;z-index:2;display:flex;align-items:flex-start;justify-content:center;padding:88px 12px 12px;background:rgba(20,22,26,0.32)}
+.hr-dialog{display:flex;flex-direction:column;width:600px;max-width:100%;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,0.14)}
+.hr-query{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--border)}
+.hr-hits{display:flex;flex-direction:column;padding:4px 8px 8px}
+.hr-hit{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;margin:0;padding:0 8px;border:0;border-radius:10px;background:transparent;text-align:left}
+.hr-hit[aria-selected="true"]{background:var(--secondary)}
+.hr-phone .hr-find{width:100%;height:44px}
+.hr-phone .hr-hit{min-height:52px}
+.hr-phone .hr-over{padding-top:12px}
+.hr-phone .hr-head{flex-wrap:wrap;gap:8px;padding:10px 12px}
+.hr-phone .hr-seg{width:100%}
+.hr-phone .hr-seg button{flex:1;height:44px}
+.hr-phone .hr-btn{height:44px}
+.hr-phone .hr-feed{padding:12px;gap:12px}
+.hr-phone .hr-top{flex-wrap:wrap;padding:8px 8px 8px 12px}
+.hr-phone .hr-bar{flex-wrap:wrap;gap:4px 10px;padding:4px 12px}
+.hr-phone .hr-pair{flex-direction:column;gap:12px;padding:10px 12px 12px}
+.hr-phone .hr-intro{padding:12px}
+.hr-phone .hr-zoom button{height:44px;min-width:44px}
+.hr-phone .hr-row{min-height:52px;padding:4px 8px 4px 12px}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div class="{{rootClass}}">
+<header class="hr-head">
+<h1 class="hr-title">Design of pull request 42</h1>
+<sc-if value="{{phone}}"><span class="hr-note" style="width:100%">{{against}}</span></sc-if>
+<sc-if value="{{wide}}"><span style="flex:1"></span></sc-if>
+<div class="hr-seg" role="group" aria-label="Show"><button type="button" aria-pressed="{{changesOn}}">Changes</button><button type="button" aria-pressed="{{allOn}}">All boards</button></div>
+<button type="button" class="hr-find" aria-keyshortcuts="Control+K Meta+K"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="hr-cut">Search all 412 boards</span><sc-if value="{{wide}}"><span class="hr-key">Ctrl K</span></sc-if></button>
+<sc-if value="{{wide}}"><span style="flex:1"></span><span class="hr-note">{{against}}</span></sc-if>
+</header>
+<div class="hr-body">
+<sc-if value="{{showList}}">
+<nav class="hr-list" aria-label="Changed boards">
+<div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited {{editedCount}}</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected {{affectedCount}}</button></div>
+<sc-for list="{{groups}}" as="g"><h2 class="hr-h" style="display:flex;justify-content:space-between"><span>{{g.label}}</span><span>{{g.count}}</span></h2><sc-for list="{{g.items}}" as="i"><button type="button" class="hr-item" aria-current="{{i.on}}"><span class="hr-dot" style="background:{{g.dot}}"></span><span class="hr-cut">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
+<p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">120 boards did not change. Find them with search or in All boards.</p>
+<sc-if value="{{editedOnly}}"><p style="margin:8px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">288 more boards were not edited, but show a part or a style that was.</p></sc-if>
+</nav>
+</sc-if>
+<sc-if value="{{hasMsg}}"><main class="hr-msg"><span style="font-size:16px;font-weight:600">{{msg.title}}</span><span style="max-width:420px;line-height:20px;color:var(--muted-foreground)">{{msg.text}}</span><button type="button" class="hr-btn" style="margin-top:8px">{{msg.action}}</button></main></sc-if>
+<sc-if value="{{showAll}}">
+<main class="hr-one" aria-label="All boards">
+<div class="hr-bar"><button type="button" class="hr-btn" style="min-width:0" aria-haspopup="listbox" aria-label="Page: People, 4 changed">People · 4 changed<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button><span class="hr-note">12 boards</span></div>
+<div class="hr-canvas">
+<sc-for list="{{spots}}" as="f"><div class="hr-spot" style="left:{{f.x}}px;top:{{f.y}}px"><div class="hr-cap"><span>{{f.name}}</span><sc-if value="{{f.tag}}"><span class="hr-tag" style="background:{{f.tagBg}};color:{{f.tagFg}}">{{f.tag}}</span></sc-if></div><div class="hr-frame" style="width:259px;height:187px;box-shadow:{{f.ring}}"><sc-if value="{{f.drawn}}"><div class="hr-layer" style="transform:scale(0.36)"><import name="CanvasChangeSample" version="{{f.version}}" theme="{{theme}}"></import></div></sc-if><sc-if value="{{f.waiting}}"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:0 16px;background:var(--muted);text-align:center"><span style="font-size:13px;font-weight:500">No picture yet</span><span style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Zoom in or open it to see it live</span></div></sc-if></div></div></sc-for>
+<div class="hr-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><span>36%</span><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button><button type="button">Fit changed</button></div>
+</div>
+</main>
+</sc-if>
+<sc-if value="{{showOne}}">
+<main class="hr-one">
+<div class="hr-bar"><button type="button" class="hr-btn">Back to changes</button><h2 class="hr-name">{{openedName}}</h2><span class="hr-tag" style="background:var(--secondary);color:var(--muted-foreground)">{{openedTag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">Page {{openedPage}}</span></sc-if><sc-if value="{{openedAffected}}"><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{openedName}}">Compare</a></sc-if></div>
+<div class="hr-stage"><div class="hr-frame" style="width:{{ow}}px;height:{{oh}}px"><div class="hr-layer" style="transform:scale({{oscale}})"><import name="CanvasChangeSample" version="{{openedVersion}}" theme="{{theme}}"></import></div></div></div>
+</main>
+</sc-if>
+<sc-if value="{{showFeed}}">
+<main class="hr-feed" aria-label="Changes">
+<sc-if value="{{phone}}"><div class="hr-seg" role="group" aria-label="Which boards" style="{{segStyle}}"><button type="button" style="flex:1" aria-pressed="{{editedOn}}">Edited 5</button><button type="button" style="flex:1" aria-pressed="{{affectedOn}}">All affected 293</button></div></sc-if>
+<sc-for list="{{cards}}" as="c">
+<article class="hr-card">
+<div class="hr-top"><h2 class="hr-name">{{c.name}}</h2><span class="hr-tag" style="background:{{c.tagBg}};color:{{c.tagFg}}">{{c.tag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">{{c.why}}</span></sc-if><sc-if value="{{phone}}"><span style="flex:1"></span></sc-if><sc-if value="{{c.pair}}"><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{c.name}}">Compare</a></sc-if><sc-if value="{{c.single}}"><button type="button" class="hr-btn" aria-label="Open {{c.name}}">Open</button></sc-if></div>
+<div class="hr-pair"><sc-for list="{{c.sides}}" as="s"><div class="hr-side"><span class="hr-note" style="font-size:12px">{{s.label}}</span><div class="hr-frame" style="width:{{fw}}px;height:{{fh}}px"><div class="hr-layer" style="transform:scale({{scale}})"><import name="CanvasChangeSample" version="{{s.version}}" theme="{{theme}}"></import></div></div></div></sc-for></div>
+</article>
+</sc-for>
+<sc-if value="{{showReached}}">
+<section class="hr-card" aria-label="Changed through another file">
+<div class="hr-intro"><h2 class="hr-name">Changed through another file</h2><span style="font-size:13px;line-height:18px;color:var(--muted-foreground)">Nobody edited these boards. They show a part or a style that changed.</span></div>
+<sc-for list="{{reached}}" as="r">
+<div class="hr-row"><span class="hr-cut" style="font-weight:500">{{r.file}}</span><span class="hr-note">{{r.count}}</span><button type="button" class="hr-btn" aria-expanded="{{r.open}}" aria-label="{{r.action}} the boards of {{r.file}}">{{r.action}}</button></div>
+<sc-for list="{{r.boards}}" as="b"><div class="hr-row" style="padding-left:32px"><span class="hr-cut">{{b}}</span><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{b}}">Compare</a></div></sc-for>
+</sc-for>
+</section>
+</sc-if>
+</main>
+</sc-if>
+</div>
+<sc-if value="{{searching}}">
+<div class="hr-over"><div class="hr-dialog" role="dialog" aria-label="Search all boards">
+<div class="hr-query"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;color:var(--muted-foreground)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="hr-cut" style="font-size:16px;color:{{queryColor}}">{{query}}</span><sc-if value="{{wide}}"><span class="hr-key">Esc</span></sc-if><sc-if value="{{phone}}"><button type="button" class="hr-btn">Close</button></sc-if></div>
+<div class="hr-hits" role="listbox" aria-label="Boards"><sc-for list="{{hitGroups}}" as="g"><h2 class="hr-h">{{g.label}}</h2><sc-for list="{{g.rows}}" as="h"><button type="button" role="option" class="hr-hit" aria-selected="{{h.on}}"><span class="hr-dot" style="background:{{h.dot}}"></span><span style="white-space:nowrap">{{h.name}}</span><span class="hr-cut" style="font-size:12px;color:var(--muted-foreground)">{{h.page}}</span><sc-if value="{{h.tag}}"><span class="hr-tag" style="background:{{h.tagBg}};color:{{h.tagFg}}">{{h.tag}}</span></sc-if></button></sc-for></sc-for>
+<sc-if value="{{noHits}}"><div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:40px 8px"><span>No board named “zzq”</span><span style="font-size:12px;color:var(--muted-foreground)">Try a part of the title or of the file name.</span></div></sc-if></div>
+</div></div>
+</sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline","onlyAffected"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"opened":{"editor":"enum","default":"unchanged","options":["unchanged","affected"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, state, at, size, view, search, include, pictures, opened } = this.props
+    const phone = size === 'phone'
+    const onlyAffected = state === 'onlyAffected'
+    const ready = state === 'ready'
+    const scale = phone ? 0.47 : 0.765
+    const amber = { tagBg: 'var(--warning)', tagFg: 'var(--warning-foreground)' }
+    const green = { tagBg: 'var(--success)', tagFg: 'var(--success-foreground)' }
+    const quiet = 'var(--border-strong)'
+    const both = [{ label: 'Before', version: 'before' }, { label: 'After', version: 'after' }]
+    const cards = [
+      { at: 'changed', name: 'Team', tag: 'Changed', why: 'Its own file, and the imported board TeamSidebar', pair: true, sides: both, ...amber },
+      { at: 'changed', name: 'TeamAdmin', tag: 'Changed', why: 'Its own file', pair: true, sides: both, ...amber },
+      { at: 'new', name: 'TeamInvite', tag: 'New', why: 'Not on main', single: true, sides: [{ label: 'After', version: 'after' }], tagBg: 'var(--success)', tagFg: 'var(--success-foreground)' },
+      { at: 'new', name: 'TeamOld', tag: 'Removed', why: 'Only on main', single: true, sides: [{ label: 'Before', version: 'before' }], tagBg: 'var(--destructive-tint)', tagFg: 'var(--destructive)' },
+    ]
+    // `at` is how far the feed is scrolled, so each part of it can be a board.
+    const from = { changed: 0, new: 2, reached: 4 }[at]
+    const open = at === 'reached'
+    const messages = {
+      none: { title: 'No board changed', text: 'The boards in this pull request are the same as on main.', action: 'Show all boards' },
+      noBaseline: { title: 'Nothing to compare with yet', text: 'The branch main has no boards. The next pull request can compare with the boards of this one.', action: 'Show all boards' },
+      onlyAffected: { title: 'No board was edited', text: '288 boards show a part or a style that changed.', action: 'Show all affected' },
+    }
+    const current = { changed: 'Team', new: 'TeamInvite', reached: 'TeamSidebar' }[at]
+    const listed = view !== 'board'
+    const all = include === 'all'
+    // An inherited change has a thin outline, so the edited boards still stand out.
+    const inherited = (name, column, row) => {
+      const plain = spot(name, column, row)
+      const waiting = pictures === 'some'
+      return { ...plain, version: 'after', waiting, drawn: !waiting, ...(all ? { tag: 'Uses an edited part', tagBg: 'var(--secondary)', tagFg: 'var(--muted-foreground)', ring: '0 0 0 2px var(--input)' } : {}) }
+    }
+    const spot = (name, column, row, tag, tone, version = 'before') => ({ drawn: true, waiting: false, name, x: 32 + column * 290, y: 28 + row * 262, tag: tag || '', version, ...(tone || { tagBg: '', tagFg: '' }), ring: tag ? `0 0 0 3px ${tone.tagFg}` : '0 0 0 1px var(--border-strong)' })
+    const hit = (name, page, tag, tone) => ({ name, page, tag: tag || '', dot: tone ? tone.tagFg : quiet, on: 'false', ...(tone || { tagBg: '', tagFg: '' }) })
+    const hits = {
+      open: [
+        { label: 'Changed in this pull request', rows: [hit('Team', 'People', 'Changed', amber), hit('TeamAdmin', 'People', 'Changed', amber), hit('TeamInvite', 'People', 'New', green)] },
+        { label: 'Other boards', rows: [hit('Billing', 'Settings'), hit('Checkout', 'Shop'), hit('Members', 'People')] },
+      ],
+      results: [
+        { label: 'Changed in this pull request', rows: [hit('TeamInvite', 'People', 'New', green)] },
+        { label: 'Other boards', rows: [hit('InviteEmail', 'Emails'), hit('InvoiceDetails', 'Billing'), hit('Invoices', 'Billing')] },
+      ],
+      empty: [],
+    }[search] || []
+    if (hits[0]) hits[0].rows[0].on = 'true'
+    const oscale = phone ? 0.5 : 1.3
+    const items = (rows) => rows.map(([label, note]) => ({ label, note: note || '', on: listed && view === 'changes' && label === current && Boolean(note) === (at === 'reached') ? 'true' : 'false' }))
+    return {
+      theme,
+      themeClass: theme === 'dark' ? 'dark' : '',
+      rootClass: phone ? 'hr hr-phone' : 'hr',
+      phone,
+      wide: !phone,
+      ready,
+      showList: (ready || onlyAffected) && !phone,
+      hasMsg: !ready,
+      msg: messages[state] || {},
+      against: state === 'noBaseline' ? 'Nothing to compare with' : 'Compared with main, 3159acc',
+      changesOn: view === 'changes' ? 'true' : 'false',
+      allOn: view === 'all' ? 'true' : 'false',
+      showFeed: ready && view === 'changes',
+      showAll: ready && view === 'all',
+      showOne: ready && view === 'board',
+      spots: [
+        spot('Team', 0, 0, 'Changed', amber, 'after'),
+        spot('TeamAdmin', 1, 0, 'Changed', amber, 'after'),
+        spot('TeamInvite', 2, 0, 'New', green, 'after'),
+        inherited('Members', 3, 0),
+        inherited('Settings', 0, 1),
+        inherited('Billing', 1, 1),
+        spot('TeamSidebar', 2, 1, 'Changed', amber, 'after'),
+        spot('Checkout', 3, 1),
+        spot('CheckoutEmpty', 0, 2),
+        spot('InviteEmail', 1, 2),
+        spot('Orders', 2, 2),
+        spot('Reports', 3, 2),
+      ],
+      openedName: opened === 'affected' ? 'Settings' : 'Checkout',
+      openedPage: opened === 'affected' ? 'People' : 'Shop',
+      openedTag: opened === 'affected' ? 'Uses an edited part' : 'Not changed',
+      openedVersion: opened === 'affected' ? 'after' : 'before',
+      openedAffected: opened === 'affected',
+      oscale,
+      ow: Math.round(720 * oscale),
+      oh: Math.round(520 * oscale),
+      searching: search !== 'closed',
+      query: { open: 'Search all 412 boards', results: 'inv', empty: 'zzq' }[search] || '',
+      queryColor: search === 'open' ? 'var(--muted-foreground)' : 'var(--foreground)',
+      hitGroups: hits,
+      noHits: search === 'empty',
+      groups: onlyAffected ? [] : [
+        { label: 'Changed', count: 3, dot: amber.tagFg, items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },
+        { label: 'New', count: 1, dot: green.tagFg, items: items([['TeamInvite']]) },
+        { label: 'Removed', count: 1, dot: 'var(--destructive)', items: items([['TeamOld']]) },
+        ...(all ? [{ label: 'Changed through another file', count: 288, dot: quiet, items: items([['TeamSidebar', '3 boards'], ['shared/tokens.css', '285 boards']]) }] : []),
+      ],
+      scale,
+      fw: Math.round(720 * scale),
+      fh: Math.round(520 * scale),
+      cards: cards.slice(from),
+      showReached: all,
+      editedOnly: !all,
+      editedCount: onlyAffected ? 0 : 5,
+      affectedCount: onlyAffected ? 288 : 293,
+      editedOn: all ? 'false' : 'true',
+      affectedOn: all ? 'true' : 'false',
+      segStyle: phone ? 'flex-shrink:0' : 'display:flex;margin-bottom:8px',
+      reached: [
+        { file: 'TeamSidebar', count: '3 boards', open: open ? 'true' : 'false', action: open ? 'Hide' : 'Show', boards: open ? ['Settings', 'Billing', 'Members'] : [] },
+        { file: 'shared/tokens.css', count: '285 boards', open: 'false', action: 'Show', boards: [] },
+      ],
+    }
+  }
+}
+</script>
+</body>
+</html>

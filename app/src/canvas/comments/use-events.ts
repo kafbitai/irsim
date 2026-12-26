@@ -13,6 +13,8 @@ type Handlers = {
   onThumb?: (board: string, ok: boolean) => void
   onCanvas?: () => void
   onShared?: () => void
+  /** A council started, moved on or ended. */
+  onCouncil?: () => void
   /** The server kept boards against an outside write. */
   onKept?: (data: DataOf<'kept'>) => void
   /** Boards no longer stand where the server kept them. */
@@ -24,11 +26,11 @@ type Handlers = {
 }
 
 /**
- * The app's one `EventSource` on `/api/events`; `openEventStream` reconnects it. `onComments`
+ * The app's one `EventSource` on the events of the project; `openEventStream` reconnects it. `onComments`
  * also runs when the stream (re)opens, to catch up on writes missed while it was down. Both
  * handlers are read once, at mount, so they must be stable.
  */
-export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onKept, onReleased, onOpen, onError, onRevision }: Handlers) {
+export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onCouncil, onKept, onReleased, onOpen, onError, onRevision }: Handlers) {
   useMountEffect(() => openEventStream((source) => {
     source.addEventListener('open', onComments)
     if (onOpen) source.addEventListener('open', onOpen)
@@ -46,6 +48,10 @@ export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas,
     })
     if (onCanvas) source.addEventListener('canvas', onCanvas)
     if (onShared) source.addEventListener('shared', onShared)
+    if (onCouncil) {
+      source.addEventListener('open', onCouncil)
+      source.addEventListener('council', onCouncil)
+    }
     if (onThumb) {
       source.addEventListener('thumb', (event) => {
         try {

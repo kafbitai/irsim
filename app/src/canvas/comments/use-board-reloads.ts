@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import { fromFrame } from '../board-frame'
 import { useMountEffect } from '../use-mount-effect'
 import { boardsToReload } from './model'
 
@@ -16,7 +17,7 @@ export function useBoardReloads() {
 
   useMountEffect(() => {
     const onMessage = (event: MessageEvent<ReadyMessage>) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       const { type, board, details } = event.data ?? {}
       if (type !== 'ready' || typeof board !== 'string') return
       const closure = details?.closure

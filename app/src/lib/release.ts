@@ -15,7 +15,7 @@ export type ReleaseDeps = {
   fresh?: boolean
 }
 
-const REPO = 'kafbit/irsim'
+const REPO = 'kafbitai/irsim'
 const SUCCESS_TTL_MS = 15 * 60 * 1000
 const FAILURE_TTL_MS = 60 * 60 * 1000
 const TIMEOUT_MS = 10_000

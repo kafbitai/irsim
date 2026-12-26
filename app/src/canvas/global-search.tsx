@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { memo, useEffect } from 'react'
+import { projectUrl } from './project'
 import {
   SearchDialog,
   type SearchAction,
@@ -10,6 +11,7 @@ import {
   type SearchPage,
   type SearchSection,
 } from './search-dialog'
+import { fromFrame } from './board-frame'
 import { useTheme } from './use-theme'
 import { playHref } from './use-play-links'
 
@@ -26,7 +28,7 @@ const boardHref = (page: string, board: string) =>
   `/p/${encodeURIComponent(page)}?board=${encodeURIComponent(board)}`
 
 async function membersOf(section: SearchSection): Promise<string[]> {
-  const response = await fetch('/api/search', { cache: 'no-store' })
+  const response = await fetch(projectUrl('search'), { cache: 'no-store' })
   if (!response.ok) return []
   const data = (await response.json()) as SearchData
   return data.boards
@@ -40,7 +42,7 @@ export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pag
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       const data = event.data as { type?: unknown } | null
       if (data?.type === 'search-chord') onOpenChange(true)
     }

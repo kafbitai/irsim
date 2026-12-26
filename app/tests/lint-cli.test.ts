@@ -79,4 +79,58 @@ describe('irsim lint', () => {
     expect(parsed.fixed).not.toContain('rewrote Doc.html to the current board format')
     expect(readFileSync(join(dir, 'Doc.html'), 'utf8')).toBe(source)
   })
+
+  it('prints notes count without failing lint', () => {
+    writeFileSync(
+      join(dir, 'A.html'),
+      '<html lang="en" dir="ltr"><head><title>A</title></head><body><board><style>.a{--ink:#14161a}</style><p style="color:#14161a">x</p></board>' +
+        '<script type="text/x-board" data-props=\'{"$preview":{"width":800,"height":600}}\'></script></body></html>',
+    )
+    writeFileSync(
+      join(dir, 'canvas.json'),
+      JSON.stringify({
+        version: 1,
+        pages: [{ id: 'p', title: 'P', boards: [{ name: 'A', title: 'A', x: 0, y: 0, width: 800, height: 600 }] }],
+        overrides: { colors: {}, radius: {}, type: {} },
+        bindings: {},
+      }),
+    )
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({ version: 1, checks: { 'board-raw-value': 'note', 'board-theme': 'off' } }),
+    )
+    const result = run()
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('note A.html board-raw-value')
+    expect(result.stdout).toContain('0 errors, 0 warnings, 1 note')
+  })
+})
+
+describe('irsim rules', () => {
+  const runRules = (...args: string[]) =>
+    spawnSync('node', [LAUNCHER, 'rules', '--design-dir', dir, ...args], { encoding: 'utf8' })
+
+  it('prints starter defaults when rules.json is absent', () => {
+    const result = runRules()
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('board-raw-value [warning]')
+    expect(result.stdout).toContain('Rules: 2 checks on, 0 off, 0 exceptions.')
+  })
+
+  it('prints JSON with checks overrides and exceptions', () => {
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({
+        version: 1,
+        checks: { 'board-raw-value': { level: 'error' }, 'board-theme': 'off' },
+        exceptions: [{ check: 'board-raw-value', board: 'A', reason: 'Keep' }],
+      }),
+    )
+    const result = runRules('--json')
+    expect(result.status).toBe(0)
+    const parsed = JSON.parse(result.stdout)
+    expect(parsed.checks['board-raw-value'].level).toBe('error')
+    expect(parsed.checks['board-theme'].level).toBe('off')
+    expect(parsed.summary).toBe('Rules: 1 check on, 1 off, 1 exception.')
+  })
 })

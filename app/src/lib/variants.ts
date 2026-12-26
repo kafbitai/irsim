@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -54,6 +55,8 @@ export const createVariants = async (input: {
   board: string
   presets?: string[]
   options?: number
+  /** A variant with its own label, in place of presets and options. */
+  copy?: Preset
 }): Promise<{ boards: CreatedVariant[] } | Failure> => {
   const page = await pageOf(input.page)
   if (isFailure(page)) return page
@@ -61,8 +64,10 @@ export const createVariants = async (input: {
   if (!base) return { error: `board ${input.board} is not on page ${input.page}`, status: 404 }
   if (base.variantOf !== undefined) return { error: `board ${base.name} is itself a variant`, status: 400 }
   const free = input.options !== undefined
-  const chosen: Preset[] = []
-  if (free) {
+  const chosen: Preset[] = input.copy ? [input.copy] : []
+  if (input.copy) {
+    // Nothing to check: the label comes from irsim.
+  } else if (free) {
     if (!Number.isInteger(input.options) || (input.options as number) < 2 || (input.options as number) > MAX_OPTIONS) {
       return { error: `choose 2 to ${MAX_OPTIONS} options`, status: 400 }
     }
@@ -246,6 +251,18 @@ const importersOf = async (variants: Set<string>, pages: CanvasPage[]): Promise<
     }
   }
   return [...names]
+}
+
+/** Hash of the file of a board, or null when there is none. */
+export const boardHash = async (name: string): Promise<string | null> => {
+  const source = await readFile(fileOf(name)).catch(() => null)
+  return source && createHash('sha256').update(source).digest('hex')
+}
+
+/** Writes `source` to the file of a board. The board keeps its title. */
+export const replaceBoard = async (name: string, source: string): Promise<void> => {
+  const file = fileOf(name)
+  await writeFile(file, withTitle(source, titleOf(await readFile(file, 'utf8'))))
 }
 
 export const chooseVariant = async (input: {

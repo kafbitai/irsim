@@ -1,14 +1,15 @@
 'use client'
 
 import { placeText } from '../../lib/place-text'
-import { Button, Textarea } from '../../ui'
-import { Check, LayoutGrid } from 'lucide-react'
+import { Button, IconButton, Textarea } from '../../ui'
+import { Check, LayoutGrid, X } from 'lucide-react'
 import { useState } from 'react'
 import { ImageStrip } from './image-strip'
 import { SessionRow } from './session-row'
 import type { PickedElement, Session } from './types'
 import { useAutoSend } from './auto-send'
 import { usePastedImages } from './use-pasted-images'
+import { useKept } from '../kept-drafts'
 
 const focusOnMount = (element: HTMLTextAreaElement | null) => element?.focus()
 
@@ -28,6 +29,8 @@ export function CommentForm({
   onGenerate,
   canGenerate = true,
   session,
+  sheet = false,
+  keepAs,
   onCancel,
 }: {
   pick: PickedElement
@@ -43,14 +46,18 @@ export function CommentForm({
         onPick: (id: string) => void
       }
     | undefined
+  /** The layout of the bottom sheet on a narrow window: Close, the picked part and Save are in one row above the text box. */
+  sheet?: boolean
+  /** Keeps the text and the images under this name when the form closes without a save. */
+  keepAs?: string
   onCancel: () => void
 }) {
-  const [body, setBody] = useState('')
+  const [body, setBody] = useKept(keepAs && `${keepAs}:text`, '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [variants, setVariants] = useState(false)
   const [count, setCount] = useState<number>(3)
-  const pasted = usePastedImages()
+  const pasted = usePastedImages([], keepAs)
   const [autoSend, setAutoSend] = useAutoSend()
   const sessionId = session?.sessionId ?? null
   const sending = autoSend && sessionId !== null
@@ -70,6 +77,10 @@ export function CommentForm({
     try {
       if (generating) await onGenerate(text, count, pasted.images)
       else await onSave(text, pasted.images, sending ? sessionId : null)
+      if (keepAs) {
+        setBody('')
+        pasted.reset([])
+      }
     } catch (failure) {
       setError(
         generating
@@ -82,11 +93,8 @@ export function CommentForm({
     }
   }
 
-  return (
+  const field = (
     <>
-      <code dir="ltr" className="truncate text-xs text-muted-foreground">
-        {placeText(pick)}
-      </code>
       <Textarea
         ref={focusOnMount}
         aria-label="Comment"
@@ -105,7 +113,11 @@ export function CommentForm({
             void save()
           }
         }}
-        className="min-h-20 text-sm focus-visible:ring-0"
+        className={
+          sheet
+            ? 'field-sizing-content max-h-32 min-h-17 text-base focus-visible:ring-0'
+            : 'min-h-20 text-sm focus-visible:ring-0'
+        }
       />
       <ImageStrip
         images={pasted.images}
@@ -113,6 +125,88 @@ export function CommentForm({
         message={pasted.message}
         onRemove={pasted.remove}
       />
+    </>
+  )
+
+  const failure = error ? <p className="m-0 text-xs text-destructive">{error}</p> : null
+
+  const autoSendRow = (
+    <label
+      className={`flex gap-2 ${
+        sheet ? 'min-h-11 items-center' : 'items-start border-t border-border pt-2'
+      } ${
+        sessionId ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+      }`}
+    >
+      <span className="relative mt-0.5 inline-grid size-4 shrink-0 place-items-center">
+        <input
+          type="checkbox"
+          checked={sending}
+          disabled={!sessionId || pending}
+          onChange={(event) => setAutoSend(event.target.checked)}
+          className="peer absolute inset-0 m-0 size-4 appearance-none rounded border border-input bg-transparent checked:border-primary checked:bg-primary"
+        />
+        <Check
+          size={12}
+          strokeWidth={3}
+          aria-hidden="true"
+          className="pointer-events-none relative hidden text-primary-foreground peer-checked:block"
+        />
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[13px] leading-5 text-foreground">Send to the active agent</span>
+        <span
+          className={`text-xs leading-4 text-muted-foreground ${
+            sheet && sessionId ? 'hidden' : ''
+          }`}
+        >
+          {!sessionId
+            ? 'No agent session listening. Run /irsim in your coding agent.'
+            : sending
+              ? 'Your next comments are sent too. Turn it off to keep them as drafts.'
+              : 'Saved comments stay drafts until you send them.'}
+        </span>
+      </span>
+    </label>
+  )
+
+  if (sheet) {
+    return (
+      <>
+        <div className="flex h-11 items-center gap-1">
+          <IconButton
+            label="Close and keep the draft"
+            icon={<X className="size-4.5" />}
+            className="size-11 shrink-0 rounded-[10px] text-foreground"
+            onClick={onCancel}
+          />
+          <h2 className="m-0 min-w-0 flex-1 truncate text-[15px] font-semibold">
+            {`Comment on ${pick.element.text ? `“${pick.element.text}”` : placeText(pick)}`}
+          </h2>
+          <Button
+            className="h-11 shrink-0 px-4"
+            disabled={!ready}
+            pending={pending}
+            onClick={save}
+          >
+            {sending ? 'Send' : 'Save'}
+          </Button>
+        </div>
+        <div className="flex flex-col gap-2 ps-3">
+          {field}
+          {failure}
+          {autoSendRow}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <code dir="ltr" className="truncate text-xs text-muted-foreground">
+        {placeText(pick)}
+      </code>
+      {field}
       {generating ? (
         <section
           aria-label="Variants"
@@ -162,7 +256,7 @@ export function CommentForm({
           ) : null}
         </section>
       ) : null}
-      {error ? <p className="m-0 text-xs text-destructive">{error}</p> : null}
+      {failure}
       <div className="flex flex-wrap items-center gap-2">
         {onGenerate ? (
           <button
@@ -206,39 +300,7 @@ export function CommentForm({
           </span>
         </Button>
       </div>
-      {variants ? null : (
-        <label
-          className={`flex items-start gap-2 border-t border-border pt-2 ${
-            sessionId ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
-          }`}
-        >
-          <span className="relative mt-0.5 inline-grid size-4 shrink-0 place-items-center">
-            <input
-              type="checkbox"
-              checked={sending}
-              disabled={!sessionId || pending}
-              onChange={(event) => setAutoSend(event.target.checked)}
-              className="peer absolute inset-0 m-0 size-4 appearance-none rounded border border-input bg-transparent checked:border-primary checked:bg-primary"
-            />
-            <Check
-              size={12}
-              strokeWidth={3}
-              aria-hidden="true"
-              className="pointer-events-none relative hidden text-primary-foreground peer-checked:block"
-            />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[13px] leading-5 text-foreground">Send to the active agent</span>
-            <span className="text-xs leading-4 text-muted-foreground">
-              {!sessionId
-                ? 'No agent session listening. Run /irsim in your coding agent.'
-                : sending
-                  ? 'Your next comments are sent too. Turn it off to keep them as drafts.'
-                  : 'Saved comments stay drafts until you send them.'}
-            </span>
-          </span>
-        </label>
-      )}
+      {variants ? null : autoSendRow}
     </>
   )
 }

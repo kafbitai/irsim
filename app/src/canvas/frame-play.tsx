@@ -25,16 +25,18 @@ export function FramePlay({
   playing,
   onPlay,
   onStop,
+  className = '',
 }: {
   name: string
   title: string
   playing: boolean
   onPlay: (name: string, mode: PlayMode) => void
   onStop: (name: string) => void
+  className?: string
 }) {
   return (
     <div
-      className={`pointer-events-auto ms-auto flex shrink-0 items-center pb-1 in-data-labels-off:invisible ${playing ? '' : '@max-[119.99px]:hidden'}`}
+      className={`pointer-events-auto ms-auto flex shrink-0 items-center ${className} ${playing ? '' : '@max-[119.99px]:hidden'}`}
       onPointerDown={keep}
     >
       {playing ? (

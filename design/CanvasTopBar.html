@@ -21,9 +21,9 @@ body{margin:0}
 <div style="display: flex; flex: 1; justify-content: center; min-width: 0;">
 <button type="button" aria-label="Search boards, sections and actions" style="display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; height: 32px; box-sizing: border-box; padding: 0 8px 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); font: inherit; font-size: 13px; text-align: left; color: var(--muted-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Search boards, sections and actions</span><kbd style="flex-shrink: 0; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--muted); font-family: inherit; font-size: 11px; line-height: 18px; color: var(--muted-foreground);">Ctrl K</kbd></button>
 </div>
-<div style="flex-shrink: 0; width: 260px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{sessionState}}" size="compact" hint-size="260px,32px"></import></div>
+<div style="flex-shrink: 0; width: 260px; opacity: {{serverOpacity}}; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{sessionState}}" size="compact" hint-size="260px,32px"></import></div>
 <sc-if value="{{hasPending}}" hint-placeholder-val="{{true}}">
-<button type="button" style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); font: inherit; font-size: 13px; font-weight: 500; color: var(--primary-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"></path></svg>Approve all and build</button>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 32px; box-sizing: border-box; padding: 0 12px; opacity: {{serverOpacity}}; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); font: inherit; font-size: 13px; font-weight: 500; color: var(--primary-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"></path></svg>Approve all and build</button>
 </sc-if>
 <button type="button" aria-label="More" aria-haspopup="menu" aria-expanded="{{moreExpanded}}" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; box-sizing: border-box; padding: 0; font: inherit; color: var(--foreground); cursor: pointer; border: 1px solid transparent; border-radius: 8px; background: {{moreBg}};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button>
 </header>
@@ -43,7 +43,7 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"page":{"editor":"text","default":"Canvas app"},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"menu":{"editor":"enum","default":"closed","options":["closed","more"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"$preview":{"width":1440,"height":48}}'>
+<script type="text/x-board" data-props='{"page":{"editor":"text","default":"Canvas app"},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"menu":{"editor":"enum","default":"closed","options":["closed","more"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":1440,"height":48}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, sessions, pending, menu, sidebar } = this.props
@@ -52,6 +52,7 @@ class Component extends BoardLogic {
     const has = String(pending) === '3'
     return {
       page,
+      serverOpacity: this.props.server === 'stopped' ? 0.5 : 1,
       themeClass: theme === 'dark' ? 'dark' : '',
       theme: theme === 'dark' ? 'dark' : 'light',
       sessionState: sessions || 'one',

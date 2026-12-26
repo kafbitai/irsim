@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { projectUrl } from './project'
 
 export const fetchBoard = (name: string, kind: 'image' | 'source', signal?: AbortSignal): Promise<Response> =>
-  fetch(`/api/boards/${encodeURIComponent(name)}/${kind}`, signal ? { signal } : {}).then((response) => {
+  fetch(projectUrl(kind === 'source' ? 'boards.source' : 'boards.image', { board: name }), signal ? { signal } : {}).then((response) => {
     if (response.ok) return response
     return response.text().then((reason) => {
       throw new Error(reason || `the ${kind} of ${name} failed`)

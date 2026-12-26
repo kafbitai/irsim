@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { boardFileName } from './board-file.mjs'
 import type { SectionLayout } from './canvas-layout'
 import { linksOfUnplaced } from './canvas-file'
 import { isPlaced, layoutPage } from './layout-engine.mjs'
-import { designDir } from './design-dir'
+import { designDir, projectRoot } from './design-dir'
+import { type FileProblem, jsonProblem } from './json-problem'
 import { readBoardMeta } from './lint-design.mjs'
 import { lucideNames } from './lucide-names'
 import { usableSection } from './section-rules.mjs'
@@ -115,6 +116,33 @@ const normalizePage = async (dir: string, raw: unknown): Promise<CanvasPage | nu
   return { ...(raw as CanvasPage), ...(raw.sections === undefined ? {} : { sections: laid.sections }), boards }
 }
 
+/** `canvas.json` is not valid JSON, so there are no pages to show. */
+class CanvasFileError extends Error {
+  constructor(readonly problem: FileProblem) {
+    super(`${problem.file} is not valid JSON: line ${problem.line}, column ${problem.column}`)
+  }
+}
+
+const parseCanvas = (file: string, text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch (error) {
+    const problem = jsonProblem(text)
+    if (!problem) throw error
+    throw new CanvasFileError({ file: relative(projectRoot(), file), ...problem })
+  }
+}
+
+/** Answers with the place of the error in `canvas.json`. Any other failure is not handled here. */
+export const withCanvasProblem = async (answer: () => Promise<Response>): Promise<Response> => {
+  try {
+    return await answer()
+  } catch (error) {
+    if (!(error instanceof CanvasFileError)) throw error
+    return Response.json({ error: error.message, problem: error.problem }, { status: 500 })
+  }
+}
+
 /**
  * The pages of `canvas.json`, or `[]` when the file does not exist yet. The file on disk stays as
  * written: boards without a file are dropped, and a missing title, size or position is filled from
@@ -124,7 +152,7 @@ export const readCanvasPages = async (): Promise<CanvasPage[]> => {
   const dir = designDir()
   const file = join(dir, 'canvas.json')
   if (!existsSync(file)) return []
-  const canvas = JSON.parse(await readFile(file, 'utf8')) as { pages?: unknown }
+  const canvas = parseCanvas(file, await readFile(file, 'utf8')) as { pages?: unknown }
   if (!Array.isArray(canvas?.pages)) return []
   const pages: CanvasPage[] = []
   for (const raw of canvas.pages) {

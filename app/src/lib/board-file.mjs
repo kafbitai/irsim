@@ -46,6 +46,18 @@ export const keepsScriptTag = (source) =>
     /text\/x-dc|data-dc-script/.test(tag.replace(PROPS_ATTRIBUTE, '')),
   )
 
+const IMPORT = /<(?:dc-import|import)\s+name=(?:"([^"]*)"|'([^']*)')/g
+
+/** The `name` of every `<import>` or `<dc-import>` in a board source, unique, in order of first use. */
+export const importsOf = (source) => {
+  const names = new Set()
+  for (const match of source.matchAll(IMPORT)) {
+    const name = match[1] ?? match[2]
+    if (name) names.add(name)
+  }
+  return [...names]
+}
+
 const readable = (path) => {
   try {
     return readFileSync(path, 'utf8')

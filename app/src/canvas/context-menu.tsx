@@ -17,6 +17,7 @@ import {
   DeleteIcon,
   EditIcon,
   FileCode,
+  GitCompare,
   Image,
   LayoutDashboard,
   LinkIcon,
@@ -31,6 +32,7 @@ import {
   Scan,
   SmilePlus,
   Sparkles,
+  Users,
   SquareSquare,
 } from '../ui/icons'
 import { SplitIcon } from '../ui/icons-custom'
@@ -49,7 +51,10 @@ const ICONS: Record<MenuItemId, React.ReactNode> = {
   'copy-html': <FileCode className={ICON} />,
   play: <Play className={ICON} />,
   comment: <MessageSquare className={ICON} />,
+  changes: <GitCompare className={ICON} />,
+  'compare-boards': <GitCompare className={ICON} />,
   variants: <SplitIcon size={16} className={ICON} />,
+  council: <Users className={ICON} />,
   section: <PanelTop className={ICON} />,
   'create-section': <PanelTop className={ICON} />,
   'create-sub-section': <SquareSquare className={ICON} />,

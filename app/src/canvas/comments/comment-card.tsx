@@ -1,6 +1,6 @@
 'use client'
 
-/* oxlint-disable next/no-img-element -- comment images come from /api/comments/images, no optimiser */
+/* oxlint-disable next/no-img-element -- comment images come from the project, no optimiser */
 
 import { agentName } from '../../lib/agents'
 import { AgentLogo } from '../../ui/agent-logo'

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import { fromFrame } from './board-frame'
 import type { PlacedBoard, Size, View } from './geometry'
 import {
   advance,
@@ -46,7 +47,7 @@ export function useMounts(boards: PlacedBoard[]) {
 
   useMountEffect(() => {
     const onMessage = (event: MessageEvent<BoardMessage>) => {
-      if (event.origin !== window.location.origin) return
+      if (!fromFrame(event)) return
       const data = event.data
       if (typeof data?.board !== 'string') return
       const name = data.board

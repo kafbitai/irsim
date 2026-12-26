@@ -12,8 +12,6 @@
 body{margin:0}
 .cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--popover-foreground:#14161a;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a}
 .cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--popover:#1a1b1e;--popover-foreground:#ecece8;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8}
-.cs-spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--info-foreground);animation:cs-spin 0.8s linear infinite;flex-shrink:0}
-@keyframes cs-spin{to{transform:rotate(360deg)}}
 .cw-topbar{display:none}
 .cw-page{box-sizing:border-box;width:100%;max-width:1016px;margin:0 auto;padding:32px 28px 64px}
 .cw-shell{display:flex;align-items:flex-start;gap:32px}
@@ -46,9 +44,6 @@ body{margin:0}
 .cw-bar{height:8px;overflow:hidden;border-radius:8px;background:var(--muted)}
 .cw-bar-fill{height:100%;border-radius:8px}
 .cw-mini-bar{width:88px;height:6px;overflow:hidden;border-radius:6px;background:var(--muted)}
-.cw-provider-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:16px}
-.cw-provider-tile{display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px;font-weight:500}
-.cw-provider-logo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex-shrink:0;border-radius:8px;font-size:13px;font-weight:600}
 .cw-notice{display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;line-height:18px}
 .cw-select{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--card);color:var(--foreground);font:inherit;font-size:13px;cursor:pointer}
 .cw-overlay{position:absolute;inset:0;background:var(--foreground);opacity:0.32}
@@ -164,54 +159,6 @@ body{margin:0}
 </section>
 </sc-if>
 
-<sc-if value="{{showAI}}" hint-placeholder-val="{{false}}">
-<section class="cw-card">
-<h2 class="cw-card-title">AI provider</h2>
-<p class="cw-card-desc">One key for the whole workspace. Every member's requests use it.</p>
-<sc-if value="{{aiNone}}" hint-placeholder-val="{{false}}">
-<div class="cw-provider-grid">
-<sc-for list="{{providers}}" as="item">
-<div class="cw-provider-tile"><span class="cw-provider-logo" style="background:{{item.bg}};color:{{item.fg}};">{{item.initial}}</span><span>{{item.name}}</span></div>
-</sc-for>
-</div>
-<div style="margin-top:16px;"><button type="button" class="cw-btn-primary">Add key</button></div>
-</sc-if>
-<sc-if value="{{aiConnected}}" hint-placeholder-val="{{true}}">
-<div style="display:flex;align-items:center;gap:10px;margin-top:14px;">
-<span class="cw-provider-logo" style="background:var(--info);color:var(--info-foreground);">A</span>
-<span style="flex:1;font-size:13px;font-weight:500;">Anthropic</span>
-<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:var(--success);color:var(--success-foreground);font-size:12px;"><span style="width:6px;height:6px;border-radius:50%;background:var(--success-foreground);"></span>Connected</span>
-</div>
-<div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;">
-<div style="display:flex;align-items:baseline;gap:8px;"><span class="cw-muted" style="width:76px;flex-shrink:0;">API key</span><code class="cw-mono" style="color:var(--foreground);">sk-ant-…a1b2</code></div>
-<div style="display:flex;align-items:baseline;gap:8px;"><span class="cw-muted" style="width:76px;flex-shrink:0;">Added by</span><span class="cw-muted">Alex Morgan on 02 Apr 2026</span></div>
-<label class="cw-field"><span>Default model</span><button type="button" role="combobox" aria-expanded="false" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);font:inherit;font-size:13px;cursor:pointer;"><span style="flex:1;text-align:left;" class="cw-mono">claude-sonnet-4-5</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted-foreground);"><path d="m6 9 6 6 6-6"></path></svg></button></label>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin-top:16px;"><button type="button" class="cw-btn-primary"><sc-if value="{{testing}}" hint-placeholder-val="{{false}}"><span class="cs-spin" style="border-top-color:var(--primary-foreground);"></span></sc-if><span>{{testButtonLabel}}</span></button><button type="button" class="cw-btn-secondary">Replace key</button><button type="button" class="cw-btn-secondary">Remove</button></div>
-</sc-if>
-<sc-if value="{{aiConnected}}" hint-placeholder-val="{{true}}">
-<section style="display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--card);">
-<div style="display:flex;align-items:center;gap:8px;"><h3 style="flex:1;margin:0;font-size:13px;font-weight:600;">{{testTitle}}</h3><span class="cw-muted">{{testTime}}</span></div>
-<sc-for list="{{checks}}" as="row">
-<div style="display:flex;align-items:center;gap:10px;">
-<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex-shrink:0;border-radius:50%;background:{{row.bg}};color:{{row.color}};">
-<sc-if value="{{row.ok}}" hint-placeholder-val="{{true}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
-<sc-if value="{{row.wait}}" hint-placeholder-val="{{false}}"><span class="cs-spin"></span></sc-if>
-<sc-if value="{{row.fail}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></sc-if>
-</span>
-<span style="flex:1;font-size:13px;">{{row.title}}</span>
-<span class="cw-muted">{{row.statusLabel}}</span>
-</div>
-</sc-for>
-<sc-if value="{{aiFailed}}" hint-placeholder-val="{{false}}">
-<div class="cw-notice" style="margin-top:4px;border-color:var(--destructive-tint);background:var(--destructive-tint);color:var(--destructive);"><span>The model did not return a tool call. Pick a model that supports tools.</span></div>
-</sc-if>
-</section>
-<p class="cw-muted" style="margin:12px 0 0;">This month: 1.2M input tokens, 310K output tokens</p>
-</sc-if>
-</section>
-</sc-if>
-
 <sc-if value="{{showStorage}}" hint-placeholder-val="{{false}}">
 <section class="cw-card">
 <div style="display:flex;align-items:baseline;gap:8px;"><h2 class="cw-card-title" style="flex:1;">Storage</h2><span class="cw-muted">{{usageText}}</span></div>
@@ -313,36 +260,30 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"width":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"tab":{"editor":"enum","default":"general","options":["general","members","ai","storage","audit"]},"state":{"editor":"enum","default":"default","options":["default","empty","invite-sent","remove-confirm","delete-confirm","saved","testing","failed","full","diff"]},"$preview":{"width":1280,"height":800}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"width":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"tab":{"editor":"enum","default":"general","options":["general","members","storage","audit"]},"state":{"editor":"enum","default":"default","options":["default","empty","invite-sent","remove-confirm","delete-confirm","full","diff"]},"$preview":{"width":1280,"height":800}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, width, tab, state } = this.props
     const phone = width === 'phone'
     const general = tab === 'general'
     const membersTab = tab === 'members'
-    const aiTab = tab === 'ai'
     const storageTab = tab === 'storage'
     const auditTab = tab === 'audit'
     const deleteConfirm = general && state === 'delete-confirm'
     const membersEmpty = membersTab && state === 'empty'
     const invited = membersTab && state === 'invite-sent'
     const removeConfirm = membersTab && state === 'remove-confirm'
-    const aiNone = aiTab && state === 'empty'
-    const testing = aiTab && state === 'testing'
-    const aiFailed = aiTab && state === 'failed'
-    const aiConnected = aiTab && !aiNone
     const storageFull = storageTab && state === 'full'
     const auditEmpty = auditTab && state === 'empty'
     const auditDiff = auditTab && state === 'diff'
     const icons = {
       general: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
       members: 'M16 21v-2a4 4 0 0 0 -4 -4H6a4 4 0 0 0 -4 4v2M9 11a4 4 0 1 0 0 -8a4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0 -3 -3.87M16 3.13a4 4 0 0 1 0 7.75',
-      ai: 'm12 3 -1.9 5.8 -5.8 1.9 5.8 1.9 1.9 5.8 1.9 -5.8 5.8 -1.9 -5.8 -1.9zM5 3v4M3 5h4M19 17v4M17 19h4',
       storage: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0 -1.79 1.11zM6 16h.01M10 16h.01',
       audit: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
     }
-    const tabKeys = ['general', 'members', 'ai', 'storage', 'audit']
-    const tabLabels = { general: 'General', members: 'Members', ai: 'AI', storage: 'Storage', audit: 'Audit log' }
+    const tabKeys = ['general', 'members', 'storage', 'audit']
+    const tabLabels = { general: 'General', members: 'Members', storage: 'Storage', audit: 'Audit log' }
     const tabs = tabKeys.map((key) => ({
       current: tab === key ? 'page' : 'false',
       icon: icons[key],
@@ -357,27 +298,6 @@ class Component extends BoardLogic {
       { name: 'Lina Haddad', initials: 'LH', email: 'lina@acme.design', joined: '21 Apr 2026', action: 'Remove', avatarBg: 'var(--rented)', avatarFg: 'var(--rented-foreground)' },
     ]
     const pendingRows = [{ email: 'jana@example.com', sent: '14 May 2026' }]
-    const providers = [
-      { name: 'Anthropic', initial: 'A', bg: 'var(--info)', fg: 'var(--info-foreground)' },
-      { name: 'OpenAI', initial: 'O', bg: 'var(--success)', fg: 'var(--success-foreground)' },
-      { name: 'OpenRouter', initial: 'R', bg: 'var(--rented)', fg: 'var(--rented-foreground)' },
-      { name: 'Google Gemini', initial: 'G', bg: 'var(--warning)', fg: 'var(--warning-foreground)' },
-      { name: 'OpenAI-compatible', initial: '+', bg: 'var(--muted)', fg: 'var(--foreground)' },
-    ]
-    const checkDefs = [
-      { title: 'Models list', status: 'ok' },
-      { title: 'Tool calls', status: aiFailed ? 'fail' : 'ok' },
-      { title: 'Images', status: 'ok' },
-    ]
-    const tones = {
-      ok: { bg: 'var(--success)', color: 'var(--success-foreground)', label: 'Passed' },
-      wait: { bg: 'var(--info)', color: 'var(--info-foreground)', label: 'Running' },
-      fail: { bg: 'var(--destructive-tint)', color: 'var(--destructive)', label: 'Failed' },
-    }
-    const checks = checkDefs.map((row) => {
-      const status = testing ? 'wait' : row.status
-      return { title: row.title, status, ...tones[status], ok: status === 'ok', wait: status === 'wait', fail: status === 'fail', statusLabel: tones[status].label }
-    })
     const breakdown = [
       { name: 'Boards', size: '18.4 MB', width: '18.4%', color: 'var(--primary)' },
       { name: 'Images', size: '15.1 MB', width: '15.1%', color: 'var(--info-foreground)' },
@@ -391,7 +311,7 @@ class Component extends BoardLogic {
       { name: 'context.md', type: 'Context', size: '1.6 MB', by: 'Lina Haddad' },
     ]
     const activity = [
-      { when: 'Today, 09:42', member: 'Alex Morgan', action: 'Replaced the AI key', target: 'Workspace settings' },
+      { when: 'Today, 09:42', member: 'Alex Morgan', action: 'Changed the workspace name', target: 'Workspace settings' },
       { when: 'Today, 08:15', member: 'Sara Khaled', action: 'Invited jana@example.com', target: 'Members' },
       { when: 'Yesterday, 16:20', member: 'Alex Morgan', action: 'Changed token --accent', target: 'ui-tokens.css' },
       { when: '26 May, 11:05', member: 'Omar Nabil', action: 'Deleted image hero.png', target: 'Files' },
@@ -404,7 +324,6 @@ class Component extends BoardLogic {
       tabs,
       showGeneral: general,
       showMembers: membersTab,
-      showAI: aiTab,
       showStorage: storageTab,
       showAudit: auditTab,
       deleteConfirm,
@@ -415,14 +334,6 @@ class Component extends BoardLogic {
       hasPending: !membersEmpty,
       noPending: membersEmpty,
       pendingRows,
-      aiNone,
-      aiConnected,
-      testing,
-      aiFailed,
-      testButtonLabel: testing ? 'Testing' : 'Test',
-      testTitle: testing ? 'Testing connection' : 'Last test',
-      testTime: testing ? 'Running now' : '02 Apr 2026, 10:14',
-      checks,
       storageFull,
       usageText: storageFull ? '100 MB of 100 MB used' : '42.3 MB of 100 MB used',
       usageWidth: storageFull ? '100%' : '42.3%',

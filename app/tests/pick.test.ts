@@ -43,7 +43,7 @@ class FakeElement {
 type Handler = (event: unknown) => void
 
 const setup = (
-  ring: string | null | 'throws',
+  ring: string | null,
   origin = { left: 0, top: 0 },
   post: (type: string, details?: unknown) => void = vi.fn(),
 ) => {
@@ -67,14 +67,8 @@ const setup = (
     },
     documentElement: { append: vi.fn() },
   })
-  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => ring ?? '' }))
-  vi.stubGlobal('parent', {
-    get document() {
-      if (ring === 'throws') throw new Error('cross-origin')
-      return { documentElement: {} }
-    },
-  })
   const picker = createPicker(post)
+  if (ring !== null) picker.setLook({ scale: 1, color: ring })
   picker.setOn(true)
   const hover = (target: FakeElement) => handlers.get('mousemove')?.({ target })
   const resize = () => windowHandlers.get('resize')?.({})
@@ -163,12 +157,19 @@ describe('comment mode hover outline', () => {
     expect(outline().style.get('display')).toBe('none')
   })
 
-  it('falls back to the default ring when the canvas has none or is out of reach', () => {
-    for (const ring of [null, 'throws'] as const) {
+  it('falls back to the default ring when the canvas sent none or an empty one', () => {
+    for (const ring of [null, '']) {
       const { hover, outline } = setup(ring)
       hover(new FakeElement(true))
       expect(outline().style.get('outline')).toBe('2px solid #14161a')
     }
+  })
+
+  it('keeps the outline 2 screen pixels wide when the canvas scales the frame', () => {
+    const { hover, outline, picker } = setup('#123456')
+    hover(new FakeElement(true))
+    picker.setLook({ scale: 0.5, color: '#123456' })
+    expect(outline().style.get('outline')).toBe('4px solid #123456')
   })
 })
 
