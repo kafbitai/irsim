@@ -32,9 +32,10 @@ export function DeviceBody({
   const simpleRadius = spec.deck ? '10px 10px 0 0' : `${spec.r}px`
   return (
     <div
+      dir="ltr"
       data-device-body={spec.id}
       data-device-turn={body.turned ? 'landscape' : undefined}
-      className="device-zoom pointer-events-none absolute start-0 top-0"
+      className="device-zoom pointer-events-none absolute left-0 top-0"
       style={{ width: 'calc(var(--k, 1) * 100px)', height: 0 }}
     >
       <div className="relative" style={{ width, height }}>

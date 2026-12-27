@@ -186,6 +186,8 @@ function PickerPanel({
 
   return (
     <div
+      dir="ltr"
+      lang="en"
       role="dialog"
       aria-label="Device"
       className={
@@ -317,7 +319,7 @@ export function DevicePicker({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-sm leading-5 font-medium">{label}</span>
-        <span className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
+        <span dir="ltr" className="truncate text-xs leading-4 text-muted-foreground tabular-nums">
           {sizeText}
         </span>
       </span>
