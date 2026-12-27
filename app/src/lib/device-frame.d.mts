@@ -84,3 +84,7 @@ export function deviceBodyOf(
 export function bodyRoom(
   entry: { device?: unknown; width: number; height: number; turn?: unknown } | undefined,
 ): { left: number; right: number; top: number; bottom: number }
+export function drawnBoardRect(
+  board: { x: number; y: number; width: number; height: number; device?: unknown; turn?: unknown },
+  titleBar?: number,
+): BodyRect

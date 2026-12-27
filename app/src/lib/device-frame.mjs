@@ -334,3 +334,24 @@ export function bodyRoom(entry) {
     bottom: Math.max(0, overBottom - HALF_V_ROOM),
   }
 }
+
+/**
+ * The rectangle a board visually occupies including its explicit device body (when
+ * set and not 'none') and the title bar above it. Without an explicit device flag
+ * (or 'none'), returns { x, y: y - titleBar, width, height: height + titleBar }.
+ */
+export function drawnBoardRect(board, titleBar = 48) {
+  const { x, y, width, height } = board
+  if (!isDevice(board.device) || board.device === 'none') {
+    return { x, y: y - titleBar, width, height: height + titleBar }
+  }
+  const body = deviceBodyOf(board.device, width, height, board.turn)
+  if (!body) {
+    return { x, y: y - titleBar, width, height: height + titleBar }
+  }
+  const left = Math.min(x, x + body.outer.x)
+  const right = Math.max(x + width, x + body.outer.x + body.outer.width)
+  const top = Math.min(y - titleBar, y - body.titleOffset - titleBar)
+  const bottom = Math.max(y + height, y + body.outer.y + body.outer.height)
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}

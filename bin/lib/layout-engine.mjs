@@ -1,7 +1,9 @@
 import { boardOfHref } from './board-href.mjs'
 import { findOverlaps, GAP, near, placeAtEnd, resolveCollisions, TITLE_BAR } from './board-placement.mjs'
-import { bodyRoom } from './device-frame.mjs'
+import { bodyRoom, drawnBoardRect } from './device-frame.mjs'
 import { usableSection } from './section-rules.mjs'
+
+const PADDED = Symbol('paddedBoard')
 
 const padBoard = (board) => {
   const room = bodyRoom(board)
@@ -12,6 +14,7 @@ const padBoard = (board) => {
     ...(typeof board.y === 'number' && Number.isFinite(board.y) ? { y: board.y - room.top } : {}),
     ...(typeof board.width === 'number' && Number.isFinite(board.width) ? { width: board.width + room.left + room.right } : {}),
     ...(typeof board.height === 'number' && Number.isFinite(board.height) ? { height: board.height + room.top + room.bottom } : {}),
+    [PADDED]: { orig: board, room },
   }
 }
 
@@ -55,12 +58,16 @@ export const hull = (rects) => {
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
-export const drawnRect = (board) => ({
-  x: board.x,
-  y: board.y - TITLE_BAR,
-  width: board.width,
-  height: board.height + TITLE_BAR,
-})
+export const drawnRect = (board) => {
+  const meta = board?.[PADDED]
+  if (meta) {
+    return drawnBoardRect(
+      { ...meta.orig, x: board.x + meta.room.left, y: board.y + meta.room.top },
+      TITLE_BAR,
+    )
+  }
+  return drawnBoardRect(board, TITLE_BAR)
+}
 
 const drawnUnit = (unit) => (unit.section === null ? drawnRect(unit) : unit)
 

@@ -1,5 +1,6 @@
 import { type BoardEdit, type CanvasEdit, MAX_SECTION_DEPTH, onlyExisting, SECTION_PAD } from '../lib/canvas-layout'
-import { boardRegion, boundsOf, type Rect, TITLE_BAR } from './geometry'
+import { type Device, type DeviceTurn, drawnBoardRect } from '../lib/device-frame'
+import { boundsOf, type Rect, TITLE_BAR } from './geometry'
 import { tidyMembers } from './tidy'
 import type { CanvasSection } from './types'
 
@@ -7,7 +8,24 @@ export { SECTION_PAD }
 /** The label pill is 26 screen pixels high and sits outside the area, above its top left corner. */
 export const SECTION_LABEL = 26
 
-type Member = Rect & { name: string; section?: string | undefined; placed?: 'hand' | undefined }
+type Member = Rect & {
+  name: string
+  hash?: string | undefined
+  device?: Device | undefined
+  deviceFlag?: Device | undefined
+  turn?: DeviceTurn | undefined
+  section?: string | undefined
+  placed?: 'hand' | undefined
+}
+
+const sectionMemberRect = (board: Member): Rect =>
+  drawnBoardRect(
+    {
+      ...board,
+      device: 'deviceFlag' in board || 'hash' in board ? board.deviceFlag : board.device,
+    },
+    TITLE_BAR,
+  )
 
 export type SectionState = { sections: CanvasSection[]; sectionOf: Record<string, string> }
 
@@ -80,7 +98,7 @@ export function sectionFit(
 ): Rect | null {
   if (seen.has(section.id)) return null
   const path = new Set(seen).add(section.id)
-  const parts: Rect[] = boards.filter((board) => board.section === section.id).map(boardRegion)
+  const parts: Rect[] = boards.filter((board) => board.section === section.id).map(sectionMemberRect)
   for (const child of sections) {
     if (child.parent !== section.id) continue
     const area = sectionBounds2(child, boards, sections, path)

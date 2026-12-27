@@ -9,6 +9,7 @@ export {
   deviceOf,
   deviceSize,
   deviceSpec,
+  drawnBoardRect,
   effectiveTurn,
   isDevice,
   isTurn,

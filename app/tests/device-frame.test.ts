@@ -6,11 +6,13 @@ import {
   deviceBodyOf,
   deviceOf,
   deviceSize,
+  drawnBoardRect,
   effectiveTurn,
   isDevice,
   isTurn,
 } from '../src/lib/device-frame'
 import { arrangeContent } from '../src/lib/layout-engine.mjs'
+import { sectionFit } from '../src/canvas/sections'
 
 describe('isDevice', () => {
   it('accepts every listed device id and rejects unknown values', () => {
@@ -191,5 +193,45 @@ describe('bodyRoom and arrangeContent', () => {
     const b1 = deviceBodyOf('tablet', t1.width, t1.height)!.outer
     const b2 = deviceBodyOf('tablet', t2.width, t2.height)!.outer
     expect(t2.y + b2.y - 48).toBeGreaterThanOrEqual(t1.y + b1.y + b1.height)
+  })
+
+  it('fits a section around a laptop base with 64 px margin on both sides', () => {
+    const laptop = { name: 'L', x: 0, y: 0, width: 1440, height: 900, device: 'laptop' as const, section: 's' }
+    const fit = sectionFit({ id: 's', title: 'Laptop' }, [laptop])!
+    const outer = deviceBodyOf('laptop', 1440, 900)!.outer
+    expect(fit.x).toBe(laptop.x + outer.x - 64)
+    expect(fit.x + fit.width).toBe(laptop.x + outer.x + outer.width + 64)
+    expect(drawnBoardRect(laptop, 48).width).toBe(outer.width)
+  })
+
+  it('keeps two sections with laptops clear of each other after arrange', () => {
+    const boards = [
+      { name: 'L1', x: 0, y: 0, width: 1440, height: 900, device: 'laptop', section: 's1' },
+      { name: 'L2', x: 1600, y: 0, width: 1440, height: 900, device: 'laptop', section: 's2' },
+    ]
+    const sections = [
+      { id: 's1', title: 'One' },
+      { id: 's2', title: 'Two' },
+    ]
+    const result = arrangeContent(boards, sections)!
+    const fit1 = sectionFit(sections[0]!, result.boards)!
+    const fit2 = sectionFit(sections[1]!, result.boards)!
+    const overlaps =
+      fit1.x < fit2.x + fit2.width &&
+      fit2.x < fit1.x + fit1.width &&
+      fit1.y < fit2.y + fit2.height &&
+      fit2.y < fit1.y + fit1.height
+    expect(overlaps).toBe(false)
+  })
+
+  it('gives the exact same section area for a page without devices', () => {
+    const plain = { name: 'P', x: 100, y: 200, width: 480, height: 320, section: 's' }
+    const fit = sectionFit({ id: 's', title: 'Plain' }, [plain])
+    expect(fit).toEqual({
+      x: 100 - 64,
+      y: 200 - 48 - 64,
+      width: 480 + 128,
+      height: 320 + 48 + 128,
+    })
   })
 })
