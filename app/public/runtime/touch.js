@@ -1,6 +1,7 @@
 // @ts-check
 import { hasRoom } from './scroll.js'
 import {
+  accumulateScroll,
   allowsScroll,
   computeVelocity,
   edgeFor,
@@ -13,6 +14,7 @@ import {
   pastThreshold,
   pruneSamples,
   stepMomentum,
+  tapActions,
 } from './touch-physics.js'
 
 const TEXT_FIELD = 'input, textarea, [contenteditable=""], [contenteditable="true"]'
@@ -39,10 +41,10 @@ const css = (drag) =>
   }`
 
 const DOT =
-  'position:fixed;left:0;top:0;width:28px;height:28px;box-sizing:border-box;border:1px solid rgba(20,22,26,0.9);border-radius:50%;background:rgba(20,22,26,0.22);transform:translate(-50%,-50%);pointer-events:none;z-index:2147483647;display:none'
+  'position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;width:28px;height:28px;box-sizing:border-box;border:1px solid rgba(20,22,26,0.9);border-radius:50%;background:rgba(20,22,26,0.22);box-shadow:0 0 0 1.5px rgba(255,255,255,0.85);transform:translate(-50%,-50%);pointer-events:none;z-index:2147483647;display:none'
 
 const SHIELD =
-  'position:fixed;inset:0;z-index:2147483646;background:transparent;cursor:grab;user-select:none;-webkit-user-select:none'
+  'position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;z-index:2147483646;background:transparent;cursor:grab;user-select:none;-webkit-user-select:none'
 
 const GLOW_BASE =
   'position:fixed;pointer-events:none;z-index:2147483645;opacity:0;transition:opacity 280ms ease-out'
@@ -271,6 +273,28 @@ const attachTouch = (options) => {
   shield.style.cssText = SHIELD
   doc.body.appendChild(shield)
 
+  // Keep shield and dot in the top layer so they cover open popovers.
+  const promoteTopLayer = () => {
+    for (const el of [shield, dot]) {
+      if (typeof el.showPopover !== 'function') continue
+      try {
+        el.setAttribute('popover', 'manual')
+        if (el.matches(':popover-open')) el.hidePopover()
+        el.showPopover()
+      } catch {
+        // Older browsers or detached elements can skip top-layer promotion.
+      }
+    }
+  }
+  promoteTopLayer()
+  const onToggle = (/** @type {Event} */ event) => {
+    const target = event.target
+    if (target === shield || target === dot) return
+    if (target instanceof HTMLElement && target.matches(':popover-open')) {
+      promoteTopLayer()
+    }
+  }
+
   /** @param {import('./touch-physics.js').Edge} edge */
   const showGlow = (edge) => {
     if (isReducedMotion()) return
@@ -331,7 +355,7 @@ const attachTouch = (options) => {
 
   // Momentum animation state.
   let rafId = 0
-  /** @type {{ scroller: Element, axis: 'x' | 'y', velocity: number, lastTime: number } | null} */
+  /** @type {{ scroller: Element, axis: 'x' | 'y', velocity: number, lastTime: number, remainder: number } | null} */
   let momentum = null
   const stopMomentum = () => {
     if (rafId) {
@@ -349,7 +373,7 @@ const attachTouch = (options) => {
     if (isReducedMotion()) return
     if (hasSnap(getComputedStyle(scroller).scrollSnapType, axis)) return
     if (Math.abs(velocity) < MIN_VELOCITY) return
-    momentum = { scroller, axis, velocity, lastTime: performance.now() }
+    momentum = { scroller, axis, velocity, lastTime: performance.now(), remainder: 0 }
     const tick = (/** @type {number} */ now) => {
       if (!momentum) return
       const { scroller: el, axis: ax } = momentum
@@ -364,19 +388,22 @@ const attachTouch = (options) => {
         stopMomentum()
         return
       }
-      const isRoot = el === doc.scrollingElement
-      const rtl = ax === 'x' && getComputedStyle(el).direction === 'rtl'
-      const room =
-        ax === 'x'
-          ? hasRoom(el.scrollLeft, el.scrollWidth, el.clientWidth, step, rtl)
-          : hasRoom(el.scrollTop, el.scrollHeight, el.clientHeight, step, false)
-      if (!room) {
-        if (isRoot) showGlow(edgeFor(ax, step))
-        stopMomentum()
-        return
+      const { whole, remainder } = accumulateScroll(momentum.remainder, step)
+      momentum.remainder = remainder
+      if (whole !== 0) {
+        const isRoot = el === doc.scrollingElement
+        const rtl = ax === 'x' && getComputedStyle(el).direction === 'rtl'
+        const room =
+          ax === 'x'
+            ? hasRoom(el.scrollLeft, el.scrollWidth, el.clientWidth, whole, rtl)
+            : hasRoom(el.scrollTop, el.scrollHeight, el.clientHeight, whole, false)
+        if (!room) {
+          if (isRoot) showGlow(edgeFor(ax, whole))
+          stopMomentum()
+          return
+        }
+        el.scrollBy({ left: ax === 'x' ? whole : 0, top: ax === 'y' ? whole : 0, behavior: 'instant' })
       }
-      if (ax === 'x') el.scrollBy(step, 0)
-      else el.scrollBy(0, step)
       if (done) {
         stopMomentum()
         return
@@ -403,7 +430,8 @@ const attachTouch = (options) => {
    *   lastX: number,
    *   lastY: number,
    *   target: Element,
-   *   boardHandled: boolean,
+   *   pointerDownPrevented: boolean,
+   *   touchStartPrevented: boolean,
    *   mode: 'pending' | 'scroll' | 'board',
    *   axis: 'x' | 'y' | null,
    *   scroller: Element | null,
@@ -446,6 +474,9 @@ const attachTouch = (options) => {
 
     const stoppedMomentum = stopMomentum()
     const target = targetAt(event.clientX, event.clientY)
+    if (focusedField && !focusedField.contains(target)) {
+      focusedField.blur()
+    }
     const isRange =
       target instanceof HTMLInputElement && target.type === 'range' && !target.disabled
 
@@ -470,7 +501,8 @@ const attachTouch = (options) => {
         lastX: event.clientX,
         lastY: event.clientY,
         target,
-        boardHandled: false,
+        pointerDownPrevented: false,
+        touchStartPrevented: false,
         mode: 'board',
         axis: null,
         scroller: null,
@@ -491,7 +523,8 @@ const attachTouch = (options) => {
       lastX: event.clientX,
       lastY: event.clientY,
       target,
-      boardHandled: !pOk || !tOk,
+      pointerDownPrevented: !pOk,
+      touchStartPrevented: !tOk,
       mode: 'pending',
       axis: null,
       scroller: null,
@@ -545,12 +578,12 @@ const attachTouch = (options) => {
       clearLongPress()
       if (g.longPressed) return
 
-      if (g.boardHandled) {
+      if (g.touchStartPrevented) {
         g.mode = 'board'
       } else {
-        const pMoveOk = firePointer(g.target, 'pointermove', event.clientX, event.clientY, true)
+        firePointer(g.target, 'pointermove', event.clientX, event.clientY, true)
         const tMoveOk = fireTouch(g.target, 'touchmove', event.clientX, event.clientY, true)
-        if (!pMoveOk || !tMoveOk) {
+        if (!tMoveOk) {
           g.mode = 'board'
           g.lastX = event.clientX
           g.lastY = event.clientY
@@ -585,8 +618,11 @@ const attachTouch = (options) => {
         fireTouch(g.target, 'touchcancel', event.clientX, event.clientY, false)
 
         if (g.scroller) {
-          if (axis === 'x') g.scroller.scrollBy(delta, 0)
-          else g.scroller.scrollBy(0, delta)
+          g.scroller.scrollBy({
+            left: axis === 'x' ? delta : 0,
+            top: axis === 'y' ? delta : 0,
+            behavior: 'instant',
+          })
         } else {
           showGlow(edgeFor(axis, delta))
         }
@@ -622,8 +658,11 @@ const attachTouch = (options) => {
           ? hasRoom(g.scroller.scrollLeft, g.scroller.scrollWidth, g.scroller.clientWidth, step, rtl)
           : hasRoom(g.scroller.scrollTop, g.scroller.scrollHeight, g.scroller.clientHeight, step, false)
       if (room) {
-        if (axis === 'x') g.scroller.scrollBy(step, 0)
-        else g.scroller.scrollBy(0, step)
+        g.scroller.scrollBy({
+          left: axis === 'x' ? step : 0,
+          top: axis === 'y' ? step : 0,
+          behavior: 'instant',
+        })
       } else if (g.scroller === doc.scrollingElement) {
         showGlow(edgeFor(axis, step))
       }
@@ -662,11 +701,19 @@ const attachTouch = (options) => {
       return
     }
 
-    // Tap sequence: pointerup, touchend, mouse events, focus, click, optional dblclick.
+    // Tap sequence: pointerup, touchend, optional mouse events, focus, optional click & dblclick.
     firePointer(g.target, 'pointerup', event.clientX, event.clientY, false)
-    fireTouch(g.target, 'touchend', event.clientX, event.clientY, false)
-    fireMouse(g.target, 'mousedown', event.clientX, event.clientY, 1)
-    fireMouse(g.target, 'mouseup', event.clientX, event.clientY, 1)
+    const tEndOk = fireTouch(g.target, 'touchend', event.clientX, event.clientY, false)
+    const actions = tapActions({
+      pointerPrevented: g.pointerDownPrevented,
+      touchPrevented: g.touchStartPrevented || !tEndOk,
+    })
+    if (!actions.mouse && !actions.click) return
+
+    if (actions.mouse) {
+      fireMouse(g.target, 'mousedown', event.clientX, event.clientY, 1)
+      fireMouse(g.target, 'mouseup', event.clientX, event.clientY, 1)
+    }
 
     if (g.target instanceof HTMLSelectElement && !g.target.disabled) {
       g.target.focus()
@@ -705,12 +752,39 @@ const attachTouch = (options) => {
     fireTouch(g.target, 'touchcancel', event.clientX, event.clientY, false)
   }
 
+  /** @param {WheelEvent} event */
+  const onShieldWheel = (event) => {
+    if (event.ctrlKey || event.metaKey) return
+    const scrollingEl = doc.scrollingElement || root
+    const target = targetAt(event.clientX, event.clientY)
+    const axis = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? 'y' : 'x'
+    const delta = axis === 'y' ? event.deltaY : event.deltaX
+    if (delta === 0) return
+    const scroller = findScroller(
+      target,
+      scrollingEl,
+      axis,
+      delta,
+      (node) => styleOf(/** @type {Element} */ (node)),
+    )
+    if (!scroller) return
+    ;/** @type {Element} */ (scroller).scrollBy({
+      left: axis === 'x' ? delta : 0,
+      top: axis === 'y' ? delta : 0,
+      behavior: 'instant',
+    })
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
   shield.addEventListener('pointerdown', onShieldDown)
   shield.addEventListener('pointermove', onShieldMove)
   shield.addEventListener('pointerup', onShieldUp)
   shield.addEventListener('pointercancel', onShieldCancel)
+  shield.addEventListener('wheel', onShieldWheel, { passive: false })
   shield.addEventListener('pointerleave', hide)
   shield.addEventListener('mouseleave', hide)
+  doc.addEventListener('toggle', onToggle, true)
   doc.addEventListener('pointerdown', onDocPointer, true)
   doc.addEventListener('pointermove', onDocPointer, true)
   doc.addEventListener('focusin', onFocusIn, true)
@@ -725,6 +799,8 @@ const attachTouch = (options) => {
       if (glowTimers[edge]) clearTimeout(glowTimers[edge])
       glows[edge].remove()
     }
+    shield.removeEventListener('wheel', onShieldWheel)
+    doc.removeEventListener('toggle', onToggle, true)
     shield.remove()
     style.remove()
     dot.remove()

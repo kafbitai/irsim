@@ -229,6 +229,8 @@ and turn desktop mouse input into phone-like gestures:
   - Media queries `(hover: none)` and `(pointer: coarse)` still report the host desktop browser.
   - `navigator.userAgent` and `devicePixelRatio` are unchanged.
   - Synthetic pointer, touch and mouse events have `isTrusted: false`.
+  - A modal `<dialog>` (`showModal()`) sits in the top layer above the shield and takes the real
+    mouse directly; open popovers are covered by promoting the shield and dot with `popover="manual"`.
 
 ## Limits, deliberately
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  accumulateScroll,
   allowsScroll,
   computeVelocity,
   DECAY_TIME_CONSTANT_MS,
@@ -14,6 +15,7 @@ import {
   pastThreshold,
   pruneSamples,
   stepMomentum,
+  tapActions,
 } from '../public/runtime/touch-physics.js'
 
 type Box = {
@@ -159,5 +161,24 @@ describe('touch-physics', () => {
     expect(isDoubleTap(first, { t: 1000 + DOUBLE_TAP_MS, x: 55, y: 55 })).toBe(true)
     expect(isDoubleTap(first, { t: 1000 + DOUBLE_TAP_MS + 1, x: 55, y: 55 })).toBe(false)
     expect(isDoubleTap(first, { t: 1100, x: 200, y: 200 })).toBe(false)
+  })
+
+  it('decides tap mouse and click events from pointer vs touch preventDefault', () => {
+    expect(tapActions({ pointerPrevented: false, touchPrevented: false })).toEqual({ mouse: true, click: true })
+    expect(tapActions({ pointerPrevented: true, touchPrevented: false })).toEqual({ mouse: false, click: true })
+    expect(tapActions({ pointerPrevented: false, touchPrevented: true })).toEqual({ mouse: false, click: false })
+    expect(tapActions({ pointerPrevented: true, touchPrevented: true })).toEqual({ mouse: false, click: false })
+  })
+
+  it('accumulates fractional momentum steps across frames', () => {
+    const a = accumulateScroll(0, 0.4)
+    expect(a.whole).toBe(0)
+    expect(a.remainder).toBeCloseTo(0.4)
+    const b = accumulateScroll(a.remainder, 0.7)
+    expect(b.whole).toBe(1)
+    expect(b.remainder).toBeCloseTo(0.1)
+    const c = accumulateScroll(-0.3, -0.8)
+    expect(c.whole).toBe(-1)
+    expect(c.remainder).toBeCloseTo(-0.1)
   })
 })

@@ -125,10 +125,10 @@ export const Frame = memo(function Frame({
     if (playing && ready) frame.current?.contentWindow?.focus()
   }, [playing, ready])
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !isTouchDevice(board.device)) return
     postToFrame(frame.current?.contentWindow, {
       type: 'touch',
-      on: playing && !commenting && isTouchDevice(board.device),
+      on: playing && !commenting,
       drag: playing && !commenting,
     })
   }, [playing, commenting, ready, board.device])

@@ -176,6 +176,31 @@ export const edgeFor = (axis, delta) => {
 }
 
 /**
+ * Whether a tap emits mouse events (`mousedown`/`mouseup`) and a `click`.
+ * Preventing `touchstart` or `touchend` cancels both; preventing `pointerdown`
+ * cancels only the mouse events and keeps the `click`.
+ * @param {{ pointerPrevented: boolean, touchPrevented: boolean }} flags
+ * @returns {{ mouse: boolean, click: boolean }}
+ */
+export const tapActions = ({ pointerPrevented, touchPrevented }) => {
+  if (touchPrevented) return { mouse: false, click: false }
+  return { mouse: !pointerPrevented, click: true }
+}
+
+/**
+ * Splits a fractional scroll step into an integer pixel delta plus the leftover
+ * fraction to carry into the next momentum frame.
+ * @param {number} remainder
+ * @param {number} step
+ * @returns {{ whole: number, remainder: number }}
+ */
+export const accumulateScroll = (remainder, step) => {
+  const total = remainder + step
+  const whole = Math.trunc(total)
+  return { whole, remainder: total - whole }
+}
+
+/**
  * Whether two taps are close enough in time and space to count as a double tap.
  * @param {{ t: number, x: number, y: number } | null} previous
  * @param {{ t: number, x: number, y: number }} current
