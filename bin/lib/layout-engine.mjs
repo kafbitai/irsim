@@ -1,6 +1,31 @@
 import { boardOfHref } from './board-href.mjs'
 import { findOverlaps, GAP, near, placeAtEnd, resolveCollisions, TITLE_BAR } from './board-placement.mjs'
+import { bodyRoom } from './device-frame.mjs'
 import { usableSection } from './section-rules.mjs'
+
+const padBoard = (board) => {
+  const room = bodyRoom(board)
+  if (!room.left && !room.right && !room.top && !room.bottom) return board
+  return {
+    ...board,
+    ...(typeof board.x === 'number' && Number.isFinite(board.x) ? { x: board.x - room.left } : {}),
+    ...(typeof board.y === 'number' && Number.isFinite(board.y) ? { y: board.y - room.top } : {}),
+    ...(typeof board.width === 'number' && Number.isFinite(board.width) ? { width: board.width + room.left + room.right } : {}),
+    ...(typeof board.height === 'number' && Number.isFinite(board.height) ? { height: board.height + room.top + room.bottom } : {}),
+  }
+}
+
+const unpadBoard = (board, original) => {
+  const room = bodyRoom(original)
+  if (!room.left && !room.right && !room.top && !room.bottom) return board
+  return {
+    ...board,
+    ...(typeof board.x === 'number' && Number.isFinite(board.x) ? { x: board.x + room.left } : {}),
+    ...(typeof board.y === 'number' && Number.isFinite(board.y) ? { y: board.y + room.top } : {}),
+    width: original.width,
+    height: original.height,
+  }
+}
 
 /** The margin the canvas draws around the boards of a section. */
 export const SECTION_PAD = 64
@@ -1122,21 +1147,24 @@ const AREA_KEYS = ['parent', ...GEOMETRY]
  * boards count as edited. Returns `page` itself when nothing moves. Neither input is mutated.
  */
 export const layoutPage = (before, page, links = []) => {
-  const prior = new Map((before?.boards ?? []).map((board) => [board.name, board]))
+  const origBoards = page.boards
+  const paddedBefore = before ? { ...before, boards: before.boards.map(padBoard) } : before
+  const paddedPageBoards = origBoards.map(padBoard)
+  const prior = new Map((paddedBefore?.boards ?? []).map((board) => [board.name, board]))
   const sections = page.sections ?? []
   const tree = sectionTree(sections)
   const usable = (board) => finite(board.width) && finite(board.height)
   const laidOut = (board) => usable(board) && isPlaced(board)
-  const order = unitOrder(page.boards, sections)
-  const listed = createSpace(tree, page.boards.filter(laidOut))
-  const moving = boardsToMove(listed, prior, page.boards, links, order)
+  const order = unitOrder(paddedPageBoards, sections)
+  const listed = createSpace(tree, paddedPageBoards.filter(laidOut))
+  const moving = boardsToMove(listed, prior, paddedPageBoards, links, order)
   const priorBoards = [...prior.values()].filter((board) => laidOut(board) && !moving.has(board.name))
   const candidates =
     moving.size === 0
-      ? page.boards
-      : page.boards.map((board) => (moving.has(board.name) ? { ...board, x: undefined, y: undefined } : board))
+      ? paddedPageBoards
+      : paddedPageBoards.map((board) => (moving.has(board.name) ? { ...board, x: undefined, y: undefined } : board))
   const space = moving.size === 0 ? listed : createSpace(tree, candidates.filter(laidOut))
-  const sectionNow = new Map(page.boards.map((board) => [board.name, board.section]))
+  const sectionNow = new Map(paddedPageBoards.map((board) => [board.name, board.section]))
   const was = createSpace(
     tree,
     priorBoards.map((board) => ({ ...board, section: sectionNow.has(board.name) ? sectionNow.get(board.name) : board.section })),
@@ -1251,9 +1279,11 @@ export const layoutPage = (before, page, links = []) => {
   const final = new Map(laid.map((board) => [board.name, { ...board, ...moves.get(board.name) }]))
   const shifted = shiftAreas(sections, laid, [...final.values()], areaEdited)
   let changed = shifted !== sections
-  const boards = page.boards.map((entry) => {
-    const to = final.get(entry.name)
-    if (!to || (to.x === entry.x && to.y === entry.y)) return entry
+  const boards = origBoards.map((entry) => {
+    const rawTo = final.get(entry.name)
+    if (!rawTo) return entry
+    const to = unpadBoard(rawTo, entry)
+    if (to.x === entry.x && to.y === entry.y) return entry
     changed = true
     return { ...entry, x: to.x, y: to.y }
   })
@@ -1286,7 +1316,9 @@ const contentOrigin = (tree, boards) => {
  * `{ boards, sections }`, or `null` for an unknown section. Throws for a section whose parent chain is
  * a cycle. The inputs are not mutated.
  */
-export const arrangeContent = (boards, sections, { edges = [], section = null } = {}) => {
+export const arrangeContent = (origBoards, sections, { edges = [], section = null } = {}) => {
+  const origByName = new Map(origBoards.map((board) => [board.name, board]))
+  const boards = origBoards.map(padBoard)
   const tree = sectionTree(sections)
   if (section !== null && !tree.known(section)) return null
   if (section !== null && tree.parentOf.get(tree.chain(section).at(-1)) !== null) {
@@ -1323,7 +1355,7 @@ export const arrangeContent = (boards, sections, { edges = [], section = null } 
         board,
       })),
     ]
-    if (items.length === 0) return { boards, sections: nextSections }
+    if (items.length === 0) return { boards: origBoards, sections: nextSections }
     const block = blockOfItems(items, context, { mode: edges.length > 0 ? undefined : 'wrap' })
     const origin = contentOrigin(tree, boards) ?? { x: 0, y: -TITLE_BAR }
     const now = contentOrigin(sectionTree(nextSections), apply(boards, block.positions))
@@ -1344,5 +1376,5 @@ export const arrangeContent = (boards, sections, { edges = [], section = null } 
     const moves = resolveLayout(placed, nextSections, positions.keys(), boards.filter(isPlaced), new Set(tree.chain(section)))
     next = next.map((board) => (moves.has(board.name) ? { ...board, ...moves.get(board.name) } : board))
   }
-  return { boards: next, sections: nextSections }
+  return { boards: next.map((board) => unpadBoard(board, origByName.get(board.name))), sections: nextSections }
 }

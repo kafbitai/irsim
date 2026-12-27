@@ -313,3 +313,29 @@ export const BEZEL = {
   phone: { side: 12, top: 28, bottom: 20, outer: 56, screen: 44 },
   tablet: { side: 18, top: 18, bottom: 18, outer: 32, screen: 18 },
 }
+
+const HALF_GAP = 40
+const HALF_V_ROOM = 16 // (GAP 80 - TITLE_BAR 48) / 2
+
+/**
+ * Extra layout room a device body needs beyond half of GAP horizontally and half of
+ * (GAP - TITLE_BAR) vertically, so bodies and frame titles never touch neighbours.
+ * Returns all zeros when no explicit device flag is set or the device is 'none'.
+ */
+export function bodyRoom(entry) {
+  if (!entry || !isDevice(entry.device) || entry.device === 'none') {
+    return { left: 0, right: 0, top: 0, bottom: 0 }
+  }
+  const body = deviceBodyOf(entry.device, entry.width, entry.height, entry.turn)
+  if (!body) return { left: 0, right: 0, top: 0, bottom: 0 }
+  const overLeft = Math.max(0, -body.outer.x)
+  const overRight = Math.max(0, body.outer.x + body.outer.width - entry.width)
+  const overTop = Math.max(0, -body.outer.y)
+  const overBottom = Math.max(0, body.outer.y + body.outer.height - entry.height)
+  return {
+    left: Math.max(0, overLeft - HALF_GAP),
+    right: Math.max(0, overRight - HALF_GAP),
+    top: Math.max(0, overTop - HALF_V_ROOM),
+    bottom: Math.max(0, overBottom - HALF_V_ROOM),
+  }
+}

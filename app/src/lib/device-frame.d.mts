@@ -81,6 +81,10 @@ export function deviceBodyOf(
   turn?: unknown,
 ): DeviceBody | null
 
+export function bodyRoom(
+  entry: { device?: unknown; width: number; height: number; turn?: unknown } | undefined,
+): { left: number; right: number; top: number; bottom: number }
+
 export const BEZEL: Record<
   'phone' | 'tablet',
   { side: number; top: number; bottom: number; outer: number; screen: number }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BEZEL,
+  bodyRoom,
   buildBoardSize,
   DEVICE_IDS,
   deviceBodyOf,
@@ -10,6 +11,7 @@ import {
   isDevice,
   isTurn,
 } from '../src/lib/device-frame'
+import { arrangeContent } from '../src/lib/layout-engine.mjs'
 
 describe('isDevice', () => {
   it('accepts every listed device id and rejects unknown values', () => {
@@ -133,6 +135,63 @@ describe('deviceBodyOf', () => {
     const body = deviceBodyOf('phone', 402, 874)
     expect(body?.glass.width).toBe(402)
     expect(body?.glass.height).toBe(874 + 46)
+  })
+})
+
+describe('bodyRoom and arrangeContent', () => {
+  it('returns zero room for boards without an explicit device flag or with none', () => {
+    expect(bodyRoom({ width: 1440, height: 900 })).toEqual({ left: 0, right: 0, top: 0, bottom: 0 })
+    expect(bodyRoom({ device: 'none', width: 1440, height: 900 })).toEqual({ left: 0, right: 0, top: 0, bottom: 0 })
+  })
+
+  it('keeps exact positions for boards without a device flag', () => {
+    const boards = [
+      { name: 'A', x: 0, y: 0, width: 390, height: 844 },
+      { name: 'B', x: 470, y: 0, width: 390, height: 844 },
+    ]
+    const result = arrangeContent(boards, [])
+    expect(result?.boards[0]).toMatchObject({ x: 0, y: 0 })
+    expect(result?.boards[1]).toMatchObject({ x: 470, y: 0 })
+  })
+
+  it('keeps two laptops side by side clear of each other', () => {
+    const boards = [
+      { name: 'L1', x: 0, y: 0, width: 1440, height: 900, device: 'laptop' },
+      { name: 'L2', x: 1520, y: 0, width: 1440, height: 900, device: 'laptop' },
+    ]
+    const result = arrangeContent(boards, [{ id: 's', title: 'S', layout: { mode: 'row' } }])
+    const [l1, l2] = result!.boards
+    const b1 = deviceBodyOf('laptop', l1.width, l1.height)!.outer
+    const b2 = deviceBodyOf('laptop', l2.width, l2.height)!.outer
+    const right1 = l1.x + b1.x + b1.width
+    const left2 = l2.x + b2.x
+    expect(left2).toBeGreaterThanOrEqual(right1)
+  })
+
+  it('keeps a laptop above a phone clear of its body and frame title', () => {
+    const boards = [
+      { name: 'Lap', x: 0, y: 0, width: 1440, height: 900, device: 'laptop', section: 's' },
+      { name: 'Ph', x: 0, y: 980, width: 390, height: 844, device: 'phone', section: 's' },
+    ]
+    const result = arrangeContent(boards, [{ id: 's', title: 'S', layout: { mode: 'column' } }])
+    const lap = result!.boards.find((b) => b.name === 'Lap')!
+    const ph = result!.boards.find((b) => b.name === 'Ph')!
+    const bLap = deviceBodyOf('laptop', lap.width, lap.height)!.outer
+    const bPh = deviceBodyOf('phone', ph.width, ph.height)!.outer
+    expect(ph.y + bPh.y - 48).toBeGreaterThanOrEqual(lap.y + bLap.y + bLap.height)
+  })
+
+  it('keeps a tablet above a tablet clear of its body and frame title', () => {
+    const boards = [
+      { name: 'T1', x: 0, y: 0, width: 820, height: 1180, device: 'tablet', section: 's' },
+      { name: 'T2', x: 0, y: 1260, width: 820, height: 1180, device: 'tablet', section: 's' },
+    ]
+    const result = arrangeContent(boards, [{ id: 's', title: 'S', layout: { mode: 'column' } }])
+    const t1 = result!.boards.find((b) => b.name === 'T1')!
+    const t2 = result!.boards.find((b) => b.name === 'T2')!
+    const b1 = deviceBodyOf('tablet', t1.width, t1.height)!.outer
+    const b2 = deviceBodyOf('tablet', t2.width, t2.height)!.outer
+    expect(t2.y + b2.y - 48).toBeGreaterThanOrEqual(t1.y + b1.y + b1.height)
   })
 })
 
