@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { lintDesign } from '../../bin/lib/lint-design.mjs'
 import { clustersOf, wordsOf } from '../src/lib/clusters.mjs'
-import { arrangeContent, drawnRect, hull, overlaps } from '../src/lib/layout-engine.mjs'
+import { arrangeContent, createSpace, drawnRect, hull, overlaps, sectionTree } from '../src/lib/layout-engine.mjs'
 
 type Board = { name: string; width: number; height: number; x: number; y: number; cluster?: string; section?: string }
 
@@ -112,6 +112,33 @@ describe('an arrange', () => {
     expect(box.width / box.height).toBeLessThan(2.2)
     expect(arrangeContent(out, [])!.boards).toEqual(out)
     expect(arrangeContent(structuredClone(boards), [])!.boards).toEqual(out)
+  })
+
+  it('leaves room for names of 21 px with the page in view: between rows, and in the box of a section', () => {
+    const names = screens(...subjects, ...subjects.map((subject) => `${subject}Form`))
+    const sections = [{ id: 'a' }, { id: 'b' }]
+    const out = arrangeContent(sections.flatMap(({ id }) => boardsOf(names.map((name) => `${name}${id}`), { section: id })), sections)!
+    const space = createSpace(sectionTree(out.sections), out.boards)
+    const areas = sections.map(({ id }) => space.area(id)!)
+    const page = hull(areas)
+    const name = (21 * Math.max(page.width, page.height * 1.6)) / 1100
+    const boxes = clustersOf(out.boards.filter((board) => board.section === 'a')).map((cluster) => hull(cluster.boards))
+    const columns = boxes.flatMap((a) => boxes.filter((b) => b.y === a.y && b.x > a.x).map((b) => b.x - a.x - a.width))
+    const rows = boxes.flatMap((a) => boxes.filter((b) => b.y > a.y && b.x < a.x + a.width && a.x < b.x + b.width).map((b) => b.y - a.y - a.height))
+    expect(rows.length).toBeGreaterThan(0)
+    expect(Math.min(...rows) - name).toBeGreaterThanOrEqual(Math.min(...columns))
+    expect(Math.min(...boxes.map((box) => box.y)) - areas[0]!.y).toBeGreaterThan(name)
+    expect(arrangeContent(out.boards, out.sections)).toEqual(out)
+  })
+
+  it('moves the room for the names of a neighbour section with its boards', () => {
+    const sections = [{ id: 'a' }, { id: 'b' }]
+    const names = (id: string) => screens(...subjects).map((name) => `${name}${id}`)
+    const { boards, sections: areas } = arrangeContent([...boardsOf(['One'], { section: 'a' }), ...boardsOf(names('b'), { section: 'b' })], sections)!
+    const out = arrangeContent([...boards, ...boardsOf(names('a'), { section: 'a' })], areas, { section: 'a' })!
+    const height = (list: Board[], given: typeof areas) => createSpace(sectionTree(given), list).area('b')!.height
+    expect(out.boards.find((board) => board.section === 'b')).not.toEqual(boards.find((board) => board.section === 'b'))
+    expect(height(out.boards, out.sections)).toBe(height(boards, areas))
   })
 
   it('moves nothing in a section of an arranged page', () => {

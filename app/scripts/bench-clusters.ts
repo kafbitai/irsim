@@ -16,6 +16,10 @@ const { arrangeContent, createSpace, drawnRect, hull, overlaps, sectionTree } = 
 )) as typeof import('../src/lib/layout-engine.mjs')
 const design = resolve(process.argv[3] ?? '../design')
 
+/** The width of the view that shows the whole page, and the height of a cluster name above its boards, in screen pixels. */
+const VIEW = 1100
+const NAME = 21
+
 const WIDE = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 844 }
 const SIZES = [WIDE, PHONE, { width: 800, height: 600 }, { width: 2560, height: 1440 }, { width: 820, height: 1180 }]
@@ -63,13 +67,14 @@ const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(val
 
 const measure = ({ boards, sections, edges }: Page) => {
   const times: number[] = []
-  let out = boards
+  let result = { boards, sections }
   for (let run = 0; run < 7; run += 1) {
     const start = performance.now()
-    out = arrangeContent(boards, sections, { edges })!.boards
+    result = arrangeContent(boards, sections, { edges })!
     times.push(performance.now() - start)
   }
-  const again = arrangeContent(out, sections, { edges })!.boards
+  const out = result.boards
+  const again = arrangeContent(out, result.sections, { edges })!.boards
   const groups = new Map<string, Board[]>()
   for (const board of out) groups.set(board.section ?? '', [...(groups.get(board.section ?? '') ?? []), board])
   const clusterOf = new Map<Board, string>()
@@ -96,12 +101,27 @@ const measure = ({ boards, sections, edges }: Page) => {
     if (other < Infinity) between!.push(other)
     if (away < Infinity) apart!.push(away)
   }
-  const space = createSpace(sectionTree(sections), out)
+  const space = createSpace(sectionTree(result.sections), out)
   for (const container of [null, ...sections.map(({ id }) => id)]) {
     const units = space.units(container).filter((unit) => unit.section !== null)
     units.forEach((a, at) => units.slice(at + 1).forEach((b) => overlaps(a, b) && (covered += 1)))
   }
-  const box = hull(out.map(drawnRect))
+  const box = hull([...out.map(drawnRect), ...sections.flatMap(({ id }) => space.area(id) ?? [])])
+  const pixel = Math.max(box.width, box.height * 1.6) / VIEW
+  const named = new Map<string, Board[][]>()
+  for (const [section, members] of groups) {
+    const found = sections.some((entry) => entry.id === section && entry.layout) ? [] : clustersOf(members)
+    if (found.length > 1) named.set(section, found.map((cluster) => cluster.boards))
+  }
+  const [rows, tops]: number[][] = [[], []] as unknown as number[][]
+  for (const [section, found] of named) {
+    const boxes = found.map((members) => hull(members))
+    for (const a of boxes)
+      for (const b of boxes) if (b.y >= a.y + a.height && a.x < b.x + b.width && b.x < a.x + a.width) rows!.push(b.y - a.y - a.height)
+    const area = section === '' ? null : space.area(section)
+    if (area) tops!.push(Math.min(...boxes.map((rect) => rect.y)) - area.y)
+  }
+  const pixels = (values: number[], used = 0) => (values.length > 0 ? (Math.min(...values) / pixel - used).toFixed(0) : '-')
   const least = (values: number[]) => (values.length > 0 ? Math.min(...values) : 0)
   const small = median(inner!)
   return {
@@ -113,14 +133,17 @@ const measure = ({ boards, sections, edges }: Page) => {
     between: least(between!) || '-',
     ratio: between!.length > 0 ? (least(between!) / small).toFixed(1) : '-',
     sections: least(apart!) || '-',
+    columns: pixels(between!),
+    rows: pixels(rows!, NAME),
+    top: pixels(tops!),
     overlaps: covered,
     stable: again.every((board, at) => board.x === out[at]!.x && board.y === out[at]!.y),
     ms: median(times).toFixed(1),
   }
 }
 
-console.log('| Set | Boards | Clusters | Area | Width / height | Zoom to fit 1440 x 900 | Inner gap | Gap between clusters | Ratio | Gap between boards of two sections | Overlaps | Same when repeated | ms |')
-console.log(`|${' --- |'.repeat(13)}`)
+console.log('| Set | Boards | Clusters | Area | Width / height | Zoom to fit 1440 x 900 | Inner gap | Gap between clusters | Ratio | Gap between boards of two sections | Columns, px | Rows below the name, px | Top of a section, px | Overlaps | Same when repeated | ms |')
+console.log(`|${' --- |'.repeat(16)}`)
 for (const [name, set] of Object.entries(sets)) {
   console.log(`| ${name} | ${set.boards.length} | ${Object.values(measure(set)).join(' | ')} |`)
 }
