@@ -1233,6 +1233,7 @@ export function PageCanvas({
               selected={selection.names}
               searchRef={searchRef}
               statusOf={approvals.stateOf}
+              hasApproval={approvals.hasApproval}
               onFocusBoard={sidebarFocusBoard}
               onSelectBoards={selectBoards}
               onFocusSection={sidebarFocusSection}
@@ -1250,6 +1251,7 @@ export function PageCanvas({
           selected={selection.names}
           searchRef={searchRef}
           statusOf={approvals.stateOf}
+          hasApproval={approvals.hasApproval}
           onFocusBoard={sidebarFocusBoard}
           onSelectBoards={selectBoards}
           onFocusSection={sidebarFocusSection}
