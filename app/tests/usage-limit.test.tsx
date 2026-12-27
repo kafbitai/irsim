@@ -172,11 +172,13 @@ describe('the usage limit on the canvas', () => {
     for (const html of [
       card(comment(), [session()]),
       card(comment({ id: 'c_2' }), [session({ limit })]),
-      card(comment({ replies: [{ author: 'claude', body: 'Done', at: '', seen: true }] }), [session({ limit })]),
     ]) {
       expect(html).toContain('Delivered')
       expect(html).not.toContain('usage limit')
     }
+    const answered = card(comment({ replies: [{ author: 'claude', body: 'Done', at: '', seen: true }] }), [session({ limit })])
+    expect(answered).toContain('Answered')
+    expect(answered).not.toContain('usage limit')
   })
 
   it('shows the limit on the session row only when it is set', () => {

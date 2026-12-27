@@ -34,6 +34,12 @@ function Branch({
   )
 }
 
+const sessionTooltip = (session: Session | undefined): string | undefined => {
+  if (!session) return undefined
+  if (session.limit) return `${session.title} — ${sessionLimitText(session.limit)}`
+  return [session.title, session.branch, 'listening'].filter(Boolean).join(' · ')
+}
+
 /**
  * The agent session a send goes to: its logo, title and branch, and a listbox to switch when several
  * listen. `compact` is the top bar row, one line high, whose listbox opens downward.
@@ -119,6 +125,7 @@ export function SessionRow({
       <button
         type="button"
         aria-label="Agent session"
+        title={sessionTooltip(current)}
         disabled={serverDown}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -176,7 +183,7 @@ export function SessionRow({
               <AgentLogo agent={session.agent} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[13px] font-medium">{session.title}</span>
-                <Branch branch={session.branch} limit={session.limit} />
+                <Branch branch={session.branch} limit={session.limit} listening />
               </span>
               <span aria-hidden="true" className="flex w-3.5 shrink-0 justify-center">
                 {session.id === sessionId ? <Check className="size-3.5" /> : null}

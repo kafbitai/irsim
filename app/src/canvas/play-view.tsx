@@ -455,6 +455,7 @@ export function PlayView({
       error={thread.error}
       viewport={viewport}
       embedded={embedded}
+      titleOf={(name) => (name === board.name ? board.title || board.name : name)}
       onClose={() => setPanelOpen(false)}
       onOpen={setActiveId}
       onLocate={locate}

@@ -1489,6 +1489,7 @@ export function PageCanvas({
                   />
                 }
                 scopeOf={scopeOf}
+                titleOf={titleOf}
                 onOpen={setActiveComment}
                 comments={comments.comments}
                 numbers={numbers}
