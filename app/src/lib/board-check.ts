@@ -19,6 +19,8 @@ export const READY_TIMEOUT_MS = 15_000
 const SETTLE_MS = 300
 const IMAGES_TIMEOUT_MS = 2_000
 const PAGE_CHECKS_TIMEOUT_MS = 20_000
+/** `total` ends a check before the 120 s an agent waits for the answer, so the finished boards reach it. */
+const LIMITS = { board: 45_000, total: 110_000 }
 const IDLE_CLOSE_MS = 60_000
 
 export const NO_CHROMIUM =
@@ -164,6 +166,27 @@ type BootState = {
   __checkProblems: string[]
 }
 
+const seconds = (ms: number): string => `${ms / 1000} s`
+
+/** Waits for `work` no longer than `ms`, then throws `late`. The work itself goes on. */
+const within = async <T>(work: Promise<T>, ms: number, late: Error): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const over = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(late), ms)
+  })
+  try {
+    return await Promise.race([work, over])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** A board can replace the list, so what comes back is made a list of strings here. */
+const readProblems = async (page: Page): Promise<string[]> => {
+  const problems: unknown = await page.evaluate(() => (window as unknown as BootState).__checkProblems)
+  return (Array.isArray(problems) ? problems : [problems]).map(String)
+}
+
 const firstLine = (error: unknown): string =>
   (error instanceof Error ? error.message.split('\n')[0] : String(error)) || 'check failed'
 
@@ -217,7 +240,7 @@ const measurePage = async (
     for (const theme of [first, ...others]) {
       if (theme && theme !== first) {
         await switchTheme(page, world, theme)
-        signals.problems = await page.evaluate(() => (window as unknown as BootState).__checkProblems)
+        signals.problems = await readProblems(page)
       }
       const found = await runPageChecks(world, target.name, config, {
         ...(theme ? { theme } : {}),
@@ -227,19 +250,11 @@ const measurePage = async (
       notMeasured += found.notMeasuredContrast
     }
   }
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`they took more than ${PAGE_CHECKS_TIMEOUT_MS / 1000} s`)),
-      PAGE_CHECKS_TIMEOUT_MS,
-    )
-  })
   try {
-    await Promise.race([measure(), late])
+    await within(measure(), PAGE_CHECKS_TIMEOUT_MS, new Error(`they took more than ${seconds(PAGE_CHECKS_TIMEOUT_MS)}`))
   } catch (error) {
     signals.pageChecksStopped = firstLine(error)
   } finally {
-    clearTimeout(timer)
     void opening.then((world) => world.close()).catch(() => undefined)
   }
   signals.findings = resolvePageFindings(findings, config)
@@ -341,7 +356,8 @@ const inspectPage = async (
   page.on('response', onResponse)
   try {
     const theme = pageChecks && target.themes?.[0]
-    await page.goto(`${base}/b/${target.name}${theme ? `?theme=${theme}` : ''}`, { waitUntil: 'load' })
+    const address = `${base}/b/${target.name}${theme ? `?theme=${theme}` : ''}`
+    await page.goto(address, { waitUntil: 'load' })
     try {
       await page.waitForFunction(() => (window as unknown as BootState).__checkDone, undefined, {
         timeout: READY_TIMEOUT_MS,
@@ -353,7 +369,7 @@ const inspectPage = async (
     const error = await page.evaluate(() => (window as unknown as BootState).__checkError)
     if (error) {
       signals.fatal = `board error: ${error}`
-      signals.problems = await page.evaluate(() => (window as unknown as BootState).__checkProblems)
+      signals.problems = await readProblems(page)
       return snapshot(signals)
     }
     await page.evaluate(painted, IMAGES_TIMEOUT_MS)
@@ -362,7 +378,6 @@ const inspectPage = async (
     opening?.catch(() => undefined)
     await page.waitForTimeout(SETTLE_MS)
     const state = await page.evaluate(() => {
-      const own = window as unknown as BootState
       // Anything that paints: text, media, a background, a border or a shadow.
       const paints = [...document.body.querySelectorAll('*')].some((element) => {
         const box = element.getBoundingClientRect()
@@ -390,7 +405,6 @@ const inspectPage = async (
       const html = scrollOf(document.documentElement)
       const body = scrollOf(document.body)
       return {
-        problems: [...own.__checkProblems],
         empty: (document.body?.innerText ?? '').trim() === '' && !paints,
         content: {
           width: Math.max(html.width, body.width),
@@ -398,7 +412,7 @@ const inspectPage = async (
         },
       }
     })
-    signals.problems = state.problems
+    signals.problems = await readProblems(page)
     signals.empty = state.empty
     signals.layout = overflowWarnings(state.content, {
       width: target.width,
@@ -410,6 +424,9 @@ const inspectPage = async (
       ...(still === undefined ? {} : { animations: 'disabled' as const }),
     })
     if (pageChecks && opening) await measurePage(page, opening, target, pageChecks, signals)
+    const shown = new URL(page.url()).pathname
+    if (pageChecks && shown !== new URL(address).pathname)
+      return { ...noSignals(), fatal: `the board went to ${shown}, so it was not checked` }
     return { ...snapshot(signals), png }
   } finally {
     page.off('console', onConsole)
@@ -459,8 +476,8 @@ const createTab = (browser: Browser) => {
         reusable =
           !inspection.fatal &&
           !inspection.pageChecksStopped &&
-          page.context().pages().length === 1 &&
-          (await emptied(page))
+          (await emptied(page)) &&
+          page.context().pages().length === 1
         return inspection
       } finally {
         if (!reusable) await drop()
@@ -539,28 +556,51 @@ export const checksDir = (): string => join(dataDir(), 'checks')
 
 const CONCURRENCY = 3
 
-/** Checks the boards, three at a time, and writes a PNG per rendered board to `checksDir()`. */
+/**
+ * Checks the boards, three at a time, and writes a PNG per rendered board to `checksDir()`. A board that does not
+ * answer ends after `limits.board`. After `limits.total` the boards that are left get the warning `not checked`.
+ */
 export const checkBoards = async (
   base: string,
   targets: BoardTarget[],
   pageChecks?: PageCheckConfig,
-): Promise<CheckResult[]> =>
-  withBrowser(async (browser) => {
+  limits = LIMITS,
+): Promise<CheckResult[]> => {
+  const end = performance.now() + limits.total
+  return withBrowser(async (browser) => {
     const dir = checksDir()
     await mkdir(dir, { recursive: true })
     const raw: Array<{ target: BoardTarget; inspection: Inspection; screenshot?: string; ms: number }> = []
     const queue = [...targets]
+    const notChecked: CheckResult[] = []
+    const leave = (target: BoardTarget): void => {
+      const warning = `not checked: the check stopped at its limit of ${seconds(limits.total)}, check this board on its own`
+      notChecked.push({ board: target.name, ok: false, ms: 0, errors: [], warnings: [warning] })
+    }
     const worker = async (): Promise<void> => {
-      const tab = createTab(browser)
+      let tab = createTab(browser)
       for (let target = queue.shift(); target; target = queue.shift()) {
         const started = performance.now()
+        const left = end - started
+        if (left <= 0) {
+          leave(target)
+          continue
+        }
         let inspection: Inspection
         if (!BOARD_NAME.test(target.name)) {
           inspection = { ...noSignals(), fatal: `invalid board name ${target.name}` }
         } else {
+          const late = new Error(`the board did not answer in ${seconds(limits.board)}`)
           try {
-            inspection = await tab.inspect(base, target, pageChecks)
+            inspection = await within(tab.inspect(base, target, pageChecks), Math.min(limits.board, left), late)
           } catch (error) {
+            // The page may still run the board, so the next board gets another one.
+            void tab.close().catch(() => undefined)
+            tab = createTab(browser)
+            if (error === late && left < limits.board) {
+              leave(target)
+              continue
+            }
             inspection = { ...noSignals(), fatal: firstLine(error) }
           }
         }
@@ -575,11 +615,12 @@ export const checkBoards = async (
         const ms = Math.round(performance.now() - started)
         raw.push({ target, inspection, ...(screenshot ? { screenshot } : {}), ms })
       }
-      await tab.close()
+      void tab.close().catch(() => undefined)
     }
     await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()))
     const order = new Map(targets.map((target, index) => [target.name, index]))
-    raw.sort((a, b) => (order.get(a.target.name) ?? 0) - (order.get(b.target.name) ?? 0))
+    const byOrder = (a: string, b: string): number => (order.get(a) ?? 0) - (order.get(b) ?? 0)
+    raw.sort((a, b) => byOrder(a.target.name, b.target.name))
     if (raw.length > 1 && pageChecks) {
       const grouped = groupPageFindings(raw.flatMap((one) => one.inspection.findings ?? []))
       const byBoard = new Map<string, PageCheckFinding[]>()
@@ -592,5 +633,8 @@ export const checkBoards = async (
         one.inspection.findings = byBoard.get(one.target.name) ?? []
       }
     }
-    return raw.map((one) => summarize(one.target.name, one.inspection, one.ms, one.screenshot))
+    return [...raw.map((one) => summarize(one.target.name, one.inspection, one.ms, one.screenshot)), ...notChecked].sort(
+      (a, b) => byOrder(a.board, b.board),
+    )
   })
+}

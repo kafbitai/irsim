@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { BOARD_POLICY } from '../src/lib/board-access'
-import { checkBoards, inspectBoard, summarize, withBrowser } from '../src/lib/board-check'
+import { checkBoards, summarize, withBrowser } from '../src/lib/board-check'
 import { resolveDesignRules } from '../src/lib/design-rules.mjs'
 import { frameDocument } from '../src/lib/frame-document'
 import {
@@ -320,21 +320,17 @@ describe('page-checks in Chromium', () => {
   it('captures the screenshot before focus-visible mutates focus styles', async () => {
     const sharp = (await import('sharp')).default
     const boards = await serveBoards(() =>
-      boardSource(
-        '<button id="b" type="button" style="padding:12px">Focus me</button>' +
-          '<script>document.getElementById("b")?.addEventListener("focus",()=>{document.body.style.background="#ff0000"})</script>',
-      ),
+      boardSource('<button type="button" style="padding:12px" onfocus="{{redden}}">Focus me</button>', {
+        script:
+          'class Component extends BoardLogic { renderVals() { return { redden: () => { document.body.style.background = "#ff0000"; console.error("focused") } } } }',
+      }),
     )
     try {
-      const inspection = await withBrowser((browser) =>
-        inspectBoard(browser, boards.base, { name: 'FocusShot', width: 200, height: 120 }, undefined, defaultConfig()),
-      )
-      expect(inspection.png).toBeDefined()
-      const { data, info } = await sharp(inspection.png!).raw().toBuffer({ resolveWithObject: true })
+      const [result] = await checkBoards(boards.base, [{ name: 'FocusShot', width: 200, height: 120 }], defaultConfig())
+      expect(result?.errors).toEqual(['focused'])
+      const { data, info } = await sharp(result!.screenshot!).raw().toBuffer({ resolveWithObject: true })
       const corner = (info.width * (info.height - 2) + (info.width - 2)) * info.channels
-      expect(data[corner]).toBeGreaterThan(240)
-      expect(data[corner + 1]).toBeGreaterThan(240)
-      expect(data[corner + 2]).toBeGreaterThan(240)
+      expect([...data.subarray(corner, corner + 3)]).toEqual([255, 255, 255])
     } finally {
       await boards.close()
     }
@@ -440,6 +436,63 @@ describe('page-checks in Chromium', () => {
       await boards.close()
     }
   }, 30_000)
+
+  describe('a board that works against the check', () => {
+    const whenReady = (code: string) =>
+      `class Component extends BoardLogic {
+        constructor(props) {
+          super(props)
+          addEventListener('message', (event) => { if (event.data?.type === 'ready') { ${code} } })
+        }
+      }`
+    const checkWith = async (script: string, limits?: { board: number; total: number }, names = ['Good', 'Bad', 'Last']) => {
+      const boards = await serveBoards((name) => boardSource('<p>Some text</p>', { script: name === 'Bad' ? script : '' }))
+      try {
+        return await checkBoards(
+          boards.base,
+          names.map((name) => ({ name, width: 320, height: 160 })),
+          defaultConfig(),
+          limits,
+        )
+      } finally {
+        await boards.close()
+      }
+    }
+
+    it('ends one that never answers and keeps the results of the others', async () => {
+      const results = await checkWith(whenReady('setTimeout(() => { for (;;); }, 50)'), { board: 6_000, total: 60_000 })
+      expect(results.map((one) => [one.board, one.errors])).toEqual([
+        ['Good', []],
+        ['Bad', ['the board did not answer in 6 s']],
+        ['Last', []],
+      ])
+    }, 30_000)
+
+    it('returns the finished boards at the time limit and names the ones not checked', async () => {
+      const names = ['Bad', ...Array.from({ length: 200 }, (_, index) => `Good${index}`)]
+      const results = await checkWith(whenReady('setTimeout(() => { for (;;); }, 50)'), { board: 60_000, total: 6_000 }, names)
+      expect(results.map((one) => one.board)).toEqual(names)
+      const left = results.filter((one) => one.warnings.some((line) => line.startsWith('not checked: ')))
+      expect(left.map((one) => one.board)).toContain('Bad')
+      expect(left.map((one) => one.board)).toContain('Good199')
+      expect(results.find((one) => one.board === 'Good0')?.ok).toBe(true)
+    }, 30_000)
+
+    it('does not fail the check when it replaces the list of its problems', async () => {
+      const results = await checkWith(whenReady('window.__checkProblems = [1]; throw new Error("boom")'))
+      expect(results.map((one) => [one.board, one.ok])).toEqual([
+        ['Good', true],
+        ['Bad', false],
+        ['Last', true],
+      ])
+    }, 30_000)
+
+    it('is not reported as the board it opens in its place', async () => {
+      const results = await checkWith('location.href = "/b/Good"')
+      expect(results[1]?.errors).toEqual(['the board went to /b/Good, so it was not checked'])
+      expect(results[1]?.screenshot).toBeUndefined()
+    }, 30_000)
+  })
 
   it('counts unparseable Arabic colors as not measured and blends a dimmed background', async () => {
     const out = await withBrowser(async (browser) => {

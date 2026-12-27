@@ -38,7 +38,7 @@ const isStateBoard = (source: string, props: Record<string, BoardProp>): boolean
 
 /**
  * The themes to measure a board in, its default first. A board that shows one fixed state is measured in its
- * default theme only, because the board it shows is measured in both.
+ * default theme only, to save time: the board it shows is measured in both, but not in that state.
  */
 export const themesOf = (name: string, placed?: CanvasBoard, dir?: string): Theme[] | undefined => {
   const fixed = placed?.props?.theme
