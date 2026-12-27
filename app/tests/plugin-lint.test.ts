@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { lintLines } from '../../plugin/hooks/api'
 import type { Engine } from '../../plugin/hooks/api'
@@ -102,11 +102,26 @@ describe('design_canvas lint', () => {
 })
 
 describe('harness skill copies', () => {
-  const read = (path: string) => readFileSync(new URL(`../../plugin/${path}`, import.meta.url), 'utf8')
+  const skillRoot = (path: string) => new URL(`../../plugin/${path}`, import.meta.url)
+  const listFiles = (dir: URL, prefix = ''): string[] => {
+    const out: string[] = []
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+      if (entry.isDirectory()) out.push(...listFiles(new URL(`${entry.name}/`, dir), rel))
+      else out.push(rel)
+    }
+    return out.sort()
+  }
+  const read = (path: string) => readFileSync(skillRoot(path), 'utf8')
   for (const harness of ['codex', 'antigravity']) {
-    for (const skill of ['irsim-design', 'irsim-workflow']) {
+    for (const skill of ['irsim-design', 'irsim-workflow', 'irsim-review']) {
       it(`${harness} has the current ${skill}, run scripts/sync-skills.sh when this fails`, () => {
-        expect(read(`harnesses/${harness}/skills/${skill}/SKILL.md`)).toBe(read(`skills/${skill}/SKILL.md`))
+        const srcFiles = listFiles(skillRoot(`skills/${skill}/`))
+        const dstFiles = listFiles(skillRoot(`harnesses/${harness}/skills/${skill}/`))
+        expect(dstFiles).toEqual(srcFiles)
+        for (const file of srcFiles) {
+          expect(read(`harnesses/${harness}/skills/${skill}/${file}`)).toBe(read(`skills/${skill}/${file}`))
+        }
       })
     }
   }

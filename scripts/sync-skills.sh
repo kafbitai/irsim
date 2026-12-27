@@ -8,9 +8,11 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 for harness in codex antigravity; do
-  for skill in irsim-design irsim-workflow; do
-    mkdir -p "plugin/harnesses/$harness/skills/$skill"
-    cp "plugin/skills/$skill/SKILL.md" "plugin/harnesses/$harness/skills/$skill/SKILL.md"
+  for skill in irsim-design irsim-workflow irsim-review; do
+    dest="plugin/harnesses/$harness/skills/$skill"
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    cp -R "plugin/skills/$skill/." "$dest/"
   done
 done
 echo "sync-skills: copied plugin/skills into the codex and antigravity harnesses"

@@ -1,0 +1,65 @@
+---
+name: irsim-review
+description: Visual review of a board picture to find what a script cannot measure. Load it before drawing a board, and after design_canvas check is ok, before reporting.
+---
+
+# irsim review
+
+Look at the picture of each board to find problems a script cannot measure. For a landing page, also read `landing-page.md`. For a right-to-left board, also read `rtl.md`.
+
+## Order of authority
+
+The user comes first, then the project's rules and tokens, then approved boards, then these rules, then general taste. Project skills override this skill. Accessibility findings are always reported.
+
+## Before drawing
+
+Write one line each: who uses the screen, what they came to do, the one main action, what can go wrong, and which existing components it uses.
+
+## What to look for
+
+**Focus and clutter**
+- One main focus for each screen or section, and one main action stands out clearly above the rest.
+- For a list, name the piece of data that needs action. It is the first thing your eye hits in the card.
+- Data that most people do not need at first goes behind a tab, a hover, an expand or a detail view. What a hover shows is also reachable by touch.
+- Space between groups is visibly larger than space inside them. Use space before lines, and lines before boxes.
+- Each decoration carries information, or it goes. This includes icons, badges, lines and gradients.
+- One style has one meaning. A badge for a type and a badge for a problem do not look the same in the picture.
+- Actions that repeat on every card move to the detail view or a menu, except the one people came for.
+- On a phone screen, count the whole cards visible on the first screen. Fewer than two needs a reason.
+
+**Small defects**
+- Every line between elements starts at one element and ends at another, never in empty space.
+- A highlight has visible space at its sides, and still looks right when the text wraps across lines.
+- Cards side by side end at the same height, and their action buttons sit on one line.
+- Every control that can be clicked looks clickable in the picture, without hovering over it.
+
+**Data and states**
+- Look at the board with the worst data, and at empty, loading, error and no permission states.
+- A changed number or label does not push or shift what sits beside it.
+
+**Copy**
+- Every button says what it does. An error says what happened and how to fix it. One name is used for each thing.
+- No invented customers, numbers or claims appear in the copy.
+
+**Motion** (only when a board moves; read its source too)
+- Check whether it needs to move. Frequent actions and keyboard actions get no motion.
+- The swap test: if another product would use the same animation unchanged, it says nothing about this one and goes.
+- The still frame test: stop it at the start, the middle and the end. Each frame makes sense, and nothing important is missing.
+- A second click starts from where the element is now. It does not wait, jump or start again from zero.
+- With reduced motion, nothing moves across the screen, and the change is still visible.
+
+## The review step
+
+Run this after `design_canvas check` reports `ok`:
+
+1. Open the picture of each changed board, light and dark, at each width and with the worst data.
+2. Answer each question with a place in the picture as evidence:
+   - What do I see first?
+   - What needs action?
+   - What can go?
+   - What looks the same and means something different?
+   - What would a person misread?
+3. Fix at most three problems, the ones that hurt most. Check again.
+4. Report what was fixed, each note with an answer, each exception, and what was not looked at.
+
+When the user corrects the same thing twice, propose a project rule for `design/rules.json`.
