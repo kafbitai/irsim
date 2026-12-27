@@ -1202,6 +1202,7 @@ export function PageCanvas({
       <TopBar
         pageTitle={manifest.title}
         boards={boardNames}
+        titleOf={titleOf}
         pending={pending}
         sidebarShown={sidebarShown}
         onToggleSidebar={toggleSidebar}
