@@ -26,7 +26,7 @@ export const boardKey = (): string => {
 
 /**
  * Headers for a file of `shared/`. A board may read it. A sandboxed frame on another website has the same
- * origin `null`, so a module or a font needs the referrer of a board of this server, and a `fetch`, which
+ * origin `null`, so a module needs the referrer of a board of this server, and a `fetch` or a font, which
  * has no referrer, needs the key.
  */
 export const sharedHeaders = (request: Request): Record<string, string> => {

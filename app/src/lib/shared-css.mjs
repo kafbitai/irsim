@@ -1,4 +1,5 @@
 const URL_TOKEN = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]+))\s*\)/gi
+const STYLE_TAG = /(<style(?:\s[^>]*)?>)([\s\S]*?)(<\/style>)/gi
 
 /**
  * The CSS of the file `path` of `shared/`, for a `<style>` in a board. There a browser resolves a
@@ -19,3 +20,28 @@ export const inlineSharedCss = (css, path, files) =>
       return token
     }
   })
+
+/**
+ * Adds `?key=<key>` to CSS `url()` references that point into `shared/` so a board with an opaque
+ * origin (`null`) can load shared fonts from this server (browsers omit `Referer` on CORS font requests).
+ */
+export const keySharedCss = (css, key) =>
+  css.replace(URL_TOKEN, (token, double, single, bare) => {
+    const reference = double ?? single ?? bare
+    if (!reference || /^(?:[a-z][a-z0-9+.-]*:|\/\/|[#?])/i.test(reference)) return token
+    const hashAt = reference.indexOf('#')
+    const hash = hashAt >= 0 ? reference.slice(hashAt) : ''
+    const beforeHash = hashAt >= 0 ? reference.slice(0, hashAt) : reference
+    const queryAt = beforeHash.indexOf('?')
+    const path = queryAt >= 0 ? beforeHash.slice(0, queryAt) : beforeHash
+    const query = queryAt >= 0 ? beforeHash.slice(queryAt + 1) : ''
+    if (!/^(?:\.\/)?shared\//.test(path) && !/^\/b\/(?:at\/[^/]+\/)?shared\//.test(path)) return token
+    const params = new URLSearchParams(query)
+    params.set('key', key)
+    const quote = double !== undefined ? '"' : single !== undefined ? "'" : ''
+    return `url(${quote}${path}?${params.toString()}${hash}${quote})`
+  })
+
+/** Adds `?key=<key>` to `shared/` URLs inside `<style>` elements of a board document. */
+export const keySharedStyles = (html, key) =>
+  html.replace(STYLE_TAG, (_, open, css, close) => `${open}${keySharedCss(css, key)}${close}`)
