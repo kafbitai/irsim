@@ -608,8 +608,17 @@ describe('worst-case data checks', () => {
     })
   }
 
+  const dataFindingKeys = (warnings: string[]): string[] =>
+    warnings
+      .filter((w) => /^(?:text-spill|text-overlap|squashed|broken-value):/.test(w))
+      .map((w) => {
+        const m = /^([a-z-]+):\s+(\S+).*?\[(light|dark)\]/.exec(w)
+        return m ? `${m[1]} ${m[2]} [${m[3]}]` : w
+      })
+      .sort()
+
   for (const name of ['WorstRows', 'WorstRowsArabic']) {
-    it(`catches all 4 data breaks in ${name} when data=worst (light and dark)`, async () => {
+    it(`catches exactly the planted data breaks in ${name} when data=worst (light and dark)`, async () => {
       const srv = await serveDataBoard(name, { data: 'worst' })
       try {
         const [result] = await checkBoards(
@@ -617,11 +626,18 @@ describe('worst-case data checks', () => {
           [{ name, width: 640, height: 480, themes: ['light', 'dark'] }],
           defaultConfig(),
         )
-        const warnings = result?.warnings ?? []
-        expect(warnings.some((w) => w.startsWith('text-spill:') && w.includes(`${name}:`))).toBe(true)
-        expect(warnings.some((w) => w.startsWith('text-overlap:') && w.includes(`${name}:`))).toBe(true)
-        expect(warnings.some((w) => w.startsWith('squashed:') && w.includes(`${name}:`))).toBe(true)
-        expect(warnings.some((w) => w.startsWith('broken-value:') && w.includes(`${name}:`))).toBe(true)
+        const found = dataFindingKeys(result?.warnings ?? [])
+        const overlapLine = name === 'WorstRows' ? 105 : 102
+        const expected = ['light', 'dark']
+          .flatMap((theme) => [
+            `broken-value ${name}:108 [${theme}]`,
+            `squashed ${name}:95 [${theme}]`,
+            `text-overlap ${name}:${overlapLine} [${theme}]`,
+            `text-spill ${name}:113 [${theme}]`,
+            `text-spill ${name}:99 [${theme}]`,
+          ])
+          .sort()
+        expect(found).toEqual(expected)
       } finally {
         await srv.close()
       }

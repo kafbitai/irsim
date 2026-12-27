@@ -72,13 +72,18 @@
         color: var(--muted);
         margin-top: -16px;
       }
-      .amount { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .amount { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; align-self: flex-start; }
       .empty {
         padding: 24px;
         border: 1px dashed var(--border);
         border-radius: 8px;
         color: var(--muted);
         font-size: 14px;
+      }
+      .frame-spill {
+        margin-top: 12px;
+        font-size: 12px;
+        white-space: nowrap;
       }
     </style>
     <main class="page" data-theme="{{theme}}" dir="ltr" lang="en">
@@ -104,6 +109,9 @@
             </div>
           </sc-for>
         </div>
+        <sc-if value="{{hasFrameSpill}}">
+          <div class="frame-spill">{{frameSpillText}}</div>
+        </sc-if>
       </sc-if>
       <sc-if value="{{isEmpty}}">
         <div class="empty">No loans match this view.</div>
@@ -116,13 +124,15 @@
         const mode = this.props.data || 'demo';
         const theme = this.props.theme || 'light';
         if (mode === 'empty') {
-          return { theme, hasRows: false, isEmpty: true, rows: [] };
+          return { theme, hasRows: false, isEmpty: true, hasFrameSpill: false, frameSpillText: '', rows: [] };
         }
         if (mode === 'worst') {
           return {
             theme,
             hasRows: true,
             isEmpty: false,
+            hasFrameSpill: true,
+            frameSpillText: 'unbroken_export_reference_identifier_2026_12_27_warehouse_north_audit_bundle_final_v12_checksum_99887766554433221100.json',
             rows: [
               {
                 initials: 'A',
@@ -167,6 +177,8 @@
           theme,
           hasRows: true,
           isEmpty: false,
+          hasFrameSpill: false,
+          frameSpillText: '',
           rows: [
             {
               initials: 'SC',
