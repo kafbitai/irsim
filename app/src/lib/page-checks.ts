@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core'
 import { resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type RuleException } from './design-rules.mjs'
 import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
+import { runDataChecks } from './page-checks-data'
 
 export const PAGE_CHECK_CODES = [
   'text-contrast',
@@ -10,6 +11,10 @@ export const PAGE_CHECK_CODES = [
   'focus-visible',
   'text-cut',
   'font-count',
+  'text-spill',
+  'text-overlap',
+  'squashed',
+  'broken-value',
 ] as const
 
 export type PageCheckCode = (typeof PAGE_CHECK_CODES)[number]
@@ -667,6 +672,16 @@ export const runPageChecks = async (
   )
 
   findings.push(...customFindings)
+
+  const dataFlags = {
+    'text-spill': levels['text-spill'] !== 'off',
+    'text-overlap': levels['text-overlap'] !== 'off',
+    squashed: levels.squashed !== 'off',
+    'broken-value': levels['broken-value'] !== 'off',
+  }
+  if (dataFlags['text-spill'] || dataFlags['text-overlap'] || dataFlags.squashed || dataFlags['broken-value']) {
+    findings.push(...(await runDataChecks(world, dataFlags)))
+  }
 
   return {
     findings: findings.map((f) => ({

@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
 import { clusterProblem } from './clusters.mjs'
+import { lintDesignRules, resolveDesignRules, splitBoard } from './design-rules.mjs'
 import { DEVICE_ERROR, isDevice, isTurn } from './device-frame.mjs'
-import { lintDesignRules } from './design-rules.mjs'
 import { lintBoardLinks } from './link-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
 
@@ -297,6 +297,97 @@ const boardLanguage = (designDir) => {
   }
 }
 
+const isDesignSystemSection = (sectionId, sectionsById) => {
+  const seen = new Set()
+  let cur = sectionId
+  while (cur && !seen.has(cur)) {
+    seen.add(cur)
+    const section = sectionsById.get(cur)
+    if (!section) break
+    if (/design[\s-]*system|components?/i.test(section.id) || /design[\s-]*system|components?/i.test(section.title ?? '')) {
+      return true
+    }
+    cur = section.parent
+  }
+  return false
+}
+
+const lintWorstDataMissing = (designDir, boards, add) => {
+  const resolved = resolveDesignRules(designDir)
+  const level = resolved.checks['worst-data-missing']?.level ?? 'note'
+  if (level === 'off') return
+  const canvasPath = join(designDir, 'canvas.json')
+  let canvas
+  try {
+    canvas = JSON.parse(readFileSync(canvasPath, 'utf8'))
+  } catch {
+    return
+  }
+  if (!isObject(canvas) || !Array.isArray(canvas.pages)) return
+
+  const hasWorstFrame = new Set()
+  const placementByBoard = new Map()
+  for (const page of canvas.pages) {
+    if (!isObject(page)) continue
+    const sectionsById = new Map()
+    for (const section of Array.isArray(page.sections) ? page.sections : []) {
+      if (isObject(section) && isText(section.id)) sectionsById.set(section.id, section)
+    }
+    for (const entry of Array.isArray(page.boards) ? page.boards : []) {
+      if (!isObject(entry)) continue
+      const base = isText(entry.board) ? entry.board : isText(entry.name) ? entry.name : null
+      if (!base) continue
+      if (isObject(entry.props) && entry.props.data === 'worst') hasWorstFrame.add(base)
+      if (!entry.board && !placementByBoard.has(base)) {
+        placementByBoard.set(base, {
+          width: entry.width,
+          height: entry.height,
+          inSystem: isDesignSystemSection(entry.section, sectionsById),
+        })
+      }
+    }
+  }
+
+  const missing = []
+  for (const board of boards) {
+    const { markup } = splitBoard(board.source)
+    if (!/<sc-for\b/i.test(markup)) continue
+    const preview = board.props?.$preview
+    const placed = placementByBoard.get(board.name)
+    const width = isNumber(preview?.width) ? preview.width : (isNumber(placed?.width) ? placed.width : DEFAULT_SIZE.width)
+    const height = isNumber(preview?.height) ? preview.height : (isNumber(placed?.height) ? placed.height : DEFAULT_SIZE.height)
+    if (width < 320 || height < 240) continue
+    if (placed?.inSystem) continue
+    const dataProp = board.props?.data
+    if (isObject(dataProp) && dataProp.default === 'worst') continue
+    if (hasWorstFrame.has(board.name)) continue
+    missing.push(board.name)
+  }
+
+  if (missing.length === 0) return
+  if (missing.length > 5) {
+    add(
+      level,
+      'canvas.json',
+      '',
+      'worst-data-missing',
+      `${missing.length} screens with sc-for have no "data": "worst" frame: ${missing.slice(0, 5).join(', ')} and ${missing.length - 5} more`,
+      'add a data prop with demo, worst and empty options and a frame with "props": {"data": "worst"}',
+    )
+    return
+  }
+  for (const name of missing) {
+    add(
+      level,
+      `${name}.html`,
+      '',
+      'worst-data-missing',
+      `${name}.html has an sc-for list and no frame with "data": "worst"`,
+      'add a data prop with demo, worst and empty options and a frame with "props": {"data": "worst"}',
+    )
+  }
+}
+
 const lintBoardFiles = (designDir, boards, frames, add) => {
   const language = boardLanguage(designDir)
   const names = new Set(boards.map((board) => board.name))
@@ -358,6 +449,7 @@ const lintBoardFiles = (designDir, boards, frames, add) => {
     readable.push({ name, file, source, props: declared })
   }
   lintDesignRules(designDir, readable, add)
+  lintWorstDataMissing(designDir, readable, add)
   lintBoardLinks(readable, new Set([...names, ...frames]), add)
 }
 

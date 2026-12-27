@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>Quiet data cases</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      body { margin: 0; font-family: "Helvetica Neue", Helvetica, sans-serif; }
+      .page {
+        box-sizing: border-box;
+        min-height: 100vh;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .page[data-theme="light"] {
+        --bg: #ffffff;
+        --surface: #f6f7f9;
+        --fg: #14161a;
+        --muted: #4b5563;
+        --border: #d0d5dd;
+      }
+      .page[data-theme="dark"] {
+        --bg: #111318;
+        --surface: #1b1f27;
+        --fg: #f3f4f6;
+        --muted: #b0b7c3;
+        --border: #343b48;
+      }
+      .row { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+      .avatar-wrap { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #1d4ed8;
+        color: #ffffff;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .badge {
+        position: absolute;
+        top: -4px;
+        right: -6px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #b91c1c;
+        color: #ffffff;
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        height: 28px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 12px;
+      }
+      .btn-wrap { position: relative; }
+      .btn {
+        font-family: inherit;
+        font-size: 13px;
+        padding: 6px 12px;
+        min-height: 32px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--fg);
+      }
+      .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+      .tooltip {
+        position: absolute;
+        top: -28px;
+        left: 0;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #14161a;
+        color: #ffffff;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .ellipsis {
+        width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        border: 1px solid var(--border);
+        padding: 4px 8px;
+        border-radius: 4px;
+      }
+      .menu-stage { position: relative; height: 64px; margin-bottom: 16px; }
+      .under-text { font-size: 13px; margin: 0; padding-top: 8px; }
+      .menu {
+        position: absolute;
+        top: 0;
+        left: 20px;
+        z-index: 10;
+        width: 180px;
+        padding: 8px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .table-scroll {
+        width: 240px;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin-bottom: 16px;
+      }
+      .table-scroll table { width: 420px; border-collapse: collapse; font-size: 12px; }
+      .table-scroll td, .table-scroll th { padding: 6px 8px; text-align: left; }
+      p.prose { font-size: 13px; margin: 0 0 12px; }
+      pre {
+        margin: 0;
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: var(--surface);
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+      }
+    </style>
+    <main class="page" data-theme="{{theme}}" dir="ltr" lang="en">
+      <div class="row" style="margin-top: 20px;">
+        <div class="avatar-wrap">
+          <div class="avatar">NR</div>
+          <span class="badge">3</span>
+        </div>
+        <span class="pill">Active status</span>
+        <div class="btn-wrap">
+          <button type="button" class="btn">Info</button>
+          <div class="tooltip">Helpful hint</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="ellipsis">A very long equipment description shortened with an ellipsis</div>
+      </div>
+      <div class="menu-stage">
+        <p class="under-text">Background text sitting under an open menu layer</p>
+        <div class="menu" role="menu">Open menu item</div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <tr><th>Item</th><th>Borrower</th><th>Location</th><th>Return date</th></tr>
+          <tr><td>Tripod</td><td>Samir Chen</td><td>Warehouse North</td><td>2026-12-30</td></tr>
+        </table>
+      </div>
+      <p class="prose">Leave the field null when the loan has no return date yet.</p>
+      <p class="prose">Null island</p>
+      <p class="prose">null results</p>
+      <pre><code>const value = undefined;</code></pre>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":640,"height":480}}'>
+    class Component extends BoardLogic {
+      renderVals() {
+        return { theme: this.props.theme || 'light' };
+      }
+    }
+  </script>
+</body>
+</html>

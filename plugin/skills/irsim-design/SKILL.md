@@ -68,6 +68,21 @@ class Component extends BoardLogic {
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
 
+## Data
+
+Give any screen with an `<sc-for>` list a `data` prop (`demo`, `worst`, `empty`) and keep each option's rows in `renderVals()`, then add a state frame in `design/canvas.json`:
+
+```json
+{ "name": "LoansWorst", "board": "Loans", "props": { "data": "worst" } }
+```
+
+```js
+const rowsByData = { demo: [...], worst: [...], empty: [] }
+return { rows: rowsByData[this.props.data] ?? rowsByData.demo }
+```
+
+Spread worst data across rows: a paragraph in a one-line slot, a long email or filename with no spaces, a 12-digit and a negative number, 0 and 1 items, a missing optional value, a one-letter name, a long Arabic name in an English row and English in an Arabic row, and 50+ rows when a list can grow. Each value must be possible in the real app, or be the longest value it accepts.
+
 ## Links in Play mode
 
 Play mode opens the design folder only, so a route of the real app such as `href="/admin/settings"` is a 404 there. Wire tabs, nav items and the main flow of a screen:
