@@ -247,6 +247,26 @@ describe('design-system', () => {
     expect(existsSync(join(root, '.agents', 'skills', 'custom-review'))).toBe(false)
   })
 
+  test('previously installed anti-slop-ui and a11y-wcag-aa stay visible and removable', () => {
+    const root = makeTemp()
+    for (const id of ['anti-slop-ui', 'a11y-wcag-aa'] as const) {
+      const dir = join(root, '.agents', 'skills', id)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${id}\ndescription: Earlier install\n---\n# ${id}\n`)
+      writeFileSync(join(dir, '.meta.json'), JSON.stringify({ source: 'Curated' }))
+    }
+
+    const listed = listDesignSkills(root)
+    expect(listed.curated.some((s) => s.id === 'anti-slop-ui' || s.id === 'a11y-wcag-aa')).toBe(false)
+    for (const id of ['anti-slop-ui', 'a11y-wcag-aa'] as const) {
+      const entry = listed.installed.find((s) => s.name === id)
+      expect(entry?.source).toBe('Curated')
+      expect(entry?.removable).toBe(true)
+      removeDesignSkill(id, root)
+      expect(existsSync(join(root, '.agents', 'skills', id))).toBe(false)
+    }
+  })
+
   test('skills API validates content-type, origin, and import mode', async () => {
     const badOrigin = new Request('http://localhost/api/design-system/skills', {
       method: 'POST',
