@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Hosted review: phone, boards that did not load</title>
+<!-- Source: bin/lib/preview/review.js. A newer deployment removed the files that this open page needs, on a phone. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<import name="HostedReview" size="phone" frames="gone" theme="{{theme}}" hint-size="390px,844px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":844}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>

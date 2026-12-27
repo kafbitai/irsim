@@ -7,6 +7,7 @@ import { dataDir } from './data-dir'
 import type { IsolatedWorld } from './isolated-world'
 import {
   groupPageFindings,
+  matchedExceptions,
   openCheckWorld,
   resolvePageFindings,
   runPageChecks,
@@ -55,11 +56,14 @@ export type Signals = {
   findings?: PageCheckFinding[]
   /** Count of text elements whose contrast axe could not decide. */
   notMeasuredContrast?: number
+  /** The index of each exception of rules.json that hid a finding. Missing when the page checks did not finish. */
+  exceptions?: number[]
   /** Why the page checks stopped before the end. */
   pageChecksStopped?: string
 }
 
-export type Inspection = Signals & { png?: Buffer }
+/** `again` is set when another load can end differently: the board was not ready in time, or the network changed. */
+export type Inspection = Signals & { png?: Buffer; again?: 'not ready' | 'network changed' }
 
 export type CheckResult = {
   board: string
@@ -69,6 +73,9 @@ export type CheckResult = {
   warnings: string[]
   notes?: string[]
   screenshot?: string
+  /** The check stopped at its time limit before it reached this board. */
+  notChecked?: true
+  exceptions?: number[]
 }
 
 const noSignals = (): Signals => ({
@@ -156,6 +163,7 @@ export const summarize = (
     errors,
     warnings,
     ...(notes.length > 0 ? { notes } : {}),
+    ...(signals.exceptions ? { exceptions: signals.exceptions } : {}),
     ...(screenshot ? { screenshot } : {}),
   }
 }
@@ -167,6 +175,13 @@ type BootState = {
 }
 
 const seconds = (ms: number): string => `${ms / 1000} s`
+
+const NOT_READY = `the board was not ready after ${seconds(READY_TIMEOUT_MS)} (does it load ./support.js?)`
+
+const NETWORK_CHANGED = 'the network of this computer changed while the board loaded, and that cancels its requests'
+
+/** How often a board is loaded at most, by what went wrong. */
+const LOADS = { 'not ready': 2, 'network changed': 4 }
 
 /** Waits for `work` no longer than `ms`, then throws `late`. The work itself goes on. */
 const within = async <T>(work: Promise<T>, ms: number, late: Error): Promise<T> => {
@@ -252,6 +267,7 @@ const measurePage = async (
   }
   try {
     await within(measure(), PAGE_CHECKS_TIMEOUT_MS, new Error(`they took more than ${seconds(PAGE_CHECKS_TIMEOUT_MS)}`))
+    signals.exceptions = matchedExceptions(findings, config)
   } catch (error) {
     signals.pageChecksStopped = firstLine(error)
   } finally {
@@ -344,8 +360,19 @@ const inspectPage = async (
     if (message.type() === 'error') signals.consoleErrors.push(message.text())
   }
   const onPageError = (error: Error) => signals.pageErrors.push(error.message)
-  const onRequestFailed = (request: Request) =>
+  // Chromium cancels the requests that wait for a connection when a network interface of the computer comes or
+  // goes, also for localhost. A container that starts or stops is enough, and the runtime then never loads.
+  let networkChanged = false
+  let cancel = (): void => undefined
+  const cancelled = new Promise<false>((resolve) => {
+    cancel = () => resolve(false)
+  })
+  const onRequestFailed = (request: Request) => {
     signals.failedRequests.push(`request failed: ${request.url()}`)
+    if (request.failure()?.errorText !== 'net::ERR_NETWORK_CHANGED') return
+    networkChanged = true
+    cancel()
+  }
   const onResponse = (response: Response) => {
     if (response.status() >= 400)
       signals.failedRequests.push(`${response.status()} ${response.url()}`)
@@ -357,14 +384,25 @@ const inspectPage = async (
   try {
     const theme = pageChecks && target.themes?.[0]
     const address = `${base}/b/${target.name}${theme ? `?theme=${theme}` : ''}`
-    await page.goto(address, { waitUntil: 'load' })
-    try {
-      await page.waitForFunction(() => (window as unknown as BootState).__checkDone, undefined, {
-        timeout: READY_TIMEOUT_MS,
-      })
-    } catch {
-      signals.fatal = `the board was not ready after ${READY_TIMEOUT_MS / 1000} s (does it load ./support.js?)`
-      return snapshot(signals)
+    const load = async (): Promise<boolean> => {
+      await page.goto(address, { waitUntil: 'load' })
+      return page
+        .waitForFunction(() => (window as unknown as BootState).__checkDone, undefined, { timeout: READY_TIMEOUT_MS })
+        .then(() => true, () => false)
+    }
+    const loading = load()
+    // `cancelled` can end the race first, and then nobody waits for this failure.
+    loading.catch(() => undefined)
+    const ready = await Promise.race([
+      cancelled,
+      loading.catch((error: unknown) => {
+        if (networkChanged) return false
+        throw error
+      }),
+    ])
+    if (!ready) {
+      signals.fatal = networkChanged ? NETWORK_CHANGED : NOT_READY
+      return { ...snapshot(signals), again: networkChanged ? 'network changed' : 'not ready' }
     }
     const error = await page.evaluate(() => (window as unknown as BootState).__checkError)
     if (error) {
@@ -427,7 +465,7 @@ const inspectPage = async (
     const shown = new URL(page.url()).pathname
     if (pageChecks && shown !== new URL(address).pathname)
       return { ...noSignals(), fatal: `the board went to ${shown}, so it was not checked` }
-    return { ...snapshot(signals), png }
+    return { ...snapshot(signals), png, ...(networkChanged ? { again: 'network changed' as const } : {}) }
   } finally {
     page.off('console', onConsole)
     page.off('pageerror', onPageError)
@@ -558,7 +596,8 @@ const CONCURRENCY = 3
 
 /**
  * Checks the boards, three at a time, and writes a PNG per rendered board to `checksDir()`. A board that does not
- * answer ends after `limits.board`. After `limits.total` the boards that are left get the warning `not checked`.
+ * answer ends after `limits.board`, and one with `again` is loaded again. After `limits.total` the boards that are
+ * left get the warning `not checked`.
  */
 export const checkBoards = async (
   base: string,
@@ -575,7 +614,7 @@ export const checkBoards = async (
     const notChecked: CheckResult[] = []
     const leave = (target: BoardTarget): void => {
       const warning = `not checked: the check stopped at its limit of ${seconds(limits.total)}, check this board on its own`
-      notChecked.push({ board: target.name, ok: false, ms: 0, errors: [], warnings: [warning] })
+      notChecked.push({ board: target.name, ok: false, ms: 0, errors: [], warnings: [warning], notChecked: true })
     }
     const worker = async (): Promise<void> => {
       let tab = createTab(browser)
@@ -591,9 +630,17 @@ export const checkBoards = async (
           inspection = { ...noSignals(), fatal: `invalid board name ${target.name}` }
         } else {
           const late = new Error(`the board did not answer in ${seconds(limits.board)}`)
+          let over = false
+          const inspect = async (): Promise<Inspection> => {
+            for (let load = 1; ; load += 1) {
+              const found = await tab.inspect(base, target, pageChecks)
+              if (!found.again || over || load >= LOADS[found.again]) return found
+            }
+          }
           try {
-            inspection = await within(tab.inspect(base, target, pageChecks), Math.min(limits.board, left), late)
+            inspection = await within(inspect(), Math.min(limits.board, left), late)
           } catch (error) {
+            over = true
             // The page may still run the board, so the next board gets another one.
             void tab.close().catch(() => undefined)
             tab = createTab(browser)

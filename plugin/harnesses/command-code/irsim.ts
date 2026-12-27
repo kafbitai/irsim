@@ -126,6 +126,11 @@ export default function (cmd: ModApi): void {
           },
           page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
           board: { type: 'string', description: 'Board name, for open and check.' },
+          rest: {
+            type: 'boolean',
+            description:
+              'For check with page: true checks only the boards that the earlier checks did not reach, or that changed since. Leave it out for a new check of the whole page.',
+          },
           status: {
             type: 'string',
             enum: ['draft', 'queued', 'delivered', 'resolved'],
@@ -149,6 +154,7 @@ export default function (cmd: ModApi): void {
       flag(args, 'id', input.id)
       flag(args, 'body', input.body)
       flag(args, 'session', sessionId)
+      if (input.rest === true) args.push('--rest')
       const result = await runBridge(args)
       if (!result.ok) return { ok: false, error: `irsim: ${result.text}` }
       return { ok: true, content: [{ type: 'text', text: result.text }] }

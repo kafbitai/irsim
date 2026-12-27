@@ -405,13 +405,41 @@
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 16px;
-  background: var(--card);
+  background: var(--secondary);
   color: var(--muted-foreground);
   font-size: 13px;
   text-align: center;
+}
+
+.hr-veil .hr-btn {
+  color: var(--foreground);
+}
+
+.hr-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hr .hr-use {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.hr .hr-use:focus-visible {
+  outline-offset: -2px;
 }
 
 .hr-veil.is-error {

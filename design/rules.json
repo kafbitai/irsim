@@ -54,38 +54,26 @@
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasFrame:48",
-      "reason": "Known baseline: Play label is 4.48:1 on #efefed; fix with app/src/canvas in a paired UI PR."
-    },
-    {
-      "check": "text-contrast",
-      "board": "*",
-      "match": "CanvasAppMobile:62",
+      "match": "CanvasAppMobile:63",
       "reason": "Known baseline: sample dialog body stays light in dark state board; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppMobile:66",
+      "match": "CanvasAppMobile:67",
       "reason": "Known baseline: sample dialog Delete button contrast; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppTablet:61",
+      "match": "CanvasAppTablet:62",
       "reason": "Known baseline: sample dialog body stays light in the dark theme; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppTablet:65",
+      "match": "CanvasAppTablet:66",
       "reason": "Known baseline: sample dialog Delete button contrast in the dark theme; fix with a paired UI PR."
-    },
-    {
-      "check": "focus-visible",
-      "board": "*",
-      "match": "CanvasInspector:47",
-      "reason": "Known baseline: selected color swatch sets a permanent inline outline so focus shows no change; fix with app/src/canvas in a paired UI PR."
     },
     {
       "check": "focus-visible",
@@ -96,91 +84,85 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasComposer:34",
+      "match": "CanvasComposer:35",
       "reason": "Known baseline: disabled Send control styled with opacity only; add disabled/aria-disabled in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasContextMenu:23",
+      "match": "CanvasContextMenu:24",
       "reason": "Known baseline: disabled menu item styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasContextMenu:26",
+      "match": "CanvasContextMenu:27",
       "reason": "Known baseline: disabled Copy as HTML item styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPages:25",
+      "match": "CanvasPages:26",
       "reason": "Known baseline: dimmed search bar in server-stopped state board; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPages:28",
+      "match": "CanvasPages:29",
       "reason": "Known baseline: dimmed Design system button in server-stopped state board; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPages:29",
+      "match": "CanvasPages:30",
       "reason": "Known baseline: dimmed Settings button in server-stopped state board; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPlayView:43",
+      "match": "CanvasPlayView:44",
       "reason": "Known baseline: dimmed Comment button in server-stopped state board; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPromptThread:41",
+      "match": "CanvasPromptThread:43",
       "reason": "Known baseline: dimmed Reply button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPromptThread:43",
-      "reason": "Known baseline: active Reply to reopen button inside a faded resolved prompt article; fix opacity/contrast in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
-      "match": "CanvasSession:29",
+      "match": "CanvasSession:30",
       "reason": "Known baseline: dimmed session row button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasSession:31",
+      "match": "CanvasSession:32",
       "reason": "Known baseline: dimmed session picker button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasThread:100",
+      "match": "CanvasThread:102",
       "reason": "Known baseline: dimmed Send comments button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasThread:80",
+      "match": "CanvasThread:82",
       "reason": "Known baseline: dimmed Reply button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasTopBar:26",
+      "match": "CanvasTopBar:27",
       "reason": "Known baseline: dimmed Approve all and build button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasTopBar:39",
+      "match": "CanvasTopBar:40",
       "reason": "Known baseline: dimmed Reorganize frames button styled with opacity only; fix in a paired UI PR."
     }
   ]

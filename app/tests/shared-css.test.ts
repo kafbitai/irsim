@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inlineSharedCss, keySharedCss, keySharedStyles } from '../src/lib/shared-css.mjs'
+import { inlineSharedCss, keySharedCss, keySharedStyles, moveSharedCss } from '../src/lib/shared-css.mjs'
 
 const files = new Set(['a.css', 'ui/b.css', 'fonts/x.woff2', 'ui/my icon.svg'])
 
@@ -14,6 +14,15 @@ describe('inlineSharedCss', () => {
     for (const url of ['./shared/fonts/x.woff2', './missing.png', '../../x.png', '/b/shared/a.css', '#clip', 'data:image/png;base64,AA', 'https://example.com/fonts/x.woff2', '%zz']) {
       expect(inlineSharedCss(`a{b:url(${url})}`, 'a.css', files)).toBe(`a{b:url(${url})}`)
     }
+  })
+})
+
+describe('moveSharedCss', () => {
+  it('rewrites shared/ URLs and keeps malformed percent-encoding as it is', () => {
+    const moved = moveSharedCss('.a{background:url(shared/ui/my%20icon.svg?v=1#x)}.b{background:url(shared/100%.png)}', (file) =>
+      file === 'ui/my icon.svg' ? 'abc.svg' : undefined,
+    )
+    expect(moved).toBe('.a{background:url("abc.svg?v=1#x")}.b{background:url(shared/100%.png)}')
   })
 })
 

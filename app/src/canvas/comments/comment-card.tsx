@@ -172,7 +172,7 @@ export function CommentCard({
       }}
       className={`flex scroll-my-4 flex-col gap-2 rounded-lg border bg-card p-3 ${
         active ? 'border-ring' : 'border-border'
-      } ${comment.status === 'resolved' ? 'opacity-70' : ''}`}
+      } ${comment.status === 'resolved' ? '[&>:not([data-unfaded])]:opacity-70' : ''}`}
     >
       <div className="flex items-center gap-2">
         <button
@@ -396,6 +396,7 @@ export function CommentCard({
       {wantsReply && !replying ? (
         <button
           type="button"
+          data-unfaded
           onClick={() => {
             setReplyClicked(true)
             onOpen(comment.id)
@@ -407,7 +408,7 @@ export function CommentCard({
         </button>
       ) : null}
       {wantsReply && replying ? (
-        <div className="flex flex-col gap-2">
+        <div data-unfaded className="flex flex-col gap-2">
           {open && onRetarget ? (
             <CommentSession
               sessions={sessions}

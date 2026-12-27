@@ -35,6 +35,10 @@ export type CanvasSection = {
  * page, so full screen play gives it the whole window.
  */
 export type ManifestBoard = CanvasBoard & {
+  /** The board a state frame renders, when that is another one. */
+  board?: string
+  /** The group an arrange puts the board in, in place of the one its name gives. */
+  cluster?: string
   /** The file in the design folder, `Name.html` or the legacy `Name.dc.html`. */
   file?: string | undefined
   hash: string

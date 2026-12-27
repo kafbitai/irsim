@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { boardFileName, listBoards } from './board-file.mjs'
-import { arrangeContent, isPlaced, layoutPage, linksIn, needsLinks } from './layout-engine.mjs'
+import { arrangeContent, clustersOfPage, isPlaced, layoutPage, linksIn, needsLinks, sectionTree } from './layout-engine.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 import { committedPlaces, readSectionRecord, recordedSection, writeSectionRecord } from './section-record.mjs'
 
@@ -150,6 +150,7 @@ export const buildCanvas = (designDir, recordFile = null) => {
         ...(typeof kept?.section === 'string' && sectionIds.has(kept.section)
           ? { section: kept.section }
           : {}),
+        ...(typeof kept?.cluster === 'string' ? { cluster: kept.cluster } : {}),
         ...(typeof kept?.variantOf === 'string' ? { variantOf: kept.variantOf } : {}),
         ...(typeof kept?.variantLabel === 'string' ? { variantLabel: kept.variantLabel } : {}),
         ...(typeof kept?.baseHash === 'string' ? { baseHash: kept.baseHash } : {}),
@@ -189,7 +190,8 @@ export const buildCanvas = (designDir, recordFile = null) => {
 /**
  * Recomputes the positions of one page, or of one section on it, from its structure, and writes
  * `<designDir>/canvas.json`. Positions a person set by hand in that scope are replaced. Runs
- * `buildCanvas` first, so new boards are listed and sized.
+ * `buildCanvas` first, so new boards are listed and sized. `clusters` names the clusters of each section, or of the
+ * boards in no section, that has more than one.
  */
 export const arrangeCanvas = (designDir, pageId, sectionId = null, recordFile = null) => {
   buildCanvas(designDir, recordFile)
@@ -206,5 +208,10 @@ export const arrangeCanvas = (designDir, pageId, sectionId = null, recordFile = 
   if (page.sections) page.sections = result.sections
   writeFileSync(file, `${JSON.stringify(canvas, null, 2)}\n`)
   writeSectionRecord(recordFile, designDir, canvas)
-  return { file, boards: page.boards.length, moved }
+  const sections = page.sections ?? []
+  const inScope = (id) => sectionId === null || sectionTree(sections).chain(id).includes(sectionId)
+  const clusters = [...clustersOfPage(page.boards, sections)]
+    .filter(([id, found]) => found.length > 1 && inScope(id))
+    .map(([id, found]) => ({ section: id, names: found.map(({ name, boards }) => `${name} (${boards.length})`) }))
+  return { file, boards: page.boards.length, moved, clusters }
 }

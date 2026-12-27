@@ -56,7 +56,7 @@ export function FramePlay({
               size="xs"
               aria-label={`Play prototype ${title || name}`}
               icon={<Play className="size-3 fill-current" />}
-              className="text-blue-600 hover:bg-blue-600/10 hover:text-blue-700 aria-expanded:bg-blue-600/10 @max-[200px]:pe-1.5 dark:text-blue-400"
+              className="text-info-foreground hover:bg-info hover:text-info-foreground aria-expanded:bg-info @max-[200px]:pe-1.5"
             >
               <span className="@max-[200px]:hidden">Play</span>
             </Button>

@@ -26,6 +26,7 @@ function world(
   const worktrees = options.worktrees ?? DEFAULT_WORKTREES
   const session = { cwd: '/work/design-app' }
   const calls: Call[] = []
+  const queries: string[] = []
   const processes: (readonly string[])[] = []
   const submitted: string[] = []
   const statuses: (string | undefined)[] = []
@@ -96,6 +97,7 @@ function world(
     const url = new URL(e.url)
     const method = e.init?.method ?? 'GET'
     const body = e.init?.body ? JSON.parse(e.init.body) : undefined
+    if (url.search) queries.push(`${url.pathname}${url.search}`)
     calls.push({ method, path: url.pathname, body, port: url.port, host: url.hostname })
     if (url.pathname === '/api/health')
       return json({ ok: true, version: 1, root: '/work', ...(options.servedHost ? { publicHost: options.servedHost } : {}) })
@@ -195,7 +197,7 @@ function world(
     return json({ ok: true })
   })
 
-  return { calls, processes, submitted, statuses, clock, session }
+  return { calls, queries, processes, submitted, statuses, clock, session }
 }
 
 test('/irsim Leads resolves the board to its page and registers the session', async ($, on) => {
@@ -499,6 +501,12 @@ test('the check action reports ok boards in one line and failures with their err
   expect(w.calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
     '/api/boards/Leads/check',
     '/api/pages/sales/check',
+  ])
+
+  await $.tool.call({ tool: TOOL, action: 'check', page: 'sales', rest: true })
+  expect(w.queries.filter((one) => one.startsWith('/api/pages/sales/check'))).toEqual([
+    '/api/pages/sales/check?rest=0',
+    '/api/pages/sales/check?rest=1',
   ])
 
   const both = await $.tool.call({ tool: TOOL, action: 'check', board: 'Leads', page: 'sales' })

@@ -64,6 +64,7 @@ const toolArgs = (params: Record<string, unknown>, cwd: string): string[] => {
   flag(args, 'id', params.id)
   flag(args, 'body', params.body)
   flag(args, 'session', params.session)
+  if (params.rest === true) args.push('--rest')
   return args
 }
 
@@ -178,6 +179,12 @@ export default function (pi: ExtensionAPI): void {
       action: StringEnum(['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'] as const),
       page: Type.Optional(Type.String({ description: 'Page id, for open, page, comments and check.' })),
       board: Type.Optional(Type.String({ description: 'Board name, for open and check.' })),
+      rest: Type.Optional(
+        Type.Boolean({
+          description:
+            'For check with page: true checks only the boards that the earlier checks did not reach, or that changed since. Leave it out for a new check of the whole page.',
+        }),
+      ),
       status: Type.Optional(
         StringEnum(['draft', 'queued', 'delivered', 'resolved'] as const),
       ),
