@@ -60,6 +60,31 @@ export const CHECK_DEFAULTS = {
     title: 'Font families',
     description: 'Use at most 2 non-monospace font families, and avoid controls in the browser default font.',
   },
+  'text-spill': {
+    level: 'warning',
+    title: 'Text inside its box',
+    description: 'Keep text and controls inside their own box and inside the frame.',
+  },
+  'text-overlap': {
+    level: 'warning',
+    title: 'Text does not overlap',
+    description: 'Keep drawn text lines clear of each other in the same stacking layer.',
+  },
+  squashed: {
+    level: 'warning',
+    title: 'No squashed avatars or icons',
+    description: 'Keep round elements and icons in flex rows at their square aspect ratio.',
+  },
+  'broken-value': {
+    level: 'warning',
+    title: 'No broken values',
+    description: 'Do not render NaN, undefined, null, [object Object], Invalid Date, or raw {{...}} holes.',
+  },
+  'worst-data-missing': {
+    level: 'note',
+    title: 'Worst-case data state',
+    description: 'Give each screen with a list a data prop and a frame with "data": "worst".',
+  },
 }
 
 /** The starter rules that apply when a project has no `design/rules.json`. */
