@@ -199,7 +199,7 @@ class Component extends BoardLogic {
     messages.unchanged = { title: 'This board did not change', text: 'Team is the same as in main, 3159acc. Pick a changed board in the list.', action: '' }
     const hasBase = state !== 'noBaseline'
     const pct = '7.3% of pixels'
-    const next = this.props.proposal === 'yes'
+    const next = true
     const unnamed = this.props.names === 'some'
     const side0 = ready || single || same || state === 'noHeat'
     return {

@@ -30,7 +30,7 @@ body{margin:0}
 </header>
 <sc-if value="{{approveOpen}}" hint-placeholder-val="{{false}}">
 <div role="tooltip" style="position: absolute; top: 52px; right: 52px; z-index: 30; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 288px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 13px; line-height: 20px;">
-<span style="font-weight: 600;">All 3 boards on this page</span>
+<span style="font-weight: 600;">2 boards to approve</span>
 <span style="display: flex; flex-direction: column; gap: 6px;"><sc-for list="{{approveBoards}}" as="b"><span style="display: flex; align-items: center; justify-content: space-between; gap: 12px;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{b.title}}</span><span style="flex-shrink: 0; padding: 0 8px; border-radius: 9999px; background: {{b.bg}}; color: {{b.fg}}; font-size: 11px; font-weight: 600;">{{b.state}}</span></span></sc-for></span>
 <span style="padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 18px; color: var(--muted-foreground);">They go to Claude Code, in the session "Frame sections and variant selection".</span>
 </div>
@@ -51,7 +51,7 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"page":{"editor":"text","default":"Canvas app"},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"menu":{"editor":"enum","default":"closed","options":["closed","more"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"approve":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":48}}'>
+<script type="text/x-board" data-props='{"page":{"editor":"text","default":"Canvas app"},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"menu":{"editor":"enum","default":"closed","options":["closed","more"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"approve":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":48}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, sessions, pending, menu, sidebar } = this.props
@@ -65,12 +65,11 @@ class Component extends BoardLogic {
       theme: theme === 'dark' ? 'dark' : 'light',
       sessionState: sessions || 'one',
       hasPending: has,
-      approveLabel: this.props.proposal === 'yes' ? 'Approve all 3 boards and build' : 'Approve all and build',
+      approveLabel: 'Approve 2 boards and build',
       approveOpen: has && this.props.approve === 'open',
       approveBoards: [
         { title: 'Button', state: 'Changed', bg: 'var(--warning)', fg: 'var(--warning-foreground)' },
         { title: 'Data table', state: 'New', bg: 'var(--info)', fg: 'var(--info-foreground)' },
-        { title: 'Confirmation dialog', state: 'Not changed', bg: 'transparent', fg: 'var(--muted-foreground)' },
       ],
       moreOpen: more,
       moreExpanded: more ? 'true' : 'false',

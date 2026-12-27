@@ -175,13 +175,13 @@ body{margin:0}
 
 <sc-if value="{{showThread}}" hint-placeholder-val="{{false}}">
 <div role="dialog" aria-label="Comments drawer" style="--cv-tap: 44px; position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 320px; max-width: 88%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;">
-<import name="CanvasThread" proposal="{{proposal}}" theme="{{theme}}" state="{{threads}}" prompts="{{prompts}}" tabs="yes" limit="{{limit}}" hint-size="320px,796px"></import>
+<import name="CanvasThread" theme="{{theme}}" state="{{threads}}" prompts="{{prompts}}" tabs="yes" limit="{{limit}}" hint-size="320px,796px"></import>
 </div>
 </sc-if>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"page":{"editor":"enum","default":"boards","options":["boards","fit","empty","emptyNoSession"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"page":{"editor":"enum","default":"boards","options":["boards","fit","empty","emptyNoSession"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
@@ -191,7 +191,6 @@ class Component extends BoardLogic {
     const showThread = drawer === 'thread'
     const kept = this.props.toast === 'kept'
     return {
-      proposal: this.props.proposal,
       theme: this.props.theme,
       themeClass: this.props.theme === 'dark' ? 'dark' : '',
       stopped: this.props.server === 'stopped',

@@ -162,7 +162,7 @@ class Component extends BoardLogic {
       section('Archive', true, false, [page(checkout), page(settings), page(profile)], dragging ? { headerBg: 'var(--accent)', outline: '1px dashed var(--ring)', menu: menu === 'group' } : { menu: menu === 'group' }),
       section('Ungrouped', false, true, [page(billing, dragging ? { opacity: 0.4 } : {})]),
     ]
-    const next = this.props.proposal === 'yes'
+    const next = true
     const phone = this.props.size === 'phone'
     const nextPage = (title, total, boards, icon) => ({
       title,
