@@ -26,11 +26,11 @@ import { CommentSheet, CompactPlayHeader, type Shift, SizeSheet, ThreadSheet } f
 import { frameUrl } from './project'
 import { useHeaderFit } from './use-header-fit'
 import {
+  compactPhoneDefaults,
   presetState,
   readViewport,
   readZoom,
   rotate,
-  shouldContainOnPhone,
   stateFromView,
   type PresetId,
   type ViewportState,
@@ -155,15 +155,15 @@ export function PlayView({
   const [chosenZoom, setZoom] = useState<ZoomMode | null>(() => readZoom(readStored(ZOOM_KEY)))
   const root = useRef<HTMLDivElement>(null)
   const { header, startWidth, compact, short } = useHeaderFit(root, board.name)
-  const containPhoneDefault = shouldContainOnPhone({
+  const { boardPreset, containZoom } = compactPhoneDefaults({
     compact,
     board,
     windowWidth: space?.width ?? 0,
     hasChosenViewport,
     hasChosenZoom: chosenZoom !== null,
   })
-  /** On a compact window, wide non-fill boards default to `contain`; otherwise `fit-width` when compact. */
-  const zoom = chosenZoom ?? (containPhoneDefault ? 'contain' : compact ? 'fit-width' : 'normal')
+  /** On a compact window, wide non-fill boards default to `contain` until a zoom is picked. */
+  const zoom = chosenZoom ?? (containZoom ? 'contain' : compact ? 'fit-width' : 'normal')
   const [sheet, setSheet] = useState<'size' | 'threads' | null>(null)
   const openSheet = compact ? sheet : null
   const [shift, setShift] = useState<Shift>({ x: 0, y: 0 })
@@ -204,7 +204,7 @@ export function PlayView({
     return () => observer.disconnect()
   }, [])
 
-  const effectiveState: ViewportState = containPhoneDefault ? presetState('board', board) : state
+  const effectiveState: ViewportState = boardPreset ? presetState('board', board) : state
   const fillFit = board.fill === true && effectiveState.preset === 'fit'
   const shown: ViewportState = fillFit
     ? { ...effectiveState, width: Math.round(space?.width ?? 0), height: Math.round(space?.height ?? 0) }
