@@ -1,7 +1,7 @@
-import { BEZEL } from '../lib/device-frame'
+import { deviceBodyOf, drawnBoardRect } from '../lib/device-frame'
 import { GAP } from '../lib/board-placement.mjs'
 import { clustersOfPage } from '../lib/layout-engine.mjs'
-import { boundsOf, intersects, MIN_SCALE, NAME_HEIGHT, type PlacedBoard, type Rect } from './geometry'
+import { boundsOf, intersects, MIN_SCALE, NAME_HEIGHT, type PlacedBoard, type Rect, TITLE_BAR } from './geometry'
 import type { CanvasSection, ManifestBoard } from './types'
 
 /** The screen pixels a cluster name takes above its boards, or above their names. */
@@ -50,7 +50,14 @@ export function clusterGroups(
   )
 }
 
-const bodyAbove = ({ device }: PlacedBoard) => (device === 'phone' || device === 'tablet' ? BEZEL[device].top + 1 : 0)
+const bodyAbove = ({ device, width, height, turn }: PlacedBoard) =>
+  deviceBodyOf(device, width, height, turn)?.titleOffset ?? 0
+
+const clusterRect = (board: PlacedBoard): Rect => {
+  const rect = drawnBoardRect({ ...board, device: board.deviceFlag ?? board.device }, TITLE_BAR)
+  // Exclude the title bar added by drawnBoardRect so bounds remain board+body relative to board.y
+  return { x: rect.x, y: rect.y + TITLE_BAR, width: rect.width, height: rect.height - TITLE_BAR }
+}
 
 const besideX = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width
 
@@ -84,12 +91,14 @@ export function placeClusters(
   const under = new Map<string, number>()
   const standing = groups.flatMap((group) => {
     const own = group.boards.flatMap((name) => byName.get(name) ?? [])
-    const bounds = boundsOf(own)
-    if (!bounds || !isTogether(own)) return []
+    const ownRects = own.map(clusterRect)
+    const bounds = boundsOf(ownRects)
+    if (!bounds || !isTogether(ownRects)) return []
     const names = new Set(group.boards)
     const crowded = boards.some(
       (board) =>
-        !names.has(board.name) && intersects(bounds, board, (board.section ?? null) === group.section ? APART : 0),
+        !names.has(board.name) &&
+        intersects(bounds, clusterRect(board), (board.section ?? null) === group.section ? APART : 0),
     )
     if (crowded) return []
     const top = own.filter((board) => !own.some((other) => other.y < board.y && besideX(other, board)))
@@ -103,7 +112,7 @@ export function placeClusters(
     const strip = { x, y: y - cluster.room, width: Infinity, height: cluster.room }
     const section = cluster.section !== null ? sectionBounds.get(cluster.section) : undefined
     const next = [
-      ...boards.filter((board) => board.x > x && intersects(strip, board)),
+      ...boards.filter((board) => board.x > x && intersects(strip, clusterRect(board))).map(clusterRect),
       ...standing.flatMap(({ bounds }) => (bounds.x > x && Math.abs(bounds.y - y) < Math.max(cluster.room, 1) ? [bounds] : [])),
     ]
     const edge = section ? section.x + section.width : Infinity

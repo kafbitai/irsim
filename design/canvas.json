@@ -5060,6 +5060,525 @@
           "section": "phone"
         }
       ]
+    },
+    {
+      "id": "devices",
+      "title": "Devices",
+      "icon": "smartphone",
+      "sections": [
+        {
+          "id": "devices-canvas",
+          "title": "On the canvas"
+        },
+        {
+          "id": "devices-scroll",
+          "title": "A board that scrolls inside its device"
+        },
+        {
+          "id": "devices-picker",
+          "title": "Device picker in the Inspector"
+        },
+        {
+          "id": "devices-several",
+          "title": "Several devices for one board"
+        },
+        {
+          "id": "devices-copy",
+          "title": "Copy as image"
+        },
+        {
+          "id": "devices-phone",
+          "title": "irsim on a phone"
+        },
+        {
+          "id": "devices-choices",
+          "title": "Open choice: the status bar",
+          "color": "amber"
+        },
+        {
+          "id": "devices-parts",
+          "title": "Parts"
+        }
+      ],
+      "boards": [
+        {
+          "name": "CanvasDevices",
+          "title": "Canvas with devices: zoomed in",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-canvas"
+        },
+        {
+          "name": "CanvasDevicesDark",
+          "title": "Canvas with devices: zoomed in, dark",
+          "x": 1520,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-canvas"
+        },
+        {
+          "name": "CanvasDevicesFar",
+          "title": "Canvas with devices: zoomed out",
+          "x": 3040,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-canvas"
+        },
+        {
+          "name": "CanvasDevicesFarDark",
+          "title": "Canvas with devices: zoomed out, dark",
+          "x": 0,
+          "y": 1028,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-canvas"
+        },
+        {
+          "name": "CanvasDevicesEmpty",
+          "title": "Canvas with devices: boards with no content",
+          "x": 1520,
+          "y": 1028,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-canvas"
+        },
+        {
+          "name": "CanvasDevicesSelected",
+          "title": "Canvas with devices: scrolled inside the device",
+          "x": 4688,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDevicesFull",
+          "title": "Canvas with devices: full page open",
+          "x": 6208,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrame",
+          "title": "Frame in a device: the page is longer than the screen",
+          "x": 7728,
+          "y": 0,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameSelected",
+          "title": "Frame in a device: selected and scrolled",
+          "x": 4688,
+          "y": 1028,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameSelectedDark",
+          "title": "Frame in a device: selected and scrolled, dark",
+          "x": 5208,
+          "y": 1028,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameEnd",
+          "title": "Frame in a device: end of the page",
+          "x": 5728,
+          "y": 1028,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameLong",
+          "title": "Frame in a device: 13 screens",
+          "x": 6248,
+          "y": 1028,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameShort",
+          "title": "Frame in a device: the page fits the screen",
+          "x": 6768,
+          "y": 1028,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameComments",
+          "title": "Frame in a device: comments further down",
+          "x": 7288,
+          "y": 1028,
+          "width": 440,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameLandscape",
+          "title": "Frame in a device: landscape",
+          "x": 4688,
+          "y": 1928,
+          "width": 820,
+          "height": 480,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceFrameFull",
+          "title": "Frame in a device: full page open",
+          "x": 5588,
+          "y": 1928,
+          "width": 440,
+          "height": 1660,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceInspectorPicker",
+          "title": "Inspector: device picker open",
+          "x": 0,
+          "y": 3844,
+          "width": 680,
+          "height": 820,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDeviceInspectorPickerDark",
+          "title": "Inspector: device picker open, dark",
+          "x": 760,
+          "y": 3844,
+          "width": 680,
+          "height": 820,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDeviceInspector",
+          "title": "Inspector: device",
+          "x": 1520,
+          "y": 3844,
+          "width": 288,
+          "height": 820,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDeviceInspectorNone",
+          "title": "Inspector: no device",
+          "x": 0,
+          "y": 4744,
+          "width": 288,
+          "height": 820,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDevicePicker",
+          "title": "Device picker",
+          "x": 368,
+          "y": 4744,
+          "width": 400,
+          "height": 532,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDevicePickerDark",
+          "title": "Device picker, dark",
+          "x": 848,
+          "y": 4744,
+          "width": 400,
+          "height": 532,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDevicePickerLandscape",
+          "title": "Device picker: landscape",
+          "x": 1328,
+          "y": 4744,
+          "width": 400,
+          "height": 532,
+          "section": "devices-picker"
+        },
+        {
+          "name": "CanvasDevicesAdding",
+          "title": "Canvas with devices: add a device",
+          "x": 2016,
+          "y": 3844,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicesTwo",
+          "title": "Canvas with devices: one board on two devices",
+          "x": 3536,
+          "y": 3844,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicesTwoDark",
+          "title": "Canvas with devices: one board on two devices, dark",
+          "x": 2016,
+          "y": 4872,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicesRemoving",
+          "title": "Canvas with devices: remove a device",
+          "x": 3536,
+          "y": 4872,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicesRemoved",
+          "title": "Canvas with devices: a device was removed",
+          "x": 2016,
+          "y": 5900,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicesFixed",
+          "title": "Canvas with devices: a board with a fixed width",
+          "x": 3536,
+          "y": 5900,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicesMany",
+          "title": "Canvas with devices: six devices and a long name",
+          "x": 2016,
+          "y": 6928,
+          "width": 1440,
+          "height": 948,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDevicePickerAdd",
+          "title": "Device picker: add a device",
+          "x": 3536,
+          "y": 6928,
+          "width": 400,
+          "height": 532,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDeviceInspectorTwo",
+          "title": "Inspector: two devices",
+          "x": 4016,
+          "y": 6928,
+          "width": 288,
+          "height": 820,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDeviceInspectorMany",
+          "title": "Inspector: six devices and a long name",
+          "x": 4384,
+          "y": 6928,
+          "width": 288,
+          "height": 820,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDeviceInspectorFixed",
+          "title": "Inspector: the board does not fill the device",
+          "x": 4752,
+          "y": 6928,
+          "width": 288,
+          "height": 820,
+          "section": "devices-several"
+        },
+        {
+          "name": "CanvasDeviceCopyMenu",
+          "title": "Copy menu: image with the device",
+          "x": 5248,
+          "y": 3844,
+          "width": 610,
+          "height": 640,
+          "section": "devices-copy"
+        },
+        {
+          "name": "CanvasDeviceCopyMenuDark",
+          "title": "Copy menu: image with the device, dark",
+          "x": 5938,
+          "y": 3844,
+          "width": 610,
+          "height": 640,
+          "section": "devices-copy"
+        },
+        {
+          "name": "CanvasDeviceCopyMenuLong",
+          "title": "Copy menu: the full page is too tall",
+          "x": 6628,
+          "y": 3844,
+          "width": 610,
+          "height": 640,
+          "section": "devices-copy"
+        },
+        {
+          "name": "CanvasDeviceCopyMenuLongDark",
+          "title": "Copy menu: the full page is too tall, dark",
+          "x": 5248,
+          "y": 4564,
+          "width": 610,
+          "height": 640,
+          "section": "devices-copy"
+        },
+        {
+          "name": "CanvasDeviceCopyMenuNone",
+          "title": "Copy menu: a board with no device",
+          "x": 5938,
+          "y": 4564,
+          "width": 610,
+          "height": 640,
+          "section": "devices-copy"
+        },
+        {
+          "name": "CanvasDeviceCopyResults",
+          "title": "Copy as image: the three pictures",
+          "x": 6628,
+          "y": 4564,
+          "width": 850,
+          "height": 1310,
+          "section": "devices-copy"
+        },
+        {
+          "name": "CanvasDeviceMobile",
+          "title": "irsim on a phone: a board in a device",
+          "x": 7686,
+          "y": 3844,
+          "width": 390,
+          "height": 844,
+          "section": "devices-phone"
+        },
+        {
+          "name": "CanvasDeviceMobileInspector",
+          "title": "irsim on a phone: Inspector with two devices",
+          "x": 8156,
+          "y": 3844,
+          "width": 390,
+          "height": 844,
+          "section": "devices-phone"
+        },
+        {
+          "name": "CanvasDeviceMobilePicker",
+          "title": "irsim on a phone: device picker",
+          "x": 8626,
+          "y": 3844,
+          "width": 390,
+          "height": 844,
+          "section": "devices-phone"
+        },
+        {
+          "name": "CanvasDeviceMobilePickerDark",
+          "title": "irsim on a phone: device picker, dark",
+          "x": 7686,
+          "y": 4768,
+          "width": 390,
+          "height": 844,
+          "section": "devices-phone"
+        },
+        {
+          "name": "CanvasDeviceMobileAdd",
+          "title": "irsim on a phone: add a device",
+          "x": 8156,
+          "y": 4768,
+          "width": 390,
+          "height": 844,
+          "section": "devices-phone"
+        },
+        {
+          "name": "CanvasDeviceMobileCopy",
+          "title": "irsim on a phone: copy choices",
+          "x": 8626,
+          "y": 4768,
+          "width": 390,
+          "height": 844,
+          "section": "devices-phone"
+        },
+        {
+          "name": "CanvasDeviceBarAbove",
+          "title": "Open choice, option A: status bar above the board",
+          "x": 0,
+          "y": 8132,
+          "width": 454,
+          "height": 960,
+          "section": "devices-choices"
+        },
+        {
+          "name": "CanvasDeviceBarOver",
+          "title": "Open choice, option B: board under the camera",
+          "x": 534,
+          "y": 8132,
+          "width": 454,
+          "height": 960,
+          "section": "devices-choices"
+        },
+        {
+          "name": "CanvasDeviceSet",
+          "title": "Devices: every shell at one scale",
+          "x": 1196,
+          "y": 8132,
+          "width": 1640,
+          "height": 1200,
+          "section": "devices-parts"
+        },
+        {
+          "name": "CanvasDeviceSetDark",
+          "title": "Devices: every shell at one scale, dark",
+          "x": 2916,
+          "y": 8132,
+          "width": 1640,
+          "height": 1200,
+          "section": "devices-parts"
+        },
+        {
+          "name": "CanvasDeviceSetLandscape",
+          "title": "Devices: every shell in landscape",
+          "x": 1196,
+          "y": 9412,
+          "width": 1640,
+          "height": 1200,
+          "section": "devices-parts"
+        },
+        {
+          "name": "CanvasDevice",
+          "title": "Device: phone",
+          "x": 2916,
+          "y": 9412,
+          "width": 454,
+          "height": 960,
+          "section": "devices-parts"
+        },
+        {
+          "name": "CanvasDeviceSample",
+          "title": "Device sample: a plant shop",
+          "x": 3450,
+          "y": 9412,
+          "width": 390,
+          "height": 844,
+          "section": "devices-parts"
+        }
+      ]
     }
   ],
   "overrides": {

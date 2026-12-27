@@ -287,9 +287,9 @@ describe('skills', () => {
 
   test('a skill can be read before it is installed, and a linked one cannot be removed', async () => {
     const read = (query: string) => skills.GET(request(`skills?${query}`))
-    const text = await json<{ content: string }>(read('suggested=a11y-wcag-aa'))
-    expect(text.content).toContain('# Accessibility')
-    expect((await read('name=a11y-wcag-aa')).status).toBe(404)
+    const text = await json<{ content: string }>(read('suggested=component-library'))
+    expect(text.content).toContain('# Component patterns')
+    expect((await read('name=component-library')).status).toBe(404)
     expect((await read('name=../../etc')).status).toBe(404)
     expect((await json<{ content: string }>(read('name=irsim-design'))).content).toContain('canvas.json')
     mkdirSync(join(root, 'elsewhere'))

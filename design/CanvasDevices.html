@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Canvas with devices: zoomed in</title>
+<!-- Proposed, no app code yet. It is CanvasApp (canvas/page-canvas.tsx) with boards in devices, on an invented plant shop page. Prop state: near (55%), far (15%; under 25% every shell is simple), selected (scrolled inside the device), full (Show full page open), adding (the picker for the second device), two (one board on a phone and a tablet), removing (the pointer is on the remove button), removed (the tablet was removed, with Undo), many (six devices, a very long board name), fixed (a board with a fixed width on a tablet), empty (boards with no content). -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cz-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cz-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-solid:#2563eb}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cz-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;"><import name="CanvasTopBar" theme="{{theme}}" page="Plant shop" sessions="one" pending="3" menu="closed" sidebar="hidden" hint-size="1440px,48px"></import></div>
+<div style="position: relative; display: flex; flex: 1; min-height: 0;">
+<div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-width: 0; overflow: hidden; background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.5px); background-size: 22px 22px; background-position: 10px 10px; --cg-h: 0px; --cg-pad: 0px; --cg-bg: transparent;">
+<sc-for list="{{sections}}" as="sec">
+<div style="position: absolute; left: {{sec.x}}px; top: {{sec.y}}px; width: {{sec.w}}px; height: {{sec.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 12px; background: {{sec.bg}};"><span style="position: absolute; left: -1px; bottom: 100%; display: inline-flex; align-items: center; gap: 8px; height: 26px; box-sizing: border-box; margin-bottom: 6px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap; font-size: 13px; font-weight: 600; color: {{sec.ink}};">{{sec.title}}<span style="font-size: 12px; font-weight: 400; color: var(--muted-foreground);">{{sec.count}}</span></span></div>
+</sc-for>
+<sc-for list="{{links}}" as="l">
+<div aria-hidden="true" style="position: absolute; left: {{l.x}}px; top: {{l.y}}px; width: {{l.w}}px; border-top: 2px dashed var(--muted-foreground);"></div>
+<div role="img" aria-label="The same board on two devices" title="The same board on two devices" style="position: absolute; z-index: 2; left: {{l.cx}}px; top: {{l.y}}px; display: grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--card); color: var(--muted-foreground); transform: translate(-50%, -12px);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
+</sc-for>
+<sc-for list="{{frames}}" as="f">
+<div style="position: absolute; z-index: {{f.z}}; left: {{f.x}}px; top: {{f.y}}px;"><import name="CanvasDeviceFrame" device="{{f.device}}" turn="{{f.turn}}" scale="{{f.scale}}" detail="{{f.detail}}" state="{{f.state}}" at="{{f.at}}" pages="{{f.pages}}" page="{{f.page}}" fluid="{{f.fluid}}" title="{{f.title}}" link="{{f.link}}" status="{{f.status}}" theme="{{theme}}" hint-size="215px,464px"></import></div>
+</sc-for>
+<sc-for list="{{names}}" as="n"><div dir="auto" style="position: absolute; left: {{n.x}}px; top: {{n.y}}px; width: {{n.w}}px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500;">{{n.title}}</div></sc-for>
+<div style="position: absolute; z-index: 8; left: 50%; top: 16px; width: 200px; margin-left: -100px; --cv-h: 46px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="move" hint-size="220px,48px"></import></div>
+<sc-if value="{{hint}}"><div role="status" style="position: absolute; z-index: 7; left: {{hintX}}px; top: {{hintY}}px; width: 190px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 12px; line-height: 17px;"><div style="font-weight: 600;">{{hintTitle}}</div><div style="margin-top: 2px; color: var(--muted-foreground);">{{hintText}}</div></div></sc-if>
+<sc-if value="{{toast}}"><div style="position: absolute; z-index: 8; left: 50%; bottom: 16px; width: 460px; margin-left: -230px; --cv-h: 38px; --cv-bg: transparent;"><import name="CanvasToast" theme="{{theme}}" message="Removed the tablet from Shop home" tone="info" action="undo" hint-size="420px,44px"></import></div></sc-if>
+<div style="position: absolute; z-index: 8; right: 16px; bottom: 16px; width: 200px; --cv-h: 46px; --cv-bg: transparent;"><import name="CanvasZoomBar" theme="{{theme}}" zoom="{{zoom}}" minimap="off" menu="closed" hint-size="260px,200px"></import></div>
+</div>
+<div style="position: relative; z-index: 9; flex-shrink: 0; width: 288px; --ci-h: 900px; --cv-h: 900px;">
+<import name="CanvasDeviceInspector" devices="{{devices}}" length="{{length}}" picker="{{picker}}" hover="{{hover}}" theme="{{theme}}" hint-size="288px,820px"></import>
+</div>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"near","options":["near","far","selected","full","adding","two","removing","removed","many","fixed","empty"]},"$preview":{"width":1440,"height":948}}'>
+const WIDE = { phone: 390, android: 412, phoneSmall: 375, phoneLarge: 430, foldClosed: 344, foldOpen: 690, tablet: 820, laptop: 1440 }
+const LONG = 'Shop home with the spring campaign banner and the members price list'
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, state } = this.props
+    const frame = (device, x, y, scale, more = {}) => ({ device, x, y, scale, turn: 'portrait', detail: 'full', state: 'rest', at: 0, pages: device === 'tablet' ? 1.87 : 3.78, page: 'shop', fluid: 'yes', title: 'Shop home', link: 'no', status: 'none', z: 1, ...more })
+    const view = { sections: [], links: [], frames: [], names: [], hint: null, zoom: '55', inspector: null }
+    const s = 0.55
+    const link = (x1, x2, y) => ({ x: x1, w: x2 - x1, cx: (x1 + x2) / 2, y })
+    if (state === 'near' || state === 'selected') {
+      const on = state === 'selected'
+      view.frames = [
+        frame('phone', 58, 176, s, on ? { state: 'selected', at: 720 } : {}),
+        frame('android', 348, 176, s, { title: 'Snake plant', page: 'plant', pages: 1.53, status: 'Changed' }),
+        frame('tablet', 660, 176, s, { title: 'Shop home, members' }),
+      ]
+      if (on) {
+        view.inspector = { devices: 'one', length: 'page' }
+        view.hint = { x: 306, y: 560, title: 'Scroll moves the page', text: 'Press Esc or click the canvas to move the canvas again.' }
+      }
+    } else if (state === 'full') {
+      view.frames = [
+        frame('phone', 58, 150, s, { state: 'full', z: 4 }),
+        frame('android', 420, 176, s, { title: 'Snake plant', page: 'plant', pages: 1.53, status: 'Changed' }),
+        frame('phone', 58, 760, s, { title: 'Basket', page: 'plant', pages: 1.68 }),
+        frame('foldOpen', 716, 176, s, { title: 'Shop home, members', pages: 2.8 }),
+      ]
+      view.inspector = { devices: 'one', length: 'open' }
+    } else if (['adding', 'two', 'removing', 'removed', 'fixed'].includes(state)) {
+      const pair = !['adding', 'removed'].includes(state)
+      const fixed = state === 'fixed' ? { fluid: 'no', pages: 2.71 } : {}
+      view.frames = [frame('phone', 130, 176, s, { state: 'selected', link: pair ? 'yes' : 'no' })]
+      if (pair) {
+        view.frames.push(frame('tablet', 510, 176, s, { link: 'other', ...fixed }))
+        view.links = [link(384, 487, 400)]
+      }
+      view.inspector = { devices: state === 'fixed' ? 'fixed' : pair ? 'two' : 'one', length: 'page', picker: state === 'adding' ? 'add' : 'none', hover: state === 'removing' ? 'remove' : 'none' }
+    } else if (state === 'many') {
+      const m = 0.28
+      const at = [['phone', 80, 170], ['phoneSmall', 316, 170], ['foldClosed', 546, 170], ['foldOpen', 768, 170], ['tablet', 80, 524], ['laptop', 478, 524]]
+      view.frames = at.map(([device, x, y], index) => frame(device, x, y, m, { title: LONG, link: index === 0 ? 'yes' : 'other', state: index === 0 ? 'selected' : 'rest', pages: { foldOpen: 2.81, tablet: 1.87, laptop: 2.19, phoneSmall: 4.8 }[device] || 3.8 }))
+      view.links = [link(214, 304, 236), link(442, 532, 236), link(662, 756, 236), link(334, 436, 644)]
+      view.zoom = '28'
+      view.inspector = { devices: 'many', length: 'page' }
+    } else if (state === 'empty') {
+      view.frames = [frame('phone', 170, 176, s, { title: 'Wish list', page: 'empty', state: 'rest', status: 'New' }), frame('tablet', 520, 176, s, { title: 'Order history', page: 'empty', status: 'New' })]
+    } else if (state === 'far') {
+      const f = 0.15
+      const group = (x, y, h, title, count, tint, items) => {
+        view.sections.push({ x, y, w: 0, h, title, count: `${count} boards`, bg: `var(--${tint})`, ink: tint === 'secondary' ? 'var(--foreground)' : `var(--${tint}-foreground)` })
+        let left = x + 24 + (items[0][0] === 'laptop' ? 10 : 0)
+        for (const [device, page, name] of items) {
+          const top = y + 50
+          view.frames.push(frame(device, left, top, f, { detail: 'simple', state: 'plain', page }))
+          view.names.push({ x: left - 3, y: top - 24, w: WIDE[device] * f + 6, title: name })
+          left += WIDE[device] * f + (device === 'laptop' ? 40 : 26)
+        }
+        view.sections[view.sections.length - 1].w = left - x - 2
+      }
+      group(36, 150, 252, 'Shop', 6, 'secondary', [['phone', 'shop', 'Shop home'], ['android', 'shop', 'Shop home, new visitor'], ['phone', 'long', 'All plants'], ['phoneLarge', 'shop', 'Search'], ['tablet', 'shop', 'Shop home'], ['foldOpen', 'shop', 'Shop home']])
+      group(708, 150, 252, 'Wide screens', 2, 'info', [['laptop', 'shop', 'Shop home'], ['foldOpen', 'plant', 'Snake plant']])
+      group(36, 480, 252, 'Plant page', 4, 'success', [['phone', 'plant', 'Snake plant'], ['android', 'plant', 'Sold out'], ['phoneSmall', 'plant', 'Gift note'], ['tablet', 'plant', 'Snake plant']])
+      group(484, 480, 252, 'Basket', 6, 'warning', [['phone', 'plant', 'Basket'], ['phone', 'empty', 'Empty basket'], ['foldClosed', 'plant', 'Address'], ['phoneLarge', 'plant', 'Payment'], ['phone', 'shop', 'Order placed'], ['android', 'plant', 'Refund']])
+      view.zoom = '15'
+    }
+    const { inspector, hint } = view
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme,
+      sections: view.sections, links: view.links, frames: view.frames, names: view.names, zoom: view.zoom,
+      hint: Boolean(hint), hintX: hint?.x, hintY: hint?.y, hintTitle: hint?.title, hintText: hint?.text,
+      toast: state === 'removed',
+      devices: inspector?.devices || 'nothing', length: inspector?.length || 'page', picker: inspector?.picker || 'none', hover: inspector?.hover || 'none',
+    }
+  }
+}
+</script>
+</body>
+</html>

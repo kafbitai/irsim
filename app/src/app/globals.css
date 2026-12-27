@@ -43,6 +43,27 @@ body {
 @utility frame-name {
   container: frame-name / size;
 }
+/* Device bodies switch to a plain outline below 25% zoom using scoped classes instead of a universal selector. */
+[data-device-simple] .device-full {
+  display: none;
+}
+.device-outline {
+  display: none;
+}
+[data-device-simple] .device-outline {
+  display: block;
+}
+[data-device-simple] .device-glass {
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: var(--device-simple-radius, 0) !important;
+}
+[data-device-simple] .device-screen {
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+}
 /* The room above a cluster is less than its name, or fits it above the names of its boards (canvas/cluster-names.tsx). */
 @custom-variant cluster-name-crowded {
   @container cluster-name (height < 21px) {
@@ -110,6 +131,7 @@ body {
   --border-strong: #3b3c42;
   --device: #14161a;
   --device-edge: #3b3c42;
+  --device-glow: rgba(0, 0, 0, 0.7);
   --input: #666b74;
   --ring: #ecece8;
   --sidebar: #0b0c0d;

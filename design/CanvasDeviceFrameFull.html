@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Frame in a device: full page open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<import name="CanvasDeviceFrame" state="full" scale="0.45" status="New" theme="{{theme}}" hint-size="440px,1660px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":440,"height":1660}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Overview Section</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #14181f;
+  --muted: #5c6573;
+  --border: #e1e4ea;
+  --line: #94a3b8;
+  --mark-bg: #fde68a;
+  --mark-fg: #14181f;
+}
+[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --fg: #eef1f5;
+  --muted: #98a2b3;
+  --border: #2a2f3a;
+  --line: #64748b;
+  --mark-bg: #854d0e;
+  --mark-fg: #fef9c3;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.page {
+  width: 1280px;
+  min-height: 520px;
+  padding: 56px 72px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.intro {
+  max-width: 680px;
+  margin-bottom: 44px;
+}
+.intro h1 {
+  margin: 0 0 14px 0;
+  font-size: 36px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.mark {
+  background: var(--mark-bg);
+  color: var(--mark-fg);
+  padding: 0;
+}
+.intro p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  position: relative;
+}
+.card {
+  width: 340px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.card-a { height: 140px; }
+.card-b { height: 167px; }
+.card-c { height: 221px; }
+.card h2 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.link {
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 14px;
+}
+.bridge {
+  width: 58px;
+  height: 140px;
+  position: relative;
+  flex-shrink: 0;
+}
+.line-a {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  width: 36px;
+  height: 2px;
+  background: var(--line);
+}
+.line-b {
+  position: absolute;
+  top: 86px;
+  right: 0;
+  width: 32px;
+  height: 2px;
+  background: var(--line);
+}
+</style>
+</helmet>
+<div class="page" dir="ltr" lang="en" data-theme="{{theme}}">
+  <div class="intro">
+    <h1>Track every loan <span class="mark">without losing a single item</span> across teams</h1>
+    <p>Keep equipment schedules clear from pickup to return.</p>
+  </div>
+  <div class="row">
+    <div class="card card-a">
+      <div>
+        <h2>Reserve</h2>
+        <p>Pick a kit and date window.</p>
+      </div>
+      <a class="link" href="#">See availability</a>
+    </div>
+    <div class="bridge" aria-hidden="true">
+      <div class="line-a"></div>
+    </div>
+    <div class="card card-b">
+      <div>
+        <h2>Hand over</h2>
+        <p>Confirm the borrower, locker number, and deposit before leaving the desk.</p>
+      </div>
+      <a class="link" href="#">View checklist</a>
+    </div>
+    <div class="bridge" aria-hidden="true">
+      <div class="line-b"></div>
+    </div>
+    <div class="card card-c">
+      <div>
+        <h2>Return</h2>
+        <p>Check the item back in, record any wear or missing cables, notify the next borrower in the queue, and update the locker status for the morning shift.</p>
+      </div>
+      <a class="link" href="#">Read return guide</a>
+    </div>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":1280,"height":520}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>

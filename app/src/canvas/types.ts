@@ -1,5 +1,5 @@
 import type { SectionLayout } from '../lib/canvas-layout'
-import type { Device } from '../lib/device-frame'
+import type { Device, DeviceTurn } from '../lib/device-frame'
 
 export type CanvasBoard = {
   name: string
@@ -48,6 +48,8 @@ export type ManifestBoard = CanvasBoard & {
   fill: boolean
   device?: Device
   deviceFlag?: Device
+  turn?: DeviceTurn
+  fileSize?: { width: number; height: number }
   /** True for a variant whose render hash still equals `baseHash`. */
   unchanged?: boolean | undefined
 }

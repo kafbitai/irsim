@@ -7,6 +7,7 @@ import { linksOfUnplaced } from './canvas-file'
 import { isPlaced, layoutPage } from './layout-engine.mjs'
 import { designDir, projectRoot } from './design-dir'
 import { type FileProblem, jsonProblem } from './json-problem'
+import type { Device, DeviceTurn } from './device-frame'
 import { readBoardMeta } from './lint-design.mjs'
 import { lucideNames } from './lucide-names'
 import { usableSection } from './section-rules.mjs'
@@ -26,8 +27,10 @@ export type CanvasBoard = {
   interactive?: boolean
   /** `"fill"`: a web page, which fills the window in full screen play. */
   expand?: string
-  /** `"phone"`, `"tablet"`, or `"none"` to override the device frame guess. */
-  device?: 'phone' | 'tablet' | 'none'
+  /** The device id or `"none"` to override the device frame guess. */
+  device?: Device
+  /** `"landscape"` when turned sideways. */
+  turn?: DeviceTurn
   /** The id of a section of the same page. */
   section?: string
   /** The group an arrange puts the board in, in place of the one its name gives. */

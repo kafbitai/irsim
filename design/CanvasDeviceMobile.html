@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>irsim on a phone: a board in a device</title>
+<!-- Proposed, no app code yet. It is CanvasAppMobile with a board in a device. Prop view: board (the selected board scrolls under one finger, two fingers move the canvas), inspector (the Inspector drawer with the device row), picker and add (the device picker as a sheet in place of the popover), copy (the copy choices as a sheet, opened with a long press). -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cy-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cy-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-solid:#2563eb}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cy-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<header aria-label="Top bar" style="position: relative; z-index: 20; display: flex; align-items: center; gap: 6px; height: 48px; flex-shrink: 0; box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--card);">
+<button type="button" aria-label="Toggle sidebar" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+</button>
+<div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--foreground);">Plant shop</span>
+</div>
+<button type="button" aria-label="Search boards, sections and actions" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+</button>
+<button type="button" aria-label="Show inspector" aria-pressed="false" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+</button>
+<button type="button" aria-label="More" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+</button>
+</header>
+<div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px; --cg-h: 0px; --cg-pad: 0px; --cg-bg: transparent;">
+<div style="position: absolute; left: 79px; top: 84px; --cg-btn: 44px; --cg-btn-x: 14px;"><import name="CanvasDeviceFrame" device="phone" scale="0.58" state="selected" at="720" theme="{{theme}}" hint-size="234px,506px"></import></div>
+<sc-if value="{{hint}}"><div role="status" style="position: absolute; z-index: 6; left: 16px; right: 16px; bottom: 84px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 13px; line-height: 18px; text-align: center; white-space: nowrap;">One finger scrolls the board, two move the canvas.</div></sc-if>
+<div style="position: absolute; z-index: 7; left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;">
+<div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
+<button type="button" aria-label="Hand (H)" aria-pressed="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--secondary); color: var(--foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+</button>
+<button type="button" aria-label="Move (V)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
+</button>
+<button type="button" aria-label="Comment (C)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+<div aria-hidden="true" style="width: 1px; height: 22px; margin: 0 2px; background: var(--border);"></div>
+<button type="button" aria-label="Play an artboard" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+</button>
+</div>
+<div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
+<button type="button" aria-label="Zoom menu" style="display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">
+{{zoom}}
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+</div>
+</div>
+</div>
+<sc-if value="{{scrim}}"><div aria-hidden="true" style="position: absolute; z-index: 30; inset: 0; background: color-mix(in srgb, var(--pick) 40%, transparent);"></div></sc-if>
+<sc-if value="{{inspector}}"><div role="dialog" aria-label="Inspector drawer" style="position: absolute; z-index: 40; right: 0; top: 48px; bottom: 0; width: 312px; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --ci-h: 796px; --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;"><import name="CanvasDeviceInspector" devices="two" touch="yes" theme="{{theme}}" hint-size="312px,796px"></import></div></sc-if>
+<sc-if value="{{sheet}}"><div role="dialog" aria-label="{{sheetLabel}}" style="position: absolute; z-index: 40; left: 0; right: 0; bottom: 0; padding: 8px 8px 20px; border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -12px 32px rgba(20,22,26,0.18); --cp-h: 0px; --cp-pad: 0px; --cp-bg: transparent; --co-h: auto; --co-bg: transparent;">
+<div aria-hidden="true" style="width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: var(--border-strong);"></div>
+<sc-if value="{{picker}}"><import name="CanvasDevicePicker" sheet="yes" mode="{{mode}}" picked="phone" theme="{{theme}}" hint-size="374px,500px"></import></sc-if>
+<sc-if value="{{copy}}"><div style="padding: 0 16px 8px;"><div style="font-size: 14px; font-weight: 600;">Copy</div><div style="color: var(--muted-foreground);">Shop home</div></div><import name="CanvasDeviceCopyMenu" sheet="yes" theme="{{theme}}" hint-size="374px,300px"></import></sc-if>
+</div></sc-if>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"board","options":["board","inspector","picker","add","copy"]},"$preview":{"width":390,"height":844}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, view } = this.props
+    const picker = view === 'picker' || view === 'add'
+    return {
+      theme,
+      themeClass: theme === 'dark' ? 'dark' : '',
+      zoom: '58%',
+      hint: view === 'board',
+      inspector: view === 'inspector',
+      picker,
+      copy: view === 'copy',
+      sheet: picker || view === 'copy',
+      scrim: picker || view === 'copy',
+      mode: view === 'add' ? 'add' : 'change',
+      sheetLabel: view === 'copy' ? 'Copy' : view === 'add' ? 'Add a device' : 'Device',
+    }
+  }
+}
+</script>
+</body>
+</html>

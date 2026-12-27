@@ -202,3 +202,21 @@ describe('the cluster of a board in canvas.json', () => {
     expect(found.map(({ severity, path }) => [severity, path])).toEqual([0, 1, 2].map((at) => ['error', `pages[0].boards[${at}].cluster`]))
   })
 })
+
+describe('clusters with device bodies', () => {
+  it('holds laptop bases and titles and keeps two device clusters apart after arrange', () => {
+    const boards = [
+      { name: 'LapA', x: 0, y: 0, width: 1440, height: 900, device: 'laptop', cluster: 'Laptops' },
+      { name: 'LapB', x: 1520, y: 0, width: 1440, height: 900, device: 'laptop', cluster: 'Laptops' },
+      { name: 'PhA', x: 0, y: 1100, width: 390, height: 844, device: 'phone', cluster: 'Phones' },
+      { name: 'PhB', x: 470, y: 1100, width: 390, height: 844, device: 'phone', cluster: 'Phones' },
+    ]
+    const out = arrangeContent(boards, [])!.boards
+    const rects = out.map((b) => drawnRect(b))
+    const laps = rects.slice(0, 2)
+    const phs = rects.slice(2, 4)
+    expect(overlaps(hull(laps), hull(phs))).toBe(false)
+    expect(overlaps(laps[0]!, laps[1]!)).toBe(false)
+    expect(overlaps(phs[0]!, phs[1]!)).toBe(false)
+  })
+})

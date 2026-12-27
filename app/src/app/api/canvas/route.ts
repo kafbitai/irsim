@@ -1,6 +1,6 @@
 import { isLucideIcon } from '../../../lib/canvas-pages'
 import type { ClearedBoard } from '../../../lib/canvas-layout'
-import { isDevice } from '../../../lib/device-frame'
+import { DEVICE_ERROR, isDevice, isTurn } from '../../../lib/device-frame'
 import { applyEdit, type CanvasEdit, type CanvasFile, editPage, placeBoard } from '../../../lib/canvas-layout'
 import { canvasSnapshot, editCanvas, invalid, locked, readCanvas, writeCanvas } from '../../../lib/canvas-file'
 import { keepPlacements } from '../../../lib/person-edits'
@@ -43,7 +43,10 @@ const editOf = (body: Record<string, unknown>): CanvasEdit | string => {
     }
     for (const item of body.boards) {
       if (item.device !== undefined && item.device !== null && !isDevice(item.device)) {
-        return 'board device must be phone, tablet, none or null'
+        return `board device ${DEVICE_ERROR}`
+      }
+      if (item.turn !== undefined && item.turn !== null && !isTurn(item.turn)) {
+        return 'board turn must be landscape or null'
       }
     }
   }

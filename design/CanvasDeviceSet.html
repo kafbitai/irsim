@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Devices: every shell at one scale</title>
+<!-- Proposed, no app code yet. Every shell of CanvasDevice at the same scale, with its size in CSS px. Prop turn: landscape turns every device that can turn. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.ce-root{--foreground:#14161a;--muted-foreground:#5a606b;--surface:#fafaf8}
+.ce-root.dark{--foreground:#ecece8;--muted-foreground:#a3a7ae;--surface:#121315}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="ce-root {{themeClass}}" style="position: relative; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 14px; --cd-h: 0px; --cd-pad: 0px; --cd-bg: transparent;">
+<sc-for list="{{devices}}" as="d">
+<div style="position: absolute; left: {{d.x}}px; top: {{d.y}}px;"><import name="CanvasDevice" device="{{d.id}}" turn="{{turn}}" scale="{{scale}}" theme="{{theme}}" hint-size="200px,420px"></import></div>
+<div style="position: absolute; left: {{d.lx}}px; top: {{d.ly}}px; width: 220px; text-align: center;"><div style="font-weight: 600;">{{d.title}}</div><div style="margin-top: 2px; font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;">{{d.size}}</div></div>
+</sc-for>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"$preview":{"width":1640,"height":1200}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, turn } = this.props
+    const scale = 0.4
+    const wide = turn === 'landscape'
+    const sizes = {
+      phoneSmall: ['Small phone', 375, 667], phone: ['Phone', 390, 844], phoneLarge: ['Large phone', 430, 932], android: ['Android phone', 412, 915],
+      foldClosed: ['Fold, closed', 344, 882], foldOpen: ['Fold, open', 690, 829], tablet: ['Tablet', 820, 1180], laptop: ['Laptop', 1440, 900],
+    }
+    const rows = wide
+      ? [[['phoneSmall', 'phone', 'phoneLarge'], 226, 72, 110], [['android', 'foldClosed', 'foldOpen'], 606, 72, 110], [['tablet', 'laptop'], 1090, 160, 120]]
+      : [[['phoneSmall', 'phone', 'phoneLarge', 'android', 'foldClosed'], 470, 104, 142], [['foldOpen', 'tablet', 'laptop'], 1080, 130, 100]]
+    const devices = rows.flatMap(([ids, base, gap, start]) => {
+      let x = start
+      return ids.map((id) => {
+        const [title, a, b] = sizes[id]
+        const [w, h] = wide && id !== 'laptop' ? [b, a] : [a, b]
+        const at = { id, title, x, y: base - h * scale, lx: x + (w * scale) / 2 - 110, ly: base + 34, size: `${w} × ${h}` }
+        x += w * scale + gap
+        return at
+      })
+    })
+    return { theme, turn, scale, themeClass: theme === 'dark' ? 'dark' : '', devices }
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Device: phone</title>
+<!-- Proposed, no app code yet. It replaces the device body in canvas/frame.tsx and BEZEL in lib/device-frame.ts. The shells are irsim's own drawings and carry no brand. The box of the board is the screen, and the shell is drawn outside it. Prop detail: simple is the shell when zoomed out (an outline with no camera, status bar, buttons or shadow). Prop bar: above puts the status bar above the board, over lets the board run under the camera. Prop mark: the outline of a selected device, or of the other device of the same board. Prop page: none is a blank screen for the previews in the picker. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cd-root{--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--shell:#efefed;--ring:#14161a;--pick:#14161a;--cd-glow:rgba(20,22,26,0.34)}
+.cd-root.dark{--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--shell:#0b0c0d;--ring:#ecece8;--pick:#14161a;--cd-glow:rgba(0,0,0,0.7)}
+.cd-scroll{scrollbar-width:none}
+.cd-scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cd-root {{themeClass}}" style="box-sizing: border-box; min-height: var(--cd-h, 100vh); padding: var(--cd-pad, 72px 32px 32px); background: var(--cd-bg, var(--shell)); font-family: system-ui, sans-serif;">
+<div style="position: relative; width: {{boxW}}px; height: {{boxH}}px;">
+<div style="position: absolute; left: 0; top: 0; width: {{w}}px; height: {{h}}px; transform: scale({{scale}}); transform-origin: 0 0;">
+<sc-for list="{{buttons}}" as="b"><div aria-hidden="true" style="position: absolute; left: {{b.x}}px; top: {{b.y}}px; width: {{b.w}}px; height: {{b.h}}px; border-radius: 3px; background: color-mix(in srgb, var(--device-edge) 70%, var(--device));"></div></sc-for>
+<sc-if value="{{deck}}"><div aria-hidden="true" style="position: absolute; left: {{deckX}}px; top: {{deckY}}px; width: {{deckW}}px; height: {{deckH}}px; border-radius: 4px 4px 28px 28px; background: {{deckBg}}; box-shadow: {{deckShadow}};"><div style="width: 220px; height: 40%; margin: 0 auto; border-radius: 0 0 12px 12px; background: color-mix(in srgb, var(--device-edge) 72%, var(--device));"></div></div></sc-if>
+<div aria-hidden="true" style="position: absolute; left: {{shellX}}px; top: {{shellY}}px; width: {{shellW}}px; height: {{shellH}}px; box-sizing: border-box; border: {{ring}}px {{edge}}; border-radius: {{shellR}}; background: {{shellBg}}; box-shadow: {{shadow}};"></div>
+<sc-if value="{{eye}}"><div aria-hidden="true" style="position: absolute; left: {{eyeX}}px; top: {{eyeY}}px; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--device-edge) 45%, var(--device)); transform: translate(-50%, -50%);"></div></sc-if>
+<div style="position: absolute; left: {{glassX}}px; top: {{glassY}}px; width: {{glassW}}px; height: {{glassH}}px; overflow: hidden; border-radius: {{glassR}}; background: {{glassBg}};">
+<div class="cd-scroll" ref="{{setScroll}}" onScroll="{{moved}}" style="position: absolute; left: {{screenX}}px; top: {{screenY}}px; width: {{w}}px; height: {{h}}px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; --ds-h: auto; --ds-scroll: visible;">
+<sc-if value="{{hasPage}}"><import name="CanvasDeviceSample" page="{{page}}" fluid="{{fluid}}" theme="{{boardTheme}}" hint-size="390px,844px"></import></sc-if>
+</div>
+<sc-if value="{{strip}}"><div aria-hidden="true" style="position: absolute; z-index: 4; background: {{stripBg}}; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; height: {{stripH}}px; box-sizing: border-box; padding: 0 {{stripPad}}px; color: var(--cd-ink, #1f2a22); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;"><span>10:24</span><span style="display: inline-flex; align-items: center; gap: 6px;"><svg width="17" height="13" viewBox="0 0 17 13" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="5" rx="1"></rect><rect x="4.6" y="5.5" width="3" height="7.5" rx="1"></rect><rect x="9.2" y="3" width="3" height="10" rx="1"></rect><rect x="13.8" y="0" width="3" height="13" rx="1" opacity="0.35"></rect></svg><svg width="25" height="13" viewBox="0 0 25 13" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="12" rx="3.5" stroke="currentColor" opacity="0.5"></rect><rect x="2" y="2" width="14" height="9" rx="2" fill="currentColor"></rect><path d="M23 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"></path></svg></span></div></sc-if>
+<sc-if value="{{cam}}"><div aria-hidden="true" style="position: absolute; z-index: 5; left: {{camX}}px; top: {{camY}}px; width: {{camW}}px; height: {{camH}}px; border-radius: 40px; background: {{shellBg}}; transform: translate(-50%, -50%);"></div></sc-if>
+<sc-if value="{{hinge}}"><div aria-hidden="true" style="position: absolute; z-index: 3; left: 50%; top: 0; bottom: 0; width: 14px; margin-left: -7px; background: {{hingeBg}};"></div></sc-if>
+</div>
+</div>
+<sc-if value="{{marked}}"><div aria-hidden="true" style="position: absolute; left: {{markX}}px; top: {{markY}}px; width: {{markW}}px; height: {{markH}}px; box-sizing: border-box; border: {{markLine}}; border-radius: {{markR}}; pointer-events: none;"></div></sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"device":{"editor":"enum","default":"phone","options":["phoneSmall","phone","phoneLarge","android","foldClosed","foldOpen","tablet","laptop","none"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"scale":{"editor":"number","default":1},"detail":{"editor":"enum","default":"full","options":["full","simple"]},"page":{"editor":"enum","default":"shop","options":["shop","plant","long","empty","none"]},"fluid":{"editor":"enum","default":"yes","options":["yes","no"]},"bar":{"editor":"enum","default":"above","options":["above","over"]},"mark":{"editor":"enum","default":"none","options":["none","selected","linked"]},"scroll":{"editor":"number","default":0},"width":{"editor":"number","default":480},"height":{"editor":"number","default":320},"onMoved":{"editor":null},"boardTheme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":454,"height":960}}'>
+const SHELLS = {
+  phoneSmall: { w: 375, h: 667, side: 12, strip: 38, r: 38, cam: 'hole', keys: 'both' },
+  phone: { w: 390, h: 844, side: 11, strip: 46, r: 54, cam: 'pill', keys: 'both' },
+  phoneLarge: { w: 430, h: 932, side: 11, strip: 48, r: 58, cam: 'pill', keys: 'both' },
+  android: { w: 412, h: 915, side: 9, strip: 42, r: 36, cam: 'hole', keys: 'right' },
+  foldClosed: { w: 344, h: 882, side: 9, strip: 40, r: 22, cam: 'hole', keys: 'right', spine: 8 },
+  foldOpen: { w: 690, h: 829, side: 10, strip: 38, r: 24, cam: 'side', keys: 'right', hinge: true },
+  tablet: { w: 820, h: 1180, side: 28, strip: 32, r: 20, cam: 'bezel', keys: 'none' },
+  laptop: { w: 1440, h: 900, side: 18, strip: 0, r: 10, cam: 'bezel', keys: 'none', deck: true },
+}
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, device, turn, detail, page, fluid, bar, mark } = this.props
+    const s = Number(this.props.scale) || 1
+    const none = device === 'none'
+    const spec = SHELLS[device] || { w: Number(this.props.width), h: Number(this.props.height), side: 0, strip: 0, r: 12, cam: 'none', keys: 'none' }
+    const flat = detail === 'simple' || none
+    const icon = flat && page === 'none'
+    const turned = turn === 'landscape' && !spec.deck && !none
+    const [w, h] = turned ? [spec.h, spec.w] : [spec.w, spec.h]
+    const slim = turned && (spec.cam === 'pill' || spec.cam === 'hole')
+    const over = bar === 'over' && !flat && !spec.deck && spec.cam !== 'bezel'
+    const top = flat || slim || over ? 0 : spec.strip
+    const left = !flat && slim && !over ? spec.strip : 0
+    const ring = none ? 1 / s : flat ? 1 / s : 3
+    const side = none ? 0 : flat ? 2 / s : spec.side
+    const spine = flat || turned ? 0 : spec.spine || 0
+    const glass = { x: -left, y: -top, w: w + left, h: h + top }
+    const pad = side + ring
+    const box = { x: glass.x - pad - spine, y: glass.y - pad, w: glass.w + 2 * pad + spine, h: glass.h + 2 * pad }
+    const r = none ? (icon ? 5 : 12) / s : spec.r
+    const round = (value) => (spine > 0 ? `10px ${value}px ${value}px 10px` : `${value}px`)
+    const long = 3
+    const keys = []
+    if (!flat && spec.keys !== 'none') {
+      const at = (edge, from, size) =>
+        turned
+          ? { x: box.x + from, y: edge === 'right' ? box.y - long : box.y + box.h, w: size, h: long }
+          : { x: edge === 'right' ? box.x + box.w : box.x - long, y: box.y + from, w: long, h: size }
+      keys.push(at('right', spec.h * 0.27, 84))
+      if (spec.keys === 'both') keys.push(at('left', spec.h * 0.17, 30), at('left', spec.h * 0.235, 56), at('left', spec.h * 0.315, 56))
+      if (spec.keys === 'right') keys.push(at('right', spec.h * 0.16, 104))
+    }
+    const deckX = box.x - w * 0.075
+    const deckW = box.w + w * 0.15
+    const camSpot = { pill: [96, 28], hole: [22, 22], side: [20, 20] }[spec.cam] || [0, 0]
+    const camShown = (!flat || (icon && spec.cam !== 'side')) && camSpot[0] > 0
+    const bandY = (over ? spec.strip : top) / 2 + 2
+    const cam = icon
+      ? { x: turned ? 60 : w / 2, y: turned ? h / 2 : 60, w: turned || spec.cam === 'hole' ? 40 : 130, h: turned && spec.cam === 'pill' ? 130 : 40 }
+      : slim
+      ? { x: (over ? spec.strip : left) / 2 + 2, y: h / 2, w: camSpot[1], h: camSpot[0] }
+      : { x: spec.cam === 'side' ? glass.w * 0.75 : glass.w / 2, y: bandY, w: camSpot[0], h: camSpot[1] }
+    const gap = mark === 'none' ? 0 : flat ? 3 : 5
+    const deckRoom = spec.deck ? w * 0.075 : 0
+    const deckH = icon ? 44 : flat ? 16 : 26
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      scale: s, w, h, page, fluid,
+      boxW: w * s,
+      boxH: h * s,
+      boardTheme: this.props.boardTheme === 'dark' ? 'dark' : 'light',
+      buttons: keys,
+      shellBg: none ? 'transparent' : icon ? 'var(--foreground)' : 'var(--device)',
+      edge: none ? `${icon ? 'dashed var(--muted-foreground)' : 'solid var(--border)'}` : icon ? 'solid var(--foreground)' : 'solid var(--device-edge)',
+      deckBg: icon ? 'var(--foreground)' : 'linear-gradient(var(--device-edge), color-mix(in srgb, var(--device-edge) 72%, var(--device)))',
+      hingeBg: icon ? 'linear-gradient(90deg, transparent 0, var(--muted-foreground) 0)' : 'linear-gradient(90deg, transparent, rgba(20,22,26,0.09), transparent)',
+      deck: Boolean(spec.deck), deckX, deckW, deckH, deckY: box.y + box.h - 3, deckShadow: flat ? 'none' : '0 34px 50px -18px var(--cd-glow)',
+      shellX: box.x, shellY: box.y, shellW: box.w, shellH: box.h, shellR: spec.deck ? '26px 26px 0 0' : round(r + pad), ring,
+      shadow: flat ? 'none' : 'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 60px -28px var(--cd-glow), 0 8px 18px -8px var(--cd-glow)',
+      eye: !flat && spec.cam === 'bezel',
+      eyeX: turned ? box.x + pad / 2 + 1 : w / 2,
+      eyeY: turned ? h / 2 : box.y + pad / 2 + 1,
+      glassX: glass.x, glassY: glass.y, glassW: glass.w, glassH: glass.h, glassR: spec.deck ? '10px' : spine > 0 ? `6px ${r}px ${r}px 6px` : `${r}px`,
+      glassBg: none && icon ? 'transparent' : page === 'none' ? 'var(--card)' : page === 'empty' ? '#ffffff' : this.props.boardTheme === 'dark' ? 'var(--ds-bg, #161a17)' : 'var(--ds-bg, #fbfaf5)',
+      stripBg: over ? 'transparent' : page === 'empty' ? '#ffffff' : this.props.boardTheme === 'dark' ? 'var(--ds-bg, #161a17)' : 'var(--ds-bg, #fbfaf5)',
+      screenX: left, screenY: top,
+      hasPage: page !== 'none' && page !== 'empty',
+      strip: !flat && !slim && spec.strip > 0, stripH: spec.strip, stripPad: Math.max(22, spec.r * 0.62),
+      cam: camShown, camX: cam.x, camY: cam.y, camW: cam.w, camH: cam.h,
+      hinge: Boolean(spec.hinge) && !turned && (!flat || icon),
+      marked: mark !== 'none',
+      markLine: mark === 'linked' ? '2px dashed var(--muted-foreground)' : '2px solid var(--ring)',
+      markX: (box.x - deckRoom) * s - gap, markY: box.y * s - gap,
+      markW: (box.w + 2 * deckRoom) * s + 2 * gap, markH: (box.h + (spec.deck ? deckH - 3 : 0)) * s + 2 * gap,
+      markR: `${(spec.deck ? 26 : r + pad) * s + gap}px`,
+      setScroll: (element) => {
+        element.scrollTop = Number(this.props.scroll) || 0
+      },
+      moved: (event) => {
+        if (typeof this.props.onMoved === 'function') this.props.onMoved(event.target)
+      },
+    }
+  }
+}
+</script>
+</body>
+</html>

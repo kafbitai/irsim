@@ -4,7 +4,7 @@
 /* oxlint-disable jsx-a11y/no-static-element-interactions */
 
 import { type PointerEvent, useEffect, useMemo, useRef } from 'react'
-import { BEZEL } from '../lib/device-frame'
+import { deviceBodyOf } from '../lib/device-frame'
 import type { Camera } from './camera'
 import type { Handle } from './frame-edit'
 import { boundsOf, type PlacedBoard, type View } from './geometry'
@@ -26,14 +26,14 @@ const HANDLES: { handle: Handle; left: string; top: string; cursor: string }[] =
 ]
 
 function frameBox(board: PlacedBoard) {
-  if (board.device === 'phone' || board.device === 'tablet') {
-    const bezel = BEZEL[board.device]
+  const body = deviceBodyOf(board.device, board.width, board.height, board.turn)
+  if (body) {
     return {
-      x: board.x - (bezel.side + 1),
-      y: board.y - (bezel.top + 1),
-      width: board.width + (bezel.side + 1) * 2,
-      height: board.height + bezel.top + bezel.bottom + 2,
-      radius: bezel.outer,
+      x: board.x + body.outer.x,
+      y: board.y + body.outer.y,
+      width: body.outer.width,
+      height: body.outer.height,
+      radius: body.outer.radius,
     }
   }
   return { x: board.x, y: board.y, width: board.width, height: board.height, radius: 0 }

@@ -4,8 +4,9 @@ import { closureOf } from '../../../../lib/closure'
 import { designRevision, REVISION_HEADER } from '../../../../lib/design-revision'
 import { designDir } from '../../../../lib/design-dir'
 import { computeUsedByMap } from '../../../../lib/design-system'
-import { deviceOf, isDevice } from '../../../../lib/device-frame'
+import { deviceOf, isDevice, isTurn } from '../../../../lib/device-frame'
 import { isInteractive } from '../../../../lib/interactive'
+import { readBoardMeta } from '../../../../lib/lint-design.mjs'
 import { fillsWindow } from '../../../../lib/page-fill'
 
 export const dynamic = 'force-dynamic'
@@ -30,6 +31,7 @@ const answer = async (pageId: string): Promise<Response> => {
       interactive,
       expand,
       device,
+      turn,
       section,
       variantOf,
       variantLabel,
@@ -38,6 +40,8 @@ const answer = async (pageId: string): Promise<Response> => {
       cluster,
     }) => {
       const { boards, render } = await closureOf(name)
+      const source = boards[name]
+      const meta = typeof source === 'string' ? readBoardMeta(source) : null
       return {
         name,
         file: boardFileName(designDir(), name) ?? `${name}.html`,
@@ -53,6 +57,8 @@ const answer = async (pageId: string): Promise<Response> => {
         fill: fillsWindow(expand, boards[name], width),
         device: deviceOf(device, width, height),
         ...(isDevice(device) ? { deviceFlag: device } : {}),
+        ...(isTurn(turn) ? { turn } : {}),
+        ...(meta ? { fileSize: { width: meta.width, height: meta.height } } : {}),
         ...(section !== undefined && sectionIds.has(section) ? { section } : {}),
         ...(variantOf !== undefined ? { variantOf, unchanged: render === baseHash } : {}),
         ...(variantLabel !== undefined ? { variantLabel } : {}),

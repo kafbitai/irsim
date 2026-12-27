@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Equipment Loans A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #14181f;
+  --muted: #68707d;
+  --border: #e1e4ea;
+  --blue-bg: #dbeafe;
+  --blue-fg: #1d4ed8;
+  --btn-bg: #f1f3f6;
+}
+[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --fg: #eef1f5;
+  --muted: #8b94a3;
+  --border: #2a2f3a;
+  --blue-bg: #172554;
+  --blue-fg: #93c5fd;
+  --btn-bg: #222631;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.screen {
+  width: 390px;
+  min-height: 844px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 16px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.header .count {
+  font-size: 13px;
+  color: var(--muted);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  height: 451px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--blue-bg);
+  color: var(--blue-fg);
+  font-size: 12px;
+  font-weight: 500;
+}
+.note {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 8px 0;
+}
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--fg);
+}
+.field span {
+  font-size: 13px;
+  color: var(--fg);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.actions button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--fg);
+  font-size: 13px;
+  cursor: pointer;
+}
+</style>
+</helmet>
+<div class="screen" dir="ltr" lang="en" data-theme="{{theme}}">
+  <div class="header">
+    <h1>Loans</h1>
+    <span class="count">3 active</span>
+  </div>
+  <div class="list">
+    <sc-for list="{{loans}}" as="loan">
+      <div class="card">
+        <div>
+          <div class="tags">
+            <span class="tag">{{loan.type}}</span>
+            <span class="tag">{{loan.status}}</span>
+          </div>
+          <p class="note">{{loan.note}}</p>
+          <div class="grid">
+            <div class="field"><span>Item</span><span>{{loan.item}}</span></div>
+            <div class="field"><span>Serial</span><span>{{loan.serial}}</span></div>
+            <div class="field"><span>Category</span><span>{{loan.category}}</span></div>
+            <div class="field"><span>Borrower</span><span>{{loan.borrower}}</span></div>
+            <div class="field"><span>Department</span><span>{{loan.department}}</span></div>
+            <div class="field"><span>Checked out</span><span>{{loan.checkedOut}}</span></div>
+            <div class="field"><span>Due date</span><span>{{loan.due}}</span></div>
+            <div class="field"><span>Location</span><span>{{loan.location}}</span></div>
+            <div class="field"><span>Locker</span><span>{{loan.locker}}</span></div>
+            <div class="field"><span>Deposit</span><span>{{loan.deposit}}</span></div>
+            <div class="field"><span>Condition</span><span>{{loan.condition}}</span></div>
+            <div class="field"><span>Approved by</span><span>{{loan.approver}}</span></div>
+            <div class="field"><span>Reference</span><span>{{loan.ref}}</span></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button">Open</button>
+          <button type="button">Message</button>
+          <button type="button">Extend</button>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":844}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme,
+      loans: [
+        {
+          type: 'Equipment',
+          status: 'Overdue',
+          note: '6 days late, call the borrower',
+          item: 'Oscilloscope P200',
+          serial: 'OSC-4418',
+          category: 'Lab Gear',
+          borrower: 'Nadia Karim',
+          department: 'Electronics',
+          checkedOut: 'Dec 11',
+          due: 'Dec 21',
+          location: 'North Annex',
+          locker: 'B-14',
+          deposit: '$150',
+          condition: 'Good',
+          approver: 'Tarek Haddad',
+          ref: 'LN-9041'
+        },
+        {
+          type: 'Equipment',
+          status: 'Active',
+          note: 'Due in 2 days',
+          item: 'Thermal Camera T4',
+          serial: 'THC-2209',
+          category: 'Inspection',
+          borrower: 'Omar Salama',
+          department: 'Facilities',
+          checkedOut: 'Dec 22',
+          due: 'Dec 29',
+          location: 'West Depot',
+          locker: 'A-03',
+          deposit: '$200',
+          condition: 'Good',
+          approver: 'Lina Farouk',
+          ref: 'LN-9048'
+        },
+        {
+          type: 'Equipment',
+          status: 'Active',
+          note: 'Due in 5 days',
+          item: 'Survey Tripod S9',
+          serial: 'TRP-8831',
+          category: 'Field Kit',
+          borrower: 'Hannah Meyer',
+          department: 'Civil Ops',
+          checkedOut: 'Dec 24',
+          due: 'Jan 01',
+          location: 'South Yard',
+          locker: 'C-07',
+          deposit: '$80',
+          condition: 'Worn',
+          approver: 'Tarek Haddad',
+          ref: 'LN-9052'
+        }
+      ]
+    }
+  }
+}
+</script>
+</body>
+</html>

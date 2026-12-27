@@ -1,4 +1,4 @@
-import { type Device, isDevice } from './device-frame'
+import { type Device, DEVICE_ERROR, type DeviceTurn, isDevice, isTurn } from './device-frame'
 import { resolveCollisions } from './board-placement.mjs'
 import {
   createSpace,
@@ -82,6 +82,7 @@ export type BoardEdit = {
   height?: number
   section?: string | null
   device?: Device | null
+  turn?: DeviceTurn | null
   /** The mark to store: `"hand"`, or `null` for a computed position. Without it, an edit that changes x or y stores `"hand"`. */
   placed?: 'hand' | null
   /**
@@ -422,9 +423,18 @@ export function applyEdit(canvas: CanvasFile, page: string, given: CanvasEdit): 
         next = rest as CanvasBoardEntry
       } else if (item.device !== undefined) {
         if (!isDevice(item.device)) {
-          return { error: `device of ${board.name} must be phone, tablet, none or null`, status: 400 }
+          return { error: `device of ${board.name} ${DEVICE_ERROR}`, status: 400 }
         }
         next = { ...next, device: item.device }
+      }
+      if (item.turn === null) {
+        const { turn: _dropped, ...rest } = next
+        next = rest as CanvasBoardEntry
+      } else if (item.turn !== undefined) {
+        if (!isTurn(item.turn)) {
+          return { error: `turn of ${board.name} must be landscape or null`, status: 400 }
+        }
+        next = { ...next, turn: item.turn }
       }
     }
     if (typeof next.section === 'string' && removed.has(next.section)) {
