@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>Covered target</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      body { margin: 0; }
+      .wrap {
+        font-family: "Helvetica Neue", Helvetica, sans-serif;
+        position: relative;
+        width: 640px;
+        height: 320px;
+        background: #ffffff;
+      }
+      .under {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        display: flex;
+        gap: 0;
+      }
+      .tiny {
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        border: 1px solid #14161a;
+        background: #ffffff;
+      }
+      .drawer {
+        position: absolute;
+        inset: 0;
+        background: #ffffff;
+        color: #14161a;
+        padding: 24px;
+      }
+    </style>
+    <div class="wrap">
+      <div class="under">
+        <button type="button" class="tiny" aria-label="Hidden A">a</button>
+        <button type="button" class="tiny" aria-label="Hidden B">b</button>
+      </div>
+      <div class="drawer">
+        <p>Open drawer covering the buttons underneath.</p>
+      </div>
+    </div>
+  </board>
+  <script type="text/x-board" data-props='{"$preview":{"width":640,"height":320}}'></script>
+</body>
+</html>
