@@ -69,7 +69,7 @@ function ColorRow({
               event.preventDefault()
               onPick(swatch.color === 'gray' ? null : swatch.color)
             }}
-            className="m-0 box-border h-5 min-h-0 w-5 shrink-0 cursor-pointer gap-0 rounded-full border border-border-strong p-0 aria-checked:shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--ring)]"
+            className="m-0 box-border h-5 min-h-0 w-5 shrink-0 cursor-pointer gap-0 rounded-full border border-border-strong p-0 aria-checked:shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--ring)] data-highlighted:outline-2 data-highlighted:outline-offset-2 data-highlighted:outline-play-solid data-highlighted:outline-solid"
             style={{ background: SECTION_TONES[swatch.color].dot }}
           />
         ))}
