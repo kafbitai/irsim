@@ -139,7 +139,7 @@ Claude Code:
 claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit
 ```
 
-Codex, OpenCode, Pi, Command Code and Antigravity CLI get the same canvas: the `design_canvas` tool, the comments delivered to the session, and the `irsim-workflow` and `irsim-design` skills. The connectors call `irsim bridge`; the installer points `irsim` at this checkout, so the command exists even when the installed release predates it. `--uninstall` restores the previous `irsim` link.
+Codex, OpenCode, Pi, Command Code and Antigravity CLI get the same canvas: the `design_canvas` tool, the comments delivered to the session, and the `irsim-workflow`, `irsim-design` and `irsim-review` skills. The connectors call `irsim bridge`; the installer points `irsim` at this checkout, so the command exists even when the installed release predates it. `--uninstall` restores the previous `irsim` link.
 
 ```bash
 scripts/install-agents.sh                # point irsim here, link OpenCode, Pi and Command Code
@@ -155,13 +155,13 @@ By hand:
 | Claude Code | `claude plugin marketplace add kafbitai/irsim && claude plugin install irsim@kafbit` | `claude plugin update irsim@kafbit` | `plugin/` |
 | Codex | `codex plugin marketplace add kafbitai/irsim && codex plugin add irsim-codex@kafbit` | `codex plugin marketplace upgrade kafbit` | `plugin/harnesses/codex` (hooks, MCP server, `/irsim` prompt, skill) |
 | Pi | `pi install npm:@kafbit/irsim-connectors` | Pi shows an update notice at startup, then `pi update --extensions` | `plugin/harnesses/pi/irsim.ts`, one extension, plus the skill |
-| OpenCode | `opencode plugin add @kafbit/irsim-connectors`, then link `plugin/skills/irsim-workflow` into `~/.config/opencode/skills/` | OpenCode checks at startup, then `opencode plugin update` | `plugin/harnesses/opencode/irsim.js`, one v2 plugin |
+| OpenCode | `opencode plugin add @kafbit/irsim-connectors`, then link `plugin/skills/irsim-workflow`, `plugin/skills/irsim-design` and `plugin/skills/irsim-review` into `~/.config/opencode/skills/` | OpenCode checks at startup, then `opencode plugin update` | `plugin/harnesses/opencode/irsim.js`, one v2 plugin |
 | Command Code | `commandcode mods add @kafbit/irsim-connectors` | no update notice, run `commandcode mods update` | `plugin/harnesses/command-code/irsim.ts`, one mod, plus the skill |
 | Antigravity CLI (`agy`) | `irsim connect antigravity` (or `npx -y @kafbit/irsim-connectors antigravity`) | `irsim update` reinstalls it | `plugin/harnesses/antigravity` (hooks, MCP server, `/irsim*` commands, skills) |
 
 The Antigravity, Pi, OpenCode and Command Code connectors are also published in one npm package, `@kafbit/irsim-connectors`, versioned with each irsim release. To work on a checkout instead, use `scripts/install-agents.sh` above.
 
-Codex registers on `SessionStart`, receives comments as context on a user prompt, and the `Stop` hook gives it the comments sent while it works. An idle Codex stays on the canvas for 24 hours after its last hook, or until it closes. When a comment, a prompt, a reply, an approval or a variant request is queued for it, irsim runs `codex queue` on the machine of the irsim server, which starts a turn in the open session within about 10 seconds. A turn that finds nothing left to take is dropped before it reaches the model. Without a `codex` that has this command and knows the session, the comment waits for the next prompt. Its `/irsim` comes from `~/.codex/prompts/irsim.md`, which the installer links; the plugin also ships the same prompt. Antigravity CLI uses the same hook lifecycle (`SessionStart`, `PreInvocation`, `Stop`) through `plugin/harnesses/antigravity` and ships `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow` and `irsim-design` as plugin skills plus `design_canvas` over MCP. The other connectors poll while listening. In OpenCode, Pi and Command Code, `/irsim [page or board]` opens the canvas and starts listening, `/irsim-stop` stops, and `/irsim-comments [page]` counts the open comments. The canvas labels each session with its agent.
+Codex registers on `SessionStart`, receives comments as context on a user prompt, and the `Stop` hook gives it the comments sent while it works. An idle Codex stays on the canvas for 24 hours after its last hook, or until it closes. When a comment, a prompt, a reply, an approval or a variant request is queued for it, irsim runs `codex queue` on the machine of the irsim server, which starts a turn in the open session within about 10 seconds. A turn that finds nothing left to take is dropped before it reaches the model. Without a `codex` that has this command and knows the session, the comment waits for the next prompt. Its `/irsim` comes from `~/.codex/prompts/irsim.md`, which the installer links; the plugin also ships the same prompt. Antigravity CLI uses the same hook lifecycle (`SessionStart`, `PreInvocation`, `Stop`) through `plugin/harnesses/antigravity` and ships `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow`, `irsim-design` and `irsim-review` as plugin skills plus `design_canvas` over MCP. The other connectors poll while listening. In OpenCode, Pi and Command Code, `/irsim [page or board]` opens the canvas and starts listening, `/irsim-stop` stops, and `/irsim-comments [page]` counts the open comments. The canvas labels each session with its agent.
 
 When Claude Code, Codex, OpenCode, Pi or Antigravity reaches its plan usage limit, the canvas shows the limit and keeps new comments queued. A comment the agent already has is not sent again. The Claude Code texts come from its docs and from the program itself. The signals of the other agents come from their source code, docs or program and are not confirmed with a real limit. Command Code and other agents do not report a limit, so nothing changes for them.
 
@@ -171,7 +171,7 @@ The limit ends at the reset time, or earlier when the agent shows that it works:
 
 ### Antigravity CLI (`agy`)
 
-Install the bundled Antigravity plugin (includes the `design_canvas` MCP server, `SessionStart` / `PreInvocation` / `Stop` hooks, and the `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow` and `irsim-design` skills):
+Install the bundled Antigravity plugin (includes the `design_canvas` MCP server, `SessionStart` / `PreInvocation` / `Stop` hooks, and the `/irsim`, `/irsim-stop`, `/irsim-doctor`, `/irsim-comments`, `irsim-workflow`, `irsim-design` and `irsim-review` skills):
 
 1. Install `irsim` (via `install.sh` above, or `scripts/install-agents.sh --antigravity` from a checkout).
 2. Install the plugin into Antigravity CLI:
@@ -222,7 +222,7 @@ To open the canvas from other devices on a private network such as a tailnet or 
 
 Below 25% zoom the canvas shows a thumbnail of each board instead of a live frame. The server renders a missing thumbnail the first time it is shown, with an installed Chrome, Chromium, Brave or Edge run headless, or the executable in `IRSIM_BROWSER`. `irsim thumbs [--page <id>] [--board <name>] [--force]` renders them ahead of time on the running server. Thumbnails are cached in `~/.cache/irsim/thumbs`, named by the content of the board and its imports, so every checkout and worktree with the same boards reuses them. While a changed board renders, its previous thumbnail shows with an Outdated label. A thumbnail no checkout has shown for 14 days is pruned by `irsim thumbs`.
 
-The plugin ships the `irsim-workflow` and `irsim-design` skills. `irsim-design` holds the file formats of a board and `design/canvas.json`. `irsim-workflow` makes a change to what a screen shows start in the board: change the board, report its route, stop, then build the app after the user's confirmation.
+The plugin ships the `irsim-workflow`, `irsim-design` and `irsim-review` skills. `irsim-design` holds the file formats of a board and `design/canvas.json`. `irsim-workflow` makes a change to what a screen shows start in the board: change the board, report its route, stop, then build the app after the user's confirmation. `irsim-review` walks through looking at the picture to catch problems a script cannot measure.
 
 ## Canvas links on Orca work items
 

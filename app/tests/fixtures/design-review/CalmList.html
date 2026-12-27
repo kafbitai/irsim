@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Equipment Loans B</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #14181f;
+  --muted: #5c6573;
+  --border: #e1e4ea;
+  --danger-fg: #b91c1c;
+  --danger-bg: #fee2e2;
+  --primary-bg: #1f2937;
+  --primary-fg: #ffffff;
+  --focus: #2563eb;
+}
+[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --fg: #eef1f5;
+  --muted: #98a2b3;
+  --border: #2a2f3a;
+  --danger-fg: #fca5a5;
+  --danger-bg: #450a0a;
+  --primary-bg: #e5e7eb;
+  --primary-fg: #111827;
+  --focus: #60a5fa;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.screen {
+  width: 390px;
+  min-height: 844px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 20px 16px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 18px;
+}
+.header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.header .count {
+  font-size: 13px;
+  color: var(--muted);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.item {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.card-link:focus-visible {
+  outline: none;
+}
+.card-link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.alert {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.detail {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--muted);
+}
+.chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+}
+.primary {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.primary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+</style>
+</helmet>
+<div class="screen" dir="ltr" lang="en" data-theme="{{theme}}">
+  <div class="header">
+    <h1>Loans</h1>
+    <span class="count">3 active</span>
+  </div>
+  <div class="list">
+    <sc-for list="{{loans}}" as="loan">
+      <div class="card">
+        <div class="card-body">
+          <div class="top">
+            <h2 class="item"><a class="card-link" href="{{loan.href}}">{{loan.item}}</a></h2>
+            <sc-if value="{{loan.late}}">
+              <span class="alert">{{loan.dueLabel}}</span>
+            </sc-if>
+            <sc-if value="{{loan.onTime}}">
+              <span class="meta">{{loan.dueLabel}}</span>
+            </sc-if>
+          </div>
+          <div class="detail">
+            <span>{{loan.borrower}}</span>
+            <span>Due {{loan.due}}</span>
+          </div>
+          <sc-if value="{{loan.action}}">
+            <button type="button" class="primary">{{loan.action}}</button>
+          </sc-if>
+        </div>
+        <span class="chevron" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":844}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme,
+      loans: [
+        {
+          item: 'Oscilloscope P200',
+          borrower: 'Nadia Karim',
+          due: 'Dec 21',
+          dueLabel: '6 days late',
+          late: true,
+          onTime: false,
+          action: 'Call borrower',
+          href: '#loan-1'
+        },
+        {
+          item: 'Thermal Camera T4',
+          borrower: 'Omar Salama',
+          due: 'Dec 29',
+          dueLabel: 'Due in 2 days',
+          late: false,
+          onTime: true,
+          action: '',
+          href: '#loan-2'
+        },
+        {
+          item: 'Survey Tripod S9',
+          borrower: 'Hannah Meyer',
+          due: 'Jan 01',
+          dueLabel: 'Due in 5 days',
+          late: false,
+          onTime: true,
+          action: '',
+          href: '#loan-3'
+        }
+      ]
+    }
+  }
+}
+</script>
+</body>
+</html>

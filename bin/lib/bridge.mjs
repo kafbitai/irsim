@@ -656,7 +656,7 @@ const parseHookInput = async () => {
 }
 
 const SESSION_CONTEXT =
-  'This project keeps its screens as irsim boards. Load the `irsim-design` skill before you create or edit a board file or design/canvas.json, and the `irsim-workflow` skill before you change what a screen shows. Run `irsim lint` and design_canvas check before you say you are done. When the work has an Orca work item, put the address that `irsim link` prints on it, as the workflow skill says.'
+  'This project keeps its screens as irsim boards. Load the `irsim-design` skill before you create or edit a board file or design/canvas.json, and the `irsim-workflow` skill before you change what a screen shows. Run `irsim lint` and design_canvas check, and look at the picture with the `irsim-review` skill before you report. When the work has an Orca work item, put the address that `irsim link` prints on it, as the workflow skill says.'
 
 const LINT_REPORTS_PER_SESSION = 2
 

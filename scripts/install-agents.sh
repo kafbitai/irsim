@@ -64,6 +64,10 @@ link "$root/plugin/skills/irsim-design" \
   "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/irsim-design"
 link "$root/plugin/skills/irsim-design" \
   "${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/skills/irsim-design"
+link "$root/plugin/skills/irsim-review" \
+  "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/irsim-review"
+link "$root/plugin/skills/irsim-review" \
+  "${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/skills/irsim-review"
 link "$root/plugin/harnesses/codex/prompts/irsim.md" \
   "${CODEX_HOME:-$HOME/.codex}/prompts/irsim.md"
 

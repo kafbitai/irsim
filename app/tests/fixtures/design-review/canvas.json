@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "samples",
+      "title": "Samples",
+      "icon": "layout",
+      "boards": [
+        {
+          "name": "CrowdedList",
+          "title": "Equipment Loans A",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "CalmList",
+          "title": "Equipment Loans B",
+          "x": 470,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "LandingSection",
+          "title": "Overview Section",
+          "x": 940,
+          "y": 0,
+          "width": 1280,
+          "height": 520
+        },
+        {
+          "name": "MotionPanel",
+          "title": "Details Panel",
+          "x": 2300,
+          "y": 0,
+          "width": 640,
+          "height": 400
+        }
+      ]
+    }
+  ],
+  "overrides": {
+    "colors": {},
+    "radius": {},
+    "type": {}
+  },
+  "bindings": {}
+}

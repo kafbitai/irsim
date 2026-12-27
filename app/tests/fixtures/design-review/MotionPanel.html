@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Details Panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #14181f;
+  --muted: #5c6573;
+  --border: #e1e4ea;
+  --accent: #2563eb;
+  --accent-soft: #93c5fd;
+  --accent-fg: #ffffff;
+}
+[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --fg: #eef1f5;
+  --muted: #98a2b3;
+  --border: #2a2f3a;
+  --accent: #3b82f6;
+  --accent-soft: #1d4ed8;
+  --accent-fg: #ffffff;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.shell {
+  width: 640px;
+  min-height: 400px;
+  padding: 28px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.hero {
+  position: relative;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 24px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.orb {
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 140px;
+  height: 140px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+  opacity: 0.6;
+  animation: drift 4s ease-in-out infinite;
+}
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-24px, 18px) scale(1.12); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+.hero h1 {
+  margin: 0 0 6px 0;
+  font-size: 22px;
+  position: relative;
+}
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  position: relative;
+}
+.btn {
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.panel {
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  animation: slideIn 420ms ease-out forwards;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.panel h2 {
+  margin: 0 0 6px 0;
+  font-size: 16px;
+}
+.panel p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+</style>
+</helmet>
+<div class="shell" dir="ltr" lang="en" data-theme="{{theme}}">
+  <div class="hero">
+    <div class="orb" aria-hidden="true"></div>
+    <h1>Loan details</h1>
+    <p>Check the status and return notes for Oscilloscope P200.</p>
+  </div>
+  <button type="button" class="btn" onClick="{{toggle}}">Toggle details</button>
+  <sc-if value="{{open}}">
+    <div class="panel">
+      <h2>Checked out to Nadia Karim</h2>
+      <p>Stored in North Annex, locker B-14. Deposit of $150 received.</p>
+    </div>
+  </sc-if>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":640,"height":400}}'>
+class Component extends BoardLogic {
+  constructor(props) {
+    super(props)
+    this.state = { open: true, running: false }
+  }
+  toggle() {
+    if (this.state.running) return
+    this.setState({ open: false, running: true })
+    setTimeout(() => {
+      this.setState({ open: true })
+      setTimeout(() => this.setState({ running: false }), 420)
+    }, 16)
+  }
+  renderVals() {
+    return {
+      theme: this.props.theme,
+      open: this.state.open,
+      toggle: () => this.toggle()
+    }
+  }
+}
+</script>
+</body>
+</html>
