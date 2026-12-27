@@ -155,8 +155,8 @@ describe('bodyRoom and arrangeContent', () => {
 
   it('keeps two laptops side by side clear of each other', () => {
     const boards = [
-      { name: 'L1', x: 0, y: 0, width: 1440, height: 900, device: 'laptop' },
-      { name: 'L2', x: 1520, y: 0, width: 1440, height: 900, device: 'laptop' },
+      { name: 'L1', x: 0, y: 0, width: 1440, height: 900, device: 'laptop', section: 's' },
+      { name: 'L2', x: 1520, y: 0, width: 1440, height: 900, device: 'laptop', section: 's' },
     ]
     const result = arrangeContent(boards, [{ id: 's', title: 'S', layout: { mode: 'row' } }])
     const [l1, l2] = result!.boards
