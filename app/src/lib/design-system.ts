@@ -178,40 +178,6 @@ export const DEFAULT_DESIGN_RULES: DesignRule[] = [
 
 const CURATED_SKILL_CATALOG: Array<Omit<CuratedSkill, 'installed'> & { content: string }> = [
   {
-    id: 'anti-slop-ui',
-    title: 'Clean interface basics',
-    description: 'Clear hierarchy, spacing and type without decoration.',
-    content: `---
-name: anti-slop-ui
-description: Clear hierarchy, spacing and type without decoration.
----
-
-# Clean interface basics
-
-- Prefer calm, high-contrast surfaces using project design tokens (\`var(--surface)\`, \`var(--card)\`, \`var(--border)\`).
-- Avoid ungrounded rainbow gradients, neon glows, and decorative glassmorphism.
-- Use a strict spacing scale (4/8/12/16/24/32 px) and clear typographic hierarchy.
-- Keep copy concise and functional; never add filler marketing paragraphs inside product screens.
-`,
-  },
-  {
-    id: 'a11y-wcag-aa',
-    title: 'Accessible contrast and focus',
-    description: 'Contrast, focus rings and keyboard use for every control.',
-    content: `---
-name: a11y-wcag-aa
-description: Contrast, focus rings and keyboard use for every control.
----
-
-# Accessibility
-
-- Keep at least 4.5:1 contrast for text and 3:1 for controls.
-- Use real buttons, links and landmarks.
-- Show a focus ring on every control.
-- Never use color alone to show a status.
-`,
-  },
-  {
     id: 'component-library',
     title: 'Component patterns',
     description: 'When to make a component and which options to give it.',
@@ -624,7 +590,7 @@ const isPrivateHost = (hostname: string): boolean => {
   return false
 }
 
-const BUILTIN_SKILLS = new Set(['irsim-design', 'irsim-workflow'])
+const BUILTIN_SKILLS = new Set(['irsim-design', 'irsim-workflow', 'irsim-review'])
 
 type LookupFn = (host: string) => Promise<Array<{ address: string; family: number }>>
 
@@ -833,6 +799,13 @@ export const listDesignSkills = (
       title: 'irsim workflow',
       source: 'Built-in',
       description: 'Change the board first, check it, then write the code.',
+      removable: false,
+    },
+    {
+      name: 'irsim-review',
+      title: 'irsim review',
+      source: 'Built-in',
+      description: 'Visual review of a board picture for what a script cannot measure.',
       removable: false,
     },
   ]

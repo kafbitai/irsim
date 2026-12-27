@@ -198,23 +198,23 @@ describe('design-system', () => {
     writeFileSync(sentinel, 'keep me')
 
     const initial = listDesignSkills(root)
-    expect(initial.curated.some((s) => s.id === 'anti-slop-ui' && !s.installed)).toBe(true)
+    expect(initial.curated.some((s) => s.id === 'component-library' && !s.installed)).toBe(true)
 
     // Importing a skill with a catalog ID keeps provenance as Imported, not Curated
     await importDesignSkill(
       {
         mode: 'paste',
-        name: 'a11y-wcag-aa',
-        value: '---\nname: a11y-wcag-aa\ndescription: Custom copy\n---\n# Custom',
+        name: 'custom-review',
+        value: '---\nname: custom-review\ndescription: Custom copy\n---\n# Custom',
       },
       root,
     )
-    const afterImport = listDesignSkills(root).installed.find((s) => s.name === 'a11y-wcag-aa')
+    const afterImport = listDesignSkills(root).installed.find((s) => s.name === 'custom-review')
     expect(afterImport?.source).toBe('Imported')
 
     // Rejects collision on existing skill name
     await expect(
-      importDesignSkill({ mode: 'paste', name: 'a11y-wcag-aa', value: '# Dup' }, root),
+      importDesignSkill({ mode: 'paste', name: 'custom-review', value: '# Dup' }, root),
     ).rejects.toThrow('already exists')
 
     // Rejects built-in shadowing
@@ -235,16 +235,16 @@ describe('design-system', () => {
     expect(() => removeDesignSkill('linked-dir', root)).toThrow('Symlinks')
     expect(existsSync(sentinel)).toBe(true)
 
-    installCuratedSkill('anti-slop-ui', root)
+    installCuratedSkill('component-library', root)
     expect(
-      listDesignSkills(root).installed.find((s) => s.name === 'anti-slop-ui')?.source,
+      listDesignSkills(root).installed.find((s) => s.name === 'component-library')?.source,
     ).toBe('Curated')
 
     expect(() => removeDesignSkill('irsim-design', root)).toThrow('built-in')
     expect(() => removeDesignSkill('../evil', root)).toThrow('Invalid')
 
-    removeDesignSkill('a11y-wcag-aa', root)
-    expect(existsSync(join(root, '.agents', 'skills', 'a11y-wcag-aa'))).toBe(false)
+    removeDesignSkill('custom-review', root)
+    expect(existsSync(join(root, '.agents', 'skills', 'custom-review'))).toBe(false)
   })
 
   test('skills API validates content-type, origin, and import mode', async () => {
