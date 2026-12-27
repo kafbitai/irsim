@@ -1,6 +1,6 @@
 import { BOARD_NAME, boardExists, boardNameOf } from '../../../../../lib/board-name'
 import { readCanvasPages } from '../../../../../lib/canvas-pages'
-import { runChecks, targetOf } from '../../../../../lib/check-route'
+import { checkBoardRoute, targetOf } from '../../../../../lib/check-route'
 import { designDir } from '../../../../../lib/design-dir'
 
 export const dynamic = 'force-dynamic'
@@ -17,5 +17,5 @@ export async function POST(
   const placed = (await readCanvasPages())
     .flatMap((page) => page.boards)
     .find((board) => board.name === name)
-  return runChecks(request, [targetOf(name, placed, designDir())])
+  return checkBoardRoute(request, targetOf(name, placed, designDir()))
 }

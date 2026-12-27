@@ -89,6 +89,7 @@ describe('bridge', () => {
         if (request.url === '/api/boards/Leads/check' && request.method === 'POST') {
           return json([{ board: 'Leads', ok: true, ms: 5, errors: [], warnings: [] }])
         }
+        if (request.url?.startsWith('/api/pages/sales/check') && request.method === 'POST') return json([])
         if (request.url === '/api/comments/release' && request.method === 'POST') {
           return json({ ok: true })
         }
@@ -385,6 +386,13 @@ describe('bridge', () => {
     expect(out).toBe(
       ['Format problems:', '1 other warning, run design_canvas lint to list them', 'Leads ok 5 ms · no screenshot'].join('\n'),
     )
+  })
+
+  it('asks for the rest of a page check only with --rest', async () => {
+    const paths = () => received.map(({ path }) => path).filter((path) => path.startsWith('/api/pages/sales/check'))
+    await bridge(['tool', 'check', '--page', 'sales', '--cwd', ROOT])
+    await bridge(['tool', 'check', '--page', 'sales', '--rest', '--cwd', ROOT])
+    expect(paths()).toEqual(['/api/pages/sales/check?rest=0', '/api/pages/sales/check?rest=1'])
   })
 
   it('adds the irsim skills to a Codex session start', async () => {

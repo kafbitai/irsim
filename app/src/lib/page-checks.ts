@@ -692,6 +692,10 @@ const exceptionMatches = (ex: RuleException, finding: PageCheckFinding): boolean
   return true
 }
 
+/** The index of each exception that matches one of the findings. */
+export const matchedExceptions = (findings: PageCheckFinding[], { exceptions }: PageCheckConfig): number[] =>
+  exceptions.flatMap((ex, index) => (findings.some((finding) => exceptionMatches(ex, finding)) ? [index] : []))
+
 /** Formats a single finding line with source location and theme when present. */
 export const formatFindingLine = (finding: PageCheckFinding): string => {
   const prefix = finding.source ? `${finding.source} ` : ''

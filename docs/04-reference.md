@@ -239,11 +239,11 @@ The tool an agent uses from its session. `action` is required.
 | `comments` | `status`, `page` (optional) | Lists comments. Without `status` it leaves out resolved ones. `status` is `draft`, `queued`, `delivered` or `resolved` |
 | `reply` | `id`, `body` | Replies to a comment |
 | `resolve` | `id`, `body` (optional) | Resolves a comment, after replying with `body` when given |
-| `check` | `board` or `page`, not both | Renders the boards in headless Chromium and reports errors, warnings and a screenshot path. The lint problems of the design folder come first |
+| `check` | `board` or `page`, not both. `rest` (optional, with `page`) | Renders the boards in headless Chromium and reports errors, warnings and a screenshot path. The lint problems of the design folder come first |
 | `lint` | none | Lists the same problems as `irsim lint` |
 | `doctor` | none | Runs the same checks as `irsim doctor` |
 
-There is no `irsim check` command. From a shell, use `irsim bridge tool --action check --board <name>` with the canvas running.
+There is no `irsim check` command. From a shell, use `irsim bridge tool --action check --board <name>` with the canvas running, or `--page <id>` with an optional `--rest`.
 
 A board passes `check` with no error and no warning. Errors are board runtime errors, page errors, console errors and failed requests. The warnings are an empty board, `layout: the content is ... px are cut off`, which means the board renders larger than its frame, and what the page checks find.
 
@@ -251,6 +251,9 @@ The page checks measure the rendered board: `text-contrast`, `disabled-not-marke
 
 - `checks` in `design/rules.json` sets the level of each one, `warning` by default, and `exceptions` leaves out a finding with a reason.
 - They run apart from the board's own code, so a board cannot replace the functions they use, and its content security policy does not stop them. They measure what the board shows, and the board decides that. A warning that starts with `page checks: not finished` gives the reason when they stop early.
-- A board that does not answer in 45 s is an error, and the check goes on with the others. A page check ends after 110 s: it returns the boards that are done, and each of the others has the warning `not checked`. Check those one by one.
+- A board that does not answer in 45 s is an error, and the check goes on with the others. A board that is not ready after 15 s is loaded once more before it is an error.
+- A page check ends after 110 s. It returns the boards that are done, and a warning on the page says how many are `not checked` and which call checks them: the same `check` with `rest: true`. Repeat it until the warning is gone.
+- With `rest: true` a page check skips each board that has a check of its current version. A board is checked again when its file, a board it imports, a shared file, its size or props, or the checks and exceptions in `design/rules.json` changed since. The answer names the skipped boards that had errors or warnings. The server keeps this in memory, so after a restart `rest: true` checks every board. A check of the page without `rest` starts again from the first board.
+- A page check also warns about an exception for a page check in `design/rules.json` that matches nothing. It does so when every board the exception can apply to has a finished check. For a `match` such as `Dialog:12` those are `Dialog` and the boards that import it.
 - A board with a `theme` option is measured in light and dark. A board that only imports other boards, with `theme` as its one option, shows one fixed state and is measured in its default theme.
 - When a page is checked, a problem that several boards share is listed once, on the first of them, with the number of boards.
