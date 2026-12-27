@@ -68,7 +68,7 @@ export const climbSeat = (council: Council, climb: Climb, seat: number): { text:
   if (run.state === 'limit') return { ...known, text: limitText(run), fill: 100, turns: false }
   if (run.state === 'failed') return { ...known, text: 'No verdict', fill: 100, turns: false }
   if (run.state === 'stopped') return { ...known, text: 'Stopped', fill: 0, turns: false }
-  if (!verdict) return { text: 'Waiting', fill: 0, turns: false }
+  if (!verdict || isDropped(climb, seat, round)) return { text: 'Waiting', fill: 0, turns: false }
   const old = comparedWith(climb)?.version.verdicts[seat]
   return { ...known, text: old ? `Overall ${verdict.overall}, was ${old.overall}` : 'Verdict is in', fill: 100, turns: false }
 }

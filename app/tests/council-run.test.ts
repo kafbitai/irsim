@@ -17,7 +17,8 @@ mock.module('../src/lib/council/evidence', () => ({
 const { councilNow, decideClimb, dropSeat, runSeatAgain, skipSeat, startCouncil, stopCouncil } = await import('../src/lib/council/council-run')
 const { latestCouncil, saveCouncil } = await import('../src/lib/council/council-store')
 const { listComments, upsertSession } = await import('../src/lib/comments-store')
-const { isAtGoal, isKept, judgingSeats, tooFewSeats, whyLost } = await import('../src/lib/council/climb-rule')
+const { isAtGoal, isDropped, isKept, judgingSeats, tooFewSeats, whyLost } = await import('../src/lib/council/climb-rule')
+const { climbRows, climbSeat } = await import('../src/canvas/council/climb-model')
 const { codex } = await import('../src/lib/council/agents/codex')
 const { POST } = await import('../src/app/api/council/route')
 
@@ -276,8 +277,19 @@ describe('climb seats, rules, and codex effort flag', () => {
     const back = await runSeatAgain('k_drop1', 1)
     expect(back).not.toBe('busy')
     const brought = (await councilNow('k_drop1'))!
-    expect(brought.climb?.dropped?.[1]).toBeNull()
-    expect(brought.climb?.again[1]).toBeNull()
+    const climb = brought.climb!
+    expect(climb.dropped?.[1]).toBeNull()
+    expect(climb.again[1]).toBeNull()
+    // Past round 1 keeps its dropped state and judging count, while round 2 is active again.
+    expect(isDropped(climb, 1, 1)).toBe(true)
+    expect(isDropped(climb, 1, 2)).toBe(false)
+    expect(judgingSeats(brought, climb, 1)).toEqual([0, 2])
+    expect(judgingSeats(brought, climb, 2)).toEqual([0, 1, 2])
+    const rows = climbRows(brought, climb)
+    expect(rows[0]?.scores[1]).toEqual({ now: '7', delta: '' })
+    expect(rows[1]?.scores[1]).toEqual({ now: '', delta: 'Dropped' })
+    expect(rows[1]?.pick).toBe('2 of 2 new')
+    expect(rows[1]?.why).toBe('Kept. OpenCode was dropped')
   })
 
   it('passes --effort to codex exec instead of deprecated -c model_reasoning_effort', () => {
@@ -321,7 +333,11 @@ describe('climb seats, rules, and codex effort flag', () => {
     expect(typeof backPaused).toBe('object')
     expect((backPaused as Council).state).toBe('paused')
     expect((backPaused as Council).climb?.dropped?.[1]).toBeNull()
+    expect(isDropped((backPaused as Council).climb!, 1)).toBe(false)
+    expect(isDropped((backPaused as Council).climb!, 1, 1)).toBe(true)
+    expect(climbSeat(backPaused as Council, (backPaused as Council).climb!, 1).text).toBe('Waiting')
     expect((backPaused as Council).seats[1]?.run.state).toBe('waiting')
+    expect(await runSeatAgain('k_pauseguard', 1)).toBe('busy')
     expect(await runSeatAgain('k_pauseguard', 0)).toBe('busy')
     expect(typeof (await skipSeat('k_pauseguard', 1))).toBe('string')
     expect(typeof (await dropSeat('k_pauseguard', 1))).toBe('string')

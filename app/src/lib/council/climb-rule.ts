@@ -16,10 +16,11 @@ export const comparedWith = (climb: Climb, round = climb.versions.length - 1): {
 /** One run of one seat. A `score` run goes to the version `of`, and `again` is the second score of the kept version. */
 export type SeatJob = { kind: 'score'; of: number; again?: true } | { kind: 'pick'; of: number }
 
-/** Whether a seat was dropped in or before `round`. */
-export const isDropped = (climb: Climb, seat: number, round = climb.versions.length - 1): boolean => {
+/** Whether a seat was dropped in or before `round`, or is currently dropped when `round` is omitted. */
+export const isDropped = (climb: Climb, seat: number, round?: number): boolean => {
+  if (round !== undefined && climb.versions[round]?.dropped?.[seat]) return true
   const from = climb.dropped?.[seat]
-  return typeof from === 'number' && from <= round
+  return typeof from === 'number' && (round === undefined || from <= round)
 }
 
 /** Whether a seat was skipped in `round`. */

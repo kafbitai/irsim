@@ -339,15 +339,34 @@ export const runSeatAgain = async (id: string, seat: number, setup?: SeatSetup, 
   if (!dropped && !skipped && (target.run.state === 'done' || target.run.state === 'working' || target.run.state === 'waiting')) return 'busy'
   live.set(id, entry)
   if (climb && dropped) {
+    const from = climb.dropped?.[seat]
+    if (typeof from === 'number') {
+      const last = climb.versions.length - 1
+      for (let round = from; round <= last; round++) {
+        const version = climb.versions[round]
+        if (!version) continue
+        if (round < last || (version.result !== 'open' && climb.step !== 'baseline')) {
+          version.dropped ??= Array.from({ length: entry.council.seats.length }, () => false)
+          version.dropped[seat] = true
+        }
+      }
+    }
     if (climb.dropped) climb.dropped[seat] = null
-    forgetSeat(climb, seat)
+    const kept = keptIndex(climb)
+    const open = climb.versions.at(-1)
+    climb.again[seat] = null
+    if (climb.versions[kept]) climb.versions[kept].verdicts[seat] = null
+    if (open && open.result === 'open') {
+      open.verdicts[seat] = null
+      open.picks[seat] = null
+    }
   } else if (climb && skipped) {
     const version = climb.versions.at(-1)
     if (version?.skipped) version.skipped[seat] = false
   }
   if (setup) {
     const same = setup.agent === target.agent && setup.model === target.model && setup.effort === target.effort
-    if (climb && !same && !dropped) forgetSeat(climb, seat)
+    if (climb && !same) forgetSeat(climb, seat)
     entry.council.seats[seat] = { ...setup, run: target.run }
   }
   if (climb && dropped && (paused || !judging)) {

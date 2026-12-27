@@ -36,6 +36,8 @@ export type ClimbVersion = {
   newIsA: boolean[]
   /** Seats skipped in this version only. Their scores stay readable and do not count. */
   skipped?: boolean[]
+  /** Seats dropped in this version, kept so bringing a seat back does not rewrite past rounds. */
+  dropped?: boolean[]
   /** Why a round was reverted or not decided. */
   why?: string
 }
