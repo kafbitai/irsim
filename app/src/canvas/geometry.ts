@@ -1,7 +1,7 @@
 import type { Device } from '../lib/device-frame'
 import type { CanvasSection, PageManifest } from './types'
 
-export const MIN_SCALE = 0.02
+export const MIN_SCALE = 0.01
 export const MAX_SCALE = 2
 export const TITLE_BAR = 48
 /** Frame names and the labels of sub-sections are hidden below this scale. */

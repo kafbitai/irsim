@@ -78,6 +78,7 @@ export function placeClusters(
   groups: ClusterGroup[],
   boards: PlacedBoard[],
   rooms: ReadonlyMap<string, number>,
+  sectionBounds: ReadonlyMap<string, Rect> = new Map(),
 ): { clusters: NamedCluster[]; under: Map<string, number> } {
   const byName = new Map(boards.map((board) => [board.name, board]))
   const under = new Map<string, number>()
@@ -100,11 +101,13 @@ export function placeClusters(
   const clusters = standing.map((cluster) => {
     const { x, y } = cluster.bounds
     const strip = { x, y: y - cluster.room, width: Infinity, height: cluster.room }
+    const section = cluster.section !== null ? sectionBounds.get(cluster.section) : undefined
     const next = [
       ...boards.filter((board) => board.x > x && intersects(strip, board)),
       ...standing.flatMap(({ bounds }) => (bounds.x > x && Math.abs(bounds.y - y) < Math.max(cluster.room, 1) ? [bounds] : [])),
     ]
-    return { ...cluster, reach: Math.min(...next.map((rect) => rect.x)) - x }
+    const edge = section ? section.x + section.width : Infinity
+    return { ...cluster, reach: Math.min(edge, ...next.map((rect) => rect.x)) - x }
   })
   return { clusters, under }
 }

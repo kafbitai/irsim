@@ -57,6 +57,15 @@ body {
 @utility cluster-name {
   container: cluster-name / size;
 }
+/* Hides a cluster name when its available width cannot fit at least 6 characters (canvas/cluster-names.tsx). */
+@custom-variant cluster-name-narrow {
+  @container cluster-name-fit (width < 56px) {
+    @slot;
+  }
+}
+@utility cluster-name-fit {
+  container: cluster-name-fit / inline-size;
+}
 
 /*
  * The canvas chrome in dark. Dark is the default and light is the stored exception, see

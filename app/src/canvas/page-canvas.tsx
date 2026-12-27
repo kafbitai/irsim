@@ -444,8 +444,9 @@ export function PageCanvas({
   )
   const named = useMemo(() => {
     const bounds = placedSectionList.map((placed) => placed.bounds)
+    const sectionBounds = new Map(placedSectionList.map((placed) => [placed.section.id, placed.bounds]))
     const rooms = nameRooms(boards, bounds)
-    return { rooms, ...placeClusters(groups, boards, rooms) }
+    return { rooms, ...placeClusters(groups, boards, rooms, sectionBounds) }
   }, [boards, groups, placedSectionList])
   const placedRef = useRef(placedSectionList)
   useEffect(() => {

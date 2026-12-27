@@ -22,8 +22,10 @@ const screens = (section: string): PlacedBoard[] =>
   )
 const place = (boards: PlacedBoard[], sections: CanvasSection[]) => {
   const sectionOf = Object.fromEntries(boards.flatMap((board) => (board.section ? [[board.name, board.section]] : [])))
-  const areas = placedSections(sections, boards).map((placed) => placed.bounds)
-  return placeClusters(clusterGroups(boards, sectionOf, sections), boards, nameRooms(boards, areas))
+  const placed = placedSections(sections, boards)
+  const areas = placed.map((entry) => entry.bounds)
+  const sectionBounds = new Map(placed.map((entry) => [entry.section.id, entry.bounds]))
+  return placeClusters(clusterGroups(boards, sectionOf, sections), boards, nameRooms(boards, areas), sectionBounds)
 }
 const arranged = () => arrangeContent([...screens('Desk'), ...screens('Shop')], [{ id: 'Desk', title: 'Desk' }, { id: 'Shop', title: 'Shop' }])!
 
@@ -70,5 +72,19 @@ describe('placeClusters', () => {
       const beside = boards.filter((board) => board.x > bounds.x + bounds.width && board.y < bounds.y && board.y + board.height > bounds.y - room)
       for (const board of beside) expect(bounds.x + reach).toBeLessThanOrEqual(board.x)
     }
+  })
+
+  it('stops a name at the right edge of its section, and leaves it free outside a section', () => {
+    const { boards, sections } = arranged()
+    const placed = placedSections(sections, boards)
+    const sectionBounds = new Map(placed.map((entry) => [entry.section.id, entry.bounds]))
+    const { clusters } = place(boards, sections)
+    for (const cluster of clusters) {
+      const section = sectionBounds.get(cluster.section!)!
+      expect(cluster.bounds.x + cluster.reach).toBeLessThanOrEqual(section.x + section.width)
+    }
+    const free = arrangeContent(screens('Desk'), [])!.boards
+    const { clusters: freeClusters } = place(free, [])
+    expect(freeClusters.some((cluster) => !Number.isFinite(cluster.reach))).toBe(true)
   })
 })
