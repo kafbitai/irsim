@@ -7,7 +7,7 @@ import { Badge, type BadgeTone, cn } from '../../ui'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/components/ui/popover'
 import { ChevronDown, ChevronLeft } from '../../ui/icons'
 import { Segments } from '../segments'
-import { AreaMarkers, AreaOutline, HeatLayer, LEVELS } from './heat-layer'
+import { AreaMarkers, AreaOutline, HeatLayer } from './heat-layer'
 import { baseText, BLINK_MS, groupsOf, hiddenText, type Side, statusLabel, type View, VIEWS, whyText } from './model'
 import { ACTION, Message, Stage } from './stage'
 import { type HeatResult, type LoadHeat, useHeat } from './use-heat'
@@ -286,13 +286,18 @@ export function ChangesView({
           ) : null}
           {heating ? (
             <div className={TOOLS}>
-              <span className="text-xs text-muted-foreground">Pixels changed in each square</span>
-              <span className="inline-flex items-center gap-1.5 text-xs">
-                Few
-                {LEVELS.map((opacity) => (
-                  <span key={opacity} className="h-3.5 w-[18px] rounded-[3px] bg-highlight" style={{ opacity }} />
-                ))}
-                All
+              <span className="text-xs text-muted-foreground">How much changed</span>
+              <span className="inline-flex items-center gap-2 text-xs">
+                Little
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-24 rounded-full"
+                  style={{
+                    background:
+                      'linear-gradient(to right, color-mix(in srgb, var(--highlight) 8%, transparent), color-mix(in srgb, var(--highlight) 70%, transparent))',
+                  }}
+                />
+                A lot
               </span>
               <Segments
                 label="Version under the heat map"
