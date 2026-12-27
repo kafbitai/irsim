@@ -6,10 +6,13 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 
 /** The thumbnail is for a page that is zoomed out, and the picture for a closer look. */
-export const SIZES = {
+const SIZES = {
   thumb: { suffix: '-s', width: 240, height: 800, quality: 40 },
   picture: { suffix: '', width: 720, height: 2400, quality: 75 },
 }
+/** For a card of the changes view, about 550 px wide, on a screen with two pixels for each. */
+const LARGE = { suffix: '-l', width: 1440, height: 4800, quality: 75 }
+export const sizesOf = ({ sharp }) => (sharp ? { ...SIZES, large: LARGE } : SIZES)
 const READY_TIMEOUT_MS = 15_000
 
 export const BROWSER_FLAGS = [
@@ -31,6 +34,7 @@ export const BROWSER_FLAGS = [
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -46,13 +50,14 @@ const TYPES = {
   '.woff2': 'font/woff2',
 }
 
-/** Serves the exported folder to the browser on this machine, because modules do not load from file://. */
-export const serve = async (root) => {
+/** Serves the exported folder and the `documents` by path to the browser on this machine, because modules do not load from file://. */
+export const serve = async (root, documents) => {
   const server = createServer((request, response) => {
     let content
     try {
-      const file = normalize(join(root, decodeURIComponent(new URL(request.url, 'http://localhost').pathname)))
-      if (file.startsWith(root + sep)) content = readFileSync(file)
+      const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+      const file = normalize(join(root, path))
+      if (file.startsWith(root + sep)) content = documents.get(path) ?? readFileSync(file)
       if (content) {
         response.setHeader('content-type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream')
         // The site does not change while its pictures are made, and every board loads the same runtime.
@@ -144,13 +149,13 @@ export const openTab = async ({ send, listeners }, origin) => {
       listeners.delete(session)
       await close()
     },
-    picture: async (path, { width, height }) => {
+    picture: async (path, { width, height, sharp }) => {
       await inTime(render(path, width, height), `not ready after ${READY_TIMEOUT_MS / 1000} s`)
       const files = {}
-      for (const [size, { suffix, quality, ...most }] of Object.entries(SIZES)) {
+      for (const [size, { quality, ...most }] of Object.entries(sizesOf({ sharp }))) {
         const clip = { x: 0, y: 0, width, height, scale: Math.min(1, most.width / width, most.height / height) }
         const shot = send('Page.captureScreenshot', { format: 'webp', quality, clip }, session)
-        files[size] = { suffix, content: Buffer.from((await inTime(shot, 'the browser did not return a picture')).data, 'base64') }
+        files[size] = Buffer.from((await inTime(shot, 'the browser did not return a picture')).data, 'base64')
       }
       return files
     },

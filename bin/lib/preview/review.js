@@ -6,11 +6,12 @@
 window.irsimReview = (kit) => {
   'use strict'
 
-  const { changes, title, pages, el, number, track, createMountQueue, renderPage, zoomOnWheel, leaveView, boardHash, pageHash, frameUrl, entryOf, onResize, onLeave } = kit
+  const { changes, title, pages, el, number, track, createMountQueue, renderPage, zoomOnWheel, leaveView, boardHash, pageHash, frameUrl, notLoaded, oldPictures, entryOf, onResize, onLeave } = kit
 
   const SVG = 'http://www.w3.org/2000/svg'
   const BLINK_MS = 800
   const SETTLE_MS = 15_000
+  const POINT_MS = 150
   const compared = changes.status === 'compared'
   const list = (value) => (compared && Array.isArray(value) ? value : [])
   const STATUS = {
@@ -39,7 +40,14 @@ window.irsimReview = (kit) => {
 
   // What changed. A board that inherited its change has the size it had before, or it would count as edited.
   const items = new Map()
-  const add = (status, before, after, why = []) => {
+  const versionOf = (side, version) => side && {
+    ...side,
+    frame: frameUrl(side.name, version),
+    pictures: version === 'before' ? oldPictures[side.name] : entryOf(undefined, side.name)?.board,
+  }
+  const add = (status, old, current, why = []) => {
+    const before = versionOf(old, 'before')
+    const after = versionOf(current, 'after')
     const { name, page } = after ?? before
     items.set(name, { name, title: titleOf(after ?? before), page, status, before, after, changes: why })
   }
@@ -56,7 +64,7 @@ window.irsimReview = (kit) => {
       if (!entry) continue
       const { width, height } = entry.board
       const side = { name, title: entry.board.title, page: entry.page.id, width: number(width, 1440), height: number(height, 900) }
-      add('reached', { ...side, frame: `base/b/?board=${encodeURIComponent(name)}` }, { ...side, frame: frameUrl(name) }, [...causes])
+      add('reached', side, side, [...causes])
     }
   }
 
@@ -200,59 +208,112 @@ window.irsimReview = (kit) => {
   const message = (heading, text, action) =>
     el('main', { class: 'hr-msg' }, el('span', { class: 'hr-msg-title', text: heading }), el('span', { class: 'hr-msg-text', text }), action && button({ class: 'hr-btn', text: action.label, onclick: action.run }))
 
-  /** One version of a board in a box of the size `resize` gives. The frame exists only while it is mounted. */
-  const liveFrame = (side, label) => {
+  /** How many pixels wide a picture is. `width` and `height` are the most it has, as in `sizesOf` of `draw-picture.mjs`. */
+  const pictureWidth = (side, width, height) => Math.round(side.width * Math.min(1, width / side.width, height / side.height))
+
+  /**
+   * One version of a board in a box of the size `resize` gives. The frame exists only while it is mounted, and
+   * until it is ready the box shows the picture of the board, when the site has one. `onNoPicture` runs when that
+   * picture does not load. With `usable`, the frame starts when somebody points at the picture or chooses it.
+   */
+  const liveFrame = (side, label, { usable = false, onNoPicture = () => {} } = {}) => {
+    const { picture, large } = side.pictures ?? {}
     const veil = el('div', { class: 'hr-veil' })
     const box = el('div', { class: 'hr-frame' }, veil)
+    const image = picture && el('img', { class: 'hr-picture', alt: '', decoding: 'sync', loading: 'lazy', src: picture, srcset: large && `${picture} ${pictureWidth(side, 720, 2400)}w, ${large} ${pictureWidth(side, 1440, 4800)}w` })
+    const use = image && usable && button({ class: 'hr-use', 'aria-label': `Use ${titleOf(side)}, ${label}` })
     let frame = null
     let scale = 1
+    let wait
+    let hasPicture = Boolean(image)
+    const cover = (text = '', tone = '', ...more) => {
+      veil.hidden = false
+      veil.className = `hr-veil ${tone}`
+      veil.replaceChildren(text, ...more)
+    }
     const place = () => {
       if (frame) Object.assign(frame.style, { width: `${side.width}px`, height: `${side.height}px`, transform: `scale(${scale})` })
     }
     const unmount = () => {
+      clearTimeout(wait)
       frame?.remove()
       frame = null
-      veil.hidden = false
-      veil.textContent = 'Loading board…'
-      veil.classList.remove('is-error')
+      cover()
+      veil.hidden = hasPicture
+      // Moving a button that is there already would take the keyboard focus from it.
+      if (hasPicture && image.parentNode !== box) veil.before(image, ...(use ? [use] : []))
+    }
+    const mount = (done = () => {}) => {
+      unmount()
+      const timer = setTimeout(() => {
+        if (frame === mounted && !veil.hidden) cover('Still loading')
+        done()
+      }, 8000)
+      const settle = () => {
+        clearTimeout(timer)
+        done()
+      }
+      const mounted = el('iframe', { title: `${titleOf(side)}, ${label}` })
+      frame = mounted
+      place()
+      const stop = (...content) => {
+        if (frame === mounted) {
+          // What is under the message would show at its round corners.
+          mounted.style.visibility = 'hidden'
+          image?.remove()
+          use?.remove()
+          cover(...content)
+        }
+        settle()
+      }
+      track(frame, {
+        frame,
+        ready() {
+          if (frame === mounted) {
+            veil.hidden = true
+            const chosen = use && document.activeElement === use
+            image?.remove()
+            use?.remove()
+            if (chosen) mounted.focus()
+          }
+          settle()
+        },
+        error: (text) => stop(text || 'This board failed to render', 'is-error'),
+        gone: () => stop(el('span', { text: notLoaded }), '', button({ class: 'hr-btn', text: 'Reload', onclick: () => location.reload() })),
+      })
+      frame.src = side.frame
+      box.prepend(frame)
+    }
+    image?.addEventListener('error', () => {
+      if (!hasPicture) return
+      hasPicture = false
+      image.remove()
+      use?.remove()
+      if (frame) return
+      cover()
+      onNoPicture()
+    })
+    if (use) {
+      const start = () => frame ?? mount()
+      use.addEventListener('click', start)
+      // Passing over a card while the page scrolls does not start it.
+      use.addEventListener('pointerenter', ({ pointerType }) => {
+        if (pointerType === 'mouse') wait = setTimeout(start, POINT_MS)
+      })
+      use.addEventListener('pointerleave', () => clearTimeout(wait))
     }
     unmount()
     return {
       node: box,
+      hasPicture: () => hasPicture,
       resize(next) {
         scale = next
         box.style.width = `${side.width * scale}px`
         box.style.height = `${side.height * scale}px`
+        image?.setAttribute('sizes', `${Math.round(side.width * scale)}px`)
         place()
       },
-      mount(done = () => {}) {
-        unmount()
-        const timer = setTimeout(done, 8000)
-        const settle = () => {
-          clearTimeout(timer)
-          done()
-        }
-        frame = el('iframe', { title: `${titleOf(side)}, ${label}` })
-        const mounted = frame
-        place()
-        track(frame, {
-          frame,
-          ready() {
-            if (frame === mounted) veil.hidden = true
-            settle()
-          },
-          error(text) {
-            if (frame === mounted) {
-              veil.hidden = false
-              veil.classList.add('is-error')
-              veil.textContent = text || 'This board failed to render'
-            }
-            settle()
-          },
-        })
-        frame.src = side.frame
-        box.prepend(frame)
-      },
+      mount,
       unmount,
     }
   }
@@ -272,7 +333,10 @@ window.irsimReview = (kit) => {
     node.append(el('div', { class: 'hr-phone-only hr-switch' }, includeSwitch()))
     for (const item of edited.flatMap((group) => group.items)) {
       const sides = [item.before && { side: item.before, label: 'Before' }, item.after && { side: item.after, label: 'After' }].filter(Boolean)
-      const frames = sides.map(({ side, label }) => ({ ...liveFrame(side, label), label }))
+      const frames = sides.map(({ side, label }) => {
+        const frame = liveFrame(side, label, { usable: true, onNoPicture: () => queue.add(frame.node, frame.mount) })
+        return { ...frame, label }
+      })
       const pair = el('div', { class: 'hr-pair' }, frames.map((frame) => el('div', { class: 'hr-side' }, el('span', { class: 'hr-small', text: frame.label }), frame.node)))
       const card = el(
         'article',
@@ -285,7 +349,7 @@ window.irsimReview = (kit) => {
       pairs.push({ widest: Math.max(...sides.map(({ side }) => side.width)), frames })
       for (const frame of frames) {
         starts.set(frame.node, frame)
-        queue.add(frame.node, frame.mount)
+        if (!frame.hasPicture()) queue.add(frame.node, frame.mount)
       }
     }
     if (include === 'all' && files.length > 0) {
@@ -332,7 +396,7 @@ window.irsimReview = (kit) => {
         const frame = starts.get(box)
         if (isIntersecting || !box.querySelector('iframe')) continue
         frame.unmount()
-        queue.add(box, frame.mount)
+        if (!frame.hasPicture()) queue.add(box, frame.mount)
       }
     }, { root: node, rootMargin: '4000px' })
     for (const box of starts.keys()) far.observe(box)

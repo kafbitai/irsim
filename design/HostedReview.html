@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hosted review</title>
-<!-- Source: bin/lib/preview/review.js, bin/lib/preview/review.css, and renderPage in bin/lib/preview/preview.js with marks. Props: view (changes, all, board), at (how far the changes are scrolled), include (edited, all), search, state, opened (unchanged, affected), size. Prop pictures: some for a build that draws only a part of the boards, not built. -->
+<!-- Source: bin/lib/preview/review.js, bin/lib/preview/review.css, and renderPage in bin/lib/preview/preview.js with marks. Props: view (changes, all, board), at (how far the changes are scrolled), include (edited, all), search, state, opened (unchanged, affected), size. Prop frames: how a card of the changes view loads (live; picture, which looks the same until the board is used, with the keyboard focus on the first one; waiting, a box of the right size; slow, after 8 seconds; gone, a file that is not there any more). Prop pictures: some for a build that draws only a part of the boards, not built. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -39,6 +39,11 @@ body{margin:0}
 .hr-side{display:flex;flex-direction:column;gap:6px;min-width:0}
 .hr-frame{position:relative;overflow:hidden;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--border-strong)}
 .hr-layer{position:absolute;left:0;top:0;width:720px;height:520px;transform-origin:0 0}
+.hr-veil{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;padding:16px;background:var(--secondary);font-size:13px;text-align:center;color:var(--muted-foreground)}
+.hr-veil .hr-btn{color:var(--foreground)}
+.hr .hr-use{position:absolute;inset:0;margin:0;padding:0;border:0;border-radius:10px;background:transparent}
+.hr .hr-use:focus-visible{outline-offset:-2px}
+.hr-ring{position:absolute;inset:0;border:2px solid var(--ring);border-radius:10px;pointer-events:none}
 .hr-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px 6px 16px;border-top:1px solid var(--border)}
 .hr-intro{display:flex;flex-direction:column;gap:2px;padding:12px 16px}
 .hr-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:24px;text-align:center}
@@ -116,7 +121,7 @@ body{margin:0}
 <sc-for list="{{cards}}" as="c">
 <article class="hr-card">
 <div class="hr-top"><h2 class="hr-name">{{c.name}}</h2><span class="hr-tag" style="background:{{c.tagBg}};color:{{c.tagFg}}">{{c.tag}}</span><sc-if value="{{wide}}"><span class="hr-note hr-cut">{{c.why}}</span></sc-if><sc-if value="{{phone}}"><span style="flex:1"></span></sc-if><sc-if value="{{c.pair}}"><a class="hr-btn" href="HostedReviewCompare.html" aria-label="Compare {{c.name}}">Compare</a></sc-if><sc-if value="{{c.single}}"><button type="button" class="hr-btn" aria-label="Open {{c.name}}">Open</button></sc-if></div>
-<div class="hr-pair"><sc-for list="{{c.sides}}" as="s"><div class="hr-side"><span class="hr-note" style="font-size:12px">{{s.label}}</span><div class="hr-frame" style="width:{{fw}}px;height:{{fh}}px"><div class="hr-layer" style="transform:scale({{scale}})"><import name="CanvasChangeSample" version="{{s.version}}" theme="{{theme}}"></import></div></div></div></sc-for></div>
+<div class="hr-pair"><sc-for list="{{c.sides}}" as="s"><div class="hr-side"><span class="hr-note" style="font-size:12px">{{s.label}}</span><div class="hr-frame" style="width:{{fw}}px;height:{{fh}}px"><sc-if value="{{waits}}"><div class="hr-veil"><sc-if value="{{veil}}"><span>{{veil}}</span></sc-if><sc-if value="{{gone}}"><button type="button" class="hr-btn">Reload</button></sc-if></div></sc-if><sc-if value="{{shows}}"><div class="hr-layer" style="transform:scale({{scale}})"><import name="CanvasChangeSample" version="{{s.version}}" theme="{{theme}}"></import></div></sc-if><sc-if value="{{s.picture}}"><button type="button" class="hr-use" aria-label="Use {{c.name}}, {{s.label}}"></button></sc-if><sc-if value="{{s.focus}}"><span class="hr-ring" aria-hidden="true"></span></sc-if></div></div></sc-for></div>
 </article>
 </sc-for>
 <sc-if value="{{showReached}}">
@@ -141,10 +146,10 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline","onlyAffected"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"opened":{"editor":"enum","default":"unchanged","options":["unchanged","affected"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"ready","options":["ready","none","noBaseline","onlyAffected"]},"at":{"editor":"enum","default":"changed","options":["changed","new","reached"]},"view":{"editor":"enum","default":"changes","options":["changes","all","board"]},"search":{"editor":"enum","default":"closed","options":["closed","open","results","empty"]},"include":{"editor":"enum","default":"edited","options":["edited","all"]},"pictures":{"editor":"enum","default":"done","options":["done","some"]},"frames":{"editor":"enum","default":"live","options":["live","picture","waiting","slow","gone"]},"opened":{"editor":"enum","default":"unchanged","options":["unchanged","affected"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, state, at, size, view, search, include, pictures, opened } = this.props
+    const { theme, state, at, size, view, search, include, pictures, opened, frames } = this.props
     const phone = size === 'phone'
     const onlyAffected = state === 'onlyAffected'
     const ready = state === 'ready'
@@ -244,7 +249,12 @@ class Component extends BoardLogic {
       scale,
       fw: Math.round(720 * scale),
       fh: Math.round(520 * scale),
-      cards: cards.slice(from),
+      // A picture looks as the live board does. The first one has the keyboard focus here.
+      cards: cards.slice(from).map((card, index) => ({ ...card, sides: card.sides.map((side, at) => ({ ...side, picture: frames === 'picture', focus: frames === 'picture' && index === 0 && at === 0 })) })),
+      shows: frames === 'live' || frames === 'picture',
+      waits: frames === 'waiting' || frames === 'slow' || frames === 'gone',
+      gone: frames === 'gone',
+      veil: { slow: 'Still loading', gone: 'This board did not load. This preview may have a newer version.' }[frames] || '',
       showReached: all,
       editedOnly: !all,
       editedCount: onlyAffected ? 0 : 5,

@@ -4563,6 +4563,11 @@
           "parent": "hosted-review"
         },
         {
+          "id": "hosted-review-loading",
+          "title": "How the boards load",
+          "parent": "hosted-review"
+        },
+        {
           "id": "hosted-review-states",
           "title": "Nothing to review",
           "parent": "hosted-review"
@@ -4834,6 +4839,78 @@
           "width": 1440,
           "height": 900,
           "section": "hosted-review-search"
+        },
+        {
+          "name": "HostedReviewWaiting",
+          "title": "Hosted review: boards that start",
+          "x": 4300,
+          "y": 5284,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-loading"
+        },
+        {
+          "name": "HostedReviewWaitingDark",
+          "title": "Hosted review: boards that start, dark",
+          "x": 5820,
+          "y": 5284,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-loading"
+        },
+        {
+          "name": "HostedReviewSlow",
+          "title": "Hosted review: slow boards",
+          "x": 7340,
+          "y": 5284,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-loading"
+        },
+        {
+          "name": "HostedReviewPicture",
+          "title": "Hosted review: a picture with the keyboard focus",
+          "x": 4300,
+          "y": 6264,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-loading"
+        },
+        {
+          "name": "HostedReviewNotLoaded",
+          "title": "Hosted review: boards that did not load",
+          "x": 5820,
+          "y": 6264,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-loading"
+        },
+        {
+          "name": "HostedReviewNotLoadedDark",
+          "title": "Hosted review: boards that did not load, dark",
+          "x": 7340,
+          "y": 6264,
+          "width": 1440,
+          "height": 900,
+          "section": "hosted-review-loading"
+        },
+        {
+          "name": "HostedReviewPhoneWaiting",
+          "title": "Hosted review: phone, boards that start",
+          "x": 3232,
+          "y": 5768,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
+        },
+        {
+          "name": "HostedReviewPhoneNotLoaded",
+          "title": "Hosted review: phone, boards that did not load",
+          "x": 3702,
+          "y": 5768,
+          "width": 390,
+          "height": 844,
+          "section": "hosted-review-phone"
         }
       ]
     },

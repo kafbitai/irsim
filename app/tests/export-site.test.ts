@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -8,6 +9,7 @@ const LAUNCHER = resolve(__dirname, '../../bin/irsim')
 
 type Preview = {
   title: string
+  frames: { after: string }
   pages: { id: string; title: string; boards: { name: string; title: string }[] }[]
 }
 
@@ -57,11 +59,27 @@ const run = (...args: string[]) =>
 const read = (path: string) => readFileSync(join(out, path), 'utf8')
 
 const preview = (): Preview => {
-  const source = read('data.js')
-  const json = /^window\.__IRSIM_PREVIEW__ = (.*);\n$/s.exec(source)?.[1]
-  if (!json) throw new Error('data.js has no preview payload')
+  const file = /<script src="(site\/[0-9a-f]{32}\.js)">/.exec(read('index.html'))?.[1] ?? ''
+  const json = /^window\.__IRSIM_PREVIEW__ = (.*);\n$/s.exec(read(file))?.[1]
+  if (!json) throw new Error('the index names no preview payload')
   return JSON.parse(json) as Preview
 }
+
+type Frames = {
+  store: string
+  boards: Record<string, { src: string; uses?: string[] }>
+  frames: Record<string, unknown>
+  modules: string[]
+  css: string
+  runtime: string
+}
+const framePage = () => preview().frames.after
+const frames = () => JSON.parse(/id="irsim-frames">(.*?)<\/script>/s.exec(read(framePage()))?.[1] ?? '') as Frames
+const stored = (name: string | undefined) => read(join('store', name ?? ''))
+
+/** What is wrong with the names in `store/`: a host for many sites checks a file against its name. */
+const misnamed = () =>
+  readdirSync(join(out, 'store')).filter((name) => !name.startsWith(createHash('sha256').update(readFileSync(join(out, 'store', name))).digest('hex').slice(0, 32)))
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'irsim-export-design-'))
@@ -84,12 +102,11 @@ describe('irsim export', () => {
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain(`wrote ${out}: 1 pages, 1 boards`)
     expect(read('index.html')).toContain('<title>Review build</title>')
-    expect(read('index.html')).toContain('<script src="data.js"></script>')
-    expect(read('index.html')).toContain('<script src="preview.js"></script>')
-    expect(existsSync(join(out, 'preview.css'))).toBe(true)
-    expect(existsSync(join(out, 'preview.js'))).toBe(true)
-    expect(existsSync(join(out, 'runtime', 'support.js'))).toBe(true)
-    expect(existsSync(join(out, 'runtime', 'component.js'))).toBe(true)
+    const loaded = [...read('index.html').matchAll(/(?:src|href)="((?:site|store)\/[^"]+)"/g), ...read(framePage()).matchAll(/"\.\.\/\.\.\/(store\/[^"]+)"/g)].map(([, path]) => path ?? '')
+    expect(loaded.length).toBeGreaterThan(15)
+    expect(loaded.filter((path) => !existsSync(join(out, path)))).toEqual([])
+    expect(misnamed()).toEqual([])
+    expect(read('b/index.html')).toContain(framePage())
   })
 
   it('lists the canvas pages in data.js', () => {
@@ -110,79 +127,106 @@ describe('irsim export', () => {
     expect(data.pages[0]?.boards.map((entry) => entry.name)).toEqual(['Root', 'Other'])
   })
 
-  it('turns a board into a frame with its closure embedded and its source escaped', () => {
-    add('Root', 'Root screen', { imports: ['Leaf'], content: '<div class="root">Root</div>' })
+  it('names the sources of a board and of the boards it imports, and stores the same source once', () => {
     add('Leaf', 'Leaf part')
+    add('Root', 'Root screen', { imports: ['Leaf'] })
+    add('Copy', 'Root screen', { imports: ['Leaf'] })
     writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
 
     expect(run().status).toBe(0)
-    const frame = read('b/Root.html')
-
-    expect(frame).toContain('<script type="module" src="../runtime/support.js"></script>')
-    expect(frame).not.toContain('<script src="./support.js"></script>')
-    expect(frame).toContain('&lt;script src="./support.js">')
-    expect(frame).toContain('<x-dc></x-dc>')
-    expect(frame).toContain('id="irsim-bundle"')
-    expect(frame).toContain('"root":"Root"')
-    expect(frame).toContain('"Leaf"')
-    expect(frame).toContain('id="irsim-root"')
-    expect(frame).toContain('&lt;x-dc>')
-    expect(frame).toContain('&lt;dc-import name="Leaf">')
-    expect(frame).not.toContain('<dc-import name="Leaf">')
+    const { boards } = frames()
+    expect(boards.Root?.uses).toEqual(['Leaf'])
+    expect(boards.Leaf?.uses).toBeUndefined()
+    expect(stored(boards.Leaf?.src)).toBe(board('Leaf part'))
+    expect(boards.Copy?.src).toBe(boards.Root?.src)
   })
 
-  it('keeps the <board> root of a current-form board and reads its <import>', () => {
-    writeFileSync(
-      join(dir, 'Modern.html'),
-      `<!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Modern screen</title>
-<script src="./support.js"></script></head><body>
-<board><div>Modern</div><import name="Leaf"></import></board>
-<script type="text/x-board" data-props='{"$preview":{"width":800,"height":600}}'>
-class Component extends BoardLogic { renderVals() { return {} } }
-</script></body></html>`,
-    )
-    add('Leaf', 'Leaf part')
-    writeCanvas([{ id: 'main', title: 'Main', boards: [page('Modern', 'Modern screen')] }])
-
-    expect(run().status).toBe(0)
-    const frame = read('b/Modern.html')
-
-    expect(frame).toContain('<board></board>')
-    expect(frame).not.toContain('<x-dc></x-dc>')
-    expect(frame).toContain('&lt;board>')
-    expect(frame).toContain('"root":"Modern"')
-    expect(frame).toContain('"Leaf"')
-  })
-
-  it('injects the shared css after the head tag, lists the modules and copies the folder', () => {
+  it('keeps the files of shared/ together, and names what the stylesheet uses by its content', () => {
     add('Root', 'Root screen')
     writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
     mkdirSync(join(dir, 'shared', 'ui'), { recursive: true })
-    writeFileSync(join(dir, 'shared', 'base.css'), '.a{color:red}')
+    writeFileSync(join(dir, 'shared', 'base.css'), '.a{background:url(ui/logo.svg#a)}.b{background:url(./shared/ui/logo.svg)}.c{background:url(https://example.com/x.svg)}')
     writeFileSync(join(dir, 'shared', 'ui', 'format.js'), 'export const money = (n) => n')
-    writeFileSync(join(dir, 'shared', 'logo.svg'), '<svg></svg>')
+    writeFileSync(join(dir, 'shared', 'ui', 'logo.svg'), '<svg></svg>')
 
     expect(run().status).toBe(0)
-    const frame = read('b/Root.html')
-
-    expect(frame).toContain('<head><link rel="stylesheet" href="./shared.css" data-irsim-shared>')
-    expect(read('b/shared.css')).toBe('/* base.css */\n.a{color:red}\n')
-    expect(frame).toContain('"shared":["ui/format.js"]')
-    expect(read('b/shared/logo.svg')).toBe('<svg></svg>')
-    expect(existsSync(join(out, 'b', 'shared', 'ui', 'format.js'))).toBe(true)
+    const { css, modules } = frames()
+    const logo = `${createHash('sha256').update('<svg></svg>').digest('hex').slice(0, 32)}.svg`
+    expect(stored(css)).toBe(`/* base.css */\n.a{background:url("${logo}#a")}.b{background:url("${logo}")}.c{background:url(https://example.com/x.svg)}\n`)
+    expect(stored(logo)).toBe('<svg></svg>')
+    expect(modules).toEqual(['ui/format.js'])
+    expect(readFileSync(join(out, framePage(), '../shared/ui/logo.svg'), 'utf8')).toBe('<svg></svg>')
+    expect(existsSync(join(out, framePage(), '../shared/ui/format.js'))).toBe(true)
   })
 
-  it('stores the source of a board that many boards import once', () => {
-    add('Leaf', 'Leaf part')
-    add('One', 'One', { imports: ['Leaf'] })
-    add('Two', 'Two', { imports: ['Leaf'] })
-    writeCanvas([{ id: 'main', title: 'Main', boards: [page('One', 'One'), page('Two', 'Two', 900)] }])
+  it('keeps the stylesheet next to shared/ when it uses @import without url() or references an SVG with relative paths', () => {
+    add('Root', 'Root screen')
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
+    mkdirSync(join(dir, 'shared', 'ui'), { recursive: true })
+    writeFileSync(join(dir, 'shared', 'base.css'), '@import "shared/other.css";\n.icon{background:url("./ui/icon.svg")}\n')
+    writeFileSync(join(dir, 'shared', 'other.css'), '.o{color:green}\n')
+    writeFileSync(join(dir, 'shared', 'ui', 'dot.png'), 'PNG')
+    writeFileSync(join(dir, 'shared', 'ui', 'icon.svg'), '<svg><image href="dot.png"/></svg>')
 
     expect(run().status).toBe(0)
-    const sources = ['One', 'Two'].map((name) => /"sources":\{"Leaf":"\.\.\/(src\/[0-9a-f]+\.txt)"\}/.exec(read(`b/${name}.html`))?.[1] ?? '')
-    expect(sources[0]).toBe(sources[1])
-    expect(read(sources[0] ?? '')).toBe(board('Leaf part'))
+    const { css } = frames()
+    expect(css).toMatch(/^\.\/[0-9a-f]{32}\.css$/)
+    const cssPath = join(out, framePage(), '..', css)
+    expect(existsSync(cssPath)).toBe(true)
+    expect(readFileSync(cssPath, 'utf8')).toContain('@import "shared/other.css";')
+    expect(readFileSync(join(out, framePage(), '../shared/other.css'), 'utf8')).toBe('.o{color:green}\n')
+    expect(readFileSync(join(out, framePage(), '../shared/ui/icon.svg'), 'utf8')).toContain('href="dot.png"')
+    expect(existsSync(join(out, framePage(), '../shared/ui/dot.png'))).toBe(true)
+  })
+
+  it('changes only the files that depend on an edit', () => {
+    add('One', 'One')
+    add('Two', 'Two')
+    mkdirSync(join(dir, 'shared'))
+    writeFileSync(join(dir, 'shared', 'base.css'), '.a{color:red}')
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('One', 'One'), page('Two', 'Two', 900)] }])
+    const files = () => {
+      expect(run().status).toBe(0)
+      return new Set(readdirSync(out, { recursive: true, encoding: 'utf8' }).filter((path) => /\.\w+$/.test(path)))
+    }
+    const first = files()
+    expect(files()).toEqual(first)
+
+    add('One', 'One edited')
+    const second = files()
+    expect([...second].filter((path) => path.startsWith('store/') && !first.has(path))).toEqual([join('store', frames().boards.One?.src ?? '')])
+
+    writeFileSync(join(dir, 'shared', 'base.css'), '.a{color:blue}')
+    expect([...files()].filter((path) => path.startsWith('store/') && !second.has(path))).toEqual([join('store', frames().css)])
+  })
+
+  it('loads the files of store/ from another address with --store, adds a trailing slash, and keeps the boards on its own', () => {
+    add('Root', 'Root screen')
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
+
+    expect(run('--store', 'https://files.example.com/a').status).toBe(0)
+    expect(read('index.html')).not.toMatch(/"store\//)
+    expect(framePage()).toMatch(/^site\//)
+    expect(frames().store).toBe('https://files.example.com/a/')
+    expect(readdirSync(join(out, 'store')).filter((name) => /\.html?$/.test(name))).toEqual([])
+    expect(misnamed()).toEqual([])
+    expect(read('.assetsignore')).toBe('store\n')
+
+    expect(run('--store', 'http://files.example.com/a').status).toBe(0)
+    expect(frames().store).toBe('http://files.example.com/a/')
+
+    expect(run('--store', '/cdn/store').status).toBe(0)
+    expect(frames().store).toBe('/cdn/store/')
+
+    expect(run('--store', '../shared-store').status).toBe(0)
+    expect(read('index.html')).toContain('../shared-store/')
+    expect(frames().store).toBe('../../../shared-store/')
+
+    for (const bad of ['ftp://files.example.com/', 'javascript:alert(1)', 'data:text/plain,x', '//evil.com/store', '']) {
+      const result = run('--store', bad)
+      expect(result.status, bad).toBe(2)
+      expect(result.stderr, bad).toContain('--store needs')
+    }
   })
 
   it('adds a board that canvas.json does not list to an Unsorted page', () => {
@@ -194,7 +238,7 @@ class Component extends BoardLogic { renderVals() { return {} } }
     const data = preview()
     expect(data.pages.map((entry) => entry.id)).toEqual(['main', 'unsorted'])
     expect(data.pages[1]?.boards.map((entry) => entry.name)).toEqual(['Loose'])
-    expect(existsSync(join(out, 'b', 'Loose.html'))).toBe(true)
+    expect(frames().boards.Loose).toBeDefined()
   })
 
   it('builds canvas.json when the design folder has none', () => {
@@ -205,7 +249,7 @@ class Component extends BoardLogic { renderVals() { return {} } }
     expect(preview().pages.map((entry) => entry.id)).toEqual(['unsorted'])
   })
 
-  it('drops frames of boards removed since the last export', () => {
+  it('drops the files of boards removed since the last export', () => {
     add('Root', 'Root screen')
     add('Temp', 'Temp screen')
     writeCanvas([
@@ -216,11 +260,13 @@ class Component extends BoardLogic { renderVals() { return {} } }
       },
     ])
     expect(run().status).toBe(0)
-    expect(existsSync(join(out, 'b', 'Temp.html'))).toBe(true)
+    const source = join(out, 'store', frames().boards.Temp?.src ?? '')
+    expect(existsSync(source)).toBe(true)
 
     rmSync(join(dir, 'Temp.dc.html'))
     expect(run().status).toBe(0)
-    expect(existsSync(join(out, 'b', 'Temp.html'))).toBe(false)
+    expect(existsSync(source)).toBe(false)
+    expect(frames().boards.Temp).toBeUndefined()
   })
 
   it('reports a missing import but still writes the frame', () => {
@@ -231,7 +277,8 @@ class Component extends BoardLogic { renderVals() { return {} } }
 
     expect(result.status).toBe(0)
     expect(result.stderr).toContain('Root imports missing Gone')
-    expect(read('b/Root.html')).toContain('"missing":["Gone"]')
+    expect(frames().boards.Root?.uses).toEqual(['Gone'])
+    expect(frames().boards.Gone).toBeUndefined()
   })
 
   it('refuses to write the preview into the design folder', () => {
@@ -259,6 +306,33 @@ class Component extends BoardLogic { renderVals() { return {} } }
     }
   })
 
+  it('refuses an existing out folder that irsim export did not write, and overwrites one it did', () => {
+    add('Root', 'Root screen')
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
+    mkdirSync(join(out, 'site'), { recursive: true })
+    mkdirSync(join(out, 'store'), { recursive: true })
+    writeFileSync(join(out, 'site', 'keep.txt'), 'mine')
+    writeFileSync(join(out, 'store', 'keep.txt'), 'also mine')
+
+    const refused = run()
+    expect(refused.status).toBe(1)
+    expect(refused.stderr).toContain('did not write')
+    expect(read('site/keep.txt')).toBe('mine')
+    expect(read('store/keep.txt')).toBe('also mine')
+
+    // A folder written by the version on main has generator="irsim" and data.js.
+    rmSync(out, { recursive: true, force: true })
+    mkdirSync(join(out, 'b'), { recursive: true })
+    writeFileSync(join(out, 'index.html'), '<!doctype html><html><head><meta name="generator" content="irsim"></head><body><div id="pv-app"></div><script src="data.js"></script></body></html>')
+    writeFileSync(join(out, 'data.js'), 'window.__IRSIM_PREVIEW__ = {};\n')
+    expect(run().status).toBe(0)
+    expect(existsSync(join(out, 'data.js'))).toBe(false)
+    expect(existsSync(join(out, '_headers'))).toBe(true)
+
+    // A repeated export to the same folder also works.
+    expect(run().status).toBe(0)
+  })
+
   it('skips a file whose name cannot be a board', () => {
     add('Root', 'Root screen')
     writeFileSync(join(dir, 'bad-name.dc.html'), board('Bad name'))
@@ -266,7 +340,7 @@ class Component extends BoardLogic { renderVals() { return {} } }
 
     expect(run().status).toBe(0)
     expect(preview().pages.flatMap((entry) => entry.boards.map((b) => b.name))).toEqual(['Root'])
-    expect(existsSync(join(out, 'b', 'bad-name.html'))).toBe(false)
+    expect(Object.keys(frames().boards)).toEqual(['Root'])
   })
 
   it('escapes the title and keeps crawlers away', () => {

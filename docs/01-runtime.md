@@ -144,7 +144,7 @@ The name is fixed and there is no config.
 3. Any other file is served at `/b/shared/<path>`, so a board references it as `./shared/<path>`.
 4. Files and folders whose name starts with `.` are ignored.
 5. A change in the folder reloads every open frame and refreshes every thumbnail.
-6. `irsim export` copies the folder to `b/shared`, writes the same style to `b/shared.css` and loads the same modules.
+6. `irsim export` copies the folder to `site/<tree>/shared`, writes the stylesheet to `store/<hash>.css` (or `site/<tree>/<hash>.css` when it has relative references that cannot move) and loads the same modules.
 
 ## Sections
 
