@@ -1,5 +1,6 @@
 import { readCanvasPages } from '../../../../../lib/canvas-pages'
 import { iconWarning, runChecks, targetOf } from '../../../../../lib/check-route'
+import { designDir } from '../../../../../lib/design-dir'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -15,9 +16,10 @@ export async function POST(
   const warning = iconWarning(page.icon)
   const extra = warning ? [{ board: page.id, ok: false, ms: 0, errors: [], warnings: [warning] }] : []
   if (page.boards.length === 0) return Response.json(extra)
+  const dir = designDir()
   const response = await runChecks(
     request,
-    page.boards.map((board) => targetOf(board.name, board)),
+    page.boards.map((board) => targetOf(board.name, board, dir)),
   )
   if (!response.ok || extra.length === 0) return response
   return Response.json([...((await response.json()) as unknown[]), ...extra])

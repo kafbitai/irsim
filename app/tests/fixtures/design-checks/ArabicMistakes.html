@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>Arabic mistakes</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      body { margin: 0; background: #ffffff; }
+      .page {
+        font-family: "Helvetica Neue", Helvetica, sans-serif;
+        background: #ffffff;
+        color: #14161a;
+        padding: 20px;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      .low-contrast { color: #b5b5b5; font-size: 14px; }
+      .dim-btn {
+        font-family: inherit;
+        opacity: 0.35;
+        background: #e5e7eb;
+        color: #111827;
+        border: 1px solid #9ca3af;
+        padding: 6px 12px;
+      }
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        background: #f3f4f6;
+        border: 1px solid #9ca3af;
+      }
+      .tiny-row { display: flex; gap: 2px; margin-top: 10px; }
+      .tiny-btn {
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        border: 1px solid #14161a;
+        background: #ffffff;
+      }
+      .clip-box {
+        width: 90px;
+        height: 22px;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 14px;
+        margin-top: 10px;
+        border: 1px solid #d1d5db;
+      }
+    </style>
+    <main class="page">
+      <p class="low-contrast">نص بتباين منخفض للقراءة</p>
+      <button type="button" class="dim-btn">حفظ المسودة</button>
+      <button type="button" class="icon-btn"></button>
+      <div class="tiny-row">
+        <button type="button" class="tiny-btn" aria-label="أول">١</button>
+        <button type="button" class="tiny-btn" aria-label="ثاني">٢</button>
+      </div>
+      <div class="clip-box">هذا النص طويل جداً ومقطوع داخل الصندوق</div>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"$preview":{"width":640,"height":480}}'></script>
+</body>
+</html>
