@@ -5,9 +5,7 @@
 - [x] Several projects per workspace; canvas, comments, approvals and versions edited together; Owner, Editor and Viewer; pull and push on request; the server in a private repository (2026-12-25)
 - [x] An agent's change shows at once and can be undone; a key belongs to one person; anyone who pays can use the cloud; start the pieces that need no answer (2026-12-25)
 - [x] License of the protocol folder: MIT, for that folder only (2026-12-25)
-- [x] Billing decisions 1 to 5: Polar, Owner and Editor billed (Viewers free), 14 day trial with a card, about $10 per person per month, 14 days then read only after a failed payment or cancellation (2026-12-27)
-- [ ] Billing details: exact monthly/yearly price, and whether to delete workspaces after read only
-- [ ] Billing decision 6: what the first teams pay
+- [x] Billing decisions 1 to 6: Polar, Owner and Editor billed (Viewers free), 14 day trial with a card, $10 a month or $100 a year per person, 14 days then read only (after a failed payment or after the paid period ends on cancellation) then deleted after 90 days with two warning emails first, first teams pay the same price with manual discount codes (2026-12-27)
 - [ ] Open a Polar account and get it approved for payouts
 - [ ] Create the private repository and say who may read it
 - [ ] Confirm the app domain and register a second domain for board content

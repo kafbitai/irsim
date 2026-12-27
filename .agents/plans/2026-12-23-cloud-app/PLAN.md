@@ -8,7 +8,7 @@ Every change is kept as a version that a person can compare and restore.
 
 The local app stays free, works without an account, and does not depend on the cloud.
 
-This is a plan. The owner answered nine decisions on 2026-12-25 and the five billing decisions on 2026-12-27. Exact price, deletion after read only, and what the first teams pay are open. The build table says which pieces can start now.
+This is a plan. The owner answered nine decisions on 2026-12-25 and all six billing decisions on 2026-12-27. No plan decision is open. The build table says which pieces can start now.
 
 ## Decisions
 
@@ -34,12 +34,13 @@ This is a plan. The owner answered nine decisions on 2026-12-25 and the five bil
 | Seller (decision 1) | Polar as merchant of record | Polar hosts checkout, cards and invoices, collects sales tax and VAT, and handles payouts |
 | Billable people (decision 2) | Each Owner and Editor. Viewers are not billed | Our server computes the billable count and syncs it to Polar seats |
 | Trial (decision 3) | 14 day trial with a card | Polar recurring product trial with credit card required up front. No free plan |
-| Price (decision 4) | About 10 US dollars per person per month | Exact monthly and yearly amounts remain to be set in Polar |
-| Failed payment or cancellation (decision 5) | 14 days, then read only | Our server enforces the 14 day window for both cases. Deletion after read only is still open |
+| Price (decision 4) | 10 US dollars a month or 100 US dollars a year per person | Set both monthly and yearly recurring products in Polar |
+| Failed payment or cancellation (decision 5) | 14 days, then read only, then deleted after 90 days with two warning emails first. After a cancellation, the 14 days start when the paid period ends | Our server enforces both 14 day windows, sends two warning emails during read only, and deletes after 90 days |
+| First teams (decision 6) | Same price as everyone; a discount code can be given by hand | No special launch pricing logic needed; use Polar discount codes manually when desired |
 
 ### Open
 
-**Billing details.** Exact price (monthly and yearly), whether a workspace is deleted after read only (and after how many days), and decision 6 (what the first teams pay). None of these blocks starting the billing code.
+None. All product and billing decisions are answered. Only the setup items below remain before deploying.
 
 ### Needed from the owner before the first deploy
 
@@ -118,7 +119,7 @@ The cloud cannot reuse four things as they are:
 | Yjs and Hocuspocus | Yes | Drops. There is no live code editor |
 | Five roles, or one role | Both | Three roles: Owner, Editor, Viewer |
 | Visibility per page and per board | Yes | Later. Access is per workspace, plus share links |
-| Polar billing and seats | Yes | Holds, and moves before the first outside team. Exact price and first-team discount are open, see "Billing" |
+| Polar billing and seats | Yes | Holds, and moves before the first outside team. All billing decisions are answered, see "Billing" |
 | Cloud AI plan, credits, credit packs | Yes | Drops |
 | Cloud Free plan | Yes | Drops. A new team gets a 14 day trial with a card instead |
 | Cloud code in `ee/`, under the Kafbit Commercial License | Yes | Drops. The server is in a private repository |
@@ -389,9 +390,9 @@ What the design needs, whatever the owner decides:
 | 1 | Who sells to the customer? | Polar (merchant of record). Polar handles sales tax, VAT, checkout, cards and invoices. | Decided 2026-12-27 |
 | 2 | What does a team pay for? | Each Owner and Editor. Viewers are not billed. | Decided 2026-12-27 |
 | 3 | Can someone try it before paying? | A 14 day trial with a card. No free plan. | Decided 2026-12-27 |
-| 4 | What is the price? | About 10 US dollars per person per month. Exact monthly and yearly prices are still to be set in Polar. | Decided 2026-12-27 (exact number open) |
-| 5 | What happens when a payment fails or a team cancels? | 14 days, then read only. Whether work is deleted later (for example 90 days after read only with two warning emails) is not decided yet. | Decided 2026-12-27 (deletion open) |
-| 6 | Do the first teams pay the full price? | Open: same price for everyone, a discount code for a year, or a few invited teams before opening. | Open |
+| 4 | What is the price? | 10 US dollars a month or 100 US dollars a year per person. | Decided 2026-12-27 |
+| 5 | What happens when a payment fails or a team cancels? | 14 days, then read only, then deleted after 90 days with two warning emails first. After a cancellation, the 14 days start when the paid period ends. | Decided 2026-12-27 |
+| 6 | Do the first teams pay the full price? | Same price as everyone; a discount code can be given by hand. | Decided 2026-12-27 |
 
 **Polar documentation check (2026-12-27) and mismatches**
 
@@ -399,7 +400,7 @@ Polar supports seat-based recurring subscriptions (`seat_based` price type) [P3]
 
 1. **Owner and Editor billed, Viewers free.** Polar's seat-based model separates the paying team customer from members who claim seats, and has its own member roles (`owner`, `billing_manager`, `member`) [P3]. It does not know irsim's `Owner`, `Editor` and `Viewer` roles. Our server must count only `Owner` and `Editor` members, sync that seat count to the Polar subscription (Polar allows changing seat counts while `active` or `trialing`, with proration) [P3, P7], and make sure Viewers never take a paid seat or change billing.
 2. **Failed payment: 14 days, then read only.** On a failed renewal Polar sets the subscription to `past_due`, sends payment recovery emails, and by default revokes benefits at once. Under **Settings → Subscriptions → Grace period for benefit revocation** (`subscription_settings.benefit_revocation_grace_period`), Polar offers 2, 7, 14 or 21 days, so 14 days is supported [P6]. However, Polar's automatic retry schedule stays fixed at 4 attempts over 21 days (after 2, 5, 7 and 7 days) [P6]. The grace period does not shorten the retries and does not keep the subscription status as `active`. Our server must switch the workspace to read only at day 14 of `past_due` even while Polar keeps retrying up to day 21, and restore full access if a later retry succeeds (`subscription.active`).
-3. **Cancellation: 14 days, then read only.** In Polar, a normal cancellation sets `cancel_at_period_end: true`: the subscription stays active until the end of the paid period (`current_period_end`), then ends and revokes benefits at once (an immediate revoke also ends benefits at once) [P8]. Polar has no built-in 14 day grace period after a cancellation ends. Our server must track the cancellation time (from the Polar webhooks) and keep the workspace usable for 14 days before switching it to read only in `can()`. Note also the exact wording: 14 days after the customer clicks cancel or 14 days after the paid period ends is worth confirming when building piece 20 (the usual reading when the paid period is kept is 14 days after the paid period ends, or simply ending access at the end of the paid period).
+3. **Cancellation: 14 days after the paid period ends, then read only.** In Polar, a normal cancellation sets `cancel_at_period_end: true`: the subscription stays active until the end of the paid period (`current_period_end`), then ends and revokes benefits at once (an immediate revoke also ends benefits at once) [P8]. Polar has no built-in 14 day grace period after a cancellation ends. Our server must track the end of the paid period (from the Polar webhooks) and keep the workspace usable for 14 days after it before switching it to read only in `can()`, then delete the team's data 90 days after read only begins (with two warning emails first).
 
 One smaller note: Polar does not support switching plans during an active trial. That only matters if a team tries to switch between monthly and yearly billing during the 14 day trial.
 
@@ -465,8 +466,8 @@ State on 2026-12-27, read from the pull requests and `main`.
 | 17 | **History:** panel, names, compare, restore | both | Not started. The compare screens exist | Restore, then undo the restore, and get equal hashes | 14 |
 | 18 | **Comments to harness plugins** from the cloud, with a lease | both | Not started | A plugin killed in the middle does not lose the comment; a member cannot send to another member's agent | 14, 15 |
 | 19 | **Settings:** members, roles, storage, audit log | private | Not started | A role change works at once in an open browser and for a connected agent | 14 |
-| 20 | **Billing:** checkout, seats (Owner + Editor, Viewers free), 14 day card trial, Billing tab, 14 days then read only on failed payment or cancellation | private | Not started | With Polar's sandbox: pay, add an Editor, add a Viewer (not billed), fail a payment (read only after 14 days, recovers if a later retry succeeds), cancel (read only after 14 days), pay again; a message that arrives twice or with a false signature changes nothing; an unpaid workspace can still export and pull | 7, 8, 13, 19, an approved Polar account |
-| 21 | **Opening gate:** legal check of the boundary, terms, refunds, privacy, limits against abuse, security review | both | Not started | Issue #55 is closed; the review has no open high finding; a real payment and a refund work on the live service | 1 to 20, exact price, billing decision 6 |
+| 20 | **Billing:** checkout, seats (Owner + Editor, Viewers free), 14 day card trial, $10/month or $100/year, Billing tab, 14 days then read only (after failed payment or after the paid period ends on cancellation), delete after 90 days read only with two warning emails | private | Not started | With Polar's sandbox: pay, add an Editor, add a Viewer (not billed), fail a payment (read only after 14 days, recovers if a later retry succeeds), cancel (14 days after paid period ends, then read only), delete after 90 days with two warning emails, pay again; a message that arrives twice or with a false signature changes nothing; an unpaid workspace can still export and pull | 7, 8, 13, 19, an approved Polar account |
+| 21 | **Opening gate:** legal check of the boundary, terms, refunds, privacy, limits against abuse, security review | both | Not started | Issue #55 is closed; the review has no open high finding; a real payment and a refund work on the live service | 1 to 20 |
 | 22 | **Presence:** people, selection, cursors | both | Not started | Two browsers; a closed tab disappears | 14 |
 | 23 | **Share links** for one version | both | Not started. #126, #127 and #139 (static preview and review screens for pull requests) are merged | A later edit does not change the link; a revoked link stops working | 17 |
 | 24 | **WebMCP adapter** | public | Not started | Works in Chrome with the trial; no error in a browser without it | 14 |
