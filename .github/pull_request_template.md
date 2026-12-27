@@ -8,10 +8,10 @@ The boards in `design/` (page `canvas-app`) must match the canvas app in `app/sr
 
 - [ ] This pull request changes nothing a person sees, so no board changes. Reason:
 - [ ] Every changed screen, part or state has its board changed in this pull request. Boards:
-- [ ] A new part, state or prop has a board or a board prop, a row in the `AGENTS.md` table, and a position in `design/canvas.json`.
+- [ ] A new part, state or prop has a board or a board prop, a comment in the board that describes it, and a position in `design/canvas.json`.
 - [ ] `design_canvas check` on `canvas-app` reports no errors and no warnings.
 - [ ] I compared the board and the running canvas at the same width, light and dark, and listed the differences I fixed.
-- [ ] A removed or renamed part has its boards and table row removed or renamed.
+- [ ] A removed or renamed part has its boards removed or renamed, and their comments and the `AGENTS.md` table updated.
 
 ## Screenshots
 
