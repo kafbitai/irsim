@@ -16,6 +16,7 @@ mock.module('../src/lib/council/evidence', () => ({
 }))
 const { councilNow, decideClimb, dropSeat, runSeatAgain, skipSeat, startCouncil, stopCouncil } = await import('../src/lib/council/council-run')
 const { latestCouncil, saveCouncil } = await import('../src/lib/council/council-store')
+const { listComments, upsertSession } = await import('../src/lib/comments-store')
 const { isAtGoal, isKept, judgingSeats, tooFewSeats, whyLost } = await import('../src/lib/council/climb-rule')
 const { codex } = await import('../src/lib/council/agents/codex')
 const { POST } = await import('../src/app/api/council/route')
@@ -292,5 +293,104 @@ describe('climb seats, rules, and codex effort flag', () => {
     expect(cmd.args).toContain('--effort')
     expect(cmd.args).toContain('high')
     expect(cmd.args.join(' ')).not.toContain('model_reasoning_effort')
+  })
+
+  it('cancels pending usage-limit retry timers when skipping a seat', async () => {
+    const at = new Date(Date.now() + 3 * 60 * 60_000)
+    const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    const date = at.toLocaleDateString('en-US', { month: 'short' })
+    const text = `You've hit your usage limit. Try again at ${date} ${at.getDate()}th, ${at.getFullYear()} ${time}.`
+    standIn('codex', `out({ type: 'turn.failed', error: { message: ${JSON.stringify(text)} } })\nprocess.exitCode = 1`)
+    const { id } = await start()
+    await until(id, ({ state }) => state === 'waiting')
+    const live = (globalThis as unknown as { irsimCouncils: Map<string, { retries: Map<number, ReturnType<typeof setTimeout>> }> }).irsimCouncils
+    expect(live.get(id)?.retries.has(1)).toBe(true)
+    await skipSeat(id, 1)
+    expect(live.get(id)?.retries.has(1)).toBe(false)
+  })
+
+  it('brings back a dropped seat safely during build or pause and refuses skip or drop when stopped or paused', async () => {
+    const paused = makeClimbCouncil('k_pauseguard', 3)
+    paused.state = 'paused'
+    paused.seats[1]!.run = { state: 'failed', message: 'old' }
+    paused.climb!.dropped = [null, 1, null]
+    paused.climb!.versions[1]!.result = 'reverted'
+    paused.climb!.lost = 2
+    await saveCouncil(paused)
+    const backPaused = await runSeatAgain('k_pauseguard', 1)
+    expect(typeof backPaused).toBe('object')
+    expect((backPaused as Council).state).toBe('paused')
+    expect((backPaused as Council).climb?.dropped?.[1]).toBeNull()
+    expect((backPaused as Council).seats[1]?.run.state).toBe('waiting')
+    expect(await runSeatAgain('k_pauseguard', 0)).toBe('busy')
+    expect(typeof (await skipSeat('k_pauseguard', 1))).toBe('string')
+    expect(typeof (await dropSeat('k_pauseguard', 1))).toBe('string')
+
+    const stopped = makeClimbCouncil('k_stopguard', 3)
+    stopped.state = 'stopped'
+    stopped.seats[1]!.run = { state: 'stopped' }
+    await saveCouncil(stopped)
+    expect(typeof (await skipSeat('k_stopguard', 1))).toBe('string')
+    expect(typeof (await dropSeat('k_stopguard', 1))).toBe('string')
+
+    const building = makeClimbCouncil('k_buildguard', 3)
+    building.state = 'running'
+    building.climb!.step = 'build'
+    building.climb!.dropped = [null, 1, null]
+    await saveCouncil(building)
+    const backBuilding = await runSeatAgain('k_buildguard', 1)
+    expect(typeof backBuilding).toBe('object')
+    expect((backBuilding as Council).state).toBe('running')
+    expect((backBuilding as Council).seats[1]?.run.state).toBe('waiting')
+    expect(await runSeatAgain('k_buildguard', 0)).toBe('busy')
+  })
+
+  it('resumes a paused climb with a new session without forwarding closed-session text and resets non-dropped seats', async () => {
+    const design = join(root, 'design')
+    mkdirSync(design, { recursive: true })
+    writeFileSync(join(design, 'TeamClimb.html'), '<board>hi</board>')
+    const oldDesign = process.env.IRSIM_DESIGN_DIR
+    process.env.IRSIM_DESIGN_DIR = design
+    try {
+      await upsertSession({ id: 's_new', label: 'Fresh title', cwd: root, agent: 'pi' } as never)
+      const council = makeClimbCouncil('k_resume1', 3)
+      council.state = 'paused'
+      council.seats[1]!.run = { state: 'failed', message: 'old failure' }
+      council.climb!.step = 'pick'
+      council.climb!.versions[1]!.result = 'reverted'
+      council.climb!.versions[1]!.skipped = [false, true, false]
+      council.climb!.problem = {
+        title: 'Claude Code is not connected',
+        text: 'The session "Old session" is closed. Open it again, then ask again.',
+        again: 'ask',
+      }
+      await saveCouncil(council)
+
+      const resumed = await decideClimb('k_resume1', 'http://localhost:1', 'continue', 's_new')
+      expect(typeof resumed).toBe('object')
+      const running = await until('k_resume1', ({ climb }) => climb?.thread !== undefined)
+      expect(running.climb?.builder).toEqual({ sessionId: 's_new', title: 'Fresh title', agent: 'pi' })
+      expect(running.seats[1]?.run.state).toBe('waiting')
+      const prompt = (await listComments()).find(({ id }) => id === running.climb?.thread)?.body ?? ''
+      expect(prompt).not.toContain('Old session')
+      expect(prompt).not.toContain('is closed')
+    } finally {
+      if (oldDesign === undefined) delete process.env.IRSIM_DESIGN_DIR
+      else process.env.IRSIM_DESIGN_DIR = oldDesign
+    }
+  })
+
+  it('populates base when skipSeat, dropSeat, or runSeatAgain opens a council after restart', async () => {
+    const council = makeClimbCouncil('k_base1', 3)
+    council.seats[1]!.run = { state: 'failed', message: 'boom' }
+    council.climb!.versions[1]!.picks[1] = null
+    council.climb!.step = 'score'
+    council.climb!.versions[1]!.verdicts[0] = null
+    council.seats[0]!.run = { state: 'failed', message: 'also failed' }
+    await saveCouncil(council)
+
+    await skipSeat('k_base1', 1, 'http://localhost:4321')
+    const live = (globalThis as unknown as { irsimCouncils: Map<string, { base: string }> }).irsimCouncils
+    expect(live.get('k_base1')?.base).toBe('http://localhost:4321')
   })
 })

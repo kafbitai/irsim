@@ -153,9 +153,12 @@ export function SeatPanel({
   const { climb } = council
   const dropped = Boolean(climb && isDropped(climb, seat))
   const skipped = climb ? isSkipped(climb, seat) : run.state === 'skipped'
+  const building = Boolean(climb && (climb.step === 'build' || climb.step === 'capture'))
   const round = climb ? roundOf(climb) : 0
   const droppedFrom = climb?.dropped?.[seat]
-  const open = climb ? climb.used === undefined && !climb.end : council.state !== 'done' && council.state !== 'stopped' && council.state !== 'failed'
+  const open = climb
+    ? climb.used === undefined && !climb.end && council.state !== 'stopped' && council.state !== 'paused'
+    : council.state !== 'done' && council.state !== 'stopped' && council.state !== 'failed'
   const problem = dropped
     ? {
         title: droppedFrom ? `Dropped in round ${droppedFrom}` : 'Dropped',
@@ -174,24 +177,29 @@ export function SeatPanel({
             : 'The review ended without this seat. Run it again to add its verdict and findings.',
           tone: 'bg-secondary text-foreground',
         }
-      : run.state === 'limit'
-        ? {
-            title: limitText(run),
-            text: run.resetsAt
-              ? `${name} stopped before it wrote a verdict.${run.retryAt ? ` irsim runs this seat again at ${clock(run.retryAt)}.` : ''}`
-              : `${name} reached its usage limit. irsim does not know when it ends, so run this seat again yourself.`,
-            tone: 'bg-warning text-warning-foreground',
-          }
-        : run.state === 'failed'
-          ? { title: 'No verdict', text: run.message, tone: 'bg-destructive-tint text-destructive' }
-          : run.state === 'stopped'
-            ? { title: 'Stopped', text: 'This seat was stopped before it wrote a verdict.', tone: 'bg-secondary' }
-            : null
+      : building
+        ? null
+        : run.state === 'limit'
+          ? {
+              title: limitText(run),
+              text: run.resetsAt
+                ? `${name} stopped before it wrote a verdict.${run.retryAt ? ` irsim runs this seat again at ${clock(run.retryAt)}.` : ''}`
+                : `${name} reached its usage limit. irsim does not know when it ends, so run this seat again yourself.`,
+              tone: 'bg-warning text-warning-foreground',
+            }
+          : run.state === 'failed'
+            ? { title: 'No verdict', text: run.message, tone: 'bg-destructive-tint text-destructive' }
+            : run.state === 'stopped'
+              ? { title: 'Stopped', text: 'This seat was stopped before it wrote a verdict.', tone: 'bg-secondary' }
+              : null
   // Without pictures no seat can run.
-  const canRun = climb ? open && (dropped || skipped || seatJob(climb, seat) !== null) : council.images.length > 0
-  const showWays = !dropped && !skipped && open && (run.state === 'failed' || run.state === 'limit' || run.state === 'stopped')
+  const judging = climb ? !building && (climb.step === 'baseline' || climb.versions.at(-1)?.result === 'open') : true
+  const canRun = climb
+    ? climb.used === undefined && !climb.end && (dropped || (council.state !== 'paused' && judging && (skipped || seatJob(climb, seat) !== null)))
+    : council.images.length > 0
+  const showWays = !dropped && !skipped && !building && open && (run.state === 'failed' || run.state === 'limit' || run.state === 'stopped')
   const ways = showWays ? waysOutFor(council, seat) : null
-  const showLog = !dropped && !skipped && run.startedAt && (run.state === 'failed' || (run.state === 'limit' && !run.resetsAt))
+  const showLog = !dropped && !skipped && !building && run.startedAt && (run.state === 'failed' || (run.state === 'limit' && !run.resetsAt))
   const now = climb && climbSeat(council, climb, seat)
   const version = climb?.versions.at(-1)
   const against = climb && comparedWith(climb)

@@ -38,14 +38,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (body.action === 'skip' || body.action === 'drop') {
     if (!Number.isInteger(body.seat)) return bad('seat must be a number')
-    const council = await (body.action === 'skip' ? skipSeat(id, body.seat as number) : dropSeat(id, body.seat as number))
+    const base = selfBase(request)
+    const council = await (body.action === 'skip' ? skipSeat(id, body.seat as number, base) : dropSeat(id, body.seat as number, base))
     if (typeof council === 'string') return Response.json({ error: council }, { status: 409 })
     return council ? Response.json({ council }) : missing()
   }
   if (body.action !== 'run' || !Number.isInteger(body.seat)) return bad('action must be stop, continue, finish, use, skip, drop, or run with a seat')
   const setup = body.setup === undefined ? undefined : parseSeat(body.setup)
   if (typeof setup === 'string') return bad(setup)
-  const council = await runSeatAgain(id, body.seat as number, setup)
+  const council = await runSeatAgain(id, body.seat as number, setup, selfBase(request))
   if (council === 'busy') return Response.json({ error: 'This seat has a verdict or is working.' }, { status: 409 })
   return council ? Response.json({ council }) : missing()
 }

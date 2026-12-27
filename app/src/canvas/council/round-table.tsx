@@ -87,7 +87,8 @@ export function RoundTable({
           ? climbSeat(council, climb, seat)
           : { ...ringOf(run, council.images.length), text: seatText(run, council.images.length), score: run.state === 'done' ? run.verdict.overall : undefined, pick: undefined, out: run.state === 'skipped' }
         const out = Boolean(now.out)
-        const held = !out && (run.state === 'limit' || run.state === 'failed')
+        const building = Boolean(climb && (climb.step === 'build' || climb.step === 'capture'))
+        const held = !out && !building && (run.state === 'limit' || run.state === 'failed')
         const badge = out ? null : held ? '!' : (now.score ?? null)
         const { text, pick } = now
         return [
@@ -136,7 +137,7 @@ export function RoundTable({
               )}
             </span>
             <span className="text-sm font-semibold">{AGENT_NAMES[agent]}</span>
-            <span className={cn('text-xs leading-4', out ? 'text-muted-foreground' : (TEXT[run.state] ?? 'text-muted-foreground'))}>{text}</span>
+            <span className={cn('text-xs leading-4', out || building ? 'text-muted-foreground' : (TEXT[run.state] ?? 'text-muted-foreground'))}>{text}</span>
           </button>,
           pick ? (
             <span

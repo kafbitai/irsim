@@ -10,7 +10,7 @@ import { AGENT_NAMES } from '../agents'
 import { boardHash, createVariants, discardVariants, isFailure, replaceBoard } from '../variants'
 import { wakeForQueued } from '../wake-codex'
 import { buildPrompt, pickBrief, reviewBrief } from './brief'
-import { isAtGoal, isKept, jobName, judgingSeats, keptIndex, movement, seatJob, type SeatJob, tooFewSeats, whyLost } from './climb-rule'
+import { isAtGoal, isDropped, isKept, jobName, judgingSeats, keptIndex, movement, seatJob, type SeatJob, tooFewSeats, whyLost } from './climb-rule'
 import { evidenceDir, seatLogDir, versionDir } from './council-store'
 import { type Climb, type ClimbVersion, type Council, LOST_ROUNDS } from './council-types'
 import { captureBoard } from './evidence'
@@ -115,10 +115,15 @@ export const captureVersion = async (host: ClimbHost): Promise<void> => {
 export const askBuilder = async (host: ClimbHost): Promise<void> => {
   const { council, climb } = host
   const kept = keptIndex(climb)
-  const problem = climb.problem?.text
+  const problem = climb.problem && !climb.problem.title.endsWith('is not connected') ? climb.problem.text : undefined
   delete climb.problem
   delete climb.thread
-  if (climb.versions.at(-1)?.result !== 'open') climb.versions.push(openVersion(council.seats.length, 'open'))
+  if (climb.versions.at(-1)?.result !== 'open') {
+    climb.versions.push(openVersion(council.seats.length, 'open'))
+    council.seats.forEach((seat, index) => {
+      if (!isDropped(climb, index)) seat.run = { state: 'waiting' }
+    })
+  }
   climb.step = 'build'
   const file = boardFileName(designDir(), climb.copy)
   if (!file) return pause(host, 'The copy is gone', `${climb.copy} is not in the design folder any more.`)

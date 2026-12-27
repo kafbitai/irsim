@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { codexLimit } from '../../usage-limit.mjs'
-import { count, option, record, type JudgeAgent, type JudgeEvent } from '../judge-agent'
+import { count, option, record, type JudgeAgent, type JudgeEvent, type JudgeStart } from '../judge-agent'
 
 const failure = (message: unknown): JudgeEvent[] => {
   const error = typeof message === 'string' ? message : 'Codex stopped with an error.'
@@ -23,30 +23,37 @@ const userModel = (): string | undefined => {
   }
 }
 
+const codexCommand = ({ dir, brief, images, schemaFile, model }: JudgeStart, effortArgs: string[]) => ({
+  args: [
+    'exec',
+    '--json',
+    '--ephemeral',
+    '--skip-git-repo-check',
+    '--ignore-user-config',
+    '--ignore-rules',
+    '--no-subagents',
+    ...option('-s', 'read-only'),
+    ...option('--output-schema', schemaFile),
+    ...option('-m', model ?? userModel()),
+    ...effortArgs,
+    ...images.flatMap((name) => ['-i', join(dir, name)]),
+    '-',
+  ],
+  stdin: brief,
+})
+
 export const codex: JudgeAgent = {
   id: 'codex',
   command: 'codex',
   // Codex gets its images at the start, so it opens no files.
   reportsImages: false,
   hasEffort: true,
-  start: ({ dir, brief, images, schemaFile, model, effort }) => ({
-    args: [
-      'exec',
-      '--json',
-      '--ephemeral',
-      '--skip-git-repo-check',
-      '--ignore-user-config',
-      '--ignore-rules',
-      '--no-subagents',
-      ...option('-s', 'read-only'),
-      ...option('--output-schema', schemaFile),
-      ...option('-m', model ?? userModel()),
-      ...option('--effort', effort),
-      ...images.flatMap((name) => ['-i', join(dir, name)]),
-      '-',
-    ],
-    stdin: brief,
-  }),
+  start: (run) => codexCommand(run, option('--effort', run.effort)),
+  // Older Codex releases reject `--effort` with exit code 2 and accept `-c model_reasoning_effort=...`.
+  fallback: (run, { code, stderr }) =>
+    code === 2 && run.effort !== undefined && /--effort/.test(stderr)
+      ? codexCommand(run, ['-c', `model_reasoning_effort="${run.effort}"`])
+      : null,
   read: (line) => {
     const item = record(line.item)
     if (line.type === 'item.completed' && item.type === 'agent_message') return [{ type: 'answer', value: item.text }]

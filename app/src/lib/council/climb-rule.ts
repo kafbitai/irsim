@@ -46,7 +46,7 @@ export const tooFewSeats = (council: Pick<Council, 'seats'>, climb: Climb): bool
     const state = council.seats[seat]?.run.state
     return state === 'failed' || state === 'limit' || state === 'stopped'
   }
-  return active.some(held) && active.filter((seat) => !held(seat)).length < MIN_DECIDING_SEATS
+  return active.length <= MIN_DECIDING_SEATS && active.some(held)
 }
 
 /**

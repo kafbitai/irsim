@@ -1,4 +1,5 @@
 import { AGENT_NAMES, type AgentId } from '../../lib/agents'
+import { judgingSeats } from '../../lib/council/climb-rule'
 import type { Council, SeatRun, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import type { Finding, Severity } from '../../lib/council/verdict'
@@ -62,10 +63,12 @@ export const problemSeats = (council: Council): number[] =>
 
 /** The seat that holds the council up, with a limit after a failure, then stopped. */
 export const openSeat = (council: Council): number => {
-  const failed = council.seats.findIndex(({ run }) => run.state === 'failed')
+  const active = council.climb ? judgingSeats(council, council.climb) : council.seats.map((_, index) => index)
+  const find = (state: SeatRun['state']) => active.find((seat) => council.seats[seat]?.run.state === state) ?? -1
+  const failed = find('failed')
   if (failed >= 0) return failed
-  const limited = council.seats.findIndex(({ run }) => run.state === 'limit')
-  return limited >= 0 ? limited : council.seats.findIndex(({ run }) => run.state === 'stopped')
+  const limited = find('limit')
+  return limited >= 0 ? limited : find('stopped')
 }
 
 export const toneOf = (council: Council): { label: string; tone: BadgeTone } => {
@@ -75,8 +78,9 @@ export const toneOf = (council: Council): { label: string; tone: BadgeTone } => 
   if (council.state === 'stopped') return { label: 'Stopped', tone: 'neutral' }
   if (council.state === 'failed') return { label: 'No pictures', tone: 'danger' }
   const failed = council.seats.filter(({ run }) => run.state === 'failed').length
-  if (failed >= 2) return { label: `${failed} seats failed`, tone: 'danger' }
-  return council.seats.some(({ run }) => run.state === 'failed')
+  const held = problemSeats(council).length
+  if (failed > 0 && held >= 2) return { label: `${held} seats failed`, tone: 'danger' }
+  return failed > 0
     ? { label: 'A seat failed', tone: 'danger' }
     : { label: 'Waiting for a seat', tone: 'warning' }
 }

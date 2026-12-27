@@ -29,8 +29,10 @@ export const climbTone = (council: Council, climb: Climb): { label: string; tone
   if (council.state === 'paused') return { label: 'Paused', tone: 'warning' }
   if (council.state === 'waiting') {
     if (tooFewSeats(council, climb)) return { label: 'Too few seats', tone: 'danger' }
-    const failed = judgingSeats(council, climb).filter((seat) => council.seats[seat]?.run.state === 'failed').length
-    if (failed >= 2) return { label: `${failed} seats failed`, tone: 'danger' }
+    const active = judgingSeats(council, climb)
+    const failed = active.filter((seat) => council.seats[seat]?.run.state === 'failed').length
+    const held = problemSeats(council).filter((seat) => active.includes(seat)).length
+    if (failed > 0 && held >= 2) return { label: `${held} seats failed`, tone: 'danger' }
     return failed > 0 ? { label: 'A seat failed', tone: 'danger' } : { label: 'Waiting for a seat', tone: 'warning' }
   }
   return { label: roundOf(climb) === 0 ? 'Baseline' : `Round ${roundOf(climb)} of ${climb.budget}`, tone: 'info' }
@@ -72,7 +74,8 @@ export const climbSeat = (council: Council, climb: Climb, seat: number): { text:
 }
 
 export const climbSteps = (council: Council, climb: Climb): { label: string; done: boolean; current: boolean }[] => {
-  const over = council.state === 'done' || (council.state === 'paused' && !climb.problem)
+  const undecided = climb.versions.at(-1)?.result === 'undecided'
+  const over = (council.state === 'done' && !undecided) || (council.state === 'paused' && !climb.problem)
   const list =
     roundOf(climb) === 0
       ? [{ label: 'Capture', step: 'capture' }, { label: 'Baseline, twice', step: 'baseline' }]
@@ -85,7 +88,7 @@ export const climbSteps = (council: Council, climb: Climb): { label: string; don
         ]
   // A seat that changed its agent scores the kept version first, and that is a part of the step it holds up.
   const at = list.findIndex(({ step }) => step === climb.step)
-  return list.map(({ label }, index) => ({ label, done: over || index < at, current: !over && council.state !== 'stopped' && index === at }))
+  return list.map(({ label }, index) => ({ label, done: over || index < at, current: !over && !undecided && council.state !== 'stopped' && index === at }))
 }
 
 const result = (climb: Climb): string =>
@@ -118,10 +121,11 @@ export const climbCenter = (council: Council, climb: Climb): { title: string; te
   const stay = count > 0 ? `${count} of ${council.seats.length} ${climb.step === 'pick' ? 'picks' : 'verdicts'} ${count === 1 ? 'is in and stays' : 'are in and stay'}` : 'No verdict is in'
   if (council.state === 'stopped') return { title: 'Stopped', text: stay }
   if (council.state === 'waiting') {
+    const done = active.filter((seat) => council.seats[seat]?.run.state === 'done').length
     if (tooFewSeats(council, climb)) {
-      const done = active.filter((seat) => council.seats[seat]?.run.state === 'done').length
       return { title: `${Name} waits`, text: `${done} ${done === 1 ? 'verdict is' : 'verdicts are'} in, and a round needs 2 seats` }
     }
+    if (round === 0) return { title: `${Name} waits`, text: `${done} of ${council.seats.length} seats ${done === 1 ? 'is' : 'are'} done` }
     return { title: `${Name} waits`, text: stay }
   }
   if (climb.step === 'capture') return { title: 'Pictures', text: 'irsim takes the pictures for the seats' }
@@ -208,9 +212,10 @@ export const climbSummary = (council: Council, climb: Climb): { title: string; t
         ...(skippedIndex !== undefined ? [{ label: `Run ${skippedName} again`, does: { runSeat: skippedIndex } as const }] : []),
         { label: 'Finish here', does: 'finish' },
       ]
+      const roundLabel = round === 0 ? 'the baseline' : `round ${round}`
       return {
-        title: `Too few seats for round ${round}`,
-        text: `${skippedName ? `You skipped ${skippedName}, and ` : ''}${failedName} gave no verdict.${cause} A round needs at least 2 seats, so round ${round} waits. ${skippedName ? `Run ${failedName} or ${skippedName} again` : `Run ${failedName} again`}, or finish with ${versionName(kept)}.`,
+        title: `Too few seats for ${roundLabel}`,
+        text: `${skippedName ? `You skipped ${skippedName}, and ` : ''}${failedName} gave no verdict.${cause} A round needs at least 2 seats, so ${roundLabel} waits. ${skippedName ? `Run ${failedName} or ${skippedName} again` : `Run ${failedName} again`}, or finish with ${versionName(kept)}.`,
         actions,
       }
     }
@@ -230,7 +235,10 @@ export const climbSummary = (council: Council, climb: Climb): { title: string; t
     }
     const seat = council.seats[openSeat(council)]
     const name = seat ? AGENT_NAMES[seat.agent] : 'A seat'
-    const wait = `${round === 0 ? 'The baseline' : 'The round'} waits. It is not counted as lost, and the verdicts that are in stay.`
+    const wait =
+      round === 0
+        ? 'The baseline waits, and the scores that are in stay.'
+        : 'The round waits. It is not counted as lost, and the verdicts that are in stay.'
     if (!seat) return { title: 'A seat was stopped', text: wait, actions: [] }
     const actions: ClimbAction[] = [{ label: 'Run again', main: true, does: 'run' }, { label: 'Change seat', does: 'seat' }]
     return seat.run.state === 'failed'
@@ -274,7 +282,7 @@ export const rulesOf = (council: Council, climb: Climb): Rule[] => {
   const round = roundOf(climb)
   const next = climb.versions.at(-1)
   const old = comparedWith(climb)?.version
-  if (!next || !old || next.images.length === 0) return []
+  if (!next || !old || next.images.length === 0 || next.result === 'undecided') return []
   const active = judgingSeats(council, climb, round)
   const of = active.length
   const need = majorityOf(of)

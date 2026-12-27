@@ -161,4 +161,44 @@ describe('startJudge', () => {
     expect(await judge('codex', { model: '--sandbox=danger-full-access' }).done).toMatchObject({ state: 'failed' })
     expect(readdirSync(root)).not.toContain('log')
   })
+
+  it('falls back to -c model_reasoning_effort when an older Codex rejects --effort with exit code 2', async () => {
+    const calls = join(root, 'calls.jsonl')
+    standIn(
+      'codex',
+      `const { appendFileSync } = require('node:fs')
+      const args = process.argv.slice(2)
+      appendFileSync(${JSON.stringify(calls)}, JSON.stringify(args) + '\\n')
+      if (args.includes('--effort')) {
+        process.stderr.write("error: unexpected argument '--effort' found\\n")
+        process.exit(2)
+      }
+      let brief = ''
+      process.stdin.on('data', (part) => (brief += part)).on('end', () => {
+        if (!args.includes('model_reasoning_effort="high"') || brief !== 'Score this page.') process.exit(1)
+        out({ type: 'item.completed', item: { type: 'agent_message', text: ${JSON.stringify(ANSWER)} } })
+        out({ type: 'turn.completed', usage: { input_tokens: 10, output_tokens: 5 } })
+      })`,
+    )
+    expect(await judge('codex', { effort: 'high' }).done).toEqual({ state: 'done', answer: VERDICT, tokens: { input: 10, output: 5 } })
+    const logged = readFileSync(calls, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as string[])
+    expect(logged).toHaveLength(2)
+    expect(logged[0]).toContain('--effort')
+    expect(logged[1]).not.toContain('--effort')
+    expect(logged[1]).toContain('model_reasoning_effort="high"')
+  })
+
+  it('does not retry Codex on exit code 2 when stderr does not mention --effort', async () => {
+    const calls = join(root, 'calls-other.jsonl')
+    standIn(
+      'codex',
+      `const { appendFileSync } = require('node:fs')
+      appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + '\\n')
+      process.stderr.write("error: unexpected argument '--unknown' found\\n")
+      process.exit(2)`,
+    )
+    expect(await judge('codex', { effort: 'high' }).done).toMatchObject({ state: 'failed' })
+    const logged = readFileSync(calls, 'utf8').trim().split('\n')
+    expect(logged).toHaveLength(1)
+  })
 })

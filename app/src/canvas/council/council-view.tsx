@@ -134,21 +134,21 @@ function summaryOf(council: Council): { title: string; text: string; actions?: C
     return { title: 'Council review', text: 'Each seat scores the page once. No seat sees the scores of another, and nothing changes.' }
   }
   if (council.state === 'done') {
+    const skipped = council.seats.flatMap((seat) => (seat.run.state === 'skipped' ? [AGENT_NAMES[seat.agent]] : []))
+    if (skipped.length > 0) {
+      const names = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(skipped)
+      return {
+        title: `The council is done with ${doneCount(council)} of ${council.seats.length} verdicts`,
+        text: `You skipped ${names}, so ${skipped.length === 1 ? 'its' : 'their'} findings are missing. Send the findings you agree with to an agent session, or start a climb.`,
+      }
+    }
     return { title: 'The council is done', text: 'The page did not change. Send the findings you agree with to an agent session, or start a climb.' }
   }
   if (council.state === 'stopped') return { title: 'The review is stopped', text: 'Nothing runs. The verdicts that are in stay.' }
   if (council.state === 'failed') return { title: 'The board gave no pictures', text: council.problem ?? 'The board did not render.' }
-  if (council.state === 'waiting') {
-    const held = problemSeats(council)
-    if (doneCount(council) === 0 && held.length > 0) {
-      return { title: 'No seat gave a verdict', text: 'The review waits. It needs at least 1 verdict to end.' }
-    }
-    const seat = council.seats[openSeat(council)]
-    const name = seat ? AGENT_NAMES[seat.agent] : 'A seat'
-    const stay = council.seats.some(({ run }) => run.state === 'done') ? 'The review waits, and the verdicts that are in stay.' : 'The review waits.'
-    if (seat?.run.state === 'failed') return { title: `${name} gave no verdict`, text: `${seat.run.message} ${stay}` }
-    if (seat?.run.state === 'limit') return { title: `${name} reached its usage limit`, text: stay }
-    return { title: 'A seat was stopped', text: stay }
+  const held = problemSeats(council)
+  if (doneCount(council) === 0 && held.length > 0) {
+    return { title: 'No seat gave a verdict', text: 'The review waits. It needs at least 1 verdict to end.' }
   }
   const seat = council.seats[openSeat(council)]
   const name = seat ? AGENT_NAMES[seat.agent] : 'A seat'
@@ -203,7 +203,7 @@ export function CouncilView({
   const post = (body: unknown) => act(() => postCouncil(localUrl(`/council/${council.id}`), body))
   const { climb } = council
   const builder = climb && sessions.find(({ id }) => id === climb.builder.sessionId)
-  const builderMissing = Boolean(climb && climb.problem?.again === 'ask' && council.state === 'paused' && loaded && !builder)
+  const builderMissing = Boolean(climb && council.state === 'paused' && climb.problem?.again !== 'capture' && loaded && !builder)
   const builderNote =
     !climb || climb.step !== 'build' || council.state !== 'running' || !loaded
       ? null
