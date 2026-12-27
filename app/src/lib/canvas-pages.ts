@@ -33,6 +33,8 @@ export type CanvasBoard = {
   turn?: DeviceTurn
   /** The id of a section of the same page. */
   section?: string
+  /** The group an arrange puts the board in, in place of the one its name gives. */
+  cluster?: string
   /** The base board this board is a variant of. */
   variantOf?: string
   variantLabel?: string

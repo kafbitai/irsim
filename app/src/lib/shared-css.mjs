@@ -21,6 +21,19 @@ export const inlineSharedCss = (css, path, files) =>
     }
   })
 
+/** Gives each URL of a file in `shared/` the address `addressOf(<file>)`, for CSS that is not next to `shared/`. */
+export const moveSharedCss = (css, addressOf) =>
+  css.replace(URL_TOKEN, (token, double, single, bare) => {
+    const [, path, rest] = /^(?:\.\/)?shared\/([^?#]+)(.*)$/s.exec(double ?? single ?? bare ?? '') ?? []
+    if (!path) return token
+    try {
+      const address = addressOf(decodeURIComponent(path))
+      return address ? `url("${address}${rest}")` : token
+    } catch {
+      return token
+    }
+  })
+
 /**
  * Adds `?key=<key>` to CSS `url()` references that point into `shared/` so a board with an opaque
  * origin (`null`) can load shared fonts from this server (browsers omit `Referer` on CORS font requests).

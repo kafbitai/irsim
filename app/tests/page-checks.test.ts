@@ -437,6 +437,29 @@ describe('page-checks in Chromium', () => {
     }
   }, 30_000)
 
+  it('loads a board that is not ready in time once more', async () => {
+    let loads = 0
+    const boards = await serveBoards((name) => {
+      const source = boardSource('<p>Some text</p>')
+      if (name === 'Slow') loads += 1
+      return name === 'Never' || loads === 1 ? source.replace('<script src="./support.js"></script>', '') : source
+    })
+    try {
+      const results = await checkBoards(
+        boards.base,
+        ['Slow', 'Never'].map((name) => ({ name, width: 320, height: 160 })),
+        defaultConfig(),
+      )
+      expect(results.map((result) => result.errors)).toEqual([
+        [],
+        ['the board was not ready after 15 s (does it load ./support.js?)'],
+      ])
+      expect(boards.requests.toSorted()).toEqual(['/b/Never', '/b/Never', '/b/Slow', '/b/Slow'])
+    } finally {
+      await boards.close()
+    }
+  }, 60_000)
+
   describe('a board that works against the check', () => {
     const whenReady = (code: string) =>
       `class Component extends BoardLogic {

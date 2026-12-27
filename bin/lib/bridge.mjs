@@ -610,7 +610,7 @@ const runTool = async ({ action, byAgent = false, ...args }) => {
       if (!args.board && !args.page) throw new Error('check needs --board or --page')
       const path = args.board
         ? `/api/boards/${encodeURIComponent(args.board)}/check`
-        : `/api/pages/${encodeURIComponent(args.page)}/check`
+        : `/api/pages/${encodeURIComponent(args.page)}/check?rest=${args.rest === true ? 1 : 0}`
       const lint = await readLint(port)
       const rulesInfo = await request(port, '/api/rules').catch(() => null)
       const checked = await request(port, path, { method: 'POST', timeout: 120_000 })
@@ -1118,7 +1118,7 @@ const mcpTool = (agent) => {
   return {
     name: 'design_canvas',
     description:
-      `Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: ${actions.join(', ')}. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.`,
+      `Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: ${actions.join(', ')}. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. On a large page it can stop at its time limit, and then it says which call checks the rest. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -1130,6 +1130,7 @@ const mcpTool = (agent) => {
         board: { type: 'string', description: 'Board name, for open, approve and check.' },
         target: { type: 'string', description: 'Page id or board name to resolve, for open.' },
         open: { type: 'boolean', description: 'For open: true also opens the canvas in a browser on this computer. Leave it out unless the user asks for that. Without it the canvas URL is only returned.' },
+        rest: { type: 'boolean', description: 'For check with page: true checks only the boards that the earlier checks did not reach, or that changed since. Leave it out for a new check of the whole page.' },
         status: {
           type: 'string',
           enum: ['draft', 'queued', 'delivered', 'resolved'],
@@ -1436,6 +1437,7 @@ export const runBridge = async (args) => {
       id: flags.id,
       body: flags.body,
       open: flags.open === true,
+      rest: flags.rest === true,
     })
     console.log(text)
     return
@@ -1500,6 +1502,7 @@ export const runBridge = async (args) => {
           '  turn --session <id> --failed <error json>              report a failed turn, prints "limited" for a usage limit',
           '  leave --session <id>                                   unregister a session',
           '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, rules, doctor)',
+          '  tool --action check --page <id> --rest                 check only the boards that the earlier checks did not reach, or that changed since',
           '  tool --action open --open                              also open the canvas in a browser (IRSIM_OPEN=1 does it on every open)',
           '  hook codex <Event>                                     serve one Codex hook (stdin JSON)',
           '  hook antigravity <Event>                               serve one Antigravity hook (stdin JSON)',

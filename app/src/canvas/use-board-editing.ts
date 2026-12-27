@@ -52,8 +52,8 @@ export function useBoardEditing({
   onTarget?: ((id: string | null) => void) | undefined
   onGuides?: ((guides: Guide[]) => void) | undefined
 }) {
-  const { boards } = edit
-  const placedLayout = useMemo(() => layoutOf(boards), [boards])
+  const { boards, sections } = edit
+  const placedLayout = useMemo(() => layoutOf(boards, sections), [boards, sections])
   const selectedRects = useMemo(
     () => boards.filter((board) => selection.names.includes(board.name)),
     [boards, selection.names],
@@ -94,7 +94,7 @@ export function useBoardEditing({
     const by = (dx: number, dy: number) => () => {
       const focused = document.activeElement
       const onViewport =
-        focused === camera.viewportElement() || focused?.hasAttribute('data-frame-title')
+        focused === camera.viewportElement() || focused?.matches('[data-frame-title], [data-cluster-name]')
       if (!moving || selection.interacting || selectedRects.length === 0 || !onViewport)
         return false
       edit.nudge(selectedRects, dx, dy)

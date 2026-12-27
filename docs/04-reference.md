@@ -91,18 +91,30 @@ When a program writes back a copy of `canvas.json` that it read before a person 
 
 ### `irsim arrange --page <id> [--section <id>] [--design-dir <path>]`
 
-Recomputes the positions of a page, or of one section, and writes `canvas.json`. It replaces positions set by hand in that scope, clears their `"placed": "hand"` mark and drops stored section areas. It reads the section nesting, the order of `boards` and `sections`, each section `layout` and the `<a href="Name.html">` links between boards. A section in `free` mode moves as one block. With `--section`, neighbours that the section now crowds are pushed away. The same input gives the same output.
+Recomputes the positions of a page, or of one section, and writes `canvas.json`. It replaces positions set by hand in that scope, clears their `"placed": "hand"` mark and drops stored section areas, except the room for cluster names below. It reads the section nesting, the order of `boards` and `sections`, each section `layout` and the `<a href="Name.html">` links between boards. A section in `free` mode moves as one block. With `--section`, neighbours that the section now crowds are pushed away. The same input gives the same output.
 
 Arrange page and Arrange section on the canvas give the same positions, with two differences. A board that is already in the right place keeps its `"placed": "hand"` mark. When no board moves, nothing is written, so a section keeps its stored area. `irsim arrange` clears both.
 
 | Section `layout.mode` | Arrangement |
 | --- | --- |
-| none | `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes; a variants section is a `row` |
+| none | In an arrange, clusters as below. In `irsim build`, `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes. A variants section is a `row` |
 | `grid` | Columns (`columns`, or a number that grows with the boards), reading order |
 | `row`, `column` | One line |
 | `wrap` | Rows that wrap; `gap` is required |
 | `flow` | Left to right layers along the board links |
 | `free` | Positions are kept |
+
+An arrange groups the boards of each section without a `layout`, and the boards in no section, in clusters. No other command moves boards into clusters.
+
+- `"cluster": "Checkout"` on a board in `canvas.json` names its cluster, with 1 to 60 characters. It overrides the name of the board. Names that differ only in case, spaces, `-` or `_` are the same cluster. A cluster never holds boards of two sections.
+- The other boards are grouped by name when the section has more than 8 boards. A name is split into words at capitals, digits and other characters. Words for a state, theme, size or language do not count: Dark, Light, Phone, Mobile, Tablet, Desktop, Laptop, Landscape, Portrait, Responsive, Narrow, Wide, Compact, Tiny, Empty, None, Loading, Error, Failed, Success, Disabled, Selected, Hover, Collapsed, Expanded, Default, Long, Many, Several, Unknown, Rtl, Ltr and Variant. A frame with `board` counts with the name of that board.
+- The words that all names start with are skipped. Boards with the same next word form a cluster. A cluster of more than twice the square root of the number of boards, and at least 8, is split again by the next word. A split is made only when it puts half of the boards, or as many as that limit, in groups.
+- Boards that match nothing go to one last cluster, `Other`.
+- Boards in a cluster are 80 apart. All clusters of a page have the same gap, 240 or more, which grows with the size of the clusters and of the page. Sub-sections have the same gap between their borders, and the sections of the page one 1.5 times as wide.
+- The canvas shows the names of the clusters of a container that has more than one, each while its boards stand together and at least 240 from the others. An arrange adds room for a name above each cluster, and for the label above each section of the page, on top of these gaps. The room fits the text when the whole page is in view. In a section it is in the box: the arrange stores `x`, `y`, `width` and `height` of the top left of the section, and the box extends from there to the boards.
+- In a cluster, boards that link to each other, with at most 2 links per board on average, go in a `flow`, unless it is more than 3 times larger than rows, else in a grid or rows in the order of `boards`. Clusters, and then sections, are packed in rows, in the order of their first board, in the area closest to a 16:10 screen.
+
+`irsim arrange` prints the clusters of each section that has more than one.
 
 ### `irsim lint [--fix] [--json] [--design-dir <path>]`
 
@@ -150,6 +162,7 @@ Checks the board files and `canvas.json`. Each line is `<severity> <file> <path>
 | `board-title` | error | A board entry has no title | `irsim build` |
 | `board-rect` | error | `x`, `y`, `width` or `height` is not a finite number, or a size is 0 or less | `irsim build` |
 | `board-rect` | warning | `width` is under 240 or `height` is under 160 | Enlarge the board, unless it is a small part |
+| `board-cluster` | error | The `cluster` of a board is not a name of 1 to 60 characters | Set a name, or remove `cluster` |
 | `board-overlap` | warning | Two boards of a page cover part of each other | Use the page's Arrange, or move one of them |
 | `board-unlisted` | warning | A board file is on no page | `irsim build` |
 | `section-id-duplicate` | error | `sections` is not an array, or a section id is empty or used twice | Give every section its own id |
@@ -186,7 +199,7 @@ Checks the project and prints one line per check, with a fix under each check th
 
 | Command | Effect |
 | --- | --- |
-| `irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>] [--pictures] [--cache <dir>] [--jobs <n>]` | Builds a static preview of the boards, in `dist/preview` without `--out`. `--base` adds `changes.json` and the old frames of what changed since that ref. `--pictures` renders the overview to images with an installed browser, `--jobs` boards at once, and reuses the images in `--cache`. Serve it over HTTP, not from `file://`. See [03](03-preview-site.md) |
+| `irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>] [--pictures \| --change-pictures] [--cache <dir>] [--jobs <n>] [--store <url>]` | Builds a static preview of the boards, in `dist/preview` without `--out`. `--base` adds `changes.json` and the old frames of what changed since that ref. `--pictures` renders the overview to images with an installed browser, `--jobs` boards at once, and reuses the images in `--cache`. `--change-pictures` renders only the boards that changed since `--base`. `--store` loads the files that many sites can share from another address. Serve it over HTTP, not from `file://`. See [03](03-preview-site.md) |
 | `irsim thumbs [--page <id>] [--board <name>] [--force]` | Queues board thumbnails on the running canvas. `--force` renders them again |
 | `irsim update [--check]` | Installs the latest release with `gh`. `--check` only reports whether one exists |
 | `irsim connect antigravity [--uninstall]` | Installs or removes the Antigravity plugin. `agy` is accepted for `antigravity` |
@@ -226,11 +239,11 @@ The tool an agent uses from its session. `action` is required.
 | `comments` | `status`, `page` (optional) | Lists comments. Without `status` it leaves out resolved ones. `status` is `draft`, `queued`, `delivered` or `resolved` |
 | `reply` | `id`, `body` | Replies to a comment |
 | `resolve` | `id`, `body` (optional) | Resolves a comment, after replying with `body` when given |
-| `check` | `board` or `page`, not both | Renders the boards in headless Chromium and reports errors, warnings and a screenshot path. The lint problems of the design folder come first |
+| `check` | `board` or `page`, not both. `rest` (optional, with `page`) | Renders the boards in headless Chromium and reports errors, warnings and a screenshot path. The lint problems of the design folder come first |
 | `lint` | none | Lists the same problems as `irsim lint` |
 | `doctor` | none | Runs the same checks as `irsim doctor` |
 
-There is no `irsim check` command. From a shell, use `irsim bridge tool --action check --board <name>` with the canvas running.
+There is no `irsim check` command. From a shell, use `irsim bridge tool --action check --board <name>` with the canvas running, or `--page <id>` with an optional `--rest`.
 
 A board passes `check` with no error and no warning. Errors are board runtime errors, page errors, console errors and failed requests. The warnings are an empty board, `layout: the content is ... px are cut off`, which means the board renders larger than its frame, and what the page checks find.
 
@@ -238,6 +251,9 @@ The page checks measure the rendered board: `text-contrast`, `disabled-not-marke
 
 - `checks` in `design/rules.json` sets the level of each one, `warning` by default, and `exceptions` leaves out a finding with a reason.
 - They run apart from the board's own code, so a board cannot replace the functions they use, and its content security policy does not stop them. They measure what the board shows, and the board decides that. A warning that starts with `page checks: not finished` gives the reason when they stop early.
-- A board that does not answer in 45 s is an error, and the check goes on with the others. A page check ends after 110 s: it returns the boards that are done, and each of the others has the warning `not checked`. Check those one by one.
+- A board that does not answer in 45 s is an error, and the check goes on with the others. A board that is not ready after 15 s is loaded once more before it is an error.
+- A page check ends after 110 s. It returns the boards that are done, and a warning on the page says how many are `not checked` and which call checks them: the same `check` with `rest: true`. Repeat it until the warning is gone.
+- With `rest: true` a page check skips each board that has a check of its current version. A board is checked again when its file, a board it imports, a shared file, its size or props, or the checks and exceptions in `design/rules.json` changed since. The answer names the skipped boards that had errors or warnings. The server keeps this in memory, so after a restart `rest: true` checks every board. A check of the page without `rest` starts again from the first board.
+- A page check also warns about an exception for a page check in `design/rules.json` that matches nothing. It does so when every board the exception can apply to has a finished check. For a `match` such as `Dialog:12` those are `Dialog` and the boards that import it.
 - A board with a `theme` option is measured in light and dark. A board that only imports other boards, with `theme` as its one option, shows one fixed state and is measured in its default theme.
 - When a page is checked, a problem that several boards share is listed once, on the first of them, with the number of boards.

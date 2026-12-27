@@ -36,6 +36,7 @@ const isBoard = (value: unknown): boolean =>
   isOptionalString(value.board) &&
   isOptionalRecord(value.props) &&
   isOptionalString(value.section) &&
+  isOptionalString(value.cluster) &&
   isOptionalString(value.variantOf) &&
   isOptionalString(value.variantLabel) &&
   isOptionalString(value.baseHash)

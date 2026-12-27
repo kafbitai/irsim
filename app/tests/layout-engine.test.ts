@@ -122,7 +122,7 @@ describe('arrangeContent on nested sections', () => {
     const out = arrangeContent(boards, sections)!
     const space = createSpace(sectionTree(sections), out.boards as Board[])
     const [f, h] = [space.area('f')!, space.area('h')!]
-    expect(h.y - (f.y + f.height)).toBeGreaterThanOrEqual(80)
+    expect(Math.max(h.y - (f.y + f.height), h.x - (f.x + f.width))).toBeGreaterThanOrEqual(80)
   })
 
   it.each([[[{ id: 'a', parent: 'b' }, { id: 'b', parent: 'a' }]], [[{ id: 'a', parent: 'a', layout: { mode: 'free' } }]]])(
@@ -671,7 +671,7 @@ describe('layout through build and disk sync', () => {
 })
 
 describe('layout copies', () => {
-  it.each(['layout-engine.mjs', 'board-placement.mjs', 'section-record.mjs', 'section-rules.mjs', 'lint-design.mjs', 'design-rules.mjs', 'link-rules.mjs', 'board-href.mjs', 'compare-designs.mjs', 'shared-css.mjs', 'usage-limit.mjs', 'device-frame.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
+  it.each(['layout-engine.mjs', 'clusters.mjs', 'board-placement.mjs', 'section-record.mjs', 'section-rules.mjs', 'lint-design.mjs', 'design-rules.mjs', 'link-rules.mjs', 'board-href.mjs', 'compare-designs.mjs', 'shared-css.mjs', 'usage-limit.mjs', 'device-frame.mjs'])('bin/lib/%s matches app/src/lib', (name) => {
     const root = resolve(__dirname, '../..')
     expect(readFileSync(join(root, 'bin/lib', name), 'utf8')).toBe(readFileSync(join(root, 'app/src/lib', name), 'utf8'))
   })

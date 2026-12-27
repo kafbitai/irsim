@@ -28,7 +28,8 @@ const run = (env: Record<string, string> = {}, ...args: string[]) =>
   )
 
 const pictures = (): Record<string, string | undefined> => {
-  const source = readFileSync(join(root, 'out', 'data.js'), 'utf8')
+  const index = readFileSync(join(root, 'out', 'index.html'), 'utf8')
+  const source = readFileSync(join(root, 'out', /<script src="(site\/\w+\.js)"/.exec(index)?.[1] ?? ''), 'utf8')
   const data = JSON.parse(source.slice(source.indexOf('{'), source.lastIndexOf(';'))) as {
     pages: { boards: { name: string; picture?: string }[] }[]
   }
@@ -137,14 +138,14 @@ describe.skipIf(!findBrowser())('irsim export --pictures', () => {
     expect(after.Other).toBe(before.Other)
     expect(after.Home).not.toBe(before.Home)
     // A picture and a thumbnail for each board.
-    expect(readdirSync(join(root, 'out', 'pictures'))).toHaveLength(6)
+    expect(readdirSync(join(root, 'out', 'store')).filter((name) => name.endsWith('.webp'))).toHaveLength(6)
 
     // Every frame loads the shared stylesheet.
     writeFileSync(join(root, 'design', 'shared', 'look.css'), 'body{color:#222}')
     expect(run().stdout).toContain('pictures: 3 rendered')
   }, TIMEOUT)
 
-  it('reuses the pictures of the main branch in a pull request', () => {
+  it('makes pictures of both versions of the changed boards, and only of those with --change-pictures', () => {
     const git = (...args: string[]) =>
       spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, encoding: 'utf8' })
     git('init', '-q')
@@ -152,9 +153,19 @@ describe.skipIf(!findBrowser())('irsim export --pictures', () => {
     git('commit', '-qm', 'base')
     run()
     add('Other', '<p>New other</p>')
-    const result = run({}, '--base', 'HEAD')
-    expect(result.stdout).toContain('1 changed')
-    expect(result.stdout).toMatch(/pictures: 1 rendered, 1 at once, 2 reused/)
+    const all = run({}, '--base', 'HEAD')
+    expect(all.stdout).toContain('1 changed')
+    // Both versions of Other in the size of the changes view. Card and Home come from the first run.
+    expect(all.stdout).toMatch(/pictures: 2 rendered, 2 at once, 2 reused/)
+    expect(Object.values(pictures()).filter(Boolean)).toHaveLength(3)
+
+    const changed = spawnSync(
+      'node',
+      [LAUNCHER, 'export', '--design-dir', join(root, 'design'), '--out', join(root, 'out'), '--change-pictures', '--cache', join(root, 'cache'), '--base', 'HEAD'],
+      { encoding: 'utf8' },
+    )
+    expect(changed.stdout).toContain('pictures: 0 rendered, 2 reused')
+    expect(pictures()).toEqual({ Card: undefined, Home: undefined, Other: expect.stringMatching(/^store\/[0-9a-f]{32}\.webp$/) })
   }, TIMEOUT)
 
   it('leaves a board that does not render without a picture, and does not cache it', () => {

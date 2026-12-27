@@ -1,10 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { availableParallelism, freemem, homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { browserOf } from './doctor.mjs'
-import { BROWSER_FLAGS, openTab, serve, SIZES } from './draw-picture.mjs'
+import { BROWSER_FLAGS, openTab, serve, sizesOf } from './draw-picture.mjs'
 
 /** Part of each picture name, so a version that draws in another way never uses a picture of an older one. */
 const DRAWING_CODE = readFileSync(new URL('draw-picture.mjs', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
@@ -30,37 +30,14 @@ export const jobsFor = ({ cpus, memory }) =>
 /** The limits of a container count too, where Node can read them. */
 const resources = () => ({ cpus: availableParallelism(), memory: process.availableMemory?.() ?? freemem() })
 
-const filesBelow = (root, prefix = '') =>
-  readdirSync(join(root, prefix), { withFileTypes: true }).flatMap((entry) => {
-    const path = prefix ? `${prefix}/${entry.name}` : entry.name
-    return entry.isDirectory() ? filesBelow(root, path) : [path]
-  })
-
 /**
- * The name of the picture of a frame: a hash of everything the frame loads from the site. The frame
- * names each imported board by its content. The shared files and the runtime reach every frame. The
- * main version of the browser is part of it, because browsers draw text differently, and so is the
- * code that draws.
+ * The name of the picture of a frame in the cache: a hash of everything the frame loads. Its document holds the
+ * source of each board, and names the runtime and the stylesheet by their content. Its folder does so for the
+ * files of `shared/`. The main version of the browser is part of it, because browsers draw text differently,
+ * and so is the code that draws.
  */
-const keysOf = (out, runtimeDir, frames, browserVersion) => {
-  const common = createHash('sha256').update(JSON.stringify([DRAWING_CODE, browserVersion]))
-  const add = (root) => {
-    if (!existsSync(root)) return
-    for (const path of filesBelow(root).sort()) common.update(`\0${path}\0`).update(readFileSync(join(root, path)))
-  }
-  add(join(out, 'b', 'shared'))
-  // Not the runtime of the site: with `base` it has more files, which no frame of the new version loads.
-  add(runtimeDir)
-  const css = join(out, 'b', 'shared.css')
-  if (existsSync(css)) common.update('\0css\0').update(readFileSync(css))
-  const base = common.digest('hex')
-  return new Map(
-    frames.map((frame) => {
-      const hash = createHash('sha256').update(`${base} ${frame.width}x${frame.height}\0`)
-      return [frame.name, hash.update(readFileSync(join(out, 'b', `${frame.name}.html`))).digest('hex').slice(0, 24)]
-    }),
-  )
-}
+const keyOf = ({ folder, html, width, height }, browserVersion) =>
+  createHash('sha256').update(JSON.stringify([DRAWING_CODE, browserVersion, folder, width, height, html])).digest('hex').slice(0, 24)
 
 const waitAtMost = (work, ms) => {
   let timer
@@ -229,16 +206,17 @@ const writeWhole = (path, content) => {
 const dropUnused = (dir, now) => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name)
-    if (/^[0-9a-f]{24}(-s)?\.webp(\.\d+)?$/.test(name) && now - statSync(path).mtimeMs > KEEP_MS) rmSync(path, { force: true })
+    if (/^[0-9a-f]{24}(-[sl])?\.webp(\.\d+)?$/.test(name) && now - statSync(path).mtimeMs > KEEP_MS) rmSync(path, { force: true })
   }
 }
 
 /**
- * Puts a picture and a thumbnail of every frame of an exported site in `pictures/`. A frame whose content did not
- * change since an earlier run takes its picture from `cacheDir`. A board that does not render gets no
- * picture and is in `failed`; the viewer shows its live frame.
+ * Makes a picture and a thumbnail of each frame, and of a `sharp` one a large picture too. `html` is the frame
+ * as one document for `folder` of the exported site at `outDir`. A frame whose content did not change since an
+ * earlier run takes its pictures from `cacheDir`. A board that does not render gets no picture and is in
+ * `failed`; the viewer shows its live frame.
  */
-export const makePictures = async ({ outDir, runtimeDir, frames, cacheDir = pictureCacheDir(), jobs, env = process.env }) => {
+export const makePictures = async ({ outDir, frames, cacheDir = pictureCacheDir(), jobs, env = process.env }) => {
   const path = browserOf(env)
   if (!path) {
     throw new Error(
@@ -252,32 +230,26 @@ export const makePictures = async ({ outDir, runtimeDir, frames, cacheDir = pict
   if (!version) throw new Error(`the browser ${path} did not print its version`)
 
   const now = Date.now()
-  const keys = keysOf(outDir, runtimeDir, frames, version)
+  const keys = new Map(frames.map((frame) => [frame, keyOf(frame, version)]))
   const pictures = new Map()
   const failed = []
   mkdirSync(cacheDir, { recursive: true })
-  mkdirSync(join(outDir, 'pictures'), { recursive: true })
-  const use = (name) => {
-    const paths = {}
-    for (const [size, { suffix }] of Object.entries(SIZES)) {
-      const file = `${keys.get(name)}${suffix}.webp`
-      copyFileSync(join(cacheDir, file), join(outDir, 'pictures', file))
-      // The time says when it was last used, for `dropUnused`.
-      utimesSync(join(cacheDir, file), now / 1000, now / 1000)
-      paths[size] = `pictures/${file}`
-    }
-    pictures.set(name, paths)
+  const filesOf = (frame) => Object.entries(sizesOf(frame)).map(([size, { suffix }]) => [size, join(cacheDir, `${keys.get(frame)}${suffix}.webp`)])
+  const use = (frame) => {
+    const files = filesOf(frame)
+    // The time says when it was last used, for `dropUnused`.
+    for (const [, file] of files) utimesSync(file, now / 1000, now / 1000)
+    pictures.set(frame, Object.fromEntries(files.map(([size, file]) => [size, readFileSync(file)])))
   }
-  const cached = frames.filter(({ name }) =>
-    Object.values(SIZES).every(({ suffix }) => existsSync(join(cacheDir, `${keys.get(name)}${suffix}.webp`))),
-  )
-  for (const { name } of cached) use(name)
+  const cached = frames.filter((frame) => filesOf(frame).every(([, file]) => existsSync(file)))
+  for (const frame of cached) use(frame)
 
-  const waiting = frames.filter(({ name }) => !pictures.has(name))
+  const waiting = frames.filter((frame) => !pictures.has(frame))
   const rendered = waiting.length
   const atOnce = Math.min(jobs ?? jobsFor(resources()), rendered)
   if (rendered > 0) {
-    const server = await serve(outDir)
+    const documents = new Map(waiting.map((frame) => [`/${frame.folder}/${keys.get(frame)}.htm`, frame.html]))
+    const server = await serve(outDir, documents)
     let browser
     try {
       browser = await openBrowser(path)
@@ -292,11 +264,11 @@ export const makePictures = async ({ outDir, runtimeDir, frames, cacheDir = pict
         for (let frame = waiting.shift(); frame; frame = waiting.shift()) {
           try {
             tab ??= await openTab(browser, server.url)
-            const files = await tab.picture(`b/${frame.name}.html`, frame)
-            for (const { suffix, content } of Object.values(files)) writeWhole(join(cacheDir, `${keys.get(frame.name)}${suffix}.webp`), content)
-            use(frame.name)
+            const files = await tab.picture(`${frame.folder}/${keys.get(frame)}.htm`, frame)
+            for (const [size, file] of filesOf(frame)) writeWhole(file, files[size])
+            use(frame)
           } catch (error) {
-            failed.push({ name: frame.name, message: error.message.split('\n')[0] })
+            failed.push({ name: frame.side === 'before' ? `the old ${frame.name}` : frame.name, message: error.message.split('\n')[0] })
             // What is left of a board that failed must not reach the next one.
             await leaveTab()
           }

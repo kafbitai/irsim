@@ -37,6 +37,7 @@ const answer = async (pageId: string): Promise<Response> => {
       variantLabel,
       baseHash,
       placed,
+      cluster,
     }) => {
       const { boards, render } = await closureOf(name)
       const source = boards[name]
@@ -63,6 +64,8 @@ const answer = async (pageId: string): Promise<Response> => {
         ...(variantLabel !== undefined ? { variantLabel } : {}),
         ...(baseHash !== undefined ? { baseHash } : {}),
         ...(placed === 'hand' ? { placed } : {}),
+        ...(board !== undefined ? { board } : {}),
+        ...(cluster !== undefined ? { cluster } : {}),
       }
     }),
   )

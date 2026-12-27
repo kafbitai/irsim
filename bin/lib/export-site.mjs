@@ -1,7 +1,5 @@
 import { createHash } from 'node:crypto'
 import {
-  copyFileSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -9,14 +7,14 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, resolve, sep } from 'node:path'
+import { dirname, extname, join, resolve, sep } from 'node:path'
 import { boardFileName, importsOf } from './board-file.mjs'
 import { boardsOnDisk, buildCanvas, readBoard } from './build-canvas.mjs'
 import { compareDesigns } from './compare-designs.mjs'
 import { withDesignAt } from './design-at-ref.mjs'
 import { makePictures } from './pictures.mjs'
 import { frameDocument, jsonForScript, NOINDEX } from './frame-document.mjs'
-import { inlineSharedCss } from './shared-css.mjs'
+import { inlineSharedCss, moveSharedCss } from './shared-css.mjs'
 
 const BOARD_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const UNSORTED = { id: 'unsorted', title: 'Unsorted' }
@@ -58,21 +56,42 @@ const closureOf = (sources, board) => {
   return { found: [...names].filter((name) => sources.has(name)), missing: [...names].filter((name) => !sources.has(name)) }
 }
 
+const hashOf = (content) => createHash('sha256').update(content).digest('hex').slice(0, 32)
+
 /**
- * Writes board sources to `src/`, named by their content. Hundreds of frames import the same few
- * boards, and most of them are the same in the old and the new version, so each is stored once.
+ * Writes a file under the hash of its content and returns its name. The same content has the same name in
+ * every export, so a browser and a host keep one copy, and a host can check a file against its name.
  */
-const sourceStore = (outDir) => {
+const contentStore = (dir) => {
+  mkdirSync(dir, { recursive: true })
   const written = new Set()
-  return (source) => {
-    const path = `src/${createHash('sha256').update(source).digest('hex').slice(0, 20)}.txt`
-    if (!written.has(path)) {
-      written.add(path)
-      mkdirSync(join(outDir, 'src'), { recursive: true })
-      writeFileSync(join(outDir, path), source)
-    }
-    return path
+  return (content, extension) => {
+    const name = `${hashOf(content)}${extension}`
+    if (!written.has(name)) writeFileSync(join(dir, name), content)
+    written.add(name)
+    return name
   }
+}
+
+/**
+ * Stores a script and the scripts it imports, each under the hash of its own content, and returns the names
+ * of all of them, `entry` first. `pathOf` gives the file of an imported name.
+ */
+const storeScripts = (entry, pathOf, store) => {
+  const names = new Map()
+  const add = (name) => {
+    if (names.has(name)) return names.get(name)
+    names.set(name, undefined)
+    const script = readFileSync(pathOf(name), 'utf8').replace(/(\bfrom\s*)'\.\/([\w-]+\.js)'/g, (_, from, used) => {
+      const stored = add(used)
+      if (!stored) throw new Error(`the scripts ${name} and ${used} import each other`)
+      return `${from}'./${stored}'`
+    })
+    names.set(name, store(script, '.js'))
+    return names.get(name)
+  }
+  const first = add(entry)
+  return [first, ...[...names.values()].filter((name) => name !== first)]
 }
 
 const listShared = (root, prefix = '') => {
@@ -99,17 +118,6 @@ export const readSharedSync = (designDir) => {
     else if (path.endsWith('.js') || path.endsWith('.mjs')) modules.push(path)
   }
   return { css, modules }
-}
-
-/** Copies `shared/` without names that start with `.` and without links, which can point out of the project. */
-const copyShared = (designDir, outDir, css) => {
-  const root = join(designDir, 'shared')
-  if (!existsSync(root)) return
-  for (const path of listShared(root)) {
-    mkdirSync(dirname(join(outDir, path)), { recursive: true })
-    copyFileSync(join(root, path), join(outDir, path))
-  }
-  if (css) writeFileSync(`${outDir}.css`, css)
 }
 
 /** Reads `canvas.json`, building it first when the design folder has none yet. */
@@ -215,61 +223,182 @@ const reachedByCause = (pairs) => {
   return [...byBoards.values()].sort((a, b) => b.boards.length - a.boards.length)
 }
 
-/** The page that renders the old version of the board in `?board=`, with what it needs to find the sources. */
-const oldFrameHtml = (data) => `<!doctype html>
+const IMPORT_STRING = /@import\s+(?:"([^"]*)"|'([^']*)')/gi
+const URL_REF = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]+))\s*\)/gi
+const SVG_REF = /\b(?:xlink:)?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+const isRelativeRef = (ref) => Boolean(ref) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|[/#?])/i.test(ref)
+
+/**
+ * True when moving the stylesheet into `store/` would break a relative reference that `moveSharedCss` does not
+ * rewrite: an `@import "..."` without `url()`, or a referenced `.css`/`.svg` file in `shared/` that names another
+ * file by a relative path. Those stylesheets stay in `site/<tree>/`, next to `shared/`.
+ */
+const keepsSharedBase = (css, contents) => {
+  for (const [, double, single] of css.matchAll(IMPORT_STRING)) {
+    if (isRelativeRef(double ?? single ?? '')) return true
+  }
+  for (const [, double, single, bare] of css.matchAll(URL_REF)) {
+    const [, raw] = /^(?:\.\/)?shared\/([^?#]+)/s.exec(double ?? single ?? bare ?? '') ?? []
+    if (!raw) continue
+    let path
+    try {
+      path = decodeURIComponent(raw)
+    } catch {
+      continue
+    }
+    if (!/\.(?:css|svg)$/i.test(path) || !contents.has(path)) continue
+    const text = contents.get(path).toString('utf8')
+    if (/\.css$/i.test(path)) {
+      for (const [, d, s] of text.matchAll(IMPORT_STRING)) if (isRelativeRef(d ?? s ?? '')) return true
+      for (const [, d, s, b] of text.matchAll(URL_REF)) if (isRelativeRef(d ?? s ?? b ?? '')) return true
+    } else {
+      for (const [, d, s] of text.matchAll(SVG_REF)) if (isRelativeRef(d ?? s ?? '')) return true
+      for (const [, d, s, b] of text.matchAll(URL_REF)) if (isRelativeRef(d ?? s ?? b ?? '')) return true
+    }
+  }
+  return false
+}
+
+const cssAddress = (base, css) => (css.startsWith('./') ? css : `${base}${css}`)
+
+/**
+ * The page that renders each board of one version of the design, the one in `?board=`. It is a file of the site
+ * itself, never of a shared store, because the scripts of a board run on the host of this page.
+ */
+const framePage = ({ store, loader, preload, ...version }) => `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
 ${NOINDEX}
-<script type="application/json" id="irsim-old">${jsonForScript(data)}</script>
-<script type="module" src="../../runtime/old-frame.js"></script>
+${version.css ? `<link rel="preload" as="style" href="${escapeHtml(cssAddress(store, version.css))}">\n` : ''}${[...preload.map((name) => `${store}${name}`), ...version.modules.map((path) => `./shared/${encodeURI(path)}`)].map((path) => `<link rel="modulepreload" href="${escapeHtml(path)}">`).join('\n')}
+<script type="application/json" id="irsim-frames">${jsonForScript({ store, ...version })}</script>
+<script type="module" src="${store}${loader}"></script>
+</head>
+<body></body>
+</html>
+`
+
+/** A page at an address that stays the same in every export, for links from outside the site. */
+const forwardPage = (page) => `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+${NOINDEX}
+<script>location.replace(${jsonForScript(page)} + location.search)</script>
 </head>
 <body></body>
 </html>
 `
 
 /**
- * Writes `changes.json`, and `base/b/index.html`, which renders the old version of each board that
- * changed, was renamed or was removed. `pageOf` gives the page of a board in the exported viewer,
- * `store` writes a source, and `rootOf` gives the board file whose source the frame `b/<name>.html` holds.
+ * Normalizes `--store`: accepts http://, https:// or a path, adds a trailing slash, and refuses other schemes or
+ * protocol-relative URLs.
  */
-const writeChanges = ({ design, out, base, sources, pageOf, store, rootOf }) =>
+export const normalizeStoreUrl = (value) => {
+  if (typeof value !== 'string' || value === '' || /[\s\\?"'<>#]/.test(value)) {
+    throw new Error('--store needs an http:// or https:// address, or a path')
+  }
+  const withSlash = value.endsWith('/') ? value : `${value}/`
+  if (/^https?:\/\//i.test(withSlash)) {
+    if (!/^https?:\/\/[\w.:-]+(?:\/[\w.~:@!$&()*+,;=-]+)*\/$/i.test(withSlash)) {
+      throw new Error('--store needs an http:// or https:// address, or a path')
+    }
+    return withSlash
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(withSlash) || withSlash.startsWith('//')) {
+    throw new Error('--store needs an http:// or https:// address, or a path')
+  }
+  if (!/^(?:\/|\.\.?\/|[\w.~-]+\/)(?:[\w.~-]+\/)*$/.test(withSlash)) {
+    throw new Error('--store needs an http:// or https:// address, or a path')
+  }
+  return withSlash
+}
+
+const frameStoreUrl = (storeUrl) => {
+  if (storeUrl === undefined) return '../../store/'
+  return /^(?:https?:\/\/|\/)/i.test(storeUrl) ? storeUrl : `../../${storeUrl}`
+}
+
+/**
+ * Writes one version of the design: the source of each board of `boards` and of the boards it imports, the
+ * shared files, and the frame page. `frames` has the file and props of each frame that is not just the board of
+ * its name. The files of `shared/` stay together under a name for all of them, because a board or a script can
+ * build the name of one. The stylesheet names its fonts and images by content.
+ */
+const writeVersion = ({ design, out, sources, boards, frames, scripts, store, storeUrl }) => {
+  const root = join(design, 'shared')
+  const files = existsSync(root) ? listShared(root).sort((a, b) => (a < b ? -1 : 1)) : []
+  const contents = new Map(files.map((path) => [path, readFileSync(join(root, path))]))
+  const tree = hashOf(JSON.stringify([...contents].map(([path, content]) => [path, hashOf(content)])))
+  for (const [path, content] of contents) {
+    const file = join(out, 'site', tree, 'shared', path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, content)
+  }
+  const { css, modules } = readSharedSync(design)
+  let cssRef = ''
+  if (css && keepsSharedBase(css, contents)) {
+    const name = `${hashOf(css)}.css`
+    mkdirSync(join(out, 'site', tree), { recursive: true })
+    writeFileSync(join(out, 'site', tree, name), css)
+    cssRef = `./${name}`
+  } else if (css) {
+    const moved = moveSharedCss(css, (path) => contents.has(path) ? store(contents.get(path), extname(path)) : undefined)
+    cssRef = store(moved, '.css')
+  }
+  // No prototype: `constructor` is a valid board name.
+  const listed = Object.create(null)
+  for (const board of boards) {
+    for (const name of [board, ...closureOf(sources, board).found]) {
+      const uses = importsOf(sources.get(name))
+      listed[name] ??= { src: store(sources.get(name), '.txt'), ...(uses.length > 0 ? { uses } : {}) }
+    }
+  }
+  const version = { boards: listed, frames, modules, css: cssRef, runtime: scripts.runtime[0] }
+  const page = framePage({ store: frameStoreUrl(storeUrl), loader: scripts.loader[0], preload: [...scripts.runtime, ...scripts.loader.slice(1)], ...version })
+  const path = `site/${tree}/${hashOf(page)}.htm`
+  mkdirSync(join(out, 'site', tree), { recursive: true })
+  writeFileSync(join(out, path), page)
+  /** The whole frame as one file, for a picture. A frame with the same content is the same in every export. */
+  const pictureOf = (board) => {
+    const { file = board, props } = frames[board] ?? {}
+    const { found, missing } = closureOf(sources, file)
+    const imports = Object.fromEntries(found.map((name) => [name, sources.get(name)]))
+    const at = '../../store/'
+    return { folder: `site/${tree}`, html: frameDocument({ source: sources.get(file), board, file, props, imports, missing, modules, css: version.css && cssAddress(at, version.css), runtime: `${at}${version.runtime}` }) }
+  }
+  return { page: path, pictureOf }
+}
+
+const frameEntry = (board, { from, props }) => (from === board && !isObject(props) ? undefined : { ...(from === board ? {} : { file: from }), ...(isObject(props) ? { props } : {}) })
+
+/**
+ * Writes `changes.json`, and the frame page of the old version of each board that changed, was renamed or was
+ * removed. `pageOf` gives the page of a board in the exported viewer, and `writeOld` writes that version.
+ */
+const writeChanges = ({ design, out, base, sources, pageOf, writeOld }) =>
   withDesignAt(design, base, ({ commit, dir }) => {
     const about = { version: 2, base: { ref: base, commit } }
-    const write = (changes) => writeFileSync(join(out, 'changes.json'), `${JSON.stringify({ ...about, ...changes }, null, 2)}\n`)
     const compared = compareDesigns(dir === null ? null : designFiles(dir), designFiles(design))
-    if (compared.status === 'no-baseline') {
-      write({ status: compared.status })
-      return { status: compared.status, commit }
-    }
+    if (compared.status === 'no-baseline') return { status: compared.status, commit, json: { ...about, status: compared.status } }
 
     const oldSources = sourcesOf(dir, boardsOnDisk(dir).filter((name) => BOARD_NAME.test(name)))
     const oldFrames = framesIn(dir, oldSources)
     const newFrames = framesIn(design, sources)
-    const boards = {}
+    const boards = new Set()
     const frames = {}
-    const addBoard = (name, isRoot) => {
-      const source = oldSources.get(name)
-      const same = source === sources.get(name)
-      const known = boards[name]
-      if (known && (isRoot || known.src.startsWith('src/'))) return
-      const uses = importsOf(source)
-      // A root that did not change is already in its new frame. An import needs a plain file.
-      const src = isRoot && same && rootOf.get(name) === name ? `b/${name}.html` : store(source)
-      boards[name] = { src, ...(uses.length > 0 ? { uses } : {}) }
-    }
 
     const place = (info, frame, path) => ({ ...info, width: frame.width, height: frame.height, frame: path })
     const after = (info) => {
       const frame = newFrames.get(info.name)
-      return frame && { ...place(info, frame, `b/${info.name}.html`), page: pageOf(info.name) }
+      return frame && { ...place(info, frame, `b/?board=${info.name}`), page: pageOf(info.name) }
     }
     const before = (info) => {
       const frame = oldFrames.get(info.name)
       if (!frame) return undefined
-      addBoard(frame.from, true)
-      for (const name of closureOf(oldSources, frame.from).found) addBoard(name, false)
-      frames[info.name] = { ...(frame.from === info.name ? {} : { file: frame.from }), ...(isObject(frame.props) ? { props: frame.props } : {}) }
+      boards.add(frame.from)
+      const entry = frameEntry(info.name, frame)
+      if (entry) frames[info.name] = entry
       return place(info, frame, `base/b/?board=${info.name}`)
     }
     const pairs = (list) =>
@@ -289,14 +418,15 @@ const writeChanges = ({ design, out, base, sources, pageOf, store, rootOf }) =>
       unchanged: compared.unchanged.length,
       sharedFiles: compared.sharedFiles,
     }
-    if (Object.keys(frames).length > 0) {
-      const { css, modules } = readSharedSync(dir)
+    let old
+    if (boards.size > 0) {
+      old = writeOld({ design: dir, sources: oldSources, boards, frames })
       mkdirSync(join(out, 'base', 'b'), { recursive: true })
-      writeFileSync(join(out, 'base', 'b', 'index.html'), oldFrameHtml({ boards, frames, modules, css: css !== '' }))
-      copyShared(dir, join(out, 'base', 'b', 'shared'), css)
+      writeFileSync(join(out, 'base', 'b', 'index.html'), forwardPage(`../../${old.page}`))
     }
-    write(changes)
     return {
+      json: { ...about, ...changes },
+      old,
       status: compared.status,
       commit,
       changed: changes.changed.length,
@@ -308,13 +438,53 @@ const writeChanges = ({ design, out, base, sources, pageOf, store, rootOf }) =>
     }
   })
 
+/** The files and folders that an export writes. Older versions wrote more of them. */
+const WRITTEN = ['b', 'base', 'site', 'store', 'changes.json', '.assetsignore', 'src', 'pictures', 'runtime', 'data.js', 'preview.css', 'preview.js', 'review.css', 'review.js']
+
+const YEAR = 'private, max-age=31536000, immutable'
+// Read by Cloudflare Workers static assets (https://developers.cloudflare.com/workers/static-assets/headers/) and Pages;
+// other hosts serve it as a plain file. Two rules that match one path join their values, so `! Cache-Control`
+// (with the required space after `!`) detaches the first value before setting the new one.
+const HEADERS = `/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-cache
+/site/*
+  ! Cache-Control
+  Cache-Control: ${YEAR}
+/store/*
+  ! Cache-Control
+  Cache-Control: ${YEAR}
+`
+
 /**
- * Turns a design folder into a standalone static site: `index.html`, the viewer assets, a frame
- * per board under `b/`, and the runtime under `runtime/`. Every URL is relative, so the folder
- * works from any static host and any subpath. With `base`, a git ref, it also writes what changed
- * since that ref.
+ * True when `out` is new, empty, or holds a site written by `irsim export` (this version or an earlier one).
  */
-export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim preview', base }) => {
+const isExportDir = (out) => {
+  if (!existsSync(out)) return true
+  const entries = readdirSync(out)
+  if (entries.length === 0) return true
+  const index = join(out, 'index.html')
+  if (existsSync(index)) {
+    const html = readFileSync(index, 'utf8')
+    if (html.includes('<meta name="generator" content="irsim">')) return true
+    if (html.includes('id="pv-app"') && (html.includes('src="data.js"') || /src="site\/[0-9a-f]{32}\.js"/.test(html))) return true
+  }
+  const headers = join(out, '_headers')
+  if (existsSync(headers)) {
+    const text = readFileSync(headers, 'utf8')
+    if (text.includes('/site/*') && text.includes('/store/*') && text.includes('immutable')) return true
+  }
+  return false
+}
+
+/**
+ * Turns a design folder into a standalone static site. `store/` has the files that every export with the same
+ * content shares, `site/` has the ones of this site, and both name a file by its content, so a browser never
+ * asks for one twice. `index.html` is the only file it asks for on each visit. Every URL is relative, so the
+ * folder works from any static host and any subpath. With `base`, a git ref, it also writes what changed since
+ * that ref. With `storeUrl`, the site loads the files of `store/` from that address.
+ */
+export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim preview', base, storeUrl }) => {
   const design = resolve(designDir)
   const out = resolve(outDir)
   if (!existsSync(design)) throw new Error(`no design folder at ${design}`)
@@ -324,6 +494,10 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   if (!existsSync(join(runtimeDir, 'support.js'))) {
     throw new Error(`no board runtime at ${runtimeDir}`)
   }
+  if (!isExportDir(out)) {
+    throw new Error(`refusing to write ${out}: it holds files that irsim export did not write`)
+  }
+  const normalizedStore = storeUrl === undefined ? undefined : normalizeStoreUrl(storeUrl)
 
   const names = boardsOnDisk(design).filter((name) => BOARD_NAME.test(name)).sort()
   const sources = sourcesOf(design, names)
@@ -374,62 +548,55 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     })),
   }
 
-  rmSync(join(out, 'b'), { recursive: true, force: true })
-  rmSync(join(out, 'runtime'), { recursive: true, force: true })
-  rmSync(join(out, 'base'), { recursive: true, force: true })
-  rmSync(join(out, 'src'), { recursive: true, force: true })
-  rmSync(join(out, 'pictures'), { recursive: true, force: true })
-  rmSync(join(out, 'changes.json'), { force: true })
+  for (const path of WRITTEN) rmSync(join(out, path), { recursive: true, force: true })
   mkdirSync(join(out, 'b'), { recursive: true })
+  const store = contentStore(join(out, 'store'))
+  const scriptOf = (name) => ({ 'frame.js': join(ASSETS, 'frame.js'), 'frame-document.js': join(import.meta.dirname, 'frame-document.mjs') })[name] ?? join(runtimeDir, name)
+  const scripts = { runtime: storeScripts('support.js', scriptOf, store), loader: storeScripts('frame.js', scriptOf, store) }
+  const writeAs = (version) => writeVersion({ out, scripts, store, storeUrl: normalizedStore, ...version })
 
-  const shared = readSharedSync(design)
+  const placed = new Map()
   const missing = []
-  const store = sourceStore(out)
-  const rootOf = new Map()
-  const writeFrame = (board, file, props) => {
-    if (rootOf.has(board)) return
-    rootOf.set(board, file)
-    const closure = closureOf(sources, file)
-    for (const importName of closure.missing) missing.push(`${board} imports missing ${importName}`)
-    const html = frameDocument({
-      source: sources.get(file),
-      board,
-      file,
-      props,
-      imports: Object.fromEntries(closure.found.map((name) => [name, `../${store(sources.get(name))}`])),
-      missing: closure.missing,
-      modules: shared.modules,
-      css: shared.css !== '',
-      runtime: '../runtime/support.js',
-    })
-    writeFileSync(join(out, 'b', `${board}.html`), html)
+  for (const board of [...pages.flatMap((page) => page.boards), ...names.map((name) => ({ name }))]) {
+    if (placed.has(board.name)) continue
+    placed.set(board.name, { from: sourceOf(board), props: board.props })
+    for (const importName of closureOf(sources, sourceOf(board)).missing) missing.push(`${board.name} imports missing ${importName}`)
   }
-  for (const page of pages) for (const board of page.boards) writeFrame(board.name, sourceOf(board), board.props)
-  for (const name of names) writeFrame(name, name)
-
-  copyShared(design, join(out, 'b', 'shared'), shared.css)
-  cpSync(runtimeDir, join(out, 'runtime'), { recursive: true })
-  if (base !== undefined) {
-    copyFileSync(join(ASSETS, 'old-frame.js'), join(out, 'runtime', 'old-frame.js'))
-    copyFileSync(join(import.meta.dirname, 'frame-document.mjs'), join(out, 'runtime', 'frame-document.js'))
-  }
-  copyFileSync(join(ASSETS, 'preview.css'), join(out, 'preview.css'))
-  copyFileSync(join(ASSETS, 'preview.js'), join(out, 'preview.js'))
-  for (const file of REVIEW_FILES) {
-    if (data.review) copyFileSync(join(ASSETS, file), join(out, file))
-    else rmSync(join(out, file), { force: true })
-  }
-
-  writeData(out, data)
-  writeFileSync(join(out, 'index.html'), indexHtml(title, data.review))
-  // Read by Cloudflare Workers static assets and Pages; other hosts serve it as a plain file.
-  writeFileSync(join(out, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n/src/*\n  Cache-Control: private, max-age=31536000, immutable\n/pictures/*\n  Cache-Control: private, max-age=31536000, immutable\n')
+  const frames = Object.fromEntries([...placed].flatMap(([name, frame]) => {
+    const entry = frameEntry(name, frame)
+    return entry ? [[name, entry]] : []
+  }))
+  const current = writeAs({ design, sources, boards: names, frames })
+  writeFileSync(join(out, 'b', 'index.html'), forwardPage(`../${current.page}`))
 
   const pageIds = new Map()
   for (const page of data.pages) for (const { name } of page.boards) if (!pageIds.has(name)) pageIds.set(name, page.id)
   const changes = base === undefined
     ? undefined
-    : writeChanges({ design, out, base, sources, store, rootOf, pageOf: (name) => pageIds.get(name) ?? null })
+    : writeChanges({ design, out, base, sources, writeOld: writeAs, pageOf: (name) => pageIds.get(name) ?? null })
+  data.frames = { after: current.page, ...(changes?.old ? { before: changes.old.page } : {}) }
+  if (changes) {
+    const json = `${JSON.stringify(changes.json, null, 2)}\n`
+    // For tools, at an address that stays the same. The viewer reads the one that a browser keeps.
+    writeFileSync(join(out, 'changes.json'), json)
+    data.changes = `site/${hashOf(json)}.json`
+    writeFileSync(join(out, data.changes), json)
+  }
+
+  const asset = (file) => `${normalizedStore ?? 'store/'}${store(readFileSync(join(ASSETS, file)), extname(file))}`
+  const assets = ['preview.css', 'preview.js', ...(data.review ? ['review.css', 'review.js'] : [])].map(asset)
+  let written
+  const writeIndex = () => {
+    if (written) rmSync(join(out, written))
+    const script = `window.__IRSIM_PREVIEW__ = ${jsonForScript(data)};\n`
+    written = `site/${hashOf(script)}.js`
+    writeFileSync(join(out, written), script)
+    writeFileSync(join(out, 'index.html'), indexHtml(title, written, assets, data))
+  }
+  writeIndex()
+  writeFileSync(join(out, '_headers'), HEADERS)
+  // Wrangler does not upload what this names, because the site loads it from the other address.
+  if (normalizedStore) writeFileSync(join(out, '.assetsignore'), 'store\n')
 
   return {
     outDir: out,
@@ -439,24 +606,47 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     frames: names.length,
     missing: [...new Set(missing)],
     ...(changes ? { changes } : {}),
+    pictures: { store, storeUrl: normalizedStore ?? 'store/', after: current, before: changes?.old, writeIndex },
   }
 }
 
-const writeData = (out, data) => writeFileSync(join(out, 'data.js'), `window.__IRSIM_PREVIEW__ = ${jsonForScript(data)};\n`)
+/** The boards of the changes view, with the side each one shows there. */
+const reviewed = ({ changed = [], renamed = [], added = [], removed = [] }) => [
+  ...[...changed, ...renamed].flatMap(({ before, after }) => [{ side: 'before', board: before }, { side: 'after', board: after }]),
+  ...added.map((board) => ({ side: 'after', board })),
+  ...removed.map((board) => ({ side: 'before', board })),
+]
 
-/** Gives each board of the site at `result.outDir` a picture, and names it in `data.js` for the viewer. */
-export const addPictures = async ({ outDir, data }, options) => {
+/**
+ * Makes the pictures of the site at `result.outDir`, and names them in its data for the viewer. The boards of the
+ * changes view get one of each version, sharp enough for a card there. With `only` as `changes`, no other board
+ * gets a picture.
+ */
+export const addPictures = async (result, { only, ...options }) => {
+  const { outDir, data, changes, pictures: site } = result
+  const wanted = new Map()
+  const want = (side, { name, width, height }, sharp) => {
+    if (!wanted.has(`${side} ${name}`)) wanted.set(`${side} ${name}`, { side, name, sharp, ...sizeOf(width, height), ...site[side].pictureOf(name) })
+  }
+  for (const { side, board } of reviewed(changes?.json ?? {})) want(side, board, true)
   const boards = data.pages.flatMap((page) => page.boards)
-  const frames = [...new Map(boards.map(({ name, width, height }) => [name, { name, ...sizeOf(width, height) }])).values()]
-  const made = await makePictures({ ...options, outDir, frames })
-  for (const board of boards) Object.assign(board, made.pictures.get(board.name))
-  writeData(outDir, data)
+  if (only !== 'changes') for (const board of boards) want('after', board, false)
+  const made = await makePictures({ ...options, outDir, frames: [...wanted.values()] })
+  const addresses = (files) => Object.fromEntries(Object.entries(files).map(([size, content]) => [size, `${site.storeUrl}${site.store(content, '.webp')}`]))
+  for (const [{ side, name }, files] of made.pictures) {
+    const found = addresses(files)
+    if (side === 'before') data.old = { ...data.old, [name]: found }
+    else for (const board of boards) if (board.name === name) Object.assign(board, found)
+  }
+  site.writeIndex()
   return made
 }
 
-const REVIEW_FILES = ['review.css', 'review.js']
-
-const indexHtml = (title, review) => `<!doctype html>
+const indexHtml = (title, data, assets, { changes }) => {
+  const styles = assets.filter((path) => path.endsWith('.css'))
+  // The review starts from the viewer, so its script comes first.
+  const scripts = assets.filter((path) => path.endsWith('.js')).reverse()
+  return `<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
@@ -465,7 +655,7 @@ const indexHtml = (title, review) => `<!doctype html>
 ${NOINDEX}
 <link rel="icon" href="${FAVICON}">
 <title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="preview.css">${review ? '\n<link rel="stylesheet" href="review.css">' : ''}
+${[...styles.map((path) => `<link rel="stylesheet" href="${path}">`), ...(changes ? [`<link rel="preload" as="fetch" crossorigin href="${changes}">`] : [])].join('\n')}
 </head>
 <body>
 <div class="pv-app" id="pv-app">
@@ -473,8 +663,8 @@ ${NOINDEX}
 <main class="pv-main" id="pv-main"></main>
 </div>
 <div class="pv-backdrop" id="pv-backdrop"></div>
-<script src="data.js"></script>
-${review ? '<script src="review.js"></script>\n' : ''}<script src="preview.js"></script>
+${[data, ...scripts].map((path) => `<script src="${path}"></script>`).join('\n')}
 </body>
 </html>
 `
+}

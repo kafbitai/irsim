@@ -261,6 +261,7 @@ export const buildPageRequestText = (
           `Design canvas: the user asked you to tidy page ${title} (${request.page}).`,
           `   Group the boards of the page into sections by flow or feature. Create sections, and sub-sections where they help.`,
           `   State the structure only: the "section" of each board, the order of the boards and sections in their lists, and a section "layout" mode (grid, row, column, flow, or wrap with a "gap") where the automatic choice does not fit. Do not write x or y.`,
+          `   An arrange also groups the boards of a section, or of a page without sections, in clusters by the first words of their names, and prints the clusters. Where a name puts a board in the wrong cluster, set "cluster" on that board to the name of the right one.`,
           `   Edit only ${designFolder}/canvas.json, not the board files. Then run irsim arrange --page ${request.page}, which computes the positions, and design_canvas {action: "check", page: "${request.page}"}.`,
         ]
   })

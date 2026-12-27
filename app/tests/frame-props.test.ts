@@ -45,6 +45,11 @@ const makeDesignDir = () => {
   return dir
 }
 
+const framesIn = (outDir: string): Record<string, unknown> => {
+  const page = /location\.replace\("\.\.\/([^"]+)"/.exec(readFileSync(join(outDir, 'b', 'index.html'), 'utf8'))?.[1] ?? ''
+  return JSON.parse(/id="irsim-frames">(.*?)<\/script>/s.exec(readFileSync(join(outDir, page), 'utf8'))?.[1] ?? '').frames
+}
+
 afterEach(() => {
   if (prevDesignDir === undefined) delete process.env.IRSIM_DESIGN_DIR
   else process.env.IRSIM_DESIGN_DIR = prevDesignDir
@@ -237,7 +242,7 @@ describe('frame props in canvas.json', () => {
     expect(html).toContain('"props":{"source":"import","count":12}')
   })
 
-  test('exportSite writes prop-backed frames with props in __CANVAS_ENV__', () => {
+  test('exportSite writes the board file and the props of a prop-backed frame', () => {
     const dir = makeDesignDir()
     const outDir = mkdtempSync(join(tmpdir(), 'irsim-frame-props-out-'))
     roots.push(outDir)
@@ -271,12 +276,7 @@ describe('frame props in canvas.json', () => {
 
     mkdirSync(outDir, { recursive: true })
     exportSite({ designDir: dir, outDir, runtimeDir })
-    const frameFile = join(outDir, 'b', 'LeadDetailManual.html')
-    expect(existsSync(frameFile)).toBe(true)
-    const html = readFileSync(frameFile, 'utf8')
-    expect(html).toContain('"board":"LeadDetailManual"')
-    expect(html).toContain('"source":"LeadDetail"')
-    expect(html).toContain('"props":{"source":"manual","count":3}')
+    expect(framesIn(outDir)).toEqual({ LeadDetailManual: { file: 'LeadDetail', props: { source: 'manual', count: 3 } } })
   })
 
   test('closureOf and /b/[board] reject traversal entry.board values', async () => {
@@ -367,6 +367,6 @@ describe('frame props in canvas.json', () => {
 
     exportSite({ designDir: dir, outDir, runtimeDir })
     expect(existsSync(join(outDir, 'escape.html'))).toBe(false)
-    expect(existsSync(join(outDir, 'b', 'LeadDetailManual.html'))).toBe(true)
+    expect(Object.keys(framesIn(outDir))).toEqual(['LeadDetailManual'])
   })
 })

@@ -61,6 +61,8 @@ export const board = object(
     baseHash: text(),
     unchanged: flag(),
     placed: oneOf('hand'),
+    board: text(),
+    cluster: text(),
   },
 )
 export const page = object({ id: id(), title: text(), sections: list(section), boards: list(board) }, { icon: text() })

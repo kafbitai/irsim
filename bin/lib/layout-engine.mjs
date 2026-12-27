@@ -1,5 +1,6 @@
 import { boardOfHref } from './board-href.mjs'
 import { findOverlaps, GAP, near, placeAtEnd, resolveCollisions, TITLE_BAR } from './board-placement.mjs'
+import { clustersOf } from './clusters.mjs'
 import { bodyRoom, drawnBoardRect } from './device-frame.mjs'
 import { usableSection } from './section-rules.mjs'
 
@@ -35,6 +36,18 @@ export const SECTION_PAD = 64
 const AUTO_COLUMNS = 4
 const ASPECT = 1.6
 const MAX_LINKS_PER_ITEM = 2
+/**
+ * An arrange has one gap between clusters: at least `least`, this share of the side of an average cluster, and this
+ * share of the side of the page, so that a cluster name fits in the gap when the whole page is in view.
+ */
+const CLUSTER_GAP = { least: GAP * 3, cluster: 0.17, page: 0.04 }
+/** How many times wider than the gaps inside the sections of a page the gap between those sections is. */
+const SECTION_GAP = 1.5
+/** The screen pixels a cluster name and the label of a section take above their boxes, and the width of the view that shows the page. */
+const NAME_ROOM = { cluster: 24, section: 30, view: 1100 }
+const MAX_ROOM_PASSES = 8
+/** A flow this many times larger than rows of the same boards, when both fit a screen, is laid out in rows. */
+const MAX_FLOW_STRETCH = 3
 const ANCHOR = /<a\s(?:"[^"]*"|'[^']*'|[^>"'])*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
 
 const finite = (value) => typeof value === 'number' && Number.isFinite(value)
@@ -532,17 +545,13 @@ const blockOfSection = (tree, id, context) => {
   ]
   if (items.length === 0) return null
   const mode = entry.layout?.mode === 'free' ? 'row' : modeOf(entry)
-  const inner = blockOfItems(items, context, {
-    mode,
-    gap: entry.layout?.gap,
-    columns: entry.layout?.columns,
-  })
+  const inner = context.clusters?.has(id)
+    ? packBlocks([...clusteredBlock(id, context), ...items.flatMap((item) => item.block ?? [])], context.gaps.inside)
+    : drawnBlock(blockOfItems(items, context, { mode, gap: entry.layout?.gap, columns: entry.layout?.columns }))
   return {
     width: inner.width + SECTION_PAD * 2,
-    height: inner.height - inner.top + SECTION_PAD * 2,
-    positions: new Map(
-      [...inner.positions].map(([name, at]) => [name, { x: at.x + SECTION_PAD, y: at.y - inner.top + SECTION_PAD }]),
-    ),
+    height: inner.height + SECTION_PAD * 2,
+    positions: shift(inner.positions, SECTION_PAD, SECTION_PAD),
   }
 }
 
@@ -592,6 +601,155 @@ const blockOfItems = (items, context, options) => {
     }
   }
   return { width, height, top, positions }
+}
+
+/** The block of `inner`, measured from the title bars of its first row. */
+const drawnBlock = (inner) => ({
+  width: inner.width,
+  height: inner.height - inner.top,
+  positions: shift(inner.positions, 0, -inner.top),
+})
+
+/** The width of a screen of the target shape that shows all of a block. */
+const screenOf = ({ width, height }) => Math.max(width, height * ASPECT)
+
+/** The number of grid columns that makes boards of one size fit the smallest screen. */
+const screenColumns = ([{ width, height }], count) => {
+  const screenAt = (columns) =>
+    screenOf({ width: columns * (width + GAP) - GAP, height: Math.ceil(count / columns) * (height + GAP) - GAP })
+  let best = 1
+  for (let columns = 2; columns <= count; columns += 1) if (screenAt(columns) < screenAt(best)) best = columns
+  return best
+}
+
+/** The boards of one cluster, in the order of their links and of the page. */
+const clusterBlock = (boards, context) => {
+  const items = boards.map((board) => ({ name: `board:${board.name}`, width: board.width, height: board.height, board }))
+  const columns = screenColumns(boards, boards.length)
+  const block = drawnBlock(blockOfItems(items, context, { columns }))
+  const at = (item) => block.positions.get(item.board.name)
+  const ordered = [...items].sort((a, b) => at(a).x - at(b).x || at(a).y - at(b).y)
+  const rows = drawnBlock(blockOfItems(ordered, { ...context, edges: [] }, { columns }))
+  return screenOf(block) > screenOf(rows) * MAX_FLOW_STRETCH ? rows : block
+}
+
+/** Puts blocks in rows of at most `limit` wide, in their order. A block that fits below the one before it, inside its row, goes there. */
+const packRows = (blocks, gap, limit) => {
+  const spots = []
+  let row = { y: 0, height: 0 }
+  let column = null
+  let width = 0
+  for (const block of blocks) {
+    if (column && block.width <= column.width && column.bottom + gap + block.height <= row.height) {
+      spots.push({ x: column.x, y: row.y + column.bottom + gap })
+      column.bottom += gap + block.height
+      continue
+    }
+    const x = column ? column.x + column.width + gap : 0
+    if (column && x + block.width > limit) {
+      row = { y: row.y + row.height + gap, height: 0 }
+      column = null
+    }
+    column = { x: column ? x : 0, width: block.width, bottom: block.height }
+    row.height = Math.max(row.height, block.height)
+    width = Math.max(width, column.x + block.width)
+    spots.push({ x: column.x, y: row.y })
+  }
+  return { width, height: row.y + row.height, spots }
+}
+
+/** One block of all `blocks`, packed in rows of the width that fits the smallest screen. */
+const packBlocks = (blocks, gap) => {
+  if (blocks.length === 1) return blocks[0]
+  const limits = new Set()
+  let total = -gap
+  for (const block of blocks) limits.add((total += gap + block.width))
+  const widest = Math.max(...blocks.map((block) => block.width))
+  let best = null
+  for (const limit of limits) {
+    if (limit < widest) continue
+    const packed = packRows(blocks, gap, limit)
+    if (best === null || screenOf(packed) < screenOf(best)) best = packed
+  }
+  const positions = new Map()
+  blocks.forEach((block, at) => {
+    for (const [name, spot] of shift(block.positions, best.spots[at].x, best.spots[at].y)) positions.set(name, spot)
+  })
+  return { width: best.width, height: best.height, positions }
+}
+
+/** `block` with `room` left free above it. */
+const withRoom = (block, room) => ({ width: block.width, height: block.height + room, positions: shift(block.positions, 0, room) })
+
+/** Whether the clusters of a container have names, which a single one does not need. */
+const isNamed = (clusters) => (clusters?.length ?? 0) > 1
+
+/** The boards of one container as a list with one block, their clusters packed below their names, or an empty list. */
+const clusteredBlock = (id, { clusters, blocks, gaps }) => {
+  const own = blocks.get(id)
+  if (own.length === 0) return []
+  return [packBlocks(isNamed(clusters.get(id)) ? own.map((block) => withRoom(block, gaps.name)) : own, gaps.cluster)]
+}
+
+/** One block of the whole page. A section has room for its label above it. */
+const blockOfPage = (tree, context) => {
+  const blocks = [
+    ...tree.children(null).flatMap((id) => {
+      const block = blockOfSection(tree, id, context)
+      return block ? [withRoom(block, context.gaps.label)] : []
+    }),
+    ...clusteredBlock(null, context),
+  ]
+  return blocks.length > 0 ? packBlocks(blocks, context.gaps.section) : null
+}
+
+/** The clusters by section id, for every section without a layout, and for the boards in no section under `null`. */
+const clustersIn = (tree, boardsOf) => {
+  const free = [...tree.byId.values()].filter((entry) => modeOf(entry) === undefined).map((entry) => entry.id)
+  return new Map([null, ...free].map((id) => [id, clustersOf(boardsOf.get(id) ?? [])]))
+}
+
+/** `clustersIn` for the boards and sections of a page. */
+export const clustersOfPage = (boards, sections) => {
+  const tree = sectionTree(sections)
+  return clustersIn(tree, contextOf(tree, boards, []).boardsOf)
+}
+
+/**
+ * The context of an arrange: the clusters with their blocks, the gaps between clusters, between the sub-sections
+ * `inside` a section, which their borders make wider than the one between clusters, and between the sections of the
+ * page, and the room for a cluster `name` and a section `label`. Names keep their size on the screen, so their room
+ * grows until it fits them when the whole page, which that room makes larger, is in view.
+ */
+const clustering = (tree, boards, structure) => {
+  const clusters = clustersIn(tree, structure.boardsOf)
+  const blocks = new Map([...clusters].map(([id, list]) => [id, list.map((cluster) => clusterBlock(cluster.boards, structure))]))
+  const count = [...clusters.values()].reduce((sum, list) => sum + list.length, 0)
+  const side = Math.sqrt(boards.reduce((sum, board) => sum + board.width * board.height, 0))
+  const cluster = Math.max(CLUSTER_GAP.least, (side / Math.sqrt(Math.max(1, count))) * CLUSTER_GAP.cluster, side * CLUSTER_GAP.page)
+  const inside = Math.max(cluster, ...[...tree.byId.values()].map((entry) => entry.layout?.gap ?? 0))
+  const contextFor = (scale) => ({
+    ...structure,
+    clusters,
+    blocks,
+    gaps: {
+      cluster: Math.round(cluster),
+      inside: Math.round(inside),
+      section: Math.round(inside * SECTION_GAP),
+      name: Math.max(0, Math.round(NAME_ROOM.cluster * scale) - TITLE_BAR),
+      label: Math.round(NAME_ROOM.section * scale),
+    },
+  })
+  let context = contextFor(0)
+  let scale = 0
+  for (let pass = 0; pass < MAX_ROOM_PASSES; pass += 1) {
+    const block = blockOfPage(tree, context)
+    const needed = block ? screenOf(block) / NAME_ROOM.view : 0
+    if (needed <= scale) break
+    scale = needed
+    context = contextFor(scale)
+  }
+  return context
 }
 
 const contextOf = (tree, boards, edges) => {
@@ -1316,9 +1474,21 @@ const contentOrigin = (tree, boards) => {
 }
 
 /**
+ * `entry` with an area over the names of the first row of its clusters, or as it is without names. The canvas draws a
+ * section around its area and its boards, so an area of this height keeps the names in and follows boards that leave.
+ */
+const withNameArea = (entry, boards, { clusters, gaps }) => {
+  if (gaps.name === 0 || !isNamed(clusters.get(entry.id))) return entry
+  const own = hull(boards.filter((board) => board.section === entry.id).map(drawnRect))
+  return { ...entry, x: own.x - SECTION_PAD, y: own.y - gaps.name - SECTION_PAD, width: SECTION_PAD * 2, height: gaps.name + SECTION_PAD }
+}
+
+/**
  * Recomputes the positions of a page, or of one section and everything in it, from structure alone:
- * section nesting, board order, the layout of each section and the links between boards. Stored
- * section areas in the scope are dropped so each section fits its boards. The top left of the scope
+ * section nesting, board order, the layout of each section and the links between boards. The boards of a
+ * section without a layout, and the boards in no section, are grouped by `clustersOf`. Stored
+ * section areas in the scope are dropped so each section fits its boards, and the room for the names of its
+ * clusters. The top left of the scope
  * stays where it is. With `section`, neighbours that the new size crowds are pushed away. Returns
  * `{ boards, sections }`, or `null` for an unknown section. Throws for a section whose parent chain is
  * a cycle. The inputs are not mutated.
@@ -1331,7 +1501,7 @@ export const arrangeContent = (origBoards, sections, { edges = [], section = nul
   if (section !== null && tree.parentOf.get(tree.chain(section).at(-1)) !== null) {
     throw new Error(`section ${section} is in a parent cycle`)
   }
-  const context = contextOf(tree, boards, edges)
+  const context = clustering(tree, boards, contextOf(tree, boards, edges))
   const inScope = new Set()
   if (section === null) for (const entry of sections) inScope.add(entry.id)
   else {
@@ -1348,24 +1518,14 @@ export const arrangeContent = (origBoards, sections, { edges = [], section = nul
     return rest
   })
 
+  const roomy = (placed) => nextSections.map((entry) => (inScope.has(entry.id) ? withNameArea(entry, placed, context) : entry))
   let positions
   if (section === null) {
-    const items = [
-      ...tree.children(null).flatMap((id) => {
-        const block = blockOfSection(tree, id, context)
-        return block ? [{ name: `section:${id}`, width: block.width, height: block.height, block }] : []
-      }),
-      ...(context.boardsOf.get(null) ?? []).map((board) => ({
-        name: `board:${board.name}`,
-        width: board.width,
-        height: board.height,
-        board,
-      })),
-    ]
-    if (items.length === 0) return { boards: origBoards, sections: nextSections }
-    const block = blockOfItems(items, context, { mode: edges.length > 0 ? undefined : 'wrap' })
+    const block = blockOfPage(tree, context)
+    if (!block) return { boards: origBoards, sections: nextSections }
     const origin = contentOrigin(tree, boards) ?? { x: 0, y: -TITLE_BAR }
-    const now = contentOrigin(sectionTree(nextSections), apply(boards, block.positions))
+    const placed = apply(boards, block.positions)
+    const now = contentOrigin(sectionTree(roomy(placed)), placed)
     positions = shift(block.positions, origin.x - now.x, origin.y - now.y)
   } else {
     const block = blockOfSection(tree, section, context)
@@ -1378,10 +1538,15 @@ export const arrangeContent = (origBoards, sections, { edges = [], section = nul
     const { placed: _placed, ...rest } = board
     return rest
   })
-  if (section !== null) {
-    const placed = next.filter(isPlaced)
-    const moves = resolveLayout(placed, nextSections, positions.keys(), boards.filter(isPlaced), new Set(tree.chain(section)))
-    next = next.map((board) => (moves.has(board.name) ? { ...board, ...moves.get(board.name) } : board))
+  const named = roomy(next)
+  if (section === null) {
+    return { boards: next.map((board) => unpadBoard(board, origByName.get(board.name))), sections: named }
   }
-  return { boards: next.map((board) => unpadBoard(board, origByName.get(board.name))), sections: nextSections }
+  const placed = next.filter(isPlaced)
+  const moves = resolveLayout(placed, named, positions.keys(), boards.filter(isPlaced), new Set(tree.chain(section)))
+  next = next.map((board) => (moves.has(board.name) ? { ...board, ...moves.get(board.name) } : board))
+  return {
+    boards: next.map((board) => unpadBoard(board, origByName.get(board.name))),
+    sections: shiftAreas(named, placed, next.filter(isPlaced)),
+  }
 }
