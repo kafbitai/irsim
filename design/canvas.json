@@ -257,6 +257,11 @@
           "id": "change-views-phone",
           "title": "Phone",
           "parent": "change-views"
+        },
+        {
+          "id": "full-screen-views-gestures",
+          "title": "Play view gestures",
+          "parent": "full-screen-views"
         }
       ],
       "boards": [
@@ -3436,6 +3441,69 @@
           "width": 390,
           "height": 844,
           "section": "change-views-phone"
+        },
+        {
+          "name": "CanvasPlayViewGestures",
+          "title": "Play view gestures",
+          "x": -9910,
+          "y": 25408,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesMenu",
+          "title": "Play view gestures: menu open",
+          "x": -8390,
+          "y": 25408,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesPinch",
+          "title": "Play view gestures: pinch active",
+          "x": -9910,
+          "y": 26388,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesRefresh",
+          "title": "Play view gestures: pull to refresh",
+          "x": -8390,
+          "y": 26388,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesGlow",
+          "title": "Play view gestures: end of page glow",
+          "x": -9910,
+          "y": 27368,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesDark",
+          "title": "Play view gestures: dark",
+          "x": -8390,
+          "y": 27368,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesPhone",
+          "title": "Play view gestures on a phone",
+          "x": -6870,
+          "y": 27368,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-gestures"
         }
       ]
     },
