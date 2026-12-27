@@ -103,3 +103,27 @@ export const viewOf = (state: ViewportState, scroll: { x: number; y: number }): 
   scrollX: scroll.x,
   scrollY: scroll.y,
 })
+
+/**
+ * On a compact window, a board wider than the window defaults its preset to `board` until a preset
+ * is chosen, and its zoom to `contain` until a zoom is chosen. Neither cancels the other.
+ */
+export const compactPhoneDefaults = ({
+  compact,
+  board,
+  windowWidth,
+  hasChosenViewport,
+  hasChosenZoom,
+}: {
+  compact: boolean
+  board: { width: number; fill?: boolean }
+  windowWidth: number
+  hasChosenViewport: boolean
+  hasChosenZoom: boolean
+}): { boardPreset: boolean; containZoom: boolean } => {
+  const wideOnPhone = compact && !board.fill && windowWidth > 0 && board.width > windowWidth
+  return {
+    boardPreset: wideOnPhone && !hasChosenViewport,
+    containZoom: wideOnPhone && !hasChosenZoom,
+  }
+}

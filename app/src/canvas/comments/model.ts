@@ -203,6 +203,46 @@ export function boardsToReload(
 export const isReadyToResolve = (comment: Pick<Comment, 'status' | 'replies'>): boolean =>
   comment.status === 'delivered' && comment.replies.at(-1)?.author === 'claude'
 
+export type DisplayStatus = Comment['status'] | 'answered'
+
+/** The status shown on a card badge: derived from stored status and replies, never persisted. */
+export const displayStatusOf = (
+  comment: Pick<Comment, 'status' | 'replies'>,
+): DisplayStatus => (isReadyToResolve(comment) ? 'answered' : comment.status)
+
+const TAG_NOUNS: Record<string, string> = {
+  button: 'Button',
+  a: 'Link',
+  input: 'Field',
+  textarea: 'Field',
+  select: 'Field',
+  img: 'Image',
+  h1: 'Heading',
+  h2: 'Heading',
+  h3: 'Heading',
+  h4: 'Heading',
+  h5: 'Heading',
+  h6: 'Heading',
+  p: 'Text',
+  span: 'Text',
+  label: 'Label',
+  nav: 'Navigation',
+  header: 'Header',
+  footer: 'Footer',
+  section: 'Section',
+}
+
+/** Plain-language description of the element a comment targets, e.g. `Button "OK"` or `The whole board`. */
+export const elementLabel = (comment: Pick<Comment, 'line' | 'element'>): string => {
+  if (isWholeBoard(comment)) return 'The whole board'
+  const tag = comment.element.tag.toLowerCase()
+  const text = comment.element.text.trim()
+  const noun =
+    TAG_NOUNS[tag] ?? (tag && tag !== 'div' ? `${tag[0]?.toUpperCase()}${tag.slice(1)}` : '')
+  if (text) return noun ? `${noun} "${text}"` : `"${text}"`
+  return noun || comment.element.path || 'Element'
+}
+
 /** True for a sent thread that waits for a session that is gone: no agent will receive it as it is. */
 export const waitsForEndedSession = (
   comment: Pick<Comment, 'status' | 'sessionId'>,

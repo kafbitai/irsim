@@ -172,11 +172,13 @@ describe('the usage limit on the canvas', () => {
     for (const html of [
       card(comment(), [session()]),
       card(comment({ id: 'c_2' }), [session({ limit })]),
-      card(comment({ replies: [{ author: 'claude', body: 'Done', at: '', seen: true }] }), [session({ limit })]),
     ]) {
       expect(html).toContain('Delivered')
       expect(html).not.toContain('usage limit')
     }
+    const answered = card(comment({ replies: [{ author: 'claude', body: 'Done', at: '', seen: true }] }), [session({ limit })])
+    expect(answered).toContain('Answered')
+    expect(answered).not.toContain('usage limit')
   })
 
   it('shows the limit on the session row only when it is set', () => {
@@ -184,6 +186,13 @@ describe('the usage limit on the canvas', () => {
     expect(row(session({ limit }), true)).toContain('Usage limit')
     expect(row(session())).not.toContain('Usage limit')
     expect(row(session(), true)).not.toContain('Usage limit')
+  })
+
+  it('shows listening without a leading dot when no branch is set', () => {
+    const withoutBranch = row(session({ branch: undefined }))
+    expect(withoutBranch).toContain('>listening<')
+    expect(withoutBranch).not.toContain('>· listening<')
+    expect(row(session({ branch: 'main' }))).toContain('>· listening<')
   })
 
   it('shows the limit under the composer only when it is set', async () => {

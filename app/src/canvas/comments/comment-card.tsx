@@ -7,7 +7,7 @@ import { AgentLogo } from '../../ui/agent-logo'
 import { Badge, Button, IconButton, Textarea } from '../../ui'
 import { placeText, targetName } from '../../lib/place-text'
 import { viewLabel } from '../../lib/view-label'
-import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Send, Smartphone, Tablet } from '../../ui/icons'
+import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Smartphone, Tablet } from '../../ui/icons'
 import { useRef, useState } from 'react'
 import type { ScopeNames } from '../composer-model'
 import { useKept } from '../kept-drafts'
@@ -15,18 +15,19 @@ import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
 import { commentLimit, commentLimitText, commentTryText } from './limit'
-import { isReadyToResolve } from './model'
+import { type DisplayStatus, displayStatusOf, elementLabel, isReadyToResolve } from './model'
 import { NotSent, PromptPlace } from './prompt-parts'
 import type { Comment, CommentView, Session } from './types'
 import { retrySession } from './use-session'
 import { usePastedImages } from './use-pasted-images'
 
-const STATUS = {
+const STATUS: Record<DisplayStatus, string> = {
   draft: 'Draft',
   queued: 'Queued',
   delivered: 'Delivered',
+  answered: 'Answered',
   resolved: 'Resolved',
-} as const
+}
 
 const ViewIcon = ({ preset }: { preset: string }) => {
   if (preset === 'phone' || preset === 'large-phone') return <Smartphone className="size-3" />
@@ -58,6 +59,8 @@ type Props = {
   active: boolean
   /** What a prompt was about. */
   scope?: ScopeNames | undefined
+  /** Human title of the board shown as the card heading. */
+  boardTitle?: string | undefined
   /** Opens the thread in the panel and leaves the canvas where it is. */
   onOpen: (id: string) => void
   onLocate: (comment: Comment) => void
@@ -84,6 +87,7 @@ export function CommentCard({
   number,
   active,
   scope,
+  boardTitle,
   onOpen,
   onLocate,
   onEdit,
@@ -116,7 +120,8 @@ export function CommentCard({
     !(prompt && comment.status === 'queued' && comment.replies.length === 0)
   const limit = commentLimit(comment, sessions)
   const tryText = commentTryText(comment, sessions)
-  const status = limit ? 'queued' : comment.status
+  const status = limit ? 'queued' : displayStatusOf(comment)
+  const placeTooltip = [placeText(comment), targetName(comment)].filter(Boolean).join(' · ')
   const replier = (id: string | undefined) =>
     sessions.length > 1 ? sessions.find((live) => live.id === id)?.title : undefined
 
@@ -172,6 +177,7 @@ export function CommentCard({
       <div className="flex items-center gap-2">
         <button
           type="button"
+          title={prompt ? undefined : placeTooltip}
           onClick={() => onLocate(comment)}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -182,9 +188,9 @@ export function CommentCard({
               <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
                 {number}
               </span>
-              <code dir="ltr" className="truncate text-xs text-muted-foreground">
-                {placeText(comment)}
-              </code>
+              <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                {boardTitle || comment.board}
+              </span>
             </>
           )}
         </button>
@@ -193,15 +199,17 @@ export function CommentCard({
             Not sent
           </Badge>
         ) : (
-          <Badge size="sm" tone={status === 'delivered' ? 'success' : 'neutral'}>
+          <Badge
+            size="sm"
+            tone={status === 'delivered' || status === 'answered' ? 'success' : 'neutral'}
+          >
             {STATUS[status]}
           </Badge>
         )}
       </div>
       {prompt ? null : (
-        <p dir="ltr" className="m-0 truncate text-xs text-muted-foreground">
-          {targetName(comment)}
-          {comment.element.text ? <span dir="auto"> "{comment.element.text}"</span> : null}
+        <p dir="auto" title={placeTooltip} className="m-0 truncate text-xs text-muted-foreground">
+          {elementLabel(comment)}
         </p>
       )}
       {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
@@ -344,16 +352,17 @@ export function CommentCard({
       {comment.status === 'draft' && !editing ? (
         <div className="flex items-center gap-1">
           {onSendOne ? (
-            <IconButton
-              label={activeSessionId ? 'Send this comment' : NO_SESSION}
-              variant="default"
-              icon={<Send className="size-3.5" />}
+            <Button
+              variant="secondary"
+              size="sm"
+              title={activeSessionId ? undefined : NO_SESSION}
               disabled={busy || !activeSessionId}
               onClick={() => {
                 if (activeSessionId) void run(() => onSendOne(comment.id, activeSessionId))
               }}
-              className="size-7 rounded-lg"
-            />
+            >
+              Send only this
+            </Button>
           ) : null}
           <span className="flex-1" />
           <IconButton

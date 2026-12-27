@@ -33,29 +33,54 @@ describe('nameAreas', () => {
     ]
     expect(named([drawn('0.1', 'Total', [0, 100, 80, 20])], [...notice, drawn('0.2', 'Total', [0, 160, 80, 20])])).toEqual([
       '2 invites See',
-      'New element',
+      'Added',
     ])
   })
 
   it('tells a moved element from a changed one', () => {
     const before = drawn('0.1', 'Total', [0, 100, 80, 20])
-    expect(named([before], [{ ...before, y: 112 }])).toEqual(['Total', 'Moved 12 px down'])
-    expect(named([before], [{ ...before, color: 'red', weight: '600' }])).toEqual(['Total', 'Text color and text weight'])
+    expect(named([before], [{ ...before, y: 112 }])).toEqual(['Text "Total"', 'Moved 12 px down'])
+    expect(named([before], [{ ...before, color: 'red', weight: '600' }])).toEqual([
+      'Text "Total"',
+      'Text color and bolder text',
+    ])
+    expect(named([before], [{ ...before, fill: 'blue', border: '1px solid red' }])).toEqual([
+      'Text "Total"',
+      'New color and border',
+    ])
   })
 
   it('follows a button whose text and place changed', () => {
     const button = { tag: 'button' }
     expect(named([drawn('0.1', 'Invite', [300, 10, 60, 34], button)], [drawn('0.1', 'Invite people', [250, 10, 110, 34], button)])).toEqual([
-      'Invite button',
-      'Text: "Invite people"',
+      'Button "Invite people"',
+      'Was "Invite"',
     ])
   })
 
   it('says what was removed', () => {
-    expect(named([drawn('0.1', 'Total', [0, 100, 80, 20])], [])).toEqual(['Total', 'Removed'])
+    expect(named([drawn('0.1', 'Total', [0, 100, 80, 20])], [])).toEqual(['Text "Total"', 'Removed'])
   })
 
-  it('gives no name when nothing in the area explains the pixels', () => {
+  it('names the nearest labeled element when nothing in the area explains the pixels', () => {
+    const page = drawn('0', '', [0, 0, 400, 400])
+    const team = drawn('0.1', 'Team', [120, 140, 20, 20])
+    expect(named([page, team], [page, team], { x: 146, y: 144, width: 16, height: 16 })).toEqual([
+      'Next to "Team"',
+      'Something small changed here',
+    ])
+  })
+
+  it('says In when the nearest element contains the area and skips joined container labels', () => {
+    const wrapper = drawn('0.1', 'Team Invite Cancel', [100, 100, 200, 80], { text: '' })
+    const team = drawn('0.1.0', 'Team', [110, 110, 100, 40])
+    const invite = drawn('0.1.1', 'Invite', [220, 110, 60, 30])
+    expect(
+      named([wrapper, team, invite], [wrapper, team, invite], { x: 120, y: 120, width: 16, height: 16 }),
+    ).toEqual(['In "Team"', 'Something small changed here'])
+  })
+
+  it('gives no name when no element has a label', () => {
     const page = drawn('0', '', [0, 0, 400, 400])
     expect(named([page], [page])).toEqual([undefined, undefined])
     // A box around the area only grew.

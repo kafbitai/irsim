@@ -108,5 +108,10 @@ export function useApprovals(pageId: string) {
     [data],
   )
 
-  return { approvals: data.approvals, refetch, approve, approveMany, stateOf }
+  const hasApproval = useCallback(
+    (board: string): boolean => data.approvals.has(board),
+    [data.approvals],
+  )
+
+  return { approvals: data.approvals, refetch, approve, approveMany, stateOf, hasApproval }
 }

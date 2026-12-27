@@ -7,8 +7,8 @@ import { Badge, type BadgeTone, cn } from '../../ui'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/components/ui/popover'
 import { ChevronDown, ChevronLeft } from '../../ui/icons'
 import { Segments } from '../segments'
-import { AreaOutline, HeatLayer, LEVELS } from './heat-layer'
-import { baseText, BLINK_MS, groupsOf, hiddenText, shareText, type Side, statusLabel, type View, VIEWS, whyText } from './model'
+import { AreaMarkers, AreaOutline, HeatLayer, LEVELS } from './heat-layer'
+import { baseText, BLINK_MS, groupsOf, hiddenText, type Side, statusLabel, type View, VIEWS, whyText } from './model'
 import { ACTION, Message, Stage } from './stage'
 import { type HeatResult, type LoadHeat, useHeat } from './use-heat'
 
@@ -150,11 +150,8 @@ export function ChangesView({
   const under = board?.labels ?? { before: 'before', after: 'after' }
   const views = pair && ready ? <Segments label="View" options={VIEWS.filter(({ id }) => id !== 'heat' || loadHeat)} value={view} onPick={pickView} /> : null
   const base = changes.base
-  const noteOf = (item: ChangedBoard): string | null => {
-    if (item.status === 'renamed') return `was ${item.before?.name}`
-    const known = item.before && item.after ? resultOf(item) : undefined
-    return known && 'heat' in known ? shareText(known.heat.share) : null
-  }
+  const noteOf = (item: ChangedBoard): string | null =>
+    item.status === 'renamed' ? `was ${item.before?.name}` : null
   const outlined = area === null ? undefined : heat?.areas[area]
   const areaCount = heat ? heat.areas.length + heat.more : 0
 
@@ -240,8 +237,22 @@ export function ChangesView({
               waiting={pair !== null && view === 'heat' && heat === null}
               onReady={setReady}
             >
-              {heat && view === 'heat' ? <HeatLayer heat={heat} /> : null}
-              {outlined ? <AreaOutline area={outlined} /> : null}
+              {(scale) => (
+                <>
+                  {heat && view === 'heat' ? <HeatLayer heat={heat} /> : null}
+                  {heat && (view === 'toggle' || view === 'heat') ? (
+                    <AreaMarkers
+                      areas={heat.areas}
+                      width={heat.width}
+                      height={heat.height}
+                      scale={scale}
+                      selected={area}
+                      onSelect={(index) => setPicked(area === index ? null : { pair: pairKey, area: index })}
+                    />
+                  ) : null}
+                  {outlined ? <AreaOutline area={outlined} scale={scale} /> : null}
+                </>
+              )}
             </Stage>
           ) : base === null ? (
             <Message
@@ -323,17 +334,10 @@ export function ChangesView({
             aria-label="What changed"
             className="flex shrink-0 flex-col gap-3.5 border-border bg-card px-3 py-3.5 max-lg:flex-1 max-lg:border-t lg:w-75 lg:gap-5 lg:overflow-y-auto lg:border-s lg:p-4"
           >
-            <section className="flex flex-col gap-1.5">
-              <h2 className={HEADING}>{board.status === 'pair' ? 'What you compare' : 'Why it changed'}</h2>
-              <p className="m-0 text-[13px] leading-5 [overflow-wrap:anywhere]">{whyText(board)}</p>
-            </section>
             {heat && areaCount > 0 ? (
               <section className="flex flex-col gap-1">
-                <h2 className={cn(HEADING, 'flex justify-between')}>
-                  <span>
-                    {areaCount} changed {areaCount === 1 ? 'area' : 'areas'}
-                  </span>
-                  <span>{shareText(heat.share)} of pixels</span>
+                <h2 className={HEADING}>
+                  {areaCount} {areaCount === 1 ? 'change' : 'changes'}
                 </h2>
                 {heat.areas.map((item, index) => (
                   <button
@@ -343,7 +347,11 @@ export function ChangesView({
                     onClick={() => setPicked(area === index ? null : { pair: pairKey, area: index })}
                     className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent p-1.5 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:font-semibold"
                   >
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold">
+                    <span
+                      className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
+                        area === index ? 'bg-play-solid text-white' : 'bg-secondary text-foreground'
+                      }`}
+                    >
                       {index + 1}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -363,6 +371,10 @@ export function ChangesView({
                 ) : null}
               </section>
             ) : null}
+            <section className="flex flex-col gap-1.5">
+              <h2 className={HEADING}>{board.status === 'pair' ? 'What you compare' : 'Why it changed'}</h2>
+              <p className="m-0 text-[13px] leading-5 [overflow-wrap:anywhere]">{whyText(board)}</p>
+            </section>
           </aside>
         ) : null}
       </div>

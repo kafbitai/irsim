@@ -29,14 +29,21 @@ function Branch({
           <span className="truncate font-mono">{branch}</span>
         </>
       ) : null}
-      {listening ? <span className="shrink-0">· listening</span> : null}
+      {listening ? <span className="shrink-0">{branch ? '· listening' : 'listening'}</span> : null}
     </span>
   )
 }
 
+const sessionTooltip = (session: Session | undefined): string | undefined => {
+  if (!session) return undefined
+  if (session.limit) return `${session.title} · ${sessionLimitText(session.limit)}`
+  return [session.title, session.branch, 'listening'].filter(Boolean).join(' · ')
+}
+
 /**
  * The agent session a send goes to: its logo, title and branch, and a listbox to switch when several
- * listen. `compact` is the top bar row, one line high, whose listbox opens downward.
+ * listen. `compact` is the top bar row, one line high, whose listbox opens downward unless `opens`
+ * overrides it.
  */
 export function SessionRow({
   sessions,
@@ -44,12 +51,16 @@ export function SessionRow({
   sessionId,
   onPick,
   compact = false,
+  opens,
+  hint,
 }: {
   sessions: Session[]
   loaded: boolean
   sessionId: string | null
   onPick: (id: string) => void
   compact?: boolean
+  opens?: 'up' | 'down'
+  hint?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const serverDown = useServerDown()
@@ -57,6 +68,8 @@ export function SessionRow({
   const listId = useId()
   const several = sessions.length > 1
   const current = sessions.find((session) => session.id === sessionId)
+  const openUp = (opens ?? (compact ? 'down' : 'up')) === 'up'
+  const showHint = hint ?? !compact
 
   if (sessions.length === 0) {
     if (!loaded) return null
@@ -72,11 +85,11 @@ export function SessionRow({
         />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-[13px] leading-5 font-medium">No agent session listening</span>
-          {compact ? null : (
+          {showHint ? (
             <span className="text-xs text-muted-foreground">
               Run <code className="font-mono">/irsim</code> in your coding agent
             </span>
-          )}
+          ) : null}
         </span>
       </div>
     )
@@ -119,6 +132,7 @@ export function SessionRow({
       <button
         type="button"
         aria-label="Agent session"
+        title={sessionTooltip(current)}
         disabled={serverDown}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -159,7 +173,7 @@ export function SessionRow({
           id={listId}
           role="listbox"
           aria-label="Agent sessions"
-          className={`absolute inset-x-0 z-menu ${compact ? 'top-[calc(100%+6px)]' : 'bottom-[calc(100%+6px)]'} m-0 flex list-none flex-col gap-0.5 rounded-xl border border-border bg-card p-1 shadow-[0_14px_36px_rgba(20,22,26,0.14)]`}
+          className={`absolute inset-x-0 z-menu ${openUp ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'} m-0 flex list-none flex-col gap-0.5 rounded-xl border border-border bg-card p-1 shadow-[0_14px_36px_rgba(20,22,26,0.14)]`}
         >
           {sessions.map((session, index) => (
             <li
@@ -176,7 +190,7 @@ export function SessionRow({
               <AgentLogo agent={session.agent} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[13px] font-medium">{session.title}</span>
-                <Branch branch={session.branch} limit={session.limit} />
+                <Branch branch={session.branch} limit={session.limit} listening />
               </span>
               <span aria-hidden="true" className="flex w-3.5 shrink-0 justify-center">
                 {session.id === sessionId ? <Check className="size-3.5" /> : null}
