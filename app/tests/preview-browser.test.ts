@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import {
+  cpSync,
   createReadStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -18,6 +21,7 @@ import { findBrowser } from '../src/lib/browser-path'
 const LAUNCHER = resolve(__dirname, '../../bin/irsim')
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
 }
@@ -36,15 +40,15 @@ const board = (title: string, content: string) => `<!doctype html>
 class Component extends DCLogic { renderVals() { return {} } }
 </script></body></html>`
 
-const start = async (root: string): Promise<string> => {
+const start = async (root: string, headers: Record<string, string> = {}): Promise<string> => {
   const created = createServer((request, response) => {
     const pathname = decodeURIComponent((request.url || '/').split('?')[0] || '/')
     const file = join(root, pathname === '/' ? '/index.html' : pathname)
     if (!file.startsWith(`${root}/`) || !existsSync(file) || !statSync(file).isFile()) {
-      response.writeHead(404).end('not found')
+      response.writeHead(404, headers).end('not found')
       return
     }
-    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' })
+    response.writeHead(200, { ...(pathname === '/' ? {} : headers), 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' })
     createReadStream(file).pipe(response)
   })
   server = created
@@ -130,7 +134,7 @@ describe('preview viewer', () => {
     )
     await page.waitForTimeout(700)
 
-    const frameA = page.frames().find((frame) => frame.url().endsWith('/b/A.html'))
+    const frameA = page.frames().find((frame) => frame.url().endsWith('?board=A'))
     if (!frameA) throw new Error('the viewer did not mount board A')
     await frameA.click('#go', { timeout: 5000 })
 
@@ -139,10 +143,10 @@ describe('preview viewer', () => {
     })
     expect(await page.locator('.pv-bar h1').innerText()).toBe('Board B')
 
-    let frameB = page.frames().find((frame) => frame.url().endsWith('/b/B.html'))
+    let frameB = page.frames().find((frame) => frame.url().endsWith('?board=B'))
     for (let attempt = 0; !frameB && attempt < 50; attempt++) {
       await page.waitForTimeout(100)
-      frameB = page.frames().find((frame) => frame.url().endsWith('/b/B.html'))
+      frameB = page.frames().find((frame) => frame.url().endsWith('?board=B'))
     }
     if (!frameB) throw new Error('the board view did not mount board B')
     await frameB.click('#back', { timeout: 5000 })
@@ -152,4 +156,40 @@ describe('preview viewer', () => {
     expect(await page.locator('.pv-bar h1').innerText()).toBe('Board A')
     expect(errors).toEqual([])
   }, 30_000)
+
+  it('loads a board again that a browser kept as missing, and says when a board is not there', async () => {
+    const executablePath = findBrowser()
+    if (!executablePath) return
+
+    const git = (...args: string[]) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args])
+    writeFileSync(join(dir, 'A.html'), board('Board A', '<div>old</div>'))
+    git('init', '-q')
+    git('add', '-A')
+    git('commit', '-qm', 'base')
+    writeFileSync(join(dir, 'A.html'), board('Board A', '<div>new</div>'))
+    const exported = spawnSync('node', [LAUNCHER, 'export', '--design-dir', dir, '--out', out, '--base', 'HEAD'], { encoding: 'utf8' })
+    expect(exported.status, exported.stderr).toBe(0)
+    // Cloudflare sends the header of a path also when the file is not there.
+    const url = await start(out, { 'Cache-Control': 'private, max-age=31536000, immutable' })
+    const { chromium } = await import('playwright-core')
+    try {
+      browser = await chromium.launch({ executablePath })
+    } catch {
+      return
+    }
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+    const ready = () => page.locator('.hr-veil').evaluateAll((veils) => veils.filter((veil) => (veil as HTMLElement).hidden).length)
+
+    renameSync(join(out, 'site'), join(out, 'gone'))
+    mkdirSync(join(out, 'site'))
+    for (const name of readdirSync(join(out, 'gone')).filter((entry) => /\.js(?:on)?$/.test(entry))) cpSync(join(out, 'gone', name), join(out, 'site', name))
+    await page.goto(url)
+    await page.getByRole('button', { name: 'Reload' }).nth(1).waitFor({ timeout: 10_000 })
+    expect(await ready()).toBe(0)
+
+    rmSync(join(out, 'site'), { recursive: true })
+    renameSync(join(out, 'gone'), join(out, 'site'))
+    await page.reload()
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('.hr-veil')].filter((veil) => veil.hidden).length === 2, undefined, { timeout: 10_000 })
+  }, 60_000)
 })

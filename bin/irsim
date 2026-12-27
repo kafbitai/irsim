@@ -51,11 +51,13 @@ commands:
                                              recompute the positions of a page or section from its sections,
                                              board order, layout modes and board links (replaces positions set by hand)
   export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
-         [--pictures] [--cache <dir>] [--jobs <n>]
+         [--pictures | --change-pictures] [--cache <dir>] [--jobs <n>] [--store <url>]
                                              build a standalone static preview of the boards
                                              (--base also writes what changed since the branch left that ref;
                                              --pictures renders each board to an image for the overview, with an
-                                             installed browser, --jobs at once, and reuses the ones in --cache)
+                                             installed browser, --jobs at once, and reuses the ones in --cache;
+                                             --change-pictures does so only for the boards that changed since --base;
+                                             --store loads the files of store/ from another address)
   port                                       print the port serve would use here
   link [--page <id> [--board <name>]] [--design-dir <path>]
                                              print an address of this canvas that stays the same and starts the
@@ -342,10 +344,15 @@ const exportSite = async (args) => {
     '--title': 'value',
     '--base': 'value',
     '--pictures': 'bool',
+    '--change-pictures': 'bool',
+    '--store': 'value',
     '--cache': 'value',
     '--jobs': 'value',
   })
-  if (!opts.pictures && (opts.cache !== undefined || opts.jobs !== undefined)) fail('--cache and --jobs need --pictures', 2)
+  const pictures = opts.pictures || opts['change-pictures']
+  if (!pictures && (opts.cache !== undefined || opts.jobs !== undefined)) fail('--cache and --jobs need --pictures or --change-pictures', 2)
+  if (opts['change-pictures'] && opts.base === undefined) fail('--change-pictures needs --base', 2)
+  if (opts.store !== undefined && !/^https:\/\/[\w.:-]+\/(?:[\w.~-]+\/)*$/.test(opts.store)) fail('--store needs an https:// address that ends with a slash', 2)
   if (opts.jobs !== undefined && !/^[1-9]\d*$/.test(opts.jobs)) fail('--jobs needs a whole number from 1', 2)
   const design = resolveDesignDir(process.cwd(), opts['design-dir'])
   const out = resolve(process.cwd(), opts.out ?? join('dist', 'preview'))
@@ -357,6 +364,7 @@ const exportSite = async (args) => {
       runtimeDir: runtimeDir(),
       title: opts.title ?? 'irsim preview',
       base: opts.base,
+      storeUrl: opts.store,
     })
     console.log(`wrote ${result.outDir}: ${result.pages} pages, ${result.boards} boards`)
     if (result.changes?.status === 'no-baseline') {
@@ -365,9 +373,9 @@ const exportSite = async (args) => {
       const { commit, changed, added, removed, renamed, reached, unchanged } = result.changes
       console.log(`since ${commit.slice(0, 7)}: ${changed} changed, ${added} added, ${removed} removed, ${renamed} renamed, ${reached} reached through another file, ${unchanged} unchanged`)
     }
-    if (opts.pictures) {
+    if (pictures) {
       const made = await addPictures(result, {
-        runtimeDir: runtimeDir(),
+        only: opts.pictures ? undefined : 'changes',
         ...(opts.cache === undefined ? {} : { cacheDir: resolve(process.cwd(), opts.cache) }),
         ...(opts.jobs === undefined ? {} : { jobs: Number(opts.jobs) }),
       })

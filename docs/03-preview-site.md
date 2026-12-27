@@ -6,7 +6,7 @@ pull request can carry a preview that renders every board. It uses only Node bui
 
 ```bash
 irsim export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
-             [--pictures] [--cache <dir>] [--jobs <n>]
+             [--pictures | --change-pictures] [--cache <dir>] [--jobs <n>] [--store <url>]
 make preview [PROJECT=<path>] [OUT=<dir>]
 ```
 
@@ -18,37 +18,68 @@ get a link on every pull request, see [05](05-host-preview.md).
 ## Output
 
 ```
-index.html        viewer: sidebar of pages and boards, page canvas, single board view
-data.js           pages and board rectangles, read from canvas.json
-preview.css       viewer styles
-preview.js        viewer: routing, zoom, board links, error state
-b/<Board>.html    one frame per board on disk
-b/shared.css      the CSS of <design>/shared, in one file
-b/shared/*        the files of <design>/shared, without hidden files and links
-src/<hash>.txt    the source of each imported board, stored once for all frames
-pictures/*.webp   only with --pictures: a picture and a thumbnail (-s) of each board, named by its content
-runtime/*.js      the board runtime from app/public/runtime
-_headers          noindex, and a long cache for src/ and pictures/, read by Cloudflare Workers static assets and Pages
-review.js, .css   only with --base: the review of what changed, see Viewer
-changes.json      only with --base: the added, changed, renamed and removed boards
-base/b/index.html only with --base: ?board=<Board> shows the old version of a board
-base/b/shared*    only with --base: the shared files of the old version
+index.html                 the only file a browser asks for on each visit. It names the others
+_headers                   noindex and the caching rules, read by Cloudflare Workers static assets and Pages
+store/<hash>.<ext>         board sources, the board runtime, the viewer, the shared stylesheet with its fonts and images, pictures
+site/<hash>.js             pages and board rectangles, read from canvas.json
+site/<tree>/<hash>.htm     the page that renders a board, the one in ?board=<Board>
+site/<tree>/shared/*       the files of <design>/shared, without hidden files and links
+b/index.html               ?board=<Board> goes to the page that renders the board
+changes.json               only with --base: the added, changed, renamed and removed boards, for tools
+site/<hash>.json           only with --base: the same file, for the viewer
+base/b/index.html          only with --base: ?board=<Board> goes to the old version of a board
+.assetsignore              only with --store: keeps Wrangler from uploading store/
 ```
 
 Every URL is relative, so the folder works at any mount path and behind any prefix.
+
+## Caching
+
+`<hash>` is the start of the SHA-256 of the file, so the same content has the same name in every export. `<tree>`
+is a hash over all files of `shared/`. `_headers` sends `private, max-age=31536000, immutable` for `store/` and
+`site/`, and `private, no-cache` for the rest. So a refresh asks the server for `index.html` and nothing else, and
+a new export at the same address loads only what changed. Another host needs the same two rules.
+
+- **One edited board** gives a new source, a new frame page, a new `site/<hash>.js` and `index.html`.
+- **One edited stylesheet** also gives a new stylesheet. The fonts and images it names keep their names.
+- **Files of `shared/` that a board or a script names** are under `<tree>`, because a script can build such a name.
+  They get a new address when any file of `shared/` changes.
+- **The frame page has the extension `.htm`.** Cloudflare answers `/x.html` with a redirect to `/x`.
+- **A deployment removes the files of the one before it.** A page that is still open then shows
+  "This board did not load. This preview may have a newer version." on a board that it had not loaded yet. Cloudflare sends the
+  `immutable` rule on a 404 too, so the viewer loads a missing page once more past the browser's copy, in case a
+  later deployment has it again.
+
+There is no service worker. It would save the one request that is left, and it would show the boards to somebody
+who signed out. A board could also use it: the frames are on the host of the viewer and have no `sandbox`.
+
+### One store for many sites
+
+`--store https://files.example.com/` writes the same folder, and the site loads the files of `store/` from that
+address. Without it nothing changes. It helps when each preview has its own address, because a browser keeps files by
+address. Copy the content of `store/` there, and nothing else: the frame page, `shared/`, the data and
+`changes.json` stay on the host of the preview. A script of a board runs on the host of its frame page, so the
+frame page must never be in a store that many previews use.
+
+What that host must do:
+
+- Refuse a file when the first 32 characters of its SHA-256 are not its name, and never replace a file.
+- Send `Access-Control-Allow-Origin: *`. A browser loads scripts and fonts from another host without cookies, so
+  a host that asks for a login does not work. Anyone with the address of a file can then read it.
+- Send `Content-Security-Policy: sandbox; default-src 'none'` and `X-Content-Type-Options: nosniff`, so an SVG file
+  opened by itself runs no script.
 
 ## What the build does
 
 - Reads `canvas.json` and creates it first when the design folder has none.
 - Keeps boards that `canvas.json` does not list in an extra `Unsorted` page instead of dropping
   them, without writing `canvas.json`.
-- Writes one frame per board, shaped like `GET /b/<board>`: the board's head with `./support.js`
-  pointed at `../runtime/support.js`, an empty `<board>`, the canvas env, the root source in
-  `<template id="irsim-root">` (escaped) and the paths of the imported boards in `#irsim-bundle`. The
-  canvas embeds the imported sources instead. An export has hundreds of frames that import the same
-  few boards, and a copy in each made a site of 994 boards 190 MB, against 9 MB now.
+- Writes one frame page for all boards, with the source and the imports of each board by name. The page loads those
+  sources and writes a document shaped like `GET /b/<board>`: the board's head with `./support.js` pointed at the
+  runtime, an empty `<board>`, the canvas env, the root source in `<template id="irsim-root">` (escaped) and the
+  imported boards in `#irsim-bundle`. A site of 1,401 boards is 3 MB in 1,420 files.
 - Reports a missing import as `irsim: <Board> imports missing <Name>` and still writes the frame.
-- Removes the previous `b/`, `src/`, `base/`, `pictures/` and `runtime/` before writing, so deleted boards leave no stale frame.
+- Removes the previous `b/`, `base/`, `site/` and `store/` before writing, so deleted boards leave no stale file.
 
 ## What changed
 
@@ -72,10 +103,10 @@ no boards gives `"status": "no-baseline"`, and the site is still written.
     {
       "changes": [{ "kind": "source" }, { "kind": "import", "name": "Card" }],
       "before": { "name": "Home", "title": "Home", "page": "main", "width": 1440, "height": 900, "frame": "base/b/?board=Home" },
-      "after": { "name": "Home", "title": "Home", "page": "main", "width": 1440, "height": 960, "frame": "b/Home.html" }
+      "after": { "name": "Home", "title": "Home", "page": "main", "width": 1440, "height": 960, "frame": "b/?board=Home" }
     }
   ],
-  "added": [{ "name": "New", "title": "New", "page": "main", "width": 1440, "height": 900, "frame": "b/New.html" }],
+  "added": [{ "name": "New", "title": "New", "page": "main", "width": 1440, "height": 900, "frame": "b/?board=New" }],
   "removed": [{ "name": "Old", "title": "Old", "page": "main", "width": 1440, "height": 900, "frame": "base/b/?board=Old" }],
   "renamed": [],
   "reached": {
@@ -126,6 +157,11 @@ the page from 50 % zoom.
 irsim export --out dist/preview --pictures --cache .irsim-pictures
 ```
 
+With `--base`, the boards of the changes view get a picture of both versions, up to 1,440 x 4,800 px. A card shows
+the picture first, and the live board takes its place when somebody points at it, taps it, or chooses it with the
+keyboard. `--change-pictures` makes only those pictures, so its time depends on the pull request and not on the
+number of boards.
+
 - **Browser.** It uses an installed Chrome, Chromium, Brave or Edge, found as the canvas finds one:
   `IRSIM_BROWSER`, then `PATH`, then the macOS application folders. Without one the command stops. It
   installs nothing. When the pictures are done the browser gets 3 seconds to close. Then all its processes
@@ -133,7 +169,7 @@ irsim export --out dist/preview --pictures --cache .irsim-pictures
 - **At once.** `--jobs` boards render at the same time. The default is two for each CPU, at most one
   for each 600 MB of free memory after 1 GB is left alone, and at most 16. The limits of a container
   count.
-- **Cache.** A picture is named by everything its frame loads: the board, the boards it imports, its
+- **Cache.** The cache names a picture by everything its frame loads: the board, the boards it imports, its
   props and size, all files of `shared/`, the runtime of irsim, the code of irsim that draws pictures and
   the main version of the browser. The same name is never rendered again, so only changed boards render,
   and the ones that import them. A cache from another version of irsim is safe to use.
@@ -177,7 +213,7 @@ page does not open every frame at once. Ctrl or Cmd with the wheel zooms at the 
 With `--base` the site opens on what changed. The boards `HostedReview*` in `design/` draw this view.
 
 - **Changes** (`#/changes`) shows every edited board, old next to new, and on a phone old above new. Both
-  are live. **Compare** (`#/compare/<Board>`) puts them in the same place, with a switch (key B), a fade
+  are live, or a picture until they are used when the site has [pictures](#pictures). A board that starts has an empty box of its size. **Compare** (`#/compare/<Board>`) puts them in the same place, with a switch (key B), a fade
   and a blink.
 - **Edited / All affected** picks which boards count. Edited is the first choice: boards with a change of
   their own, and new, renamed and removed boards. All affected adds the ones in `reached`, under the file

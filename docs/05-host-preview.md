@@ -18,8 +18,7 @@ Use **Workers static assets**, with **Previews** for pull requests. Checked on 2
 
 Requests to static assets are [free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
 The one setting for the login is the reason to pick Workers. The export has one file per
-board and one per imported board, plus the runtime and `shared/`, so a design folder of thousands of
-boards fits in both.
+board, plus the runtime and `shared/`, so a design folder of thousands of boards fits in both.
 
 ## Before the first upload: ask for a login
 
@@ -299,6 +298,38 @@ jobs:
 - `/base/b/?board=<Board>`: the old version of a changed, renamed or removed board.
 - `/changes.json`: what changed. It asks for the login too.
 
+## One address for each branch, or one store for all
+
+A browser keeps a file by its address. The preview of a branch has the same address after every push, so a refresh
+loads one file and a new push loads only what changed. Wrangler also
+[uploads only the files that Cloudflare does not have yet](https://developers.cloudflare.com/workers/static-assets/direct-upload/),
+because it compares their content. This needs no setup, and it is the choice to start with. The first visit to the
+preview of another branch loads its files again. Do not share the address of a single deployment, because each one
+is new.
+
+A store that all previews use removes that first load too ([03](03-preview-site.md#one-store-for-many-sites)). Each
+deployment replaces all files of a Worker, so the store must be a bucket with a Worker of its own:
+
+1. Make an R2 bucket, and a Worker with a binding to it.
+2. On `GET`, return the file with the headers that [03](03-preview-site.md#one-store-for-many-sites) lists.
+3. On `PUT`, check a secret, compare the SHA-256 of the body with the name, and write with `onlyIf` so an existing
+   file stays. Give the build this secret, and no key of the bucket.
+4. In the build, run `irsim export --store <address>`, then `PUT` each file of `store/` that is not there yet, then
+   deploy the site.
+
+| | One address for each branch | One store for all |
+|---|---|---|
+| Refresh | 1 request | 1 request |
+| New push to the branch | what changed | what changed |
+| First visit to another branch | everything | what changed |
+| To run | nothing | a Worker, a bucket, a secret, and a rule that deletes old files |
+| Who can read a file | who can sign in | anyone with its address, because scripts and fonts load without cookies |
+| A branch that changes its own build | can change its own preview | can add files, and cannot change one that is there |
+
+Do not put all previews on one host under paths. The frames of the boards have no `sandbox`, so a board of one
+preview could then read and change what the other previews keep in the browser. A separate host for each preview is
+what keeps them apart, also when a board is open by itself.
+
 ## Good to know
 
 - A pull request [can read the cache of `main`](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache),
@@ -312,8 +343,7 @@ jobs:
   browser of the person who opened it can reach.
 - One change in a shared stylesheet makes every board a board that may look different, because every
   board loads it. The comment names that file with a count. The site stays small, because the old
-  version is one page and only the files that changed are stored twice. A project with 994 boards gave
-  1,210 files and 10 MB in that case.
+  version is one page and only the files that changed are stored twice.
 - A pull request that takes back all its board changes no longer matches `paths`, so its last comment
   stays.
 - On another host, upload the same folder, ask for a login there, and send `X-Robots-Tag: noindex`.

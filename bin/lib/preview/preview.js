@@ -31,7 +31,8 @@
     return node
   }
 
-  const frameUrl = (name) => `b/${encodeURIComponent(name)}.html`
+  /** The page that renders a board. `version` is `after`, or `before` for what the site is compared with. */
+  const frameUrl = (name, version = 'after') => `${DATA.frames[version]}?board=${encodeURIComponent(name)}`
   const boardHash = (name, pageId) =>
     pageId
       ? `#/board/${encodeURIComponent(pageId)}/${encodeURIComponent(name)}`
@@ -40,15 +41,35 @@
   const number = (value, fallback) => (Number.isFinite(value) ? value : fallback)
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
+  const NOT_LOADED = 'This board did not load. This preview may have a newer version.'
   const live = new Map()
   let activeQueue = null
 
-  /** Maps an iframe's window to its card, so a message is read only from a frame we mounted. */
+  /**
+   * Maps an iframe's window to its card, so a message is read only from a frame we mounted. A new deployment at
+   * the same address removes the frame page of this one, and a browser may keep that 404 for as long as the page
+   * itself. So a frame that shows something else is loaded once more, past what the browser keeps.
+   */
   const track = (frame, entry) => {
+    let again = false
     const register = () => {
       if (frame.contentWindow) live.set(frame.contentWindow, entry)
     }
-    frame.addEventListener('load', register)
+    frame.addEventListener('load', () => {
+      register()
+      const page = frame.contentDocument
+      // A frame starts as an empty page, which can load after it got its address.
+      if (page?.URL === 'about:blank' || page?.querySelector('#irsim-frames, #irsim-root')) return
+      if (again) {
+        if (entry.gone) entry.gone()
+        else entry.error(`${NOT_LOADED} Reload the page.`)
+        return
+      }
+      again = true
+      // A page of another origin, such as a login or a network error, cannot be reloaded from here.
+      if (page) frame.contentWindow.location.reload()
+      else frame.src = frame.getAttribute('src')
+    })
     register()
   }
 
@@ -690,7 +711,7 @@
   const start = async () => {
     if (!DATA.review || !window.irsimReview) return render()
     try {
-      const response = await fetch('changes.json')
+      const response = await fetch(DATA.changes)
       if (!response.ok) throw new Error(String(response.status))
       review = window.irsimReview({
         changes: await response.json(),
@@ -706,6 +727,8 @@
         boardHash,
         pageHash,
         frameUrl,
+        notLoaded: NOT_LOADED,
+        oldPictures: DATA.old ?? {},
         entryOf: (pageId, name) => (pageId === undefined ? boardIndex.get(name) : boardByPage.get(`${pageId}\0${name}`)),
         onResize: (handler) => resizeHandlers.push(handler),
         onLeave: (cancel) => { activeQueue = { cancel } },

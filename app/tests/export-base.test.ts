@@ -33,9 +33,11 @@ const commit = () => {
 const run = (base: string, from = repo) =>
   spawnSync('node', [LAUNCHER, 'export', '--design-dir', join(from, 'web/design'), '--out', out, '--base', base], { encoding: 'utf8' })
 const read = (path: string) => readFileSync(join(out, path), 'utf8')
-const oldPage = (): { boards: Record<string, { src: string; uses?: string[] }>; frames: Record<string, unknown> } =>
-  JSON.parse(/id="irsim-old">(.*?)<\/script>/s.exec(read('base/b/index.html'))?.[1] ?? '')
-const oldSource = (name: string) => read(oldPage().boards[name]?.src ?? '')
+type Version = { boards: Record<string, { src: string; uses?: string[] }>; css: string }
+const pagePath = (folder: string) => join(folder, /location\.replace\("([^"]+)"/.exec(read(join(folder, 'index.html')))?.[1] ?? '')
+const version = (folder: string): Version => JSON.parse(/id="irsim-frames">(.*?)<\/script>/s.exec(read(pagePath(folder)))?.[1] ?? '')
+const oldSource = (name: string) => read(join('store', version('base/b').boards[name]?.src ?? ''))
+const picture = (folder: string) => read(join(pagePath(folder), '../shared/pic.svg'))
 const names = (list: { name: string }[]) => list.map(({ name }) => name)
 
 beforeEach(() => {
@@ -77,16 +79,18 @@ describe('irsim export --base', () => {
       {
         changes: [{ kind: 'source' }, { kind: 'frame' }],
         before: { name: 'Home', title: 'Board', page: 'main', width: 800, height: 600, frame: 'base/b/?board=Home' },
-        after: { name: 'Home', title: 'Board', page: 'main', width: 800, height: 700, frame: 'b/Home.html' },
+        after: { name: 'Home', title: 'Board', page: 'main', width: 800, height: 700, frame: 'b/?board=Home' },
       },
     ])
     expect(names(changes.added)).toEqual(['New'])
     expect(names(changes.removed)).toEqual(['Gone'])
-    expect(Object.keys(oldPage().frames).sort()).toEqual(['Gone', 'Home'])
+    expect(Object.keys(version('base/b').boards).sort()).toEqual(['Card', 'Gone', 'Home'])
     expect(oldSource('Home')).toContain('home old')
     expect(oldSource('Gone')).toContain('gone')
-    expect(read('base/b/shared/pic.svg')).toContain('old')
-    expect(read('b/shared/pic.svg')).toContain('new')
+    expect(picture('base/b')).toContain('old')
+    expect(picture('b')).toContain('new')
+    const data = read(/<script src="(site\/\w+\.js)"/.exec(read('index.html'))?.[1] ?? '')
+    expect(read(/"changes":"([^"]+)"/.exec(data)?.[1] ?? '')).toBe(read('changes.json'))
     expect(git('status', '--porcelain')).toBe('')
   })
 
@@ -112,13 +116,14 @@ describe('irsim export --base', () => {
         { causes: [{ kind: 'import', name: 'Card' }], boards: ['Home'] },
       ],
     })
-    const old = oldPage()
-    expect(Object.keys(old.frames).sort()).toEqual(['Card', 'Home', 'Plain'])
-    expect(old.boards.Plain?.src).toBe('b/Plain.html')
-    expect(old.boards.Home).toEqual({ src: 'b/Home.html', uses: ['Card'] })
+    const old = version('base/b')
+    const current = version('b')
+    expect(Object.keys(old.boards).sort()).toEqual(['Card', 'Home', 'Plain'])
+    expect(old.boards.Plain).toEqual(current.boards.Plain)
+    expect(old.boards.Home).toEqual(current.boards.Home)
     expect(oldSource('Card')).toBe(board('card'))
-    expect(read('base/b/shared.css')).toContain('red')
-    expect(read('b/shared.css')).toContain('blue')
+    expect(read(join('store', old.css))).toContain('red')
+    expect(read(join('store', current.css))).toContain('blue')
   })
 
   it('counts a shared image as an edit of the board that names it, and not of the boards that import that board', () => {
@@ -144,16 +149,16 @@ describe('irsim export --base', () => {
     write({ 'Home.html': board('home') })
     commit()
     run('HEAD')
-    const page = read('index.html')
-    expect(page.indexOf('src="review.js"')).toBeGreaterThan(0)
-    expect(page.indexOf('src="review.js"')).toBeLessThan(page.indexOf('src="preview.js"'))
-    expect(read('data.js')).toContain('"review":true')
-    expect(existsSync(join(out, 'review.js'))).toBe(true)
+    const scripts = () => [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(([, path]) => read(path ?? ''))
+    const [data, first, second] = scripts()
+    expect(data).toContain('"review":true')
+    expect(first).toContain('window.irsimReview = ')
+    expect(second).toContain('window.irsimReview(')
 
     spawnSync('node', [LAUNCHER, 'export', '--design-dir', join(repo, 'web/design'), '--out', out], { encoding: 'utf8' })
-    expect(read('index.html')).not.toContain('src="review.js"')
-    expect(read('data.js')).not.toContain('"review"')
-    expect(existsSync(join(out, 'review.js'))).toBe(false)
+    expect(scripts()).toHaveLength(2)
+    expect(scripts()[0]).not.toContain('"review"')
+    expect(existsSync(join(out, 'changes.json'))).toBe(false)
   })
 
   it('says there is no baseline when the base has no design folder', () => {
@@ -191,6 +196,6 @@ describe('irsim export --base', () => {
     commit()
     symlinkSync(join(repo, 'web/design/Home.html'), join(repo, 'web/design/shared/link.html'))
     expect(run('HEAD').status).toBe(0)
-    expect(readdirSync(join(out, 'b/shared'))).toEqual(['a.css'])
+    expect(readdirSync(join(out, pagePath('b'), '../shared'))).toEqual(['a.css'])
   })
 })
