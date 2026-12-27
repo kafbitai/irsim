@@ -137,6 +137,9 @@ const parseSource = (source, board) =>
     new DOMParser().parseFromString(applyTokens(prepareSource(source, board), env), 'text/html'),
   )
 
+/** @type {((theme: 'light' | 'dark') => void) | undefined} */
+let setTheme
+
 const start = async () => {
   try {
     const bundle = readBundle()
@@ -149,8 +152,14 @@ const start = async () => {
     const target = document.querySelector('board, x-dc')
     if (!target) throw new Error('board has no <board> template')
     target.replaceChildren()
-    mountBoard(target, env.board, ctx, env.props)
+    let root = mountBoard(target, env.board, ctx, env.props)
     const stats = applyEnv(document, document.body, env)
+    // Mounted again, so the board starts from its first state as after a reload.
+    setTheme = (theme) => {
+      root.destroy()
+      root = mountBoard(target, env.board, ctx, { ...env.props, theme })
+      applyEnv(document, document.body, env)
+    }
     post('strings', stats)
     post('ready', { problems, closure: Object.keys(boards) })
   } catch (error) {
@@ -175,6 +184,14 @@ window.addEventListener('message', (event) => {
   } else if (data?.type === 'pick-look') picker.setLook(data)
   else if (data?.type === 'touch') setTouch(data.on === true, data.drag === true)
   else if (data?.type === 'measure') post('measured', measureBoard())
+  else if (data?.type === 'set-theme' && (data.theme === 'light' || data.theme === 'dark')) {
+    try {
+      setTheme?.(data.theme)
+    } catch (error) {
+      onError(error, 'theme')
+    }
+    post('theme-set', { theme: data.theme })
+  }
 })
 /**
  * @param {unknown} value
