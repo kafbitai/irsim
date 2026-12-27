@@ -237,17 +237,22 @@ export function ChangesView({
               waiting={pair !== null && view === 'heat' && heat === null}
               onReady={setReady}
             >
-              {heat && view === 'heat' ? <HeatLayer heat={heat} /> : null}
-              {heat && (view === 'toggle' || view === 'heat') ? (
-                <AreaMarkers
-                  areas={heat.areas}
-                  width={heat.width}
-                  height={heat.height}
-                  selected={area}
-                  onSelect={(index) => setPicked(area === index ? null : { pair: pairKey, area: index })}
-                />
-              ) : null}
-              {outlined ? <AreaOutline area={outlined} /> : null}
+              {(scale) => (
+                <>
+                  {heat && view === 'heat' ? <HeatLayer heat={heat} /> : null}
+                  {heat && (view === 'toggle' || view === 'heat') ? (
+                    <AreaMarkers
+                      areas={heat.areas}
+                      width={heat.width}
+                      height={heat.height}
+                      scale={scale}
+                      selected={area}
+                      onSelect={(index) => setPicked(area === index ? null : { pair: pairKey, area: index })}
+                    />
+                  ) : null}
+                  {outlined ? <AreaOutline area={outlined} scale={scale} /> : null}
+                </>
+              )}
             </Stage>
           ) : base === null ? (
             <Message

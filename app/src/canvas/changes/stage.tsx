@@ -72,7 +72,7 @@ export function Stage({
   /** What lies on top is not there yet. */
   waiting?: boolean
   onReady: (ready: boolean) => void
-  children?: ReactNode
+  children?: ReactNode | ((scale: number) => ReactNode)
 }) {
   const [space, setSpace] = useState<Box>({ width: 0, height: 0 })
   const [attempt, setAttempt] = useState(0)
@@ -169,7 +169,7 @@ export function Stage({
               className="pointer-events-none absolute top-0 left-0 origin-top-left"
               style={{ width: stage.width, height: stage.height, transform: `scale(${scale})` }}
             >
-              {children}
+              {typeof children === 'function' ? children(scale) : children}
             </div>
           ) : (
             <div role="status" className="absolute inset-0 flex items-center justify-center bg-card text-sm text-muted-foreground">
