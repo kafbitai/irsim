@@ -101,7 +101,7 @@ export const ClusterNames = memo(function ClusterNames({
     <ClusterName
       key={cluster.key}
       cluster={cluster}
-      pressed={cluster.boards.length === chosen.size && cluster.boards.every((name) => chosen.has(name))}
+      pressed={cluster.boards.length > 0 && cluster.boards.every((name) => chosen.has(name))}
       onSelect={onSelect}
     />
   ))
