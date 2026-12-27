@@ -321,41 +321,36 @@ export const Frame = memo(function Frame({
         </div>
       ) : null}
       </div>
-      {body ? (
-        <DeviceBody
-          bodyRef={bodyRef}
-          body={body}
-          width={board.width}
-          height={board.height}
-          playing={playing}
-          aura={
-            notChanged ? (
-              <div
-                className="aura"
-                style={{
-                  inset: 'auto',
-                  left: body.outer.x - 4,
-                  top: body.outer.y - 4,
-                  width: body.outer.width + 8,
-                  height: body.outer.height + 8,
-                  borderRadius: body.outer.radius + 4,
-                }}
-                role="status"
-                aria-label="The agent is generating this variant"
-              />
-            ) : null
-          }
-        >
-          {screen}
-        </DeviceBody>
-      ) : (
-        <>
-          {screen}
-          {notChanged ? (
-            <div className="aura" role="status" aria-label="The agent is generating this variant" />
-          ) : null}
-        </>
-      )}
+      <DeviceBody
+        bodyRef={bodyRef}
+        body={body}
+        width={board.width}
+        height={board.height}
+        playing={playing}
+        aura={
+          notChanged ? (
+            <div
+              className="aura"
+              style={
+                body
+                  ? {
+                      inset: 'auto',
+                      left: body.outer.x - 4,
+                      top: body.outer.y - 4,
+                      width: body.outer.width + 8,
+                      height: body.outer.height + 8,
+                      borderRadius: body.outer.radius + 4,
+                    }
+                  : undefined
+              }
+              role="status"
+              aria-label="The agent is generating this variant"
+            />
+          ) : null
+        }
+      >
+        {screen}
+      </DeviceBody>
       {commenting ? (
         <div
           aria-hidden="true"

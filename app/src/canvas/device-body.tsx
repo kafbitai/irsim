@@ -78,8 +78,10 @@ export function applyScreenColor(
 
 /**
  * Draws the device body outside the board box (width x height at 0,0) from `deviceBodyOf`.
- * CSS-only, no images, no brand logos. Below 25% zoom (`--k < 0.25`) a container query swaps
- * the detailed shell for a plain outline without changing React state.
+ * Always keeps the same wrapper hierarchy around `children` even when `body` is null, so
+ * switching between a device and No device never remounts or reloads the board iframe.
+ * Below 25% zoom (`--k < 0.25`) a container query swaps the detailed shell and shadows
+ * for a plain outline without changing React state.
  */
 export function DeviceBody({
   bodyRef,
@@ -91,148 +93,162 @@ export function DeviceBody({
   children,
 }: {
   bodyRef?: RefObject<HTMLDivElement | null>
-  body: DeviceBodyGeometry
+  body: DeviceBodyGeometry | null
   width: number
   height: number
   playing: boolean
   aura: ReactNode
   children: ReactNode
 }) {
-  const { spec, shell, shellRadius, glass, glassRadius, deck, keys, cam, eye, strip, hinge, ring } =
-    body
-  const simpleRadius = spec.deck ? '10px 10px 0 0' : `${spec.r}px`
+  const simpleRadius = body ? (body.spec.deck ? '10px 10px 0 0' : `${body.spec.r}px`) : undefined
   return (
     <div
       ref={bodyRef}
       dir="ltr"
-      data-device-body={spec.id}
-      data-device-turn={body.turned ? 'landscape' : undefined}
-      className="device-zoom pointer-events-none absolute left-0 top-0"
-      style={{ width: 'calc(var(--k, 1) * 100px)', height: 0 }}
+      data-device-body={body?.spec.id}
+      data-device-turn={body?.turned ? 'landscape' : undefined}
+      className={body ? 'device-zoom pointer-events-none absolute left-0 top-0' : 'contents'}
+      style={body ? { width: 'calc(var(--k, 1) * 100px)', height: 0 } : undefined}
     >
-      <div className="relative" style={{ width, height }}>
+      <div className={body ? 'relative' : 'contents'} style={body ? { width, height } : undefined}>
         {/* Full detail shell (hidden below 25% zoom) */}
-        <div aria-hidden="true" className="device-simple:hidden">
-          {keys.map((key, index) => (
-            <div
-              key={index}
-              className="absolute rounded-[3px]"
-              style={{
-                left: key.x,
-                top: key.y,
-                width: key.width,
-                height: key.height,
-                background: EDGE_MIX,
-              }}
-            />
-          ))}
-          {deck ? (
-            <div
-              className="absolute"
-              style={{
-                left: deck.x,
-                top: deck.y,
-                width: deck.width,
-                height: deck.height,
-                borderRadius: '4px 4px 28px 28px',
-                background: `linear-gradient(var(--device-edge), ${DECK_MIX})`,
-                boxShadow: '0 34px 50px -18px var(--device-glow)',
-              }}
-            >
+        {body ? (
+          <div aria-hidden="true" className="device-simple:hidden">
+            {body.keys.map((key, index) => (
               <div
-                className="mx-auto h-[40%] w-[220px] rounded-b-[12px]"
-                style={{ background: DECK_MIX }}
+                key={index}
+                className="absolute rounded-[3px]"
+                style={{
+                  left: key.x,
+                  top: key.y,
+                  width: key.width,
+                  height: key.height,
+                  background: EDGE_MIX,
+                }}
               />
-            </div>
-          ) : null}
-          <div
-            className={`absolute box-border border-device-edge bg-device ${
-              playing ? 'outline-2 outline-play-solid outline-solid' : ''
-            }`}
-            style={{
-              left: shell.x,
-              top: shell.y,
-              width: shell.width,
-              height: shell.height,
-              borderWidth: ring,
-              borderStyle: 'solid',
-              borderRadius: shellRadius,
-              boxShadow:
-                'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 60px -28px var(--device-glow), 0 8px 18px -8px var(--device-glow)',
-            }}
-          />
-          {eye ? (
+            ))}
+            {body.deck ? (
+              <div
+                className="absolute"
+                style={{
+                  left: body.deck.x,
+                  top: body.deck.y,
+                  width: body.deck.width,
+                  height: body.deck.height,
+                  borderRadius: '4px 4px 28px 28px',
+                  background: `linear-gradient(var(--device-edge), ${DECK_MIX})`,
+                  boxShadow: '0 34px 50px -18px var(--device-glow)',
+                }}
+              >
+                <div
+                  className="mx-auto h-[40%] w-[220px] rounded-b-[12px]"
+                  style={{ background: DECK_MIX }}
+                />
+              </div>
+            ) : null}
             <div
-              className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              className={`absolute box-border border-device-edge bg-device ${
+                playing ? 'outline-2 outline-play-solid outline-solid' : ''
+              }`}
               style={{
-                left: eye.x,
-                top: eye.y,
-                background: EYE_MIX,
+                left: body.shell.x,
+                top: body.shell.y,
+                width: body.shell.width,
+                height: body.shell.height,
+                borderWidth: body.ring,
+                borderStyle: 'solid',
+                borderRadius: body.shellRadius,
+                boxShadow:
+                  'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 60px -28px var(--device-glow), 0 8px 18px -8px var(--device-glow)',
               }}
             />
-          ) : null}
-        </div>
+            {body.eye ? (
+              <div
+                className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{
+                  left: body.eye.x,
+                  top: body.eye.y,
+                  background: EYE_MIX,
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Simple outline (shown only below 25% zoom) */}
-        <div aria-hidden="true" className="hidden device-simple:block">
-          {deck ? (
+        {body ? (
+          <div aria-hidden="true" className="hidden device-simple:block">
+            {body.deck ? (
+              <div
+                className="absolute bg-device"
+                style={{
+                  left: body.deck.x,
+                  top: height,
+                  width: body.deck.width,
+                  height: 16,
+                  borderRadius: '4px 4px 16px 16px',
+                }}
+              />
+            ) : null}
             <div
-              className="absolute bg-device"
+              className={`absolute box-border border-device-edge bg-device ${
+                playing ? 'outline-2 outline-play-solid outline-solid' : ''
+              }`}
               style={{
-                left: deck.x,
-                top: height,
-                width: deck.width,
-                height: 16,
-                borderRadius: '4px 4px 16px 16px',
+                left: 'calc(-3px * var(--inv, 1))',
+                top: 'calc(-3px * var(--inv, 1))',
+                width: 'calc(100% + 6px * var(--inv, 1))',
+                height: 'calc(100% + 6px * var(--inv, 1))',
+                borderWidth: 'calc(1px * var(--inv, 1))',
+                borderStyle: 'solid',
+                borderRadius: simpleRadius,
               }}
             />
-          ) : null}
-          <div
-            className={`absolute box-border border-device-edge bg-device ${
-              playing ? 'outline-2 outline-play-solid outline-solid' : ''
-            }`}
-            style={{
-              left: 'calc(-3px * var(--inv, 1))',
-              top: 'calc(-3px * var(--inv, 1))',
-              width: 'calc(100% + 6px * var(--inv, 1))',
-              height: 'calc(100% + 6px * var(--inv, 1))',
-              borderWidth: 'calc(1px * var(--inv, 1))',
-              borderStyle: 'solid',
-              borderRadius: simpleRadius,
-            }}
-          />
-        </div>
+          </div>
+        ) : null}
 
         {/* Glass area: status bar above the board, never covering it */}
         <div
-          className="pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,#ffffff)] device-simple:inset-0! device-simple:rounded-none!"
-          style={{
-            left: glass.x,
-            top: glass.y,
-            width: glass.width,
-            height: glass.height,
-            borderRadius: glassRadius,
-          }}
+          className={
+            body
+              ? 'pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,#ffffff)] device-simple:inset-0! device-simple:rounded-none!'
+              : 'contents'
+          }
+          style={
+            body
+              ? {
+                  left: body.glass.x,
+                  top: body.glass.y,
+                  width: body.glass.width,
+                  height: body.glass.height,
+                  borderRadius: body.glassRadius,
+                }
+              : undefined
+          }
         >
           <div
-            className="absolute device-simple:inset-0!"
-            style={{
-              left: body.left,
-              top: body.top,
-              width,
-              height,
-            }}
+            className={body ? 'absolute device-simple:inset-0!' : 'contents'}
+            style={
+              body
+                ? {
+                    left: body.left,
+                    top: body.top,
+                    width,
+                    height,
+                  }
+                : undefined
+            }
           >
             {children}
           </div>
-          {strip ? (
+          {body?.strip ? (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-[var(--screen-bg,#ffffff)] text-[15px] font-semibold text-[var(--screen-ink,#14161a)] tabular-nums device-simple:hidden"
               style={{
-                height: strip.height,
-                paddingLeft: strip.pad,
-                paddingRight: strip.pad,
+                height: body.strip.height,
+                paddingLeft: body.strip.pad,
+                paddingRight: body.strip.pad,
               }}
             >
               <span>10:24</span>
@@ -251,19 +267,19 @@ export function DeviceBody({
               </span>
             </div>
           ) : null}
-          {cam ? (
+          {body?.cam ? (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-1/2 rounded-[40px] bg-device device-simple:hidden"
               style={{
-                left: cam.x,
-                top: cam.y,
-                width: cam.width,
-                height: cam.height,
+                left: body.cam.x,
+                top: body.cam.y,
+                width: body.cam.width,
+                height: body.cam.height,
               }}
             />
           ) : null}
-          {hinge ? (
+          {body?.hinge ? (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-1/2 z-[3] -ml-[7px] w-[14px] device-simple:hidden"
