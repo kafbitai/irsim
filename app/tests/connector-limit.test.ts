@@ -7,7 +7,7 @@ import opencode from '../../plugin/harnesses/opencode/irsim.js'
 
 mock.module('@earendil-works/pi-ai', () => ({
   StringEnum: () => ({}),
-  Type: { Object: () => ({}), Optional: () => ({}), String: () => ({}) },
+  Type: { Object: () => ({}), Optional: () => ({}), String: () => ({}), Boolean: () => ({}) },
 }))
 
 const SESSION = 'ses_1'
