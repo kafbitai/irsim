@@ -427,6 +427,27 @@ const HEADERS = `/*
 `
 
 /**
+ * True when `out` is new, empty, or holds a site written by `irsim export` (this version or an earlier one).
+ */
+const isExportDir = (out) => {
+  if (!existsSync(out)) return true
+  const entries = readdirSync(out)
+  if (entries.length === 0) return true
+  const index = join(out, 'index.html')
+  if (existsSync(index)) {
+    const html = readFileSync(index, 'utf8')
+    if (html.includes('<meta name="generator" content="irsim">')) return true
+    if (html.includes('id="pv-app"') && (html.includes('src="data.js"') || /src="site\/[0-9a-f]{32}\.js"/.test(html))) return true
+  }
+  const headers = join(out, '_headers')
+  if (existsSync(headers)) {
+    const text = readFileSync(headers, 'utf8')
+    if (text.includes('/site/*') && text.includes('/store/*') && text.includes('immutable')) return true
+  }
+  return false
+}
+
+/**
  * Turns a design folder into a standalone static site. `store/` has the files that every export with the same
  * content shares, `site/` has the ones of this site, and both name a file by its content, so a browser never
  * asks for one twice. `index.html` is the only file it asks for on each visit. Every URL is relative, so the
@@ -442,6 +463,9 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   }
   if (!existsSync(join(runtimeDir, 'support.js'))) {
     throw new Error(`no board runtime at ${runtimeDir}`)
+  }
+  if (!isExportDir(out)) {
+    throw new Error(`refusing to write ${out}: it holds files that irsim export did not write`)
   }
 
   const names = boardsOnDisk(design).filter((name) => BOARD_NAME.test(name)).sort()

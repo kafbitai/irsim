@@ -182,6 +182,7 @@ jobs:
               echo "::error::Previews do not ask for a login, so no board was uploaded. Protect all traffic of the Worker, not only its hostname."
               exit 1
             }
+            rm -rf site
           fi
 
       - name: Read the version of Chrome

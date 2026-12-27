@@ -292,6 +292,33 @@ describe('irsim export', () => {
     }
   })
 
+  it('refuses an existing out folder that irsim export did not write, and overwrites one it did', () => {
+    add('Root', 'Root screen')
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
+    mkdirSync(join(out, 'site'), { recursive: true })
+    mkdirSync(join(out, 'store'), { recursive: true })
+    writeFileSync(join(out, 'site', 'keep.txt'), 'mine')
+    writeFileSync(join(out, 'store', 'keep.txt'), 'also mine')
+
+    const refused = run()
+    expect(refused.status).toBe(1)
+    expect(refused.stderr).toContain('did not write')
+    expect(read('site/keep.txt')).toBe('mine')
+    expect(read('store/keep.txt')).toBe('also mine')
+
+    // A folder written by the version on main has generator="irsim" and data.js.
+    rmSync(out, { recursive: true, force: true })
+    mkdirSync(join(out, 'b'), { recursive: true })
+    writeFileSync(join(out, 'index.html'), '<!doctype html><html><head><meta name="generator" content="irsim"></head><body><div id="pv-app"></div><script src="data.js"></script></body></html>')
+    writeFileSync(join(out, 'data.js'), 'window.__IRSIM_PREVIEW__ = {};\n')
+    expect(run().status).toBe(0)
+    expect(existsSync(join(out, 'data.js'))).toBe(false)
+    expect(existsSync(join(out, '_headers'))).toBe(true)
+
+    // A repeated export to the same folder also works.
+    expect(run().status).toBe(0)
+  })
+
   it('skips a file whose name cannot be a board', () => {
     add('Root', 'Root screen')
     writeFileSync(join(dir, 'bad-name.dc.html'), board('Bad name'))
