@@ -16,6 +16,7 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="width: 100%; min-height: 100vh; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" hint-size="960px,48px"></import></sc-if>
+<sc-if value="{{today}}">
 <main style="box-sizing: border-box; max-width: 1152px; margin: 0 auto; padding: 32px;">
 <div style="display: flex; align-items: center; gap: 16px; margin: 0 0 24px;">
 <div style="position: relative; display: flex; align-items: center; gap: 8px;">
@@ -64,9 +65,40 @@ body{margin:0}
 </section>
 </sc-if>
 </main>
+</sc-if>
+<sc-if value="{{next}}">
+<main style="box-sizing: border-box; max-width: 1152px; margin: 0 auto; padding: {{pagePad}};">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: {{headGap}}; margin: 0 0 24px;">
+<h1 style="margin: 0; flex: {{titleFlex}}; font-size: 24px; line-height: 32px; font-weight: 600;">Pages</h1>
+<button type="button" aria-label="Search boards, sections and actions" style="display: flex; align-items: center; gap: 8px; flex: 1 1 {{searchBasis}}; order: {{searchOrder}}; min-width: 0; max-width: {{searchMax}}; margin: 0 auto; height: {{tap}}; box-sizing: border-box; padding: 0 8px 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); font: inherit; font-size: 13px; text-align: left; color: var(--muted-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Search boards, sections and actions</span><sc-if value="{{desktop}}"><kbd style="flex-shrink: 0; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--muted); font-family: inherit; font-size: 11px; line-height: 18px;">Ctrl K</kbd></sc-if></button>
+<a href="CanvasDesignSystem.html" style="display: inline-flex; align-items: center; justify-content: center; height: {{tap}}; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); text-decoration: none; font: inherit; font-size: 13px; font-weight: 500; box-sizing: border-box; white-space: nowrap; cursor: pointer;">Design system</a>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; height: {{tap}}; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); text-decoration: none; font: inherit; font-size: 13px; font-weight: 500; box-sizing: border-box; white-space: nowrap; cursor: pointer;">Settings</button>
+</div>
+<section aria-label="Ask the agent" style="box-sizing: border-box; margin: 0 0 32px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--background);">
+<div role="textbox" dir="auto" aria-multiline="true" aria-label="Prompt for the agent" style="box-sizing: border-box; min-height: 48px; padding: 14px 16px 8px; font-size: {{promptFont}}; line-height: 24px; color: var(--muted-foreground);">What should the agent do?</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 8px 8px;">
+<span style="display: inline-flex; align-items: center; gap: 4px; order: 1; height: 24px; box-sizing: border-box; margin-left: 8px; padding: 0 8px 0 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--card); font-size: 12px; font-weight: 500;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>All pages</span>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; order: 1; height: {{tap}}; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>Attach</button>
+<span style="flex: 1; order: 1;"></span>
+<span style="display: flex; align-items: center; gap: 8px; flex: {{toFlex}}; order: {{toOrder}}; min-width: 0; box-sizing: border-box; padding: {{toPad}}; border-top: {{toLine}};"><span style="flex-shrink: 0; font-size: 12px; color: var(--muted-foreground);">Sends to</span><button type="button" aria-haspopup="menu" aria-label="Agent session: Bookings page, Claude Code, 1 more" style="display: inline-flex; align-items: center; gap: 8px; flex: {{toFlex}}; min-width: 0; height: {{tap}}; box-sizing: border-box; padding: 0 8px 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;"><span aria-hidden="true" style="flex-shrink: 0; font-size: 12px; font-weight: 700;">cc</span><span style="flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap;">Bookings page</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button></span>
+<button type="button" disabled="" style="display: inline-flex; align-items: center; gap: 6px; order: 1; height: {{tap}}; padding: 0 10px 0 12px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 500; opacity: 0.5; cursor: not-allowed;">Send<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+</div>
+</section>
+<ul style="display: grid; grid-template-columns: repeat(auto-fill, minmax(288px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none;">
+<sc-for list="{{nextPages}}" as="item"><li style="display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--card);"><span style="display: flex; align-items: center; gap: 8px;"><span style="display: inline-flex; color: var(--muted-foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg></span><span style="flex: 1; min-width: 0; font-size: 18px; line-height: 28px; font-weight: 500;">{{item.title}}</span><span style="flex-shrink: 0; font-size: 12px; color: var(--muted-foreground);">{{item.countLabel}}</span></span><sc-if value="{{item.filled}}"><span style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{item.boards}}" as="name"><span style="padding: 2px 8px; border-radius: 9999px; background: var(--muted); font-size: 12px; line-height: 18px; color: var(--muted-foreground);">{{name}}</span></sc-for><sc-if value="{{item.more}}"><span style="padding: 2px 4px; font-size: 12px; line-height: 18px; font-weight: 500;">{{item.more}}</span></sc-if></span></sc-if><sc-if value="{{item.blank}}"><span style="font-size: 13px; line-height: 20px; color: var(--muted-foreground);">Open the page and ask the agent for the first board.</span></sc-if></li></sc-for>
+</ul>
+</main>
+</sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"menu":{"editor":"enum","default":"none","options":["none","group","page"]},"renaming":{"editor":"enum","default":"no","options":["no","yes"]},"picker":{"editor":"enum","default":"no","options":["no","yes"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"count":{"editor":"enum","default":"3","options":["3","0"]},"update":{"editor":"enum","default":"none","options":["none","available"]},"groups":{"editor":"enum","default":"no","options":["no","yes"]},"drag":{"editor":"enum","default":"none","options":["none","page"]},"session":{"editor":"enum","default":"one","options":["one","none"]},"draft":{"editor":"enum","default":"no","options":["no","yes"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":960,"height":760}}'>
+<script type="text/x-board" data-props='{"menu":{"editor":"enum","default":"none","options":["none","group","page"]},"renaming":{"editor":"enum","default":"no","options":["no","yes"]},"picker":{"editor":"enum","default":"no","options":["no","yes"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"count":{"editor":"enum","default":"3","options":["3","0"]},"update":{"editor":"enum","default":"none","options":["none","available"]},"groups":{"editor":"enum","default":"no","options":["no","yes"]},"drag":{"editor":"enum","default":"none","options":["none","page"]},"session":{"editor":"enum","default":"one","options":["one","none"]},"draft":{"editor":"enum","default":"no","options":["no","yes"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":960,"height":760}}'>
+// The pages of the proposal: title, number of boards, the first board titles, icon path.
+const NEXT_PAGES = [
+  ['Shop desk', 21, ['Bookings', 'Bookings, late only', 'Bookings, dark', 'Bookings, loading', 'Bookings, none today'], 'M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05'],
+  ['Customer phone app', 8, ['Find a bike', 'Find a bike, none free', 'Shops near you', 'City 7', 'Booking confirmed'], 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01'],
+  ['Components', 5, ['Button', 'Search field', 'Status pill', 'Side navigation', 'Bike card'], 'M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0zM2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0zM8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0zM8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z'],
+  ['Ideas', 0, [], 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4'],
+]
 class Component extends BoardLogic {
   renderVals() {
     const { count, theme, update, groups, drag, menu, renaming, picker, session, draft } = this.props
@@ -129,7 +161,34 @@ class Component extends BoardLogic {
       section('Archive', true, false, [page(checkout), page(settings), page(profile)], dragging ? { headerBg: 'var(--accent)', outline: '1px dashed var(--ring)', menu: menu === 'group' } : { menu: menu === 'group' }),
       section('Ungrouped', false, true, [page(billing, dragging ? { opacity: 0.4 } : {})]),
     ]
+    const next = this.props.proposal === 'yes'
+    const phone = this.props.size === 'phone'
+    const nextPage = (title, total, boards, icon) => ({
+      title,
+      icon,
+      countLabel: label(total),
+      boards,
+      filled: total > 0,
+      blank: total === 0,
+      more: total > boards.length ? `+${total - boards.length} more` : '',
+    })
     return {
+      today: !next,
+      next,
+      desktop: !phone,
+      pagePad: phone ? '24px 16px' : '32px',
+      headGap: phone ? '12px 8px' : '16px',
+      titleFlex: phone ? '1' : 'none',
+      tap: phone ? '44px' : '34px',
+      searchBasis: phone ? '100%' : '0',
+      searchOrder: phone ? 2 : 0,
+      searchMax: phone ? 'none' : '420px',
+      promptFont: phone ? '16px' : '15px',
+      toFlex: phone ? '1 1 100%' : '0 1 auto',
+      toOrder: phone ? 2 : 1,
+      toPad: phone ? '8px 0 0 8px' : '0',
+      toLine: phone ? '1px solid var(--border)' : '0',
+      nextPages: NEXT_PAGES.map((item) => nextPage(...item)),
       themeClass: theme === 'dark' ? 'dark' : '',
       sessionState: session === 'none' ? 'none' : 'one',
       composerState: session === 'none' ? 'nosession' : typed ? 'typed' : 'empty',
