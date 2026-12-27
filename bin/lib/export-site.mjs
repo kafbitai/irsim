@@ -291,6 +291,35 @@ ${NOINDEX}
 `
 
 /**
+ * Normalizes `--store`: accepts http://, https:// or a path, adds a trailing slash, and refuses other schemes or
+ * protocol-relative URLs.
+ */
+export const normalizeStoreUrl = (value) => {
+  if (typeof value !== 'string' || value === '' || /[\s\\?"'<>#]/.test(value)) {
+    throw new Error('--store needs an http:// or https:// address, or a path')
+  }
+  const withSlash = value.endsWith('/') ? value : `${value}/`
+  if (/^https?:\/\//i.test(withSlash)) {
+    if (!/^https?:\/\/[\w.:-]+(?:\/[\w.~:@!$&()*+,;=-]+)*\/$/i.test(withSlash)) {
+      throw new Error('--store needs an http:// or https:// address, or a path')
+    }
+    return withSlash
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(withSlash) || withSlash.startsWith('//')) {
+    throw new Error('--store needs an http:// or https:// address, or a path')
+  }
+  if (!/^(?:\/|\.\.?\/|[\w.~-]+\/)(?:[\w.~-]+\/)*$/.test(withSlash)) {
+    throw new Error('--store needs an http:// or https:// address, or a path')
+  }
+  return withSlash
+}
+
+const frameStoreUrl = (storeUrl) => {
+  if (storeUrl === undefined) return '../../store/'
+  return /^(?:https?:\/\/|\/)/i.test(storeUrl) ? storeUrl : `../../${storeUrl}`
+}
+
+/**
  * Writes one version of the design: the source of each board of `boards` and of the boards it imports, the
  * shared files, and the frame page. `frames` has the file and props of each frame that is not just the board of
  * its name. The files of `shared/` stay together under a name for all of them, because a board or a script can
@@ -326,7 +355,7 @@ const writeVersion = ({ design, out, sources, boards, frames, scripts, store, st
     }
   }
   const version = { boards: listed, frames, modules, css: cssRef, runtime: scripts.runtime[0] }
-  const page = framePage({ store: storeUrl ?? '../../store/', loader: scripts.loader[0], preload: [...scripts.runtime, ...scripts.loader.slice(1)], ...version })
+  const page = framePage({ store: frameStoreUrl(storeUrl), loader: scripts.loader[0], preload: [...scripts.runtime, ...scripts.loader.slice(1)], ...version })
   const path = `site/${tree}/${hashOf(page)}.htm`
   mkdirSync(join(out, 'site', tree), { recursive: true })
   writeFileSync(join(out, path), page)
@@ -467,6 +496,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   if (!isExportDir(out)) {
     throw new Error(`refusing to write ${out}: it holds files that irsim export did not write`)
   }
+  const normalizedStore = storeUrl === undefined ? undefined : normalizeStoreUrl(storeUrl)
 
   const names = boardsOnDisk(design).filter((name) => BOARD_NAME.test(name)).sort()
   const sources = sourcesOf(design, names)
@@ -522,7 +552,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   const store = contentStore(join(out, 'store'))
   const scriptOf = (name) => ({ 'frame.js': join(ASSETS, 'frame.js'), 'frame-document.js': join(import.meta.dirname, 'frame-document.mjs') })[name] ?? join(runtimeDir, name)
   const scripts = { runtime: storeScripts('support.js', scriptOf, store), loader: storeScripts('frame.js', scriptOf, store) }
-  const writeAs = (version) => writeVersion({ out, scripts, store, storeUrl, ...version })
+  const writeAs = (version) => writeVersion({ out, scripts, store, storeUrl: normalizedStore, ...version })
 
   const placed = new Map()
   const missing = []
@@ -552,7 +582,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     writeFileSync(join(out, data.changes), json)
   }
 
-  const asset = (file) => `${storeUrl ?? 'store/'}${store(readFileSync(join(ASSETS, file)), extname(file))}`
+  const asset = (file) => `${normalizedStore ?? 'store/'}${store(readFileSync(join(ASSETS, file)), extname(file))}`
   const assets = ['preview.css', 'preview.js', ...(data.review ? ['review.css', 'review.js'] : [])].map(asset)
   let written
   const writeIndex = () => {
@@ -565,7 +595,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
   writeIndex()
   writeFileSync(join(out, '_headers'), HEADERS)
   // Wrangler does not upload what this names, because the site loads it from the other address.
-  if (storeUrl) writeFileSync(join(out, '.assetsignore'), 'store\n')
+  if (normalizedStore) writeFileSync(join(out, '.assetsignore'), 'store\n')
 
   return {
     outDir: out,
@@ -575,7 +605,7 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
     frames: names.length,
     missing: [...new Set(missing)],
     ...(changes ? { changes } : {}),
-    pictures: { store, storeUrl: storeUrl ?? 'store/', after: current, before: changes?.old, writeIndex },
+    pictures: { store, storeUrl: normalizedStore ?? 'store/', after: current, before: changes?.old, writeIndex },
   }
 }
 

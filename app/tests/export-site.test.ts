@@ -200,11 +200,11 @@ describe('irsim export', () => {
     expect([...files()].filter((path) => path.startsWith('store/') && !second.has(path))).toEqual([join('store', frames().css)])
   })
 
-  it('loads the files of store/ from another address with --store, and keeps the boards on its own', () => {
+  it('loads the files of store/ from another address with --store, adds a trailing slash, and keeps the boards on its own', () => {
     add('Root', 'Root screen')
     writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
 
-    expect(run('--store', 'https://files.example.com/a/').status).toBe(0)
+    expect(run('--store', 'https://files.example.com/a').status).toBe(0)
     expect(read('index.html')).not.toMatch(/"store\//)
     expect(framePage()).toMatch(/^site\//)
     expect(frames().store).toBe('https://files.example.com/a/')
@@ -212,7 +212,21 @@ describe('irsim export', () => {
     expect(misnamed()).toEqual([])
     expect(read('.assetsignore')).toBe('store\n')
 
-    expect(run('--store', 'http://files.example.com/').stderr).toContain('--store needs an https:// address')
+    expect(run('--store', 'http://files.example.com/a').status).toBe(0)
+    expect(frames().store).toBe('http://files.example.com/a/')
+
+    expect(run('--store', '/cdn/store').status).toBe(0)
+    expect(frames().store).toBe('/cdn/store/')
+
+    expect(run('--store', '../shared-store').status).toBe(0)
+    expect(read('index.html')).toContain('../shared-store/')
+    expect(frames().store).toBe('../../../shared-store/')
+
+    for (const bad of ['ftp://files.example.com/', 'javascript:alert(1)', 'data:text/plain,x', '//evil.com/store', '']) {
+      const result = run('--store', bad)
+      expect(result.status, bad).toBe(2)
+      expect(result.stderr, bad).toContain('--store needs')
+    }
   })
 
   it('adds a board that canvas.json does not list to an Unsorted page', () => {
