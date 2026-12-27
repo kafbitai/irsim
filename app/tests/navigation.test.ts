@@ -26,7 +26,7 @@ const board = (name: string, x: number, y: number): PlacedBoard => ({
 
 describe('stepZoom', () => {
   it('the steps are exactly the documented ones', () => {
-    expect(ZOOM_STEPS).toEqual([0.02, 0.05, 0.1, 0.25, 0.5, 1, 2])
+    expect(ZOOM_STEPS).toEqual([0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2])
   })
 
   it('moves to the next step above and below the current zoom', () => {
@@ -34,12 +34,13 @@ describe('stepZoom', () => {
     expect(stepZoom(0.3, -1)).toBe(0.25)
     expect(stepZoom(0.5, 1)).toBe(1)
     expect(stepZoom(0.5, -1)).toBe(0.25)
+    expect(stepZoom(0.02, -1)).toBe(0.01)
   })
 
   it('stays on the end steps', () => {
     expect(stepZoom(2, 1)).toBe(2)
-    expect(stepZoom(0.02, -1)).toBe(0.02)
-    expect(stepZoom(0.01, -1)).toBe(0.02)
+    expect(stepZoom(0.01, -1)).toBe(0.01)
+    expect(stepZoom(0.005, -1)).toBe(0.01)
     expect(stepZoom(3, -1)).toBe(2)
   })
 })

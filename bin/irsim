@@ -49,7 +49,8 @@ commands:
   build [--design-dir <path>]                create or update canvas.json from the boards on disk
   arrange --page <id> [--section <id>] [--design-dir <path>]
                                              recompute the positions of a page or section from its sections,
-                                             board order, layout modes and board links (replaces positions set by hand)
+                                             board order, layout modes and board links (replaces positions set by hand),
+                                             and group related boards by "cluster" in canvas.json or by name
   export [--design-dir <path>] [--out <dir>] [--title <text>] [--base <git ref>]
          [--pictures] [--cache <dir>] [--jobs <n>]
                                              build a standalone static preview of the boards
@@ -317,6 +318,7 @@ const arrange = async (args) => {
   try {
     const result = arrangeCanvas(design, opts.page, opts.section ?? null, await recordFileOf(design))
     console.log(`wrote ${result.file}: moved ${result.moved} of ${result.boards} boards on page ${opts.page}`)
+    for (const { section, names } of result.clusters) console.log(`clusters of ${section ?? 'the page'}: ${names.join(', ')}`)
   } catch (error) {
     fail(error.message)
   }

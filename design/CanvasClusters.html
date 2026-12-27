@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Cluster names: the whole page in view</title>
+<!-- The cluster names of canvas/cluster-names.tsx, on the page of CanvasApp (canvas/page-canvas.tsx) after an arrange that groups related boards. The app shows a name only where the boards of a cluster stand together (canvas/clusters.ts). The positions come from arrangeContent in lib/layout-engine.mjs and the names from clustersOf in lib/clusters.mjs, on an invented plant shop page. Prop state: far (the whole page in view), near (zoomed in, frame names shown), selected (a click on a cluster name selects its frames), long (long names, and the full name on hover), many (56 clusters, 714 boards), sections (clusters in sections). Prop size: phone draws the canvas area only. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cz-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--popover:#ffffff;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2}
+.cz-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa}
+.cz-frame{position:absolute;box-sizing:border-box;background:linear-gradient(var(--mock-ink),var(--mock-ink)) 0 0/100% 9% no-repeat,linear-gradient(var(--mock-ink),var(--mock-ink)) 12% 24%/46% 7% no-repeat,linear-gradient(var(--mock-bar),var(--mock-bar)) 50% 44%/84% 5% no-repeat,linear-gradient(var(--mock-bar),var(--mock-bar)) 25% 58%/68% 5% no-repeat,linear-gradient(var(--play),var(--play)) 11% 84%/28% 10% no-repeat,var(--mock-bg)}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cz-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<sc-if value="{{wide}}" hint-placeholder-val="{{true}}">
+<div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;"><import name="CanvasTopBar" theme="{{theme}}" page="Plant shop" sessions="one" pending="0" menu="closed" sidebar="hidden" hint-size="1440px,48px"></import></div>
+</sc-if>
+<div style="position: relative; display: flex; flex: 1; min-height: 0;">
+<div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-width: 0; overflow: hidden; background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.5px); background-size: 22px 22px; background-position: 10px 10px;">
+<sc-for list="{{sections}}" as="sec">
+<div style="position: absolute; left: {{sec.x}}px; top: {{sec.y}}px; width: {{sec.w}}px; height: {{sec.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 6px; background: {{sec.bg}};"></div>
+<span style="position: absolute; z-index: 4; left: {{sec.x}}px; top: {{sec.labelY}}px; display: inline-flex; align-items: center; height: 22px; box-sizing: border-box; padding: 0 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap; font-size: 11.7px; font-weight: 600; color: {{sec.ink}};">{{sec.title}}</span>
+</sc-for>
+<sc-for list="{{frames}}" as="f"><div class="cz-frame" style="left: {{f.x}}px; top: {{f.y}}px; width: {{f.w}}px; height: {{f.h}}px; border-radius: {{f.r}}px; outline: {{f.outline}};"></div></sc-for>
+<sc-for list="{{titles}}" as="t"><div style="position: absolute; left: {{t.x}}px; top: {{t.y}}px; width: {{t.w}}px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500;">{{t.name}}</div></sc-for>
+<sc-if value="{{hasBox}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position: absolute; left: {{box.x}}px; top: {{box.y}}px; width: {{box.w}}px; height: {{box.h}}px; box-sizing: border-box; border: 1px dashed var(--ring);"></div></sc-if>
+<sc-for list="{{names}}" as="n"><button type="button" aria-label="{{n.label}}" aria-pressed="{{n.pressed}}" style="position: absolute; z-index: 3; left: {{n.x}}px; top: {{n.y}}px; display: inline-flex; align-items: center; gap: 6px; max-width: {{n.max}}px; height: 18px; box-sizing: border-box; margin: 0; padding: 0 4px; border: 0; border-radius: 4px; background: {{n.bg}}; color: {{n.ink}}; font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; cursor: pointer;"><span dir="auto" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">{{n.name}}</span><sc-if value="{{n.counted}}" hint-placeholder-val="{{false}}"><span style="min-width: 0; flex-shrink: 10000; overflow: hidden; text-overflow: ellipsis; color: {{n.countInk}};">{{n.count}}</span></sc-if></button></sc-for>
+<sc-if value="{{hasTip}}" hint-placeholder-val="{{false}}"><div role="tooltip" style="position: absolute; z-index: 6; left: {{tip.x}}px; top: {{tip.y}}px; max-width: 320px; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; line-height: 17px;">{{tip.text}}</div></sc-if>
+<sc-if value="{{wide}}" hint-placeholder-val="{{true}}">
+<div style="position: absolute; z-index: 8; left: 50%; top: 12px; width: 200px; margin-left: -100px; --cv-h: 46px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="move" hint-size="220px,48px"></import></div>
+<div style="position: absolute; z-index: 8; right: 16px; bottom: 12px; width: 200px; --cv-h: 46px; --cv-bg: transparent;"><import name="CanvasZoomBar" theme="{{theme}}" zoom="{{zoom}}" minimap="off" menu="closed" hint-size="260px,200px"></import></div>
+</sc-if>
+</div>
+<sc-if value="{{wide}}" hint-placeholder-val="{{true}}">
+<div style="position: relative; z-index: 9; flex-shrink: 0; width: 44px; --ci-h: 900px; --cv-h: 900px;"><import name="CanvasInspector" theme="{{theme}}" approval="none" imports="3" mode="none" collapsed="yes" hint-size="44px,900px"></import></div>
+</sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"far","options":["far","near","selected","long","many","sections"]},"size":{"editor":"enum","default":"wide","options":["wide","phone"]},"$preview":{"width":1440,"height":948}}'>
+// Boards as [name, x, y, width, height] in canvas units, in the order of the clusters.
+const PAGE = {"box":[0,-48,14899,7690],"secs":[],"list":[["Product",[["ProductDetail",0,0,1440,900],["ProductDetailDark",1520,0,1440,900],["ProductDetailLoading",3040,0,1440,900],["ProductDetailError",0,980,1440,900],["ProductDetailPhone",1520,980,390,844],["ProductDetailPhoneDark",1990,980,390,844],["ProductList",2460,980,1440,900],["ProductListDark",0,1960,1440,900],["ProductListEmpty",1520,1960,1440,900],["ProductListLoading",3040,1960,1440,900],["ProductListPhone",0,2940,390,844],["ProductListPhoneDark",470,2940,390,844]]],["Checkout",[["CheckoutAddress",4873,0,1440,900],["CheckoutDelivery",6393,0,1440,900],["CheckoutPayment",4873,980,1440,900],["CheckoutReview",6393,980,1440,900],["CheckoutAddressPhone",7913,980,390,844],["CheckoutDeliveryPhone",4873,1960,390,844],["CheckoutPaymentPhone",5343,1960,390,844],["CheckoutReviewPhone",5813,1960,390,844]]],["Cart",[["Cart",8696,0,1440,900],["CartEmpty",8696,980,1440,900],["CartDark",8696,1960,1440,900],["CartPhone",10216,1960,390,844],["CartEmptyPhone",10686,1960,390,844]]],["Account",[["AccountOrders",11469,0,1440,900],["AccountOrdersEmpty",12989,0,1440,900],["AccountOrdersError",11469,980,1440,900],["AccountOrdersPhone",12989,980,390,844],["AccountProfile",13459,980,1440,900],["AccountProfileDark",11469,1960,1440,900],["AccountProfilePhone",12989,1960,390,844]]],["Search Results",[["SearchResults",0,4502,1440,900],["SearchResultsEmpty",1520,4502,1440,900],["SearchResultsLoading",0,5482,1440,900],["SearchResultsPhone",1520,5482,390,844],["SearchResultsEmptyPhone",1990,5482,390,844],["SearchResultsTablet",0,6462,820,1180]]],["Plant Care",[["PlantCareWatering",3353,4502,390,844],["PlantCareLight",3823,4502,390,844],["PlantCareSoil",4293,4502,390,844],["PlantCareFeeding",4763,4502,390,844],["PlantCarePests",3353,5426,390,844],["PlantCareRepotting",3823,5426,390,844],["PlantCareCalendar",4293,5426,390,844],["PlantCareReminders",4763,5426,390,844]]],["Delivery Tracking",[["DeliveryTracking",5546,4502,1440,900],["DeliveryTrackingFailed",5546,5482,1440,900],["DeliveryTrackingPhone",7066,5482,390,844],["DeliveryTrackingFailedPhone",7536,5482,390,844],["DeliveryTrackingTablet",5546,6462,820,1180]]],["Gift Card",[["GiftCard",8319,4502,1440,900],["GiftCardDark",8319,5482,1440,900],["GiftCardPhone",9839,5482,390,844],["GiftCardErrorPhone",10309,5482,390,844]]],["Other",[["Newsletter",11092,4502,1440,900],["StoreMap",12612,4502,1440,900]]]]}
+// Two sections, with boards as [x, y, width, height].
+const SECTIONS = {"box":[-64,-112,21139,8111],"secs":[["Shop",-64,-112,11252,8111,37],["Staff tools",11813,-112,9262,3449,12]],"list":[["Product",[[0,413,1440,900],[1520,413,1440,900],[3040,413,1440,900],[0,1393,1440,900],[1520,1393,390,844],[1990,1393,390,844],[2460,1393,1440,900],[0,2373,1440,900],[1520,2373,1440,900],[3040,2373,1440,900],[0,3353,390,844],[470,3353,390,844]]],["Checkout",[[4897,413,1440,900],[6417,413,1440,900],[4897,1393,1440,900],[6417,1393,1440,900],[7937,1393,390,844],[4897,2373,390,844],[5367,2373,390,844],[5837,2373,390,844]]],["Cart",[[8744,413,1440,900],[8744,1393,1440,900],[8744,2373,1440,900],[10264,2373,390,844],[10734,2373,390,844]]],["Account",[[0,5075,1440,900],[1520,5075,1440,900],[0,6055,1440,900],[1520,6055,390,844],[1990,6055,1440,900],[0,7035,1440,900],[1520,7035,390,844]]],["Search Results",[[3847,5075,1440,900],[3847,6055,1440,900],[3847,7035,1440,900],[5367,7035,390,844],[5837,7035,390,844]]],["Stock",[[11877,413,1440,900],[13397,413,1440,900],[11877,1393,1440,900],[13397,1393,390,844],[13867,1393,1440,900],[11877,2373,1440,900]]],["Returns Queue",[[15724,413,1440,900],[15724,1393,1440,900],[17244,1393,390,844]]],["Shift Plan",[[18051,413,1440,900],[19571,413,1440,900],[18051,1393,1440,900]]]]}
+// 56 clusters of boards of one size, as [name, x, y, width, height, columns, boards].
+const MANY = {"box":[0,-48,64190,41938],"list":[["Login",0,0,1440,900,2,4],["Signup",4039,0,390,844,4,8],["Product",6918,0,1440,900,5,21],["Cart",15517,0,1440,900,5,17],["Checkout",24116,0,390,844,8,22],["Order",28875,0,1440,900,5,17],["Invoice",37474,0,1440,900,3,5],["Return",43033,0,1440,900,3,7],["Refund",48592,0,1440,900,3,7],["Delivery",54151,0,1440,900,3,5],["Courier",59710,0,1440,900,3,5],["Stock",0,7414,1440,900,4,10],["Supplier",7079,7414,1440,900,4,10],["Purchase",14158,7414,390,844,4,7],["Warehouse",17037,7414,390,844,6,11],["Label",20856,7414,1440,900,4,16],["Coupon",27935,7414,1440,900,3,7],["Campaign",33494,7414,1440,900,5,20],["Newsletter",42093,7414,1440,900,5,22],["Review",50692,7414,1440,900,3,7],["Question",56251,7414,390,844,5,9],["Wishlist",59600,7414,1440,900,3,8],["Gift",0,14828,1440,900,4,13],["Member",7079,14828,1440,900,4,15],["Points",14158,14828,1440,900,4,16],["Profile",21237,14828,1440,900,4,16],["Address",28316,14828,390,844,5,10],["Card",31665,14828,390,844,4,7],["Privacy",34544,14828,1440,900,3,5],["Search",40103,14828,1440,900,4,11],["Filter",47182,14828,390,844,4,4],["Category",50061,14828,1440,900,5,23],["Brand",58660,14828,1440,900,3,8],["Landing",0,22242,390,844,8,23],["Blog",4759,22242,1440,900,3,6],["Article",10318,22242,1440,900,4,15],["Help",17397,22242,1440,900,3,5],["Contact",22956,22242,1440,900,5,18],["Chat",31555,22242,1440,900,5,22],["Ticket",40154,22242,390,844,6,11],["Agent",43973,22242,1440,900,5,19],["Shift",52572,22242,390,844,7,21],["Payroll",56861,22242,1440,900,4,11],["Report",0,29656,390,844,5,10],["Export",3349,29656,1440,900,3,5],["Audit",8908,29656,390,844,9,17],["Role",14137,29656,1440,900,4,10],["Team",21216,29656,1440,900,4,12],["Setting",28295,29656,1440,900,5,21],["Webhook",36894,29656,1440,900,4,15],["Billing",43973,29656,390,844,8,23],["Plan",48732,29656,1440,900,5,17],["Usage",0,37070,1440,900,5,21],["Backup",8599,37070,390,844,8,22],["Import",13358,37070,1440,900,4,12],["Theme",20437,37070,1440,900,3,5]]}
+const LONG = { Checkout: 'Checkout with delivery address, card payment and the review', 'Gift Card': 'Gift cards for the spring campaign and members' }
+const TITLE_BAR = 48
+const NAME = 18
+class Component extends BoardLogic {
+  clusters(state) {
+    if (state === 'many') {
+      return MANY.list.map(([name, x, y, w, h, columns, count]) => ({
+        name,
+        boards: Array.from({ length: count }, (_, at) => ['', x + (at % columns) * (w + 80), y + Math.floor(at / columns) * (h + 80), w, h]),
+      }))
+    }
+    if (state === 'sections') return SECTIONS.list.map(([name, boards]) => ({ name, boards: boards.map((board) => ['', ...board]) }))
+    return PAGE.list.map(([name, boards]) => ({ name: state === 'long' ? LONG[name] || name : name, boards }))
+  }
+  renderVals() {
+    const { theme, state } = this.props
+    const wide = this.props.size !== 'phone'
+    const near = state === 'near'
+    const view = { width: wide ? 1396 : 390, height: wide ? 900 : 700 }
+    const [bx, by, bw, bh] = (state === 'many' ? MANY : state === 'sections' ? SECTIONS : PAGE).box
+    const pad = wide ? 48 : 24
+    const top = wide ? 100 : 64
+    const below = wide ? 72 : 92
+    const k = near ? 0.35 : Math.min((view.width - pad * 2) / bw, (view.height - top - below) / bh)
+    const ox = near ? -900 : (view.width - bw * k) / 2 - bx * k
+    const oy = near ? 170 : top + (view.height - top - below - bh * k) / 2 - by * k
+    const r1 = (n) => Math.round(n * 10) / 10
+    const clusters = this.clusters(state).map(({ name, boards }) => {
+      const frames = boards.map(([title, x, y, w, h]) => ({ title, x: r1(ox + x * k), y: r1(oy + y * k), w: r1(w * k), h: r1(h * k) }))
+      const x = Math.min(...frames.map((f) => f.x))
+      const y = Math.min(...frames.map((f) => f.y))
+      return { name, frames, x, y, w: Math.max(...frames.map((f) => f.x + f.w)) - x, h: Math.max(...frames.map((f) => f.y + f.h)) - y }
+    })
+    const picked = state === 'selected' ? 'Checkout' : null
+    const areas = state === 'sections' ? SECTIONS.secs.map(([title, x, y, w, h]) => ({ title, x: r1(ox + x * k), y: r1(oy + y * k), w: r1(w * k), h: r1(h * k) })) : []
+    // A name stands above the frame names, or above the box of a selection.
+    const nameY = (c) => c.y - NAME - (near ? 26 : c.name === picked ? 10 : 3)
+    // Where the gap is lower than a name, the name covers a part of the frames above it.
+    const covers = (y, c) => clusters.some((o) => o !== c && o.x < c.x + c.w && o.x + o.w > c.x && o.y < y && o.y + o.h > y)
+    const names = clusters.map((c) => {
+      const y = nameY(c)
+      const next = Math.min(...clusters.filter((o) => o.x > c.x && Math.abs(nameY(o) - y) < NAME).map((o) => o.x - 10))
+      const on = c.name === picked
+      return {
+        name: c.name,
+        label: `Select the ${c.frames.length} boards of ${c.name}`,
+        pressed: on ? 'true' : 'false',
+        x: c.x - 4,
+        y,
+        max: Math.round(Math.max(c.w + 8, Math.min(180, next - c.x))),
+        bg: on ? 'var(--primary)' : covers(y, c) ? 'var(--surface)' : 'transparent',
+        ink: on ? 'var(--primary-foreground)' : 'var(--foreground)',
+        countInk: on ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+        counted: near || on,
+        count: `${c.frames.length} boards`,
+      }
+    })
+    const chosen = clusters.find((c) => c.name === picked)
+    const hovered = state === 'long' ? clusters.find((c) => c.name === LONG['Gift Card']) : null
+    const sections = areas.map((area, at) => ({ ...area, labelY: area.y - 29, bg: at ? 'var(--info)' : 'var(--secondary)', ink: at ? 'var(--info-foreground)' : 'var(--foreground)' }))
+    return {
+      theme,
+      themeClass: theme === 'dark' ? 'dark' : '',
+      wide,
+      zoom: String(Math.max(1, Math.round(k * 100))),
+      sections,
+      names,
+      frames: clusters.flatMap((c) =>
+        c.frames.map((f) => ({ ...f, r: near ? 12 : Math.min(4, f.h / 12), outline: c.name === picked ? '2px solid var(--ring)' : state === 'many' ? 'none' : '1px solid var(--border-strong)' })),
+      ),
+      titles: near ? clusters.flatMap((c) => c.frames.map((f) => ({ x: f.x, y: f.y - 20, w: f.w, name: f.title }))) : [],
+      hasBox: Boolean(chosen),
+      box: chosen ? { x: chosen.x - 8, y: chosen.y - 8, w: chosen.w + 16, h: chosen.h + 16 } : { x: 0, y: 0, w: 0, h: 0 },
+      hasTip: Boolean(hovered),
+      tip: hovered ? { x: Math.min(hovered.x, view.width - 336), y: nameY(hovered) - 40, text: hovered.name } : { x: 0, y: 0, text: '' },
+    }
+  }
+}
+</script>
+</body>
+</html>

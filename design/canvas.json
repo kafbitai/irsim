@@ -4836,6 +4836,153 @@
           "section": "hosted-review-search"
         }
       ]
+    },
+    {
+      "id": "clusters",
+      "title": "Clusters",
+      "icon": "group",
+      "sections": [
+        {
+          "id": "names",
+          "title": "Cluster names"
+        },
+        {
+          "id": "hard",
+          "title": "Long names, many clusters and sections"
+        },
+        {
+          "id": "phone",
+          "title": "Phone"
+        }
+      ],
+      "boards": [
+        {
+          "name": "CanvasClusters",
+          "title": "Cluster names: the whole page in view",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "names"
+        },
+        {
+          "name": "CanvasClustersDark",
+          "title": "Cluster names: the whole page in view, dark",
+          "x": 1520,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "names"
+        },
+        {
+          "name": "CanvasClustersNear",
+          "title": "Cluster names: zoomed in",
+          "x": 3040,
+          "y": 0,
+          "width": 1440,
+          "height": 948,
+          "section": "names"
+        },
+        {
+          "name": "CanvasClustersNearDark",
+          "title": "Cluster names: zoomed in, dark",
+          "x": 0,
+          "y": 1028,
+          "width": 1440,
+          "height": 948,
+          "section": "names"
+        },
+        {
+          "name": "CanvasClustersSelected",
+          "title": "Cluster names: a selected cluster",
+          "x": 1520,
+          "y": 1028,
+          "width": 1440,
+          "height": 948,
+          "section": "names"
+        },
+        {
+          "name": "CanvasClustersSelectedDark",
+          "title": "Cluster names: a selected cluster, dark",
+          "x": 3040,
+          "y": 1028,
+          "width": 1440,
+          "height": 948,
+          "section": "names"
+        },
+        {
+          "name": "CanvasClustersLong",
+          "title": "Cluster names: very long names",
+          "x": 0,
+          "y": 2232,
+          "width": 1440,
+          "height": 948,
+          "section": "hard"
+        },
+        {
+          "name": "CanvasClustersLongDark",
+          "title": "Cluster names: very long names, dark",
+          "x": 1520,
+          "y": 2232,
+          "width": 1440,
+          "height": 948,
+          "section": "hard"
+        },
+        {
+          "name": "CanvasClustersMany",
+          "title": "Cluster names: 56 clusters, 714 boards",
+          "x": 3040,
+          "y": 2232,
+          "width": 1440,
+          "height": 948,
+          "section": "hard"
+        },
+        {
+          "name": "CanvasClustersManyDark",
+          "title": "Cluster names: 56 clusters, 714 boards, dark",
+          "x": 0,
+          "y": 3260,
+          "width": 1440,
+          "height": 948,
+          "section": "hard"
+        },
+        {
+          "name": "CanvasClustersSections",
+          "title": "Cluster names: in sections",
+          "x": 1520,
+          "y": 3260,
+          "width": 1440,
+          "height": 948,
+          "section": "hard"
+        },
+        {
+          "name": "CanvasClustersSectionsDark",
+          "title": "Cluster names: in sections, dark",
+          "x": 3040,
+          "y": 3260,
+          "width": 1440,
+          "height": 948,
+          "section": "hard"
+        },
+        {
+          "name": "CanvasClustersPhone",
+          "title": "Cluster names: canvas area on a phone",
+          "x": 4688,
+          "y": 2232,
+          "width": 390,
+          "height": 700,
+          "section": "phone"
+        },
+        {
+          "name": "CanvasClustersPhoneDark",
+          "title": "Cluster names: canvas area on a phone, dark",
+          "x": 5158,
+          "y": 2232,
+          "width": 390,
+          "height": 700,
+          "section": "phone"
+        }
+      ]
     }
   ],
   "overrides": {

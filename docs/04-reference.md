@@ -91,18 +91,30 @@ When a program writes back a copy of `canvas.json` that it read before a person 
 
 ### `irsim arrange --page <id> [--section <id>] [--design-dir <path>]`
 
-Recomputes the positions of a page, or of one section, and writes `canvas.json`. It replaces positions set by hand in that scope, clears their `"placed": "hand"` mark and drops stored section areas. It reads the section nesting, the order of `boards` and `sections`, each section `layout` and the `<a href="Name.html">` links between boards. A section in `free` mode moves as one block. With `--section`, neighbours that the section now crowds are pushed away. The same input gives the same output.
+Recomputes the positions of a page, or of one section, and writes `canvas.json`. It replaces positions set by hand in that scope, clears their `"placed": "hand"` mark and drops stored section areas, except the room for cluster names below. It reads the section nesting, the order of `boards` and `sections`, each section `layout` and the `<a href="Name.html">` links between boards. A section in `free` mode moves as one block. With `--section`, neighbours that the section now crowds are pushed away. The same input gives the same output.
 
 Arrange page and Arrange section on the canvas give the same positions, with two differences. A board that is already in the right place keeps its `"placed": "hand"` mark. When no board moves, nothing is written, so a section keeps its stored area. `irsim arrange` clears both.
 
 | Section `layout.mode` | Arrangement |
 | --- | --- |
-| none | `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes; a variants section is a `row` |
+| none | In an arrange, clusters as below. In `irsim build`, `flow` when boards link to each other with at most 2 links per board on average, else `grid` for one size and `wrap` for mixed sizes. A variants section is a `row` |
 | `grid` | Columns (`columns`, or a number that grows with the boards), reading order |
 | `row`, `column` | One line |
 | `wrap` | Rows that wrap; `gap` is required |
 | `flow` | Left to right layers along the board links |
 | `free` | Positions are kept |
+
+An arrange groups the boards of each section without a `layout`, and the boards in no section, in clusters. No other command moves boards into clusters.
+
+- `"cluster": "Checkout"` on a board in `canvas.json` names its cluster, with 1 to 60 characters. It overrides the name of the board. Names that differ only in case, spaces, `-` or `_` are the same cluster. A cluster never holds boards of two sections.
+- The other boards are grouped by name when the section has more than 8 boards. A name is split into words at capitals, digits and other characters. Words for a state, theme, size or language do not count: Dark, Light, Phone, Mobile, Tablet, Desktop, Laptop, Landscape, Portrait, Responsive, Narrow, Wide, Compact, Tiny, Empty, None, Loading, Error, Failed, Success, Disabled, Selected, Hover, Collapsed, Expanded, Default, Long, Many, Several, Unknown, Rtl, Ltr and Variant. A frame with `board` counts with the name of that board.
+- The words that all names start with are skipped. Boards with the same next word form a cluster. A cluster of more than twice the square root of the number of boards, and at least 8, is split again by the next word. A split is made only when it puts half of the boards, or as many as that limit, in groups.
+- Boards that match nothing go to one last cluster, `Other`.
+- Boards in a cluster are 80 apart. All clusters of a page have the same gap, 240 or more, which grows with the size of the clusters and of the page. Sub-sections have the same gap between their borders, and the sections of the page one 1.5 times as wide.
+- The canvas shows the names of the clusters of a container that has more than one, each while its boards stand together and at least 240 from the others. An arrange adds room for a name above each cluster, and for the label above each section of the page, on top of these gaps. The room fits the text when the whole page is in view. In a section it is in the box: the arrange stores `x`, `y`, `width` and `height` of the top left of the section, and the box extends from there to the boards.
+- In a cluster, boards that link to each other, with at most 2 links per board on average, go in a `flow`, unless it is more than 3 times larger than rows, else in a grid or rows in the order of `boards`. Clusters, and then sections, are packed in rows, in the order of their first board, in the area closest to a 16:10 screen.
+
+`irsim arrange` prints the clusters of each section that has more than one.
 
 ### `irsim lint [--fix] [--json] [--design-dir <path>]`
 
@@ -150,6 +162,7 @@ Checks the board files and `canvas.json`. Each line is `<severity> <file> <path>
 | `board-title` | error | A board entry has no title | `irsim build` |
 | `board-rect` | error | `x`, `y`, `width` or `height` is not a finite number, or a size is 0 or less | `irsim build` |
 | `board-rect` | warning | `width` is under 240 or `height` is under 160 | Enlarge the board, unless it is a small part |
+| `board-cluster` | error | The `cluster` of a board is not a name of 1 to 60 characters | Set a name, or remove `cluster` |
 | `board-overlap` | warning | Two boards of a page cover part of each other | Use the page's Arrange, or move one of them |
 | `board-unlisted` | warning | A board file is on no page | `irsim build` |
 | `section-id-duplicate` | error | `sections` is not an array, or a section id is empty or used twice | Give every section its own id |
