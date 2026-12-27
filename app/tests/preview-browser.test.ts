@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
@@ -191,5 +192,173 @@ describe('preview viewer', () => {
     renameSync(join(out, 'gone'), join(out, 'site'))
     await page.reload()
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('.hr-veil')].filter((veil) => veil.hidden).length === 2, undefined, { timeout: 10_000 })
+  }, 60_000)
+
+  it('reloads once and shows Reload for same-origin login, cross-origin login, 404 and no network, and keeps slow imports loading', async () => {
+    const executablePath = findBrowser()
+    if (!executablePath) return
+
+    const git = (...args: string[]) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args])
+    writeFileSync(join(dir, 'Part.html'), board('Part', '<span>part</span>'))
+    writeFileSync(join(dir, 'A.html'), board('Board A', '<div>old <import name="Part"></import></div>'))
+    git('init', '-q')
+    git('add', '-A')
+    git('commit', '-qm', 'base')
+    writeFileSync(join(dir, 'A.html'), board('Board A', '<div>new <import name="Part"></import></div>'))
+    const exported = spawnSync('node', [LAUNCHER, 'export', '--design-dir', dir, '--out', out, '--base', 'HEAD'], { encoding: 'utf8' })
+    expect(exported.status, exported.stderr).toBe(0)
+
+    const { chromium } = await import('playwright-core')
+    try {
+      browser = await chromium.launch({ executablePath })
+    } catch {
+      return
+    }
+
+    const otherServer = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<!doctype html><html><body>Login other origin</body></html>')
+    })
+    await new Promise<void>((done) => otherServer.listen(0, '127.0.0.1', () => done()))
+    const otherAddr = otherServer.address()
+    if (!otherAddr || typeof otherAddr === 'string') throw new Error('the login server has no port')
+    const otherUrl = `http://127.0.0.1:${otherAddr.port}/login`
+
+    try {
+      const url = await start(out)
+      const cases = ['same-origin-login', 'cross-origin-login', '404', 'no-network'] as const
+      for (const mode of cases) {
+        const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+        let hits = 0
+        await page.route('**/*.htm*', async (route) => {
+          hits += 1
+          if (mode === 'same-origin-login') {
+            await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body>Sign in</body></html>' })
+          } else if (mode === 'cross-origin-login') {
+            await route.fulfill({ status: 302, headers: { Location: otherUrl }, body: '' })
+          } else if (mode === '404') {
+            await route.fulfill({ status: 404, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body>Not found</body></html>' })
+          } else {
+            await route.abort('failed')
+          }
+        })
+        await page.goto(url)
+        await page.getByRole('button', { name: 'Reload' }).first().waitFor({ timeout: 10_000 })
+        await page.waitForTimeout(300)
+        // Two frames (Before and After), each loaded at most twice (initial + one retry).
+        expect(hits, mode).toBeLessThanOrEqual(4)
+        expect(hits, mode).toBeGreaterThanOrEqual(2)
+        await page.close()
+      }
+
+      // Slow import: the frame page itself has #irsim-frames, so a delayed .txt fetch must not trigger a reload.
+      const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+      let frameHits = 0
+      await page.route('**/*.htm*', async (route) => {
+        frameHits += 1
+        await route.continue()
+      })
+      await page.route('**/*.txt', async (route) => {
+        await new Promise((done) => setTimeout(done, 400))
+        await route.continue()
+      })
+      await page.goto(url)
+      await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('.hr-veil')].filter((veil) => veil.hidden).length === 2, undefined, { timeout: 10_000 })
+      expect(frameHits).toBe(2)
+      expect(await page.getByRole('button', { name: 'Reload' }).count()).toBe(0)
+      await page.close()
+    } finally {
+      await new Promise<void>((done) => otherServer.close(() => done()))
+    }
+  }, 60_000)
+
+  it('starts pictured cards on keyboard Enter and touch tap, starts few while scrolling fast, and restores pictures after scrolling far away', async () => {
+    const executablePath = findBrowser()
+    if (!executablePath) return
+
+    const git = (...args: string[]) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args])
+    const names = Array.from({ length: 20 }, (_, i) => `Board${i}`)
+    for (const name of names) {
+      writeFileSync(join(dir, `${name}.html`), board(name, `<div>old ${name}</div>`))
+    }
+    git('init', '-q')
+    git('add', '-A')
+    git('commit', '-qm', 'base')
+    for (const name of names) {
+      writeFileSync(join(dir, `${name}.html`), board(name, `<div>new ${name}</div>`))
+    }
+    const exported = spawnSync('node', [LAUNCHER, 'export', '--design-dir', dir, '--out', out, '--base', 'HEAD'], { encoding: 'utf8' })
+    expect(exported.status, exported.stderr).toBe(0)
+
+    // Inject a tiny valid PNG data URI picture for every board so we test liveFrame without running a nested browser export.
+    const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    const indexHtml = readFileSync(join(out, 'index.html'), 'utf8')
+    const dataFile = /<script src="(site\/[0-9a-f]{32}\.js)">/.exec(indexHtml)?.[1] ?? ''
+    const dataPath = join(out, dataFile)
+    const payload = JSON.parse(/^window\.__IRSIM_PREVIEW__ = (.*);\n$/s.exec(readFileSync(dataPath, 'utf8'))?.[1] ?? '{}')
+    payload.old = Object.fromEntries(names.map((name) => [name, { picture: TINY_PNG, large: TINY_PNG }]))
+    for (const page of payload.pages ?? []) {
+      for (const entry of page.boards ?? []) {
+        entry.picture = TINY_PNG
+        entry.large = TINY_PNG
+      }
+    }
+    writeFileSync(dataPath, `window.__IRSIM_PREVIEW__ = ${JSON.stringify(payload)};\n`)
+
+    const url = await start(out)
+    const { chromium } = await import('playwright-core')
+    try {
+      browser = await chromium.launch({ executablePath })
+    } catch {
+      return
+    }
+
+    // 1. Keyboard: Tab to the board button, Enter, focus moves into the iframe.
+    const kbPage = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+    await kbPage.goto(url)
+    const firstUse = kbPage.locator('.hr-use').first()
+    await firstUse.waitFor({ timeout: 10_000 })
+    await firstUse.focus()
+    await kbPage.keyboard.press('Enter')
+    await kbPage.waitForFunction(() => document.activeElement?.tagName === 'IFRAME', undefined, { timeout: 10_000 })
+    expect(await kbPage.locator('.hr-frame iframe').count()).toBe(1)
+
+    // 2. Scroll far away and back: the mounted iframe unmounts and the picture returns.
+    await kbPage.evaluate(() => {
+      const feed = document.querySelector('.hr-feed')!
+      feed.scrollTop = feed.scrollHeight
+    })
+    await kbPage.waitForFunction(() => document.querySelectorAll('.hr-frame iframe').length === 0, undefined, { timeout: 10_000 })
+    await kbPage.evaluate(() => {
+      document.querySelector('.hr-feed')!.scrollTop = 0
+    })
+    await kbPage.waitForFunction(() => Boolean(document.querySelector('.hr-card')?.querySelector('.hr-picture')), undefined, { timeout: 10_000 })
+    await kbPage.close()
+
+    // 3. Fast scrolling over 20 cards: few frames start.
+    const scrollPage = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+    await scrollPage.goto(url)
+    await scrollPage.locator('.hr-card').first().waitFor({ timeout: 10_000 })
+    const started = await scrollPage.evaluate(async () => {
+      const feed = document.querySelector('.hr-feed')!
+      const step = feed.scrollHeight / 20
+      for (let i = 0; i <= 20; i++) {
+        feed.scrollTop = i * step
+        await new Promise((r) => requestAnimationFrame(r))
+      }
+      await new Promise((r) => setTimeout(r, 250))
+      return document.querySelectorAll('.hr-frame iframe').length
+    })
+    expect(started).toBeLessThanOrEqual(2)
+    await scrollPage.close()
+
+    // 4. Touch: tapping the picture starts the live frame.
+    const touchCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const touchPage = await touchCtx.newPage()
+    await touchPage.goto(url)
+    const tapTarget = touchPage.locator('.hr-use').first()
+    await tapTarget.waitFor({ timeout: 10_000 })
+    await tapTarget.tap()
+    await touchPage.waitForFunction(() => document.querySelectorAll('.hr-frame iframe').length === 1, undefined, { timeout: 10_000 })
+    await touchCtx.close()
   }, 60_000)
 })
