@@ -43,8 +43,23 @@ body {
 @utility frame-name {
   container: frame-name / size;
 }
-/* Device bodies switch to a plain outline below 25% zoom with no React state updates or per-board container queries. */
-@custom-variant device-simple (&:where([data-device-simple] *));
+/* Device bodies switch to a plain outline below 25% zoom using scoped classes instead of a universal selector. */
+[data-device-simple] .device-full {
+  display: none;
+}
+.device-outline {
+  display: none;
+}
+[data-device-simple] .device-outline {
+  display: block;
+}
+[data-device-simple] .device-glass {
+  inset: 0 !important;
+  border-radius: 0 !important;
+}
+[data-device-simple] .device-screen {
+  inset: 0 !important;
+}
 /* The room above a cluster is less than its name, or fits it above the names of its boards (canvas/cluster-names.tsx). */
 @custom-variant cluster-name-crowded {
   @container cluster-name (height < 21px) {

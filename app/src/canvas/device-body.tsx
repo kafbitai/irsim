@@ -131,12 +131,12 @@ export function DeviceBody({
       data-device-body={body?.spec.id}
       data-device-turn={body?.turned ? 'landscape' : undefined}
       className={body ? 'pointer-events-none absolute left-0 top-0' : 'contents'}
-      style={body ? { width: 0, height: 0 } : undefined}
+      style={body ? { width: 0, height: 0, contain: 'layout style' } : undefined}
     >
       <div className={body ? 'relative' : 'contents'} style={body ? { width, height } : undefined}>
         {/* Full detail shell (hidden below 25% zoom) */}
         {body ? (
-          <div aria-hidden="true" className="device-simple:hidden">
+          <div aria-hidden="true" className="device-full">
             {body.keys.map((key, index) => (
               <div
                 key={index}
@@ -160,7 +160,7 @@ export function DeviceBody({
                   height: body.deck.height,
                   borderRadius: '4px 4px 28px 28px',
                   background: `linear-gradient(var(--device-edge), ${DECK_MIX})`,
-                  boxShadow: '0 34px 50px -18px var(--device-glow)',
+                  boxShadow: '0 8px 16px -8px var(--device-glow)',
                 }}
               >
                 <div
@@ -181,8 +181,7 @@ export function DeviceBody({
                 borderWidth: body.ring,
                 borderStyle: 'solid',
                 borderRadius: body.shellRadius,
-                boxShadow:
-                  'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 60px -28px var(--device-glow), 0 8px 18px -8px var(--device-glow)',
+                boxShadow: '0 10px 20px -10px var(--device-glow)',
               }}
             />
             {body.eye ? (
@@ -200,7 +199,7 @@ export function DeviceBody({
 
         {/* Simple outline (shown only below 25% zoom) */}
         {body ? (
-          <div aria-hidden="true" className="hidden device-simple:block">
+          <div aria-hidden="true" className="device-outline">
             {body.deck ? (
               <div
                 className="absolute bg-device"
@@ -234,7 +233,7 @@ export function DeviceBody({
         <div
           className={
             body
-              ? 'pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,var(--device))] device-simple:inset-0! device-simple:overflow-visible! device-simple:rounded-none!'
+              ? 'device-glass pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,var(--device))]'
               : 'contents'
           }
           style={
@@ -250,7 +249,7 @@ export function DeviceBody({
           }
         >
           <div
-            className={body ? 'absolute device-simple:inset-0!' : 'contents'}
+            className={body ? 'device-screen absolute' : 'contents'}
             style={
               body
                 ? {
@@ -267,7 +266,7 @@ export function DeviceBody({
           {body?.strip ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-[var(--screen-bg,var(--device))] text-[15px] font-semibold text-[var(--screen-ink,#ffffff)] tabular-nums device-simple:hidden"
+              className="device-full pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-[var(--screen-bg,var(--device))] text-[15px] font-semibold text-[var(--screen-ink,#ffffff)] tabular-nums"
               style={{
                 height: body.strip.height,
                 paddingLeft: body.strip.pad,
@@ -293,7 +292,7 @@ export function DeviceBody({
           {body?.cam ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-1/2 rounded-[40px] bg-device device-simple:hidden"
+              className="device-full pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-1/2 rounded-[40px] bg-device"
               style={{
                 left: body.cam.x,
                 top: body.cam.y,
@@ -305,7 +304,7 @@ export function DeviceBody({
           {body?.hinge ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-1/2 z-[3] -ml-[7px] w-[14px] device-simple:hidden"
+              className="device-full pointer-events-none absolute inset-y-0 left-1/2 z-[3] -ml-[7px] w-[14px]"
               style={{
                 background: 'linear-gradient(90deg, transparent, rgba(20,22,26,0.09), transparent)',
               }}
