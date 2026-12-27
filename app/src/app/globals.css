@@ -43,15 +43,8 @@ body {
 @utility frame-name {
   container: frame-name / size;
 }
-/* Device bodies switch to a plain outline below 25% zoom with no React state updates. */
-@custom-variant device-simple {
-  @container device-zoom (width < 25px) {
-    @slot;
-  }
-}
-@utility device-zoom {
-  container: device-zoom / inline-size;
-}
+/* Device bodies switch to a plain outline below 25% zoom with no React state updates or per-board container queries. */
+@custom-variant device-simple (&:where([data-device-simple] *));
 
 /*
  * The canvas chrome in dark. Dark is the default and light is the stored exception, see

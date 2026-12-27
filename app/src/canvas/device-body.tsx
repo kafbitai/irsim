@@ -107,8 +107,8 @@ export function DeviceBody({
       dir="ltr"
       data-device-body={body?.spec.id}
       data-device-turn={body?.turned ? 'landscape' : undefined}
-      className={body ? 'device-zoom pointer-events-none absolute left-0 top-0' : 'contents'}
-      style={body ? { width: 'calc(var(--k, 1) * 100px)', height: 0 } : undefined}
+      className={body ? 'pointer-events-none absolute left-0 top-0' : 'contents'}
+      style={body ? { width: 0, height: 0 } : undefined}
     >
       <div className={body ? 'relative' : 'contents'} style={body ? { width, height } : undefined}>
         {/* Full detail shell (hidden below 25% zoom) */}
@@ -211,7 +211,7 @@ export function DeviceBody({
         <div
           className={
             body
-              ? 'pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,#ffffff)] device-simple:inset-0! device-simple:rounded-none!'
+              ? 'pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,#ffffff)] device-simple:inset-0! device-simple:overflow-visible! device-simple:rounded-none!'
               : 'contents'
           }
           style={
