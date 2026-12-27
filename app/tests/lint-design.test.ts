@@ -94,6 +94,68 @@ describe('lintDesign canvas.json', () => {
     expect(result.problems[0]).toMatchObject({ rule: 'board-unlisted', severity: 'warning', file: 'B.html' })
   })
 
+  it('reports worst-data-missing as a note and groups more than five boards', () => {
+    const listBoard = (name: string, preview = { width: 800, height: 600 }, props: object = {}) =>
+      `<html lang="en" dir="ltr"><head><title>${name}</title></head><body><board><sc-for list="{{rows}}" as="r"><div>{{r}}</div></sc-for></board>` +
+      `<script type="text/x-board" data-props='${JSON.stringify({ ...props, $preview: preview })}'></script></body></html>`
+
+    board('Covered', listBoard('Covered'))
+    board('DefaultWorst', listBoard('DefaultWorst', { width: 800, height: 600 }, { data: { editor: 'enum', default: 'worst', options: ['demo', 'worst', 'empty'] } }))
+    board('TinyPart', listBoard('TinyPart', { width: 280, height: 180 }))
+    board('CompList', listBoard('CompList'))
+    board('MissingOne', listBoard('MissingOne'))
+    canvas({
+      version: 1,
+      pages: [
+        page(
+          [
+            entry('Covered'),
+            entry('CoveredWorst', { board: 'Covered', props: { data: 'worst' } }),
+            entry('DefaultWorst'),
+            entry('TinyPart', { width: 280, height: 180 }),
+            entry('CompList', { section: 'components' }),
+            entry('MissingOne'),
+          ],
+          { sections: [{ id: 'components', title: 'Components' }] },
+        ),
+      ],
+    })
+    const single = lintDesign(dir)
+    expect(single.ok).toBe(true)
+    const notes = single.problems.filter((p) => p.rule === 'worst-data-missing')
+    expect(notes).toHaveLength(1)
+    expect(notes[0]).toMatchObject({ severity: 'note', file: 'MissingOne.html' })
+
+    for (const extra of ['M2', 'M3', 'M4', 'M5', 'M6']) board(extra, listBoard(extra))
+    canvas({
+      version: 1,
+      pages: [
+        page(
+          [
+            entry('Covered'),
+            entry('CoveredWorst', { board: 'Covered', props: { data: 'worst' } }),
+            entry('DefaultWorst'),
+            entry('TinyPart', { width: 280, height: 180 }),
+            entry('CompList', { section: 'components' }),
+            entry('MissingOne'),
+            entry('M2'),
+            entry('M3'),
+            entry('M4'),
+            entry('M5'),
+            entry('M6'),
+          ],
+          { sections: [{ id: 'components', title: 'Components' }] },
+        ),
+      ],
+    })
+    const grouped = lintDesign(dir)
+    expect(grouped.ok).toBe(true)
+    const groupedNotes = grouped.problems.filter((p) => p.rule === 'worst-data-missing')
+    expect(groupedNotes).toHaveLength(1)
+    expect(groupedNotes[0]?.message).toContain('6 screens with sc-for')
+    expect(groupedNotes[0]?.message).toContain('and 1 more')
+  })
+
   it('checks sections', () => {
     board('A')
     canvas({
@@ -697,7 +759,7 @@ describe('lintDesign design rules', () => {
     expect(resolved.checks['board-theme']?.level).toBe('warning')
     expect(resolved.checks['text-contrast']?.level).toBe('warning')
     expect(resolved.checks['tap-size']?.level).toBe('warning')
-    expect(resolved.summary).toBe('Rules: 9 checks on, 0 off, 0 exceptions.')
+    expect(resolved.summary).toBe('Rules: 14 checks on, 0 off, 0 exceptions.')
     expect(formatRulesText(resolved)).toContain('No design/rules.json found')
 
     const grouped = groupProblems([

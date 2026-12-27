@@ -563,3 +563,105 @@ describe('page-checks in Chromium', () => {
     }
   }, 30_000)
 })
+
+describe('worst-case data checks', () => {
+  const defaultConfig = () => pageCheckConfigFrom(resolveDesignRules(FIXTURE_DIR))
+
+  const serveDataBoard = (name: string, props: Record<string, string>) => {
+    const source = readFileSync(join(FIXTURE_DIR, `${name}.html`), 'utf8')
+    const serverPromise = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+      if (url.pathname.startsWith('/runtime/')) {
+        const file = join(RUNTIME_DIR, url.pathname.slice('/runtime/'.length))
+        res.writeHead(200, {
+          'Content-Type': MIME[extname(file)] ?? 'application/octet-stream',
+          'Access-Control-Allow-Origin': '*',
+        })
+        res.end(readFileSync(file))
+        return
+      }
+      const theme = url.searchParams.get('theme')
+      const merged = theme === 'light' || theme === 'dark' ? { ...props, theme } : props
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': BOARD_POLICY,
+      })
+      res.end(
+        frameDocument(
+          name,
+          source,
+          { boards: { [name]: source }, missing: [], shared: { css: '', modules: [] }, source: name, props: merged },
+          (board) => `${board}.html`,
+          'test-key',
+        ),
+      )
+    })
+    return new Promise<{ base: string; close: () => Promise<void> }>((done) => {
+      serverPromise.listen(0, '127.0.0.1', () => {
+        const addr = serverPromise.address()
+        if (!addr || typeof addr === 'string') throw new Error('failed to bind')
+        done({
+          base: `http://127.0.0.1:${addr.port}`,
+          close: () => new Promise<void>((resolveClose) => serverPromise.close(() => resolveClose())),
+        })
+      })
+    })
+  }
+
+  for (const name of ['WorstRows', 'WorstRowsArabic']) {
+    it(`catches all 4 data breaks in ${name} when data=worst (light and dark)`, async () => {
+      const srv = await serveDataBoard(name, { data: 'worst' })
+      try {
+        const [result] = await checkBoards(
+          srv.base,
+          [{ name, width: 640, height: 480, themes: ['light', 'dark'] }],
+          defaultConfig(),
+        )
+        const warnings = result?.warnings ?? []
+        expect(warnings.some((w) => w.startsWith('text-spill:') && w.includes(`${name}:`))).toBe(true)
+        expect(warnings.some((w) => w.startsWith('text-overlap:') && w.includes(`${name}:`))).toBe(true)
+        expect(warnings.some((w) => w.startsWith('squashed:') && w.includes(`${name}:`))).toBe(true)
+        expect(warnings.some((w) => w.startsWith('broken-value:') && w.includes(`${name}:`))).toBe(true)
+      } finally {
+        await srv.close()
+      }
+    }, 30_000)
+
+    it(`reports no data breaks in ${name} when data=demo or data=empty (light and dark)`, async () => {
+      for (const mode of ['demo', 'empty']) {
+        const srv = await serveDataBoard(name, { data: mode })
+        try {
+          const [result] = await checkBoards(
+            srv.base,
+            [{ name, width: 640, height: 480, themes: ['light', 'dark'] }],
+            defaultConfig(),
+          )
+          const dataWarnings = (result?.warnings ?? []).filter((w) =>
+            /^(?:text-spill|text-overlap|squashed|broken-value):/.test(w),
+          )
+          expect(dataWarnings).toEqual([])
+        } finally {
+          await srv.close()
+        }
+      }
+    }, 30_000)
+  }
+
+  it('keeps QuietData silent in light and dark', async () => {
+    const srv = await serveDataBoard('QuietData', {})
+    try {
+      const [result] = await checkBoards(
+        srv.base,
+        [{ name: 'QuietData', width: 640, height: 480, themes: ['light', 'dark'] }],
+        defaultConfig(),
+      )
+      const dataWarnings = (result?.warnings ?? []).filter((w) =>
+        /^(?:text-spill|text-overlap|squashed|broken-value):/.test(w),
+      )
+      expect(dataWarnings).toEqual([])
+      expect(result?.errors).toEqual([])
+    } finally {
+      await srv.close()
+    }
+  }, 30_000)
+})
