@@ -197,10 +197,11 @@ export const TopBar = memo(function TopBar({
             </span>
           </TooltipTrigger>
           <TooltipContent
+            dir="ltr"
             side="bottom"
             align="end"
             sideOffset={6}
-            className="flex w-72 flex-col gap-2.5 rounded-xl border border-border bg-popover p-3.5 text-[13px] leading-5 text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+            className="flex w-72 flex-col gap-2.5 rounded-xl border border-border bg-popover p-3.5 text-left text-[13px] leading-5 text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
           >
             <span className="font-semibold">
               {total} {total === 1 ? 'board' : 'boards'} to approve
