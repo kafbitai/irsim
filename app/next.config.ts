@@ -15,6 +15,8 @@ const publicHost = devOriginHost(process.env.IRSIM_PUBLIC_HOST)
 const config: NextConfig = {
   allowedDevOrigins: publicHost ? [publicHost] : [],
   output: 'standalone',
+  // The board check sends the source of axe-core to the browser, so the file must stay as it was published.
+  serverExternalPackages: ['axe-core'],
   outputFileTracingExcludes: {
     '*': [
       './src/**',
@@ -31,7 +33,11 @@ const config: NextConfig = {
   },
   // The board check loads playwright-core with a dynamic import, which the tracer does not follow.
   outputFileTracingIncludes: {
-    '/api/**/check': ['./node_modules/playwright-core/**'],
+    '/api/**/check': [
+      './node_modules/playwright-core/**',
+      './node_modules/axe-core/LICENSE',
+      './node_modules/axe-core/LICENSE-3RD-PARTY.txt',
+    ],
     '/api/changes/heat': ['./node_modules/playwright-core/**'],
     '/api/thumbs/**': ['./node_modules/playwright-core/**'],
     '/api/thumbs': ['./node_modules/playwright-core/**'],
