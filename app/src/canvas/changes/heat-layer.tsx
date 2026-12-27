@@ -1,32 +1,63 @@
-import { type HeatArea, type HeatMap, SQUARE } from '../../lib/heat-map'
+import { useMemo } from 'react'
+import { heatField, LEVELS } from '../../lib/heat-field'
+import type { HeatArea, HeatMap } from '../../lib/heat-map'
 
-/** How strong each level is. The text under the strongest one can still be read. */
-export const LEVELS = [0.22, 0.38, 0.54, 0.7]
+export { LEVELS }
 
-/** One path for each level, so thousands of squares stay four elements. */
-const pathOf = (cells: number[], level: number): string => {
-  let path = ''
-  for (let at = 0; at < cells.length; at += 3) {
-    if (cells[at + 2] === level) path += `M${cells[at]! * SQUARE} ${cells[at + 1]! * SQUARE}h${SQUARE}v${SQUARE}h-${SQUARE}z`
+const maskUrlOf = (heat: HeatMap): string | null => {
+  if (typeof document === 'undefined') return null
+  const field = heatField(heat)
+  if (field.width === 0 || field.height === 0) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = field.width
+  canvas.height = field.height
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  const image = context.createImageData(field.width, field.height)
+  const pixels = image.data
+  for (let i = 0; i < field.data.length; i += 1) {
+    const p = i * 4
+    pixels[p] = 255
+    pixels[p + 1] = 255
+    pixels[p + 2] = 255
+    pixels[p + 3] = Math.round(Math.min(1, Math.max(0, field.data[i]!)) * 255)
   }
-  return path
+  context.putImageData(image, 0, 0)
+  return canvas.toDataURL()
 }
 
 export function HeatLayer({ heat }: { heat: HeatMap }) {
   const count = heat.areas.length + heat.more
+  const maskUrl = useMemo(() => maskUrlOf(heat), [heat])
+  const label = `Heat map: ${count} changed ${count === 1 ? 'area' : 'areas'}`
+  if (!maskUrl) {
+    return (
+      <div
+        role="img"
+        aria-label={label}
+        className="pointer-events-none absolute top-0 left-0"
+        style={{ width: heat.width, height: heat.height }}
+      />
+    )
+  }
+  const mask = `url(${maskUrl})`
   return (
-    <svg
+    <div
       role="img"
-      aria-label={`Heat map: ${count} changed ${count === 1 ? 'area' : 'areas'}`}
-      width={heat.width}
-      height={heat.height}
-      className="absolute top-0 left-0 block fill-highlight"
-      shapeRendering="crispEdges"
-    >
-      {LEVELS.map((opacity, index) => (
-        <path key={opacity} d={pathOf(heat.cells, index + 1)} opacity={opacity} />
-      ))}
-    </svg>
+      aria-label={label}
+      className="pointer-events-none absolute top-0 left-0"
+      style={{
+        width: heat.width,
+        height: heat.height,
+        background: 'var(--highlight)',
+        WebkitMaskImage: mask,
+        maskImage: mask,
+        WebkitMaskSize: '100% 100%',
+        maskSize: '100% 100%',
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+      }}
+    />
   )
 }
 
