@@ -349,7 +349,12 @@ export const AgentComposer = memo(function AgentComposer({
           <>
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <Sparkles size={16} aria-hidden="true" className="shrink-0" />
-              <span className="me-1 ms-0.5 hidden max-w-[45%] shrink-0 items-center gap-1.5 sm:flex">
+              <span
+                className={cn(
+                  'me-1 ms-0.5 max-w-[45%] shrink-0 items-center gap-1.5',
+                  scope.kind === 'none' ? 'hidden sm:flex' : 'flex',
+                )}
+              >
                 <ScopeChip scope={names} />
               </span>
               {textarea}
