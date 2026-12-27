@@ -56,4 +56,11 @@ export type PageManifest = {
   boards: ManifestBoard[]
 }
 
-export type PageSummary = { id: string; title: string; icon?: string; boardCount: number; boards: string[] }
+export type PageSummary = {
+  id: string
+  title: string
+  icon?: string
+  boardCount: number
+  boards: string[]
+  boardTitles?: string[]
+}

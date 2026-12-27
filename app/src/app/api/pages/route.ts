@@ -14,6 +14,7 @@ const answer = async (): Promise<Response> => {
       ...(page.icon ? { icon: page.icon } : {}),
       boardCount: page.boards.length,
       boards: page.boards.slice(0, 6).map((board) => board.name),
+      boardTitles: page.boards.slice(0, 24).map((board) => board.title || board.name),
     })),
     { headers: { [REVISION_HEADER]: revision } },
   )

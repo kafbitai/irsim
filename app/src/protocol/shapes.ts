@@ -31,7 +31,7 @@ export const health = object({ ok: oneOf(true), version: count() })
 
 export const pageSummary = object(
   { id: id(), title: text(), boardCount: count(), boards: list(text()) },
-  { icon: text() },
+  { icon: text(), boardTitles: list(text()) },
 )
 export const section = object(
   { id: id(), title: text() },

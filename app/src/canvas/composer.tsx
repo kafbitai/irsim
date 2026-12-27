@@ -152,6 +152,7 @@ export const AgentComposer = memo(function AgentComposer({
   size = 'hero',
   narrow = false,
   sessionNote = true,
+  sessionPicker,
   focusSignal = 0,
   optionsSignal = 0,
   onSent,
@@ -161,6 +162,8 @@ export const AgentComposer = memo(function AgentComposer({
   size?: 'hero' | 'slim'
   narrow?: boolean
   sessionNote?: boolean
+  /** Optional "Sends to" session picker placed inside the prompt box. */
+  sessionPicker?: React.ReactNode
   focusSignal?: number
   optionsSignal?: number
   onSent?: (threadId: string | null) => void
@@ -258,7 +261,7 @@ export const AgentComposer = memo(function AgentComposer({
       className={cn(
         FIELD,
         slim
-          ? 'min-h-5 min-w-0 flex-1 p-0'
+          ? 'min-h-5 min-w-0 flex-1 overflow-hidden p-0 text-ellipsis max-sm:min-h-9 max-sm:max-h-14'
           : cn('px-3 pt-2.5 pb-2', narrow ? 'min-h-9.5' : 'min-h-14.5'),
       )}
     />
@@ -337,18 +340,28 @@ export const AgentComposer = memo(function AgentComposer({
         aria-label="Ask the agent"
         className={cn(
           'rounded-xl border border-border-strong bg-background focus-within:border-ring',
-          slim ? 'flex min-h-11 items-center gap-1.5 py-[5px] ps-3 pe-1.5' : 'flex flex-col',
+          slim
+            ? 'flex min-h-11 flex-col gap-1.5 py-[5px] ps-3 pe-1.5 sm:flex-row sm:items-center'
+            : 'flex flex-col',
         )}
       >
         {slim ? (
           <>
-            <Sparkles size={16} aria-hidden="true" className="shrink-0" />
-            <span className="me-1 ms-0.5 flex max-w-[45%] shrink-0 items-center gap-1.5">
-              <ScopeChip scope={names} />
-            </span>
-            {textarea}
-            {attach}
-            {send}
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <Sparkles size={16} aria-hidden="true" className="shrink-0" />
+              <span className="me-1 ms-0.5 hidden max-w-[45%] shrink-0 items-center gap-1.5 sm:flex">
+                <ScopeChip scope={names} />
+              </span>
+              {textarea}
+              {attach}
+              {send}
+            </div>
+            {sessionPicker ? (
+              <div className="flex min-w-0 items-center gap-2 border-t border-border pt-1.5 pe-1.5 pb-0.5 text-xs text-muted-foreground sm:w-auto sm:shrink-0 sm:border-t-0 sm:border-s sm:pt-0 sm:ps-2.5 sm:pe-1 sm:pb-0">
+                <span className="shrink-0">Sends to</span>
+                <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">{sessionPicker}</div>
+              </div>
+            ) : null}
           </>
         ) : (
           <>
@@ -359,12 +372,19 @@ export const AgentComposer = memo(function AgentComposer({
             </div>
             {textarea}
             {hasStrip ? <div className="flex flex-col gap-1.5 px-3 pt-1.5 pb-2">{strip}</div> : null}
-            <div className="flex items-center gap-1 px-1.5 pb-1.5">
+            <div className="flex flex-wrap items-center gap-1 px-1.5 pb-1.5">
               {attach}
               {options}
-              <span className="me-1 min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
-                {!narrow && !noSession && scope.kind === 'none' ? SEND_HINT : null}
-              </span>
+              {sessionPicker ? (
+                <div className="flex min-w-0 flex-1 items-center justify-end gap-2 px-1 text-xs text-muted-foreground">
+                  <span className="shrink-0">Sends to</span>
+                  <div className="min-w-0 max-w-56 flex-1">{sessionPicker}</div>
+                </div>
+              ) : (
+                <span className="me-1 min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
+                  {!narrow && !noSession && scope.kind === 'none' ? SEND_HINT : null}
+                </span>
+              )}
               {send}
             </div>
           </>
