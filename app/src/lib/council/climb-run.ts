@@ -10,7 +10,7 @@ import { AGENT_NAMES } from '../agents'
 import { boardHash, createVariants, discardVariants, isFailure, replaceBoard } from '../variants'
 import { wakeForQueued } from '../wake-codex'
 import { buildPrompt, pickBrief, reviewBrief } from './brief'
-import { isAtGoal, isKept, jobName, keptIndex, movement, seatJob, type SeatJob, whyLost } from './climb-rule'
+import { isAtGoal, isDropped, isKept, jobName, judgingSeats, keptIndex, movement, seatJob, type SeatJob, tooFewSeats, whyLost } from './climb-rule'
 import { evidenceDir, seatLogDir, versionDir } from './council-store'
 import { type Climb, type ClimbVersion, type Council, LOST_ROUNDS } from './council-types'
 import { captureBoard } from './evidence'
@@ -115,15 +115,22 @@ export const captureVersion = async (host: ClimbHost): Promise<void> => {
 export const askBuilder = async (host: ClimbHost): Promise<void> => {
   const { council, climb } = host
   const kept = keptIndex(climb)
-  const problem = climb.problem?.text
+  const problem = climb.problem && !climb.problem.title.endsWith('is not connected') ? climb.problem.text : undefined
   delete climb.problem
   delete climb.thread
-  if (climb.versions.at(-1)?.result !== 'open') climb.versions.push(openVersion(council.seats.length, 'open'))
+  if (climb.versions.at(-1)?.result !== 'open') {
+    climb.versions.push(openVersion(council.seats.length, 'open'))
+    council.seats.forEach((seat, index) => {
+      if (!isDropped(climb, index)) seat.run = { state: 'waiting' }
+    })
+  }
   climb.step = 'build'
   const file = boardFileName(designDir(), climb.copy)
   if (!file) return pause(host, 'The copy is gone', `${climb.copy} is not in the design folder any more.`)
   const lost = climb.versions.slice(kept + 1).flatMap(({ changes, why }) => (why ? [{ changes, why }] : []))
-  const verdicts = (climb.versions[kept]?.verdicts ?? []).filter((verdict) => verdict !== null)
+  const verdicts = judgingSeats(council, climb, kept)
+    .map((seat) => climb.versions[kept]?.verdicts[seat] ?? null)
+    .filter((verdict) => verdict !== null)
   const thread = await createPrompt({
     page: council.page,
     body: buildPrompt(council, { file, verdicts, lost, problem }),
@@ -204,7 +211,8 @@ export const nextStep = async (host: ClimbHost): Promise<void> => {
     version.result = kept ? 'kept' : 'reverted'
   }
   const last = climb.versions[keptIndex(climb)]
-  if (last && isAtGoal(last)) return finish(host, 'goal')
+  const active = judgingSeats(council, climb)
+  if (last && isAtGoal(last, active)) return finish(host, 'goal')
   if (climb.versions.length > climb.budget) return finish(host, 'budget')
   if (climb.lost >= LOST_ROUNDS) {
     council.state = 'paused'
@@ -215,8 +223,16 @@ export const nextStep = async (host: ClimbHost): Promise<void> => {
 
 export const finish = async ({ council, climb, save }: ClimbHost, end: NonNullable<Climb['end']>): Promise<void> => {
   delete climb.problem
-  // A round that never got its verdicts is neither kept nor lost.
-  if (climb.versions.at(-1)?.result === 'open') climb.versions.pop()
+  // A round that never got its verdicts is neither kept nor lost. When too few seats remained after pictures, keep it as undecided.
+  const open = climb.versions.at(-1)
+  if (open?.result === 'open') {
+    if (tooFewSeats(council, climb) && open.images.length > 0 && climb.versions.length > 1) {
+      open.result = 'undecided'
+      open.why = 'only 1 seat was left'
+    } else {
+      climb.versions.pop()
+    }
+  }
   climb.end = end
   council.state = 'done'
   await save()
