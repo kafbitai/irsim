@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "overrides": { "colors": {}, "radius": {}, "type": {} },
+  "bindings": {},
+  "pages": [
+    {
+      "id": "samples",
+      "title": "Design check samples",
+      "boards": [
+        { "name": "CleanBoard", "title": "Clean board", "x": 0, "y": 0, "width": 640, "height": 400 },
+        { "name": "EnglishMistakes", "title": "English mistakes", "x": 720, "y": 0, "width": 640, "height": 480 },
+        { "name": "ArabicMistakes", "title": "Arabic mistakes", "x": 1440, "y": 0, "width": 640, "height": 480 },
+        { "name": "ThemedMistake", "title": "Themed mistake", "x": 0, "y": 560, "width": 640, "height": 320 },
+        { "name": "CoveredTarget", "title": "Covered target", "x": 720, "y": 560, "width": 640, "height": 320 }
+      ]
+    }
+  ]
+}

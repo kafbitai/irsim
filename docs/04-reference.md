@@ -245,4 +245,12 @@ The tool an agent uses from its session. `action` is required.
 
 There is no `irsim check` command. From a shell, use `irsim bridge tool --action check --board <name>` with the canvas running.
 
-A board passes `check` with no error and no warning. Errors are board runtime errors, page errors, console errors and failed requests. The warnings are an empty board and `layout: the content is ... px are cut off`, which means the board renders larger than its frame.
+A board passes `check` with no error and no warning. Errors are board runtime errors, page errors, console errors and failed requests. The warnings are an empty board, `layout: the content is ... px are cut off`, which means the board renders larger than its frame, and what the page checks find.
+
+The page checks measure the rendered board: `text-contrast`, `disabled-not-marked`, `control-name`, `tap-size`, `focus-visible`, `text-cut` and `font-count`.
+
+- `checks` in `design/rules.json` sets the level of each one, `warning` by default, and `exceptions` leaves out a finding with a reason.
+- They run apart from the board's own code, so a board cannot replace the functions they use, and its content security policy does not stop them. They measure what the board shows, and the board decides that. A warning that starts with `page checks: not finished` gives the reason when they stop early.
+- A board that does not answer in 45 s is an error, and the check goes on with the others. A page check ends after 110 s: it returns the boards that are done, and each of the others has the warning `not checked`. Check those one by one.
+- A board with a `theme` option is measured in light and dark. A board that only imports other boards, with `theme` as its one option, shows one fixed state and is measured in its default theme.
+- When a page is checked, a problem that several boards share is listed once, on the first of them, with the number of boards.
