@@ -29,7 +29,9 @@ import { Frame } from './frame'
 import { GlobalSearch } from './global-search'
 import { editsOf, type Move } from './frame-edit'
 import { EmptyPage } from './empty-page'
-import { boardsInRect, buildPageLayout, nameRooms, pageInView, type Rect } from './geometry'
+import { ClusterNames } from './cluster-names'
+import { clusterGroups, placeClusters } from './clusters'
+import { boardsInRect, buildPageLayout, MAX_NAME_ROOM, nameRooms, pageInView, type Rect } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
 import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
@@ -436,10 +438,15 @@ export function PageCanvas({
     () => placedSections(sections, boards),
     [sections, boards],
   )
-  const rooms = useMemo(
-    () => nameRooms(boards, placedSectionList.map((placed) => placed.bounds)),
-    [boards, placedSectionList],
+  const groups = useMemo(
+    () => clusterGroups(manifest.boards, sectionOf, sections),
+    [manifest.boards, sectionOf, sections],
   )
+  const named = useMemo(() => {
+    const bounds = placedSectionList.map((placed) => placed.bounds)
+    const rooms = nameRooms(boards, bounds)
+    return { rooms, ...placeClusters(groups, boards, rooms) }
+  }, [boards, groups, placedSectionList])
   const placedRef = useRef(placedSectionList)
   useEffect(() => {
     placedRef.current = placedSectionList
@@ -1319,7 +1326,8 @@ export function PageCanvas({
               <Frame
                 key={board.name}
                 board={board}
-                room={rooms.get(board.name) ?? 0}
+                room={Math.min(named.rooms.get(board.name) ?? 0, MAX_NAME_ROOM)}
+                shared={named.under.get(board.name)}
                 named={hovered === board.name || only === board.name}
                 mounted={Boolean(entry?.mounted)}
                 hidden={!isVisible(mounts.state, board.name)}
@@ -1340,6 +1348,7 @@ export function PageCanvas({
               />
             )
           })}
+          <ClusterNames clusters={named.clusters} selected={selection.names} onSelect={selectBoards} />
           <CommentLayer
             boards={boards}
             comments={comments.comments}

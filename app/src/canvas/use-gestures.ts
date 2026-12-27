@@ -20,6 +20,7 @@ type Drag = {
   vy: number
   moved: boolean
   board: string | null
+  cluster: HTMLElement | null
   mode: 'pan' | 'marquee'
   tappable: boolean
   additive: boolean
@@ -174,7 +175,7 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       }
     }
     if (event.button !== 0 && event.button !== 1) return
-    const onLabel = (event.target as HTMLElement).closest('[data-frame-title], [data-pin]')
+    const onLabel = (event.target as HTMLElement).closest('[data-frame-title], [data-cluster-name], [data-pin]')
     if (onLabel && !hand && event.button === 0) return
     const panning =
       hand || !marquee || space.current || event.button === 1 || event.pointerType === 'touch'
@@ -195,6 +196,7 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       vy: y,
       moved: false,
       board: boardOf(event.target),
+      cluster: (event.target as HTMLElement).closest<HTMLElement>('[data-cluster-name]'),
       mode: panning ? 'pan' : 'marquee',
       // A phone starts in the Hand tool, and a tap is the only way there to see the name of a board.
       tappable: event.button === 0 && !space.current && (!hand || event.pointerType === 'touch'),
@@ -268,6 +270,8 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
     }
     if (current.moved) return camera.settle()
     if (!current.tappable || event.type === 'pointercancel') return
+    // The viewport holds the pointer, so the name of a cluster gets no click of its own.
+    if (current.cluster) return current.cluster.click()
     const now = performance.now()
     const previous = lastTap.current
     const double =

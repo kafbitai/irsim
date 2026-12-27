@@ -43,6 +43,20 @@ body {
 @utility frame-name {
   container: frame-name / size;
 }
+/* The room above a cluster is less than its name, or fits it above the names of its boards (canvas/cluster-names.tsx). */
+@custom-variant cluster-name-crowded {
+  @container cluster-name (height < 21px) {
+    @slot;
+  }
+}
+@custom-variant cluster-name-raised {
+  @container cluster-name (height >= 44px) and (width >= 44px) {
+    @slot;
+  }
+}
+@utility cluster-name {
+  container: cluster-name / size;
+}
 
 /*
  * The canvas chrome in dark. Dark is the default and light is the stored exception, see

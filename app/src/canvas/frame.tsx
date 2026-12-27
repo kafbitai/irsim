@@ -1,10 +1,12 @@
 'use client'
 
 import { type FocusEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
+import { GAP } from '../lib/board-placement.mjs'
 import { BEZEL } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
 import { BOARD_FRAME } from './board-frame'
 import { storageName } from './board-storage'
+import { CLUSTER_NAME_ROOM } from './clusters'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
@@ -45,6 +47,7 @@ function Status({
 export const Frame = memo(function Frame({
   board,
   room,
+  shared,
   named,
   mounted,
   hidden,
@@ -66,6 +69,8 @@ export const Frame = memo(function Frame({
   board: PlacedBoard & { unchanged?: boolean | undefined }
   /** The free height above the frame, in world units. The name is hidden while it does not fit. */
   room: number
+  /** That height when the name of a cluster takes the top of it. The name then shows with those of the other rows. */
+  shared: number | undefined
   /** Shows a name that does not fit, as a label over the canvas. */
   named: boolean
   mounted: boolean
@@ -173,9 +178,14 @@ export const Frame = memo(function Frame({
   const onNameBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
   }
+  const above = bezel ? bezel.top + 1 : 0
+  const clear = Math.max(0, room - above)
   const nameBox = {
     bottom: bezel ? `calc(100% + ${bezel.top + 1}px)` : '100%',
-    blockSize: `calc(var(--k, 1) * ${bezel ? Math.max(0, room - bezel.top - 1) : room}px)`,
+    blockSize:
+      shared === undefined
+        ? `calc(var(--k, 1) * ${clear}px)`
+        : `min(var(--k, 1) * ${GAP}px, var(--k, 1) * ${Math.max(0, shared - above)}px - ${CLUSTER_NAME_ROOM}px)`,
     inlineSize: 'calc(var(--k, 1) * 100%)',
     transform: 'scale(var(--inv, 1))',
   }

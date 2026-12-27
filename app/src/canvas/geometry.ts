@@ -1,5 +1,5 @@
 import type { Device } from '../lib/device-frame'
-import type { PageManifest } from './types'
+import type { CanvasSection, PageManifest } from './types'
 
 export const MIN_SCALE = 0.02
 export const MAX_SCALE = 2
@@ -31,8 +31,11 @@ export type Layout = { boards: PlacedBoard[]; all: Rect }
 
 export const clampScale = (k: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, k))
 
-/** The extents of `boards`. `all` reaches up over the page label and frame titles, and out to a board moved below zero. */
-export function layoutOf(boards: PlacedBoard[]): Layout {
+/**
+ * The extents of `boards`. `all` reaches up over the page label and frame titles, out to a board moved below zero, and
+ * over the stored areas of `sections`, which hold the names of clusters.
+ */
+export function layoutOf(boards: PlacedBoard[], sections: CanvasSection[] = []): Layout {
   let left = 0
   let right = 0
   let top = -(TITLE_BAR + PAGE_LABEL_ROOM)
@@ -42,6 +45,15 @@ export function layoutOf(boards: PlacedBoard[]): Layout {
     right = Math.max(right, board.x + board.width)
     top = Math.min(top, board.y - TITLE_BAR - PAGE_LABEL_ROOM)
     bottom = Math.max(bottom, board.y + board.height)
+  }
+  if (boards.length > 0) {
+    for (const { x, y, width, height } of sections) {
+      if (x === undefined || y === undefined || width === undefined || height === undefined) continue
+      left = Math.min(left, x)
+      right = Math.max(right, x + width)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y + height)
+    }
   }
   return { boards, all: { x: left, y: top, width: right - left, height: bottom - top } }
 }
@@ -65,6 +77,7 @@ export function buildPageLayout(manifest: PageManifest): Layout {
       ...(unchanged === undefined ? {} : { unchanged }),
       ...(placed === undefined ? {} : { placed }),
     })),
+    manifest.sections,
   )
 }
 
@@ -122,7 +135,7 @@ export function pageInView(boards: Rect[], view: View, size: Size, before: boole
 /** The screen height a frame name needs above the frame. */
 export const NAME_HEIGHT = 20
 /** At this room a name fits down to the smallest scale that shows names. */
-const MAX_NAME_ROOM = NAME_HEIGHT / LABELS_MIN_SCALE
+export const MAX_NAME_ROOM = NAME_HEIGHT / LABELS_MIN_SCALE
 
 /**
  * The free height above each board, in world units: up to the board or section above it, or to the
@@ -134,7 +147,7 @@ export function nameRooms(
 ): Map<string, number> {
   const rooms = new Map<string, number>()
   for (const board of boards) {
-    let room = MAX_NAME_ROOM
+    let room = Infinity
     const beside = (other: Rect) =>
       other.x < board.x + board.width && other.x + other.width > board.x && other.y < board.y
     for (const other of boards) {
