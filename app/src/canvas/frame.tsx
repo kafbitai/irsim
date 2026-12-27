@@ -5,7 +5,7 @@ import { deviceBodyOf } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
 import { BOARD_FRAME } from './board-frame'
 import { storageName } from './board-storage'
-import { DeviceBody } from './device-body'
+import { applyScreenColor, DeviceBody } from './device-body'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
@@ -91,6 +91,7 @@ export const Frame = memo(function Frame({
   // Interacting is Play on the canvas: the frame is live, outlined in blue, and has a Stop chip.
   const playing = interacting
   const frame = useRef<HTMLIFrameElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const [focused, setFocused] = useState(false)
   const [staleRev, setStaleRev] = useState<number | null>(null)
   const onStale = useCallback(
@@ -118,6 +119,16 @@ export const Frame = memo(function Frame({
     if (playing && ready) frame.current?.contentWindow?.focus()
   }, [playing, ready])
   const body = deviceBodyOf(board.device, board.width, board.height, board.turn)
+  const sampleEdge: 'top' | 'left' = body?.slim ? 'left' : 'top'
+  const onThumbLoaded = useCallback(
+    (image: HTMLImageElement) => {
+      applyScreenColor(bodyRef.current, board.name, board.hash, sampleEdge, image)
+    },
+    [board.name, board.hash, sampleEdge],
+  )
+  useEffect(() => {
+    if (body) applyScreenColor(bodyRef.current, board.name, board.hash, sampleEdge)
+  }, [body, board.name, board.hash, sampleEdge])
   const screen = (
     <div
       className={`relative size-full overflow-clip ${
@@ -139,6 +150,7 @@ export const Frame = memo(function Frame({
         onStale={onStale}
         onQueued={onThumbQueued}
         onCopyError={onCopyThumbError}
+        onImageLoaded={onThumbLoaded}
       />
       {mounted ? (
         <iframe
@@ -311,6 +323,7 @@ export const Frame = memo(function Frame({
       </div>
       {body ? (
         <DeviceBody
+          bodyRef={bodyRef}
           body={body}
           width={board.width}
           height={board.height}

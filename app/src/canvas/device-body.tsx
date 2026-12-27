@@ -1,11 +1,80 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { DeviceBody as DeviceBodyGeometry } from '../lib/device-frame'
 
 const EDGE_MIX = 'color-mix(in srgb, var(--device-edge) 70%, var(--device))'
 const DECK_MIX = 'color-mix(in srgb, var(--device-edge) 72%, var(--device))'
 const EYE_MIX = 'color-mix(in srgb, var(--device-edge) 45%, var(--device))'
+
+const DARK_INK = '#14161a'
+const LIGHT_INK = '#ffffff'
+const DARK_LUM = 0.0077
+const DEFAULT_COLORS = { bg: '#ffffff', ink: DARK_INK }
+
+const screenColorCache = new Map<string, { bg: string; ink: string }>()
+
+const toLinear = (channel: number) => {
+  const c = channel / 255
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+
+export function inkForBackground(r: number, g: number, b: number): string {
+  const lum = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b)
+  const onWhite = 1.05 / (lum + 0.05)
+  const onDark = (lum + 0.05) / (DARK_LUM + 0.05)
+  return onWhite >= onDark ? LIGHT_INK : DARK_INK
+}
+
+export function sampleScreenColor(
+  image: HTMLImageElement,
+  name: string,
+  hash: string,
+  edge: 'top' | 'left',
+): { bg: string; ink: string } | null {
+  const key = `${name}\0${hash}\0${edge}`
+  const cached = screenColorCache.get(key)
+  if (cached) return cached
+  const iw = image.naturalWidth
+  const ih = image.naturalHeight
+  if (!iw || !ih) return null
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    const sx = edge === 'left' ? 0 : Math.floor(iw / 2)
+    const sy = edge === 'left' ? Math.floor(ih / 2) : 0
+    ctx.drawImage(image, sx, sy, 1, 1, 0, 0, 1, 1)
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+    if ((a ?? 0) === 0) return null
+    const color = {
+      bg: `rgb(${r}, ${g}, ${b})`,
+      ink: inkForBackground(r ?? 255, g ?? 255, b ?? 255),
+    }
+    screenColorCache.set(key, color)
+    return color
+  } catch {
+    return null
+  }
+}
+
+export function applyScreenColor(
+  element: HTMLElement | null,
+  name: string,
+  hash: string,
+  edge: 'top' | 'left',
+  image?: HTMLImageElement,
+) {
+  if (!element) return
+  const color = image
+    ? sampleScreenColor(image, name, hash, edge)
+    : (screenColorCache.get(`${name}\0${hash}\0${edge}`) ?? null)
+  const { bg, ink } = color ?? DEFAULT_COLORS
+  element.style.setProperty('--screen-bg', bg)
+  element.style.setProperty('--screen-ink', ink)
+}
 
 /**
  * Draws the device body outside the board box (width x height at 0,0) from `deviceBodyOf`.
@@ -13,6 +82,7 @@ const EYE_MIX = 'color-mix(in srgb, var(--device-edge) 45%, var(--device))'
  * the detailed shell for a plain outline without changing React state.
  */
 export function DeviceBody({
+  bodyRef,
   body,
   width,
   height,
@@ -20,6 +90,7 @@ export function DeviceBody({
   aura,
   children,
 }: {
+  bodyRef?: RefObject<HTMLDivElement | null>
   body: DeviceBodyGeometry
   width: number
   height: number
@@ -32,6 +103,7 @@ export function DeviceBody({
   const simpleRadius = spec.deck ? '10px 10px 0 0' : `${spec.r}px`
   return (
     <div
+      ref={bodyRef}
       dir="ltr"
       data-device-body={spec.id}
       data-device-turn={body.turned ? 'landscape' : undefined}
@@ -133,7 +205,7 @@ export function DeviceBody({
 
         {/* Glass area: status bar above the board, never covering it */}
         <div
-          className="pointer-events-auto absolute overflow-hidden bg-white device-simple:inset-0! device-simple:rounded-none!"
+          className="pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,#ffffff)] device-simple:inset-0! device-simple:rounded-none!"
           style={{
             left: glass.x,
             top: glass.y,
@@ -156,7 +228,7 @@ export function DeviceBody({
           {strip ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-white text-[15px] font-semibold text-[#14161a] tabular-nums device-simple:hidden"
+              className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-[var(--screen-bg,#ffffff)] text-[15px] font-semibold text-[var(--screen-ink,#14161a)] tabular-nums device-simple:hidden"
               style={{
                 height: strip.height,
                 paddingLeft: strip.pad,

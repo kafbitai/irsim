@@ -125,6 +125,7 @@ export const Thumbnail = memo(function Thumbnail({
   onStale,
   onQueued,
   onCopyError,
+  onImageLoaded,
 }: {
   name: string
   hash: string
@@ -136,6 +137,7 @@ export const Thumbnail = memo(function Thumbnail({
   onStale: (rev: number, stale: boolean) => void
   onQueued: (name: string, waiting: boolean) => void
   onCopyError: (name: string, reason: string) => void
+  onImageLoaded?: ((image: HTMLImageElement) => void) | undefined
 }) {
   const [seen, setSeen] = useState<Seen | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -167,6 +169,7 @@ export const Thumbnail = memo(function Thumbnail({
     if (!current(event.currentTarget)) return
     retried.current = null
     setSeen({ url, status: 'loaded' })
+    onImageLoaded?.(event.currentTarget)
     void fetch(url)
       .then((response) => {
         const stale = response.headers.get('X-Thumb-Stale') === '1'
