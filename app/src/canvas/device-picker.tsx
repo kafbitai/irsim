@@ -1,7 +1,7 @@
 'use client'
 
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import {
   type Device,
   DEVICE_LIST,
@@ -41,8 +41,18 @@ export function DevicePreview({
   const h = Math.round((turned ? spec.width : spec.height) * scale)
   const r = Math.max(2, Math.round(spec.r * scale))
   const deckW = spec.deck ? Math.round(w * 1.15) : 0
-  const camW = turned ? 2 : spec.cam === 'pill' ? Math.max(6, Math.round(130 * scale)) : spec.cam === 'hole' ? Math.max(2, Math.round(40 * scale)) : 0
-  const camH = turned ? (spec.cam === 'pill' ? Math.max(6, Math.round(130 * scale)) : Math.max(2, Math.round(40 * scale))) : Math.max(2, Math.round(40 * scale))
+  const camW = turned
+    ? 2
+    : spec.cam === 'pill'
+      ? Math.max(6, Math.round(130 * scale))
+      : spec.cam === 'hole'
+        ? Math.max(2, Math.round(40 * scale))
+        : 0
+  const camH = turned
+    ? spec.cam === 'pill'
+      ? Math.max(6, Math.round(130 * scale))
+      : Math.max(2, Math.round(40 * scale))
+    : Math.max(2, Math.round(40 * scale))
   return (
     <span aria-hidden="true" className="relative inline-flex flex-col items-center">
       <span
@@ -60,8 +70,16 @@ export function DevicePreview({
               width: camW,
               height: camH,
               ...(turned
-                ? { left: Math.max(2, Math.round(60 * scale)), top: '50%', transform: 'translate(-50%, -50%)' }
-                : { top: Math.max(2, Math.round(60 * scale)), left: '50%', transform: 'translate(-50%, -50%)' }),
+                ? {
+                    left: Math.max(2, Math.round(60 * scale)),
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)',
+                  }
+                : {
+                    top: Math.max(2, Math.round(60 * scale)),
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                  }),
             }}
           />
         ) : null}
@@ -70,10 +88,7 @@ export function DevicePreview({
         ) : null}
       </span>
       {spec.deck ? (
-        <span
-          className="block h-[3px] rounded-b-[2px] bg-foreground"
-          style={{ width: deckW }}
-        >
+        <span className="block h-[3px] rounded-b-[2px] bg-foreground" style={{ width: deckW }}>
           <span className="mx-auto block h-[1.5px] w-3 rounded-b bg-muted-foreground/70" />
         </span>
       ) : null}
@@ -91,14 +106,27 @@ function OrientationToggle({
   large: boolean
 }) {
   const h = large ? 'h-10' : 'h-[26px]'
+  const refs = useRef<Partial<Record<'portrait' | 'landscape', HTMLButtonElement | null>>>({})
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const next = orientation === 'portrait' ? 'landscape' : 'portrait'
+    onChange(next)
+    refs.current[next]?.focus()
+  }
   const item = (value: 'portrait' | 'landscape', label: string) => {
     const active = orientation === value
     return (
       <button
+        ref={(node) => {
+          refs.current[value] = node
+        }}
         type="button"
         role="radio"
         aria-checked={active}
+        tabIndex={active ? 0 : -1}
         onClick={() => onChange(value)}
+        onKeyDown={onKeyDown}
         className={`m-0 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-ring ${h} ${
           active
             ? 'bg-secondary font-semibold text-foreground'
@@ -152,11 +180,12 @@ function PickerPanel({
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(
     initialTurn === 'landscape' ? 'landscape' : 'portrait',
   )
-  const tileRefs = useRef<(HTMLButtonElement | null)[]>([])
   const selectedIndex = Math.max(
     0,
     DEVICE_LIST.findIndex((item) => item.id === selected),
   )
+  const [focusedIndex, setFocusedIndex] = useState(selectedIndex)
+  const tileRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   useEffect(() => {
     tileRefs.current[selectedIndex]?.focus()
@@ -167,8 +196,10 @@ function PickerPanel({
   const onGridKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
     let next = -1
     if (event.key === 'ArrowRight') next = (index + 1) % DEVICE_LIST.length
-    else if (event.key === 'ArrowLeft') next = (index - 1 + DEVICE_LIST.length) % DEVICE_LIST.length
-    else if (event.key === 'ArrowDown') next = Math.min(DEVICE_LIST.length - 1, index + GRID_COLUMNS)
+    else if (event.key === 'ArrowLeft')
+      next = (index - 1 + DEVICE_LIST.length) % DEVICE_LIST.length
+    else if (event.key === 'ArrowDown')
+      next = Math.min(DEVICE_LIST.length - 1, index + GRID_COLUMNS)
     else if (event.key === 'ArrowUp') next = Math.max(0, index - GRID_COLUMNS)
     else if (event.key === 'Home') next = 0
     else if (event.key === 'End') next = DEVICE_LIST.length - 1
@@ -180,6 +211,7 @@ function PickerPanel({
     }
     if (next !== -1) {
       event.preventDefault()
+      setFocusedIndex(next)
       tileRefs.current[next]?.focus()
     }
   }
@@ -188,8 +220,6 @@ function PickerPanel({
     <div
       dir="ltr"
       lang="en"
-      role="dialog"
-      aria-label="Device"
       className={
         sheet
           ? 'box-border w-full rounded-t-[14px] bg-popover px-2 pt-2 pb-4 text-popover-foreground shadow-[0_-14px_36px_rgba(20,22,26,0.18)]'
@@ -224,6 +254,8 @@ function PickerPanel({
               role="radio"
               aria-checked={isSelected}
               aria-label={`${item.label}, ${note}`}
+              tabIndex={index === focusedIndex ? 0 : -1}
+              onFocus={() => setFocusedIndex(index)}
               onClick={() => {
                 onPick(item.id, turn)
                 onClose()
@@ -256,7 +288,8 @@ function PickerPanel({
 
 /**
  * The Device row and picker in the Inspector. Opens as a Popover on desktop/tablet
- * and as a bottom sheet on a phone.
+ * and as a modal bottom sheet (Radix Dialog) on a phone so focus stays trapped, the
+ * page behind is inert, Escape closes, and focus returns to the trigger row.
  */
 export function DevicePicker({
   device,
@@ -283,24 +316,13 @@ export function DevicePicker({
       ? `${width} × ${height}, landscape`
       : `${width} × ${height}`
   const previewScale =
-    device === 'laptop' ? 0.018 : device === 'none' ? 0.034 : device === 'tablet' || device === 'fold-open' ? 0.028 : 0.038
-
-  const closeSheet = () => {
-    setOpen(false)
-    requestAnimationFrame(() => triggerRef.current?.focus())
-  }
-
-  useEffect(() => {
-    if (!isPhone || !open) return
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        closeSheet()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isPhone, open])
+    device === 'laptop'
+      ? 0.018
+      : device === 'none'
+        ? 0.034
+        : device === 'tablet' || device === 'fold-open'
+          ? 0.028
+          : 0.038
 
   const trigger = (
     <button
@@ -309,7 +331,6 @@ export function DevicePicker({
       aria-label={`Change the device ${label}`}
       aria-haspopup="dialog"
       aria-expanded={open}
-      onClick={isPhone ? () => setOpen(true) : undefined}
       className={`m-0 -mx-2 flex min-h-[52px] w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-[10px] border-0 ps-2 pe-1 text-start text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring ${
         open ? 'bg-secondary' : 'bg-transparent'
       }`}
@@ -331,30 +352,30 @@ export function DevicePicker({
     <section aria-label="Device" className="flex flex-col gap-1">
       <h3 className="m-0 text-xs font-normal text-muted-foreground">Device</h3>
       {isPhone ? (
-        <>
-          {trigger}
-          {open && typeof document !== 'undefined'
-            ? createPortal(
-                <div className="fixed inset-0 z-dialog flex flex-col justify-end">
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-black/35"
-                    onClick={closeSheet}
-                  />
-                  <div className="relative z-10 max-h-[85dvh] overflow-y-auto">
-                    <PickerPanel
-                      selected={device}
-                      initialTurn={turn}
-                      sheet
-                      onPick={onPick}
-                      onClose={closeSheet}
-                    />
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
-        </>
+        <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+          <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="fixed inset-0 z-dialog bg-black/35" />
+            <DialogPrimitive.Content
+              aria-label="Device"
+              aria-describedby={undefined}
+              className="fixed inset-x-0 bottom-0 z-dialog max-h-[85dvh] overflow-y-auto outline-none"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault()
+                triggerRef.current?.focus()
+              }}
+            >
+              <DialogPrimitive.Title className="sr-only">Device</DialogPrimitive.Title>
+              <PickerPanel
+                selected={device}
+                initialTurn={turn}
+                sheet
+                onPick={onPick}
+                onClose={() => setOpen(false)}
+              />
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
