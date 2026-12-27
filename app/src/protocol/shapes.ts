@@ -6,7 +6,8 @@ const point = object({ x: number(), y: number() })
 const element = object({ tag: text(), path: text(), text: text() })
 const images = () => list(id(), { maxItems: 4 })
 const agent = oneOf('claude-code', 'codex', 'opencode', 'pi', 'command-code', 'antigravity', 'other')
-const device = oneOf('phone', 'tablet', 'none')
+const device = oneOf('phone-small', 'phone', 'phone-large', 'android', 'fold-closed', 'fold-open', 'tablet', 'laptop', 'none')
+const turn = oneOf('landscape')
 const color = oneOf('gray', 'blue', 'green', 'amber', 'purple', 'red')
 const layout = object(
   { mode: oneOf('wrap', 'grid', 'free', 'row', 'column', 'flow') },
@@ -52,6 +53,8 @@ export const board = object(
     usedBy: list(text()),
     device,
     deviceFlag: device,
+    turn,
+    fileSize: object({ width: number(), height: number() }),
     section: text(),
     variantOf: text(),
     variantLabel: text(),
@@ -71,6 +74,7 @@ const boardEdit = object(
     ...area,
     section: nullable(text()),
     device: nullable(device),
+    turn: nullable(turn),
     placed: nullable(oneOf('hand')),
     placedAt: point,
   },

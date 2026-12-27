@@ -1,4 +1,4 @@
-import type { Device } from '../lib/device-frame'
+import type { Device, DeviceTurn } from '../lib/device-frame'
 import type { PageManifest } from './types'
 
 export const MIN_SCALE = 0.02
@@ -23,6 +23,8 @@ export type PlacedBoard = Rect & {
   fill?: boolean
   device?: Device
   deviceFlag?: Device
+  turn?: DeviceTurn
+  fileSize?: { width: number; height: number }
   section?: string | undefined
   unchanged?: boolean | undefined
   placed?: 'hand' | undefined
@@ -49,7 +51,7 @@ export function layoutOf(boards: PlacedBoard[]): Layout {
 /** Positions come from the manifest, already page-local. */
 export function buildPageLayout(manifest: PageManifest): Layout {
   return layoutOf(
-    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, section, unchanged, placed }) => ({
+    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, turn, fileSize, section, unchanged, placed }) => ({
       name,
       title,
       hash,
@@ -61,6 +63,8 @@ export function buildPageLayout(manifest: PageManifest): Layout {
       height,
       ...(device === undefined ? {} : { device }),
       ...(deviceFlag === undefined ? {} : { deviceFlag }),
+      ...(turn === undefined ? {} : { turn }),
+      ...(fileSize === undefined ? {} : { fileSize }),
       ...(section === undefined ? {} : { section }),
       ...(unchanged === undefined ? {} : { unchanged }),
       ...(placed === undefined ? {} : { placed }),

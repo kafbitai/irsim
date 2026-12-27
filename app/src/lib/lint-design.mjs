@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
+import { DEVICE_ERROR, isDevice, isTurn } from './device-frame.mjs'
 import { lintDesignRules } from './design-rules.mjs'
 import { lintBoardLinks } from './link-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
@@ -213,6 +214,12 @@ const lintCanvas = (designDir, boards, frames, add) => {
         } else if (key === 'height' && board[key] < MIN_HEIGHT) {
           add('warning', file, `${spot}.${key}`, 'board-rect', `height is under ${MIN_HEIGHT}, the smallest size a resize on the canvas allows`, `set height to ${MIN_HEIGHT} or more unless the board is a small part`)
         }
+      }
+      if (board.device !== undefined && !isDevice(board.device)) {
+        add('error', file, `${spot}.device`, 'board-device', `device ${DEVICE_ERROR}`, 'set a known device id or remove the device field')
+      }
+      if (board.turn !== undefined && !isTurn(board.turn)) {
+        add('error', file, `${spot}.turn`, 'board-turn', 'turn must be "landscape" when set', 'set turn to "landscape" or remove the turn field')
       }
       if (board.section !== undefined && !sectionIds.has(board.section)) {
         add('error', file, `${spot}.section`, 'section-missing', `section ${JSON.stringify(board.section)} is not in the sections of page ${page.id}`, 'add the section to the page or remove the board section')
