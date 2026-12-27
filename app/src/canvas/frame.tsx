@@ -4,7 +4,8 @@ import { type FocusEvent, memo, useCallback, useEffect, useMemo, useRef, useStat
 import { GAP } from '../lib/board-placement.mjs'
 import { deviceBodyOf } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
-import { BOARD_FRAME } from './board-frame'
+import { BOARD_FRAME, postToFrame } from './board-frame'
+import { isTouchDevice } from './touch'
 import { storageName } from './board-storage'
 import { CLUSTER_NAME_ROOM } from './clusters'
 import { applyScreenColor, DeviceBody } from './device-body'
@@ -123,6 +124,14 @@ export const Frame = memo(function Frame({
   useEffect(() => {
     if (playing && ready) frame.current?.contentWindow?.focus()
   }, [playing, ready])
+  useEffect(() => {
+    if (!ready || !isTouchDevice(board.device)) return
+    postToFrame(frame.current?.contentWindow, {
+      type: 'touch',
+      on: playing && !commenting,
+      drag: playing && !commenting,
+    })
+  }, [playing, commenting, ready, board.device])
   const body = useMemo(
     () => deviceBodyOf(board.device, board.width, board.height, board.turn),
     [board.device, board.width, board.height, board.turn],
