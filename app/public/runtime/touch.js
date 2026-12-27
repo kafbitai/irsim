@@ -273,8 +273,45 @@ const attachTouch = (options) => {
   shield.style.cssText = SHIELD
   doc.body.appendChild(shield)
 
-  // Keep shield and dot in the top layer so they cover open popovers.
+  // Track open popovers and modal dialogs so shield and dot live inside the topmost one.
+  // Top-layer popover promotion keeps them immune to transform, overflow and contain clipping,
+  // while DOM placement keeps real presses inside the overlay (no premature light-dismiss or inert).
+  /** @type {HTMLElement[]} */
+  const overlayStack = []
+  const isOwnOverlay = (/** @type {EventTarget | null} */ el) => el === shield || el === dot
+  const isOpenOverlay = (/** @type {Element | null} */ el) => {
+    if (!(el instanceof HTMLElement) || !el.isConnected || isOwnOverlay(el)) return false
+    try {
+      if (el.matches(':popover-open')) return true
+    } catch {
+      // Ignore browsers without :popover-open.
+    }
+    try {
+      if (el instanceof HTMLDialogElement && el.open && el.matches(':modal')) return true
+    } catch {
+      // Ignore browsers without :modal.
+    }
+    return false
+  }
+  const syncOverlayStack = () => {
+    for (let i = overlayStack.length - 1; i >= 0; i--) {
+      if (!isOpenOverlay(overlayStack[i])) overlayStack.splice(i, 1)
+    }
+  }
+  /** @returns {HTMLElement | null} */
+  const topmostOverlay = () => {
+    syncOverlayStack()
+    return overlayStack.length > 0 ? overlayStack[overlayStack.length - 1] : null
+  }
+  const isAutoPopover = (/** @type {HTMLElement} */ el) => {
+    if (!el.hasAttribute('popover')) return false
+    const attr = (el.getAttribute('popover') ?? '').trim().toLowerCase()
+    return attr === '' || attr === 'auto'
+  }
   const promoteTopLayer = () => {
+    const host = topmostOverlay() ?? doc.body
+    if (shield.parentNode !== host) host.appendChild(shield)
+    if (dot.parentNode !== host) host.appendChild(dot)
     for (const el of [shield, dot]) {
       if (typeof el.showPopover !== 'function') continue
       try {
@@ -286,14 +323,52 @@ const attachTouch = (options) => {
       }
     }
   }
+  const registerOverlay = (/** @type {HTMLElement} */ el) => {
+    if (isOwnOverlay(el)) return
+    const idx = overlayStack.indexOf(el)
+    if (idx !== -1) overlayStack.splice(idx, 1)
+    overlayStack.push(el)
+    promoteTopLayer()
+  }
+  const seedOverlays = () => {
+    for (const el of doc.querySelectorAll('[popover], dialog')) {
+      if (el instanceof HTMLElement && isOpenOverlay(el)) registerOverlay(el)
+    }
+  }
+  seedOverlays()
   promoteTopLayer()
   const onToggle = (/** @type {Event} */ event) => {
     const target = event.target
-    if (target === shield || target === dot) return
-    if (target instanceof HTMLElement && target.matches(':popover-open')) {
+    if (!(target instanceof HTMLElement) || isOwnOverlay(target)) return
+    if (isOpenOverlay(target)) {
+      registerOverlay(target)
+    } else {
+      const idx = overlayStack.indexOf(target)
+      if (idx !== -1) overlayStack.splice(idx, 1)
       promoteTopLayer()
     }
   }
+  const dialogObserver = new MutationObserver((records) => {
+    let changed = false
+    for (const rec of records) {
+      const target = rec.target
+      if (!(target instanceof HTMLDialogElement)) continue
+      if (isOpenOverlay(target)) {
+        if (!overlayStack.includes(target)) {
+          overlayStack.push(target)
+          changed = true
+        }
+      } else {
+        const idx = overlayStack.indexOf(target)
+        if (idx !== -1) {
+          overlayStack.splice(idx, 1)
+          changed = true
+        }
+      }
+    }
+    if (changed) promoteTopLayer()
+  })
+  dialogObserver.observe(root, { subtree: true, attributes: true, attributeFilter: ['open'] })
 
   /** @param {import('./touch-physics.js').Edge} edge */
   const showGlow = (edge) => {
@@ -701,6 +776,24 @@ const attachTouch = (options) => {
       return
     }
 
+    // Handle light-dismiss for auto popovers when the tapped target is outside them.
+    const activeOverlay = topmostOverlay()
+    if (activeOverlay && isAutoPopover(activeOverlay) && !activeOverlay.contains(g.target)) {
+      for (let i = overlayStack.length - 1; i >= 0; i--) {
+        const ov = overlayStack[i]
+        if (ov.contains(g.target)) break
+        if (!isAutoPopover(ov)) break
+        overlayStack.splice(i, 1)
+        try {
+          ov.hidePopover?.()
+        } catch {
+          // Ignore if already closed.
+        }
+      }
+      promoteTopLayer()
+      return
+    }
+
     // Tap sequence: pointerup, touchend, optional mouse events, focus, optional click & dblclick.
     firePointer(g.target, 'pointerup', event.clientX, event.clientY, false)
     const tEndOk = fireTouch(g.target, 'touchend', event.clientX, event.clientY, false)
@@ -801,6 +894,7 @@ const attachTouch = (options) => {
     }
     shield.removeEventListener('wheel', onShieldWheel)
     doc.removeEventListener('toggle', onToggle, true)
+    dialogObserver.disconnect()
     shield.remove()
     style.remove()
     dot.remove()
