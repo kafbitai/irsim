@@ -368,7 +368,7 @@ function Groups({
       ) : (
         <>
           <div className="mb-6">
-            <AgentComposer page="" scope={{ kind: 'none' }} size="slim" sessionNote={false} sessionPicker={sessionPicker} />
+            <AgentComposer page="" scope={{ kind: 'none' }} sessionNote={false} sessionPicker={sessionPicker} />
           </div>
           <UpdateNotice className="mb-6 max-w-sm" />
         </>
