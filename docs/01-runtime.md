@@ -198,6 +198,38 @@ viewport as a chip, and shows "Viewing at ..." while Play is at that size. Click
 the canvas opens the board in Play at the stored viewport and scrolls to the element. Esc leaves
 comment mode first, then ends Play.
 
+## Touch simulation
+
+In Play (full screen on a touch preset or Touch on, and on the canvas for phone, tablet and fold
+devices), `touch.js` and `touch-physics.js` put a transparent fixed shield over the board document
+and turn desktop mouse input into phone-like gestures:
+
+- **Simulated:**
+  - Hover is suppressed while the mouse moves without a press (no CSS `:hover`, `title` tooltips,
+    `mouseenter`, `mouseover` or `pointermove` on the board).
+  - Press dispatches `pointerdown` (`pointerType: "touch"`, `isPrimary: true`) and `touchstart` to
+    the element beneath the shield via `elementsFromPoint`.
+  - Tap (under 10 px movement, under 500 ms) dispatches `pointerup`, `touchend`, mouse events,
+    focus, and `click`, opening `<select>` with `showPicker()` and cutting a hole in the shield
+    over a focused text field so caret, selection and keyboard work. Range inputs update from drag.
+  - Drag past 10 px locks to the dominant axis, cancels the press (`pointercancel`, `touchcancel`),
+    scrolls the innermost container with room (including RTL) without chaining to an outer scroller
+    during the same gesture, and respects `preventDefault()` on `touchstart`/`touchmove` and CSS
+    `touch-action`.
+  - Release continues scrolling with exponential momentum (velocity from the last 100 ms, decay
+    time constant 325 ms, stopping under 0.02 px/ms). A new press stops momentum without clicking.
+    `scroll-snap` containers stop momentum so the browser snaps.
+  - Reaching the edge of the page shows a soft fading glow without shifting layout. With
+    `prefers-reduced-motion: reduce`, momentum and glow are disabled.
+  - Long press (500 ms) dispatches `contextmenu` without a click. Two taps within 300 ms also
+    dispatch `dblclick`.
+  - Real touch input (`pointerType: "touch"`) drops the shield so native touch goes straight through.
+  - Comment mode passes `drag: false` so `pick.js` keeps receiving real pointer and mouse events.
+- **Not simulated:**
+  - Media queries `(hover: none)` and `(pointer: coarse)` still report the host desktop browser.
+  - `navigator.userAgent` and `devicePixelRatio` are unchanged.
+  - Synthetic pointer, touch and mouse events have `isTrusted: false`.
+
 ## Limits, deliberately
 
 - No `else` branch, no expression language, no host component protocol beyond the five tags.
