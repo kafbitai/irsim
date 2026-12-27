@@ -1,0 +1,207 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import type { DeviceBody as DeviceBodyGeometry } from '../lib/device-frame'
+
+const EDGE_MIX = 'color-mix(in srgb, var(--device-edge) 70%, var(--device))'
+const DECK_MIX = 'color-mix(in srgb, var(--device-edge) 72%, var(--device))'
+const EYE_MIX = 'color-mix(in srgb, var(--device-edge) 45%, var(--device))'
+
+/**
+ * Draws the device body outside the board box (width x height at 0,0) from `deviceBodyOf`.
+ * CSS-only, no images, no brand logos. Below 25% zoom (`--k < 0.25`) a container query swaps
+ * the detailed shell for a plain outline without changing React state.
+ */
+export function DeviceBody({
+  body,
+  width,
+  height,
+  playing,
+  aura,
+  children,
+}: {
+  body: DeviceBodyGeometry
+  width: number
+  height: number
+  playing: boolean
+  aura: ReactNode
+  children: ReactNode
+}) {
+  const { spec, shell, shellRadius, glass, glassRadius, deck, keys, cam, eye, strip, hinge, ring } =
+    body
+  const simpleRadius = spec.deck ? '10px 10px 0 0' : `${spec.r}px`
+  return (
+    <div
+      data-device-body={spec.id}
+      data-device-turn={body.turned ? 'landscape' : undefined}
+      className="device-zoom pointer-events-none absolute start-0 top-0"
+      style={{ width: 'calc(var(--k, 1) * 100px)', height: 0 }}
+    >
+      <div className="relative" style={{ width, height }}>
+        {/* Full detail shell (hidden below 25% zoom) */}
+        <div aria-hidden="true" className="device-simple:hidden">
+          {keys.map((key, index) => (
+            <div
+              key={index}
+              className="absolute rounded-[3px]"
+              style={{
+                left: key.x,
+                top: key.y,
+                width: key.width,
+                height: key.height,
+                background: EDGE_MIX,
+              }}
+            />
+          ))}
+          {deck ? (
+            <div
+              className="absolute"
+              style={{
+                left: deck.x,
+                top: deck.y,
+                width: deck.width,
+                height: deck.height,
+                borderRadius: '4px 4px 28px 28px',
+                background: `linear-gradient(var(--device-edge), ${DECK_MIX})`,
+                boxShadow: '0 34px 50px -18px var(--device-glow)',
+              }}
+            >
+              <div
+                className="mx-auto h-[40%] w-[220px] rounded-b-[12px]"
+                style={{ background: DECK_MIX }}
+              />
+            </div>
+          ) : null}
+          <div
+            className={`absolute box-border border-device-edge bg-device ${
+              playing ? 'outline-2 outline-play-solid outline-solid' : ''
+            }`}
+            style={{
+              left: shell.x,
+              top: shell.y,
+              width: shell.width,
+              height: shell.height,
+              borderWidth: ring,
+              borderStyle: 'solid',
+              borderRadius: shellRadius,
+              boxShadow:
+                'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 60px -28px var(--device-glow), 0 8px 18px -8px var(--device-glow)',
+            }}
+          />
+          {eye ? (
+            <div
+              className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                left: eye.x,
+                top: eye.y,
+                background: EYE_MIX,
+              }}
+            />
+          ) : null}
+        </div>
+
+        {/* Simple outline (shown only below 25% zoom) */}
+        <div aria-hidden="true" className="hidden device-simple:block">
+          {deck ? (
+            <div
+              className="absolute bg-device"
+              style={{
+                left: deck.x,
+                top: height,
+                width: deck.width,
+                height: 16,
+                borderRadius: '4px 4px 16px 16px',
+              }}
+            />
+          ) : null}
+          <div
+            className={`absolute box-border border-device-edge bg-device ${
+              playing ? 'outline-2 outline-play-solid outline-solid' : ''
+            }`}
+            style={{
+              left: 'calc(-3px * var(--inv, 1))',
+              top: 'calc(-3px * var(--inv, 1))',
+              width: 'calc(100% + 6px * var(--inv, 1))',
+              height: 'calc(100% + 6px * var(--inv, 1))',
+              borderWidth: 'calc(1px * var(--inv, 1))',
+              borderStyle: 'solid',
+              borderRadius: simpleRadius,
+            }}
+          />
+        </div>
+
+        {/* Glass area: status bar above the board, never covering it */}
+        <div
+          className="pointer-events-auto absolute overflow-hidden bg-white device-simple:inset-0! device-simple:rounded-none!"
+          style={{
+            left: glass.x,
+            top: glass.y,
+            width: glass.width,
+            height: glass.height,
+            borderRadius: glassRadius,
+          }}
+        >
+          <div
+            className="absolute device-simple:inset-0!"
+            style={{
+              left: body.left,
+              top: body.top,
+              width,
+              height,
+            }}
+          >
+            {children}
+          </div>
+          {strip ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-white text-[15px] font-semibold text-[#14161a] tabular-nums device-simple:hidden"
+              style={{
+                height: strip.height,
+                paddingLeft: strip.pad,
+                paddingRight: strip.pad,
+              }}
+            >
+              <span>10:24</span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg width="17" height="13" viewBox="0 0 17 13" fill="currentColor" aria-hidden="true">
+                  <rect x="0" y="8" width="3" height="5" rx="1" />
+                  <rect x="4.6" y="5.5" width="3" height="7.5" rx="1" />
+                  <rect x="9.2" y="3" width="3" height="10" rx="1" />
+                  <rect x="13.8" y="0" width="3" height="13" rx="1" opacity="0.35" />
+                </svg>
+                <svg width="25" height="13" viewBox="0 0 25 13" fill="none" aria-hidden="true">
+                  <rect x="0.5" y="0.5" width="21" height="12" rx="3.5" stroke="currentColor" opacity="0.5" />
+                  <rect x="2" y="2" width="14" height="9" rx="2" fill="currentColor" />
+                  <path d="M23 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5" />
+                </svg>
+              </span>
+            </div>
+          ) : null}
+          {cam ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-1/2 rounded-[40px] bg-device device-simple:hidden"
+              style={{
+                left: cam.x,
+                top: cam.y,
+                width: cam.width,
+                height: cam.height,
+              }}
+            />
+          ) : null}
+          {hinge ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-1/2 z-[3] -ml-[7px] w-[14px] device-simple:hidden"
+              style={{
+                background: 'linear-gradient(90deg, transparent, rgba(20,22,26,0.09), transparent)',
+              }}
+            />
+          ) : null}
+        </div>
+        {aura}
+      </div>
+    </div>
+  )
+}

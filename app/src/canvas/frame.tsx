@@ -1,10 +1,11 @@
 'use client'
 
 import { type FocusEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
-import { BEZEL } from '../lib/device-frame'
+import { deviceBodyOf } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
 import { BOARD_FRAME } from './board-frame'
 import { storageName } from './board-storage'
+import { DeviceBody } from './device-body'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
@@ -116,18 +117,16 @@ export const Frame = memo(function Frame({
   useEffect(() => {
     if (playing && ready) frame.current?.contentWindow?.focus()
   }, [playing, ready])
-  const device = board.device === 'phone' || board.device === 'tablet' ? board.device : 'none'
-  const bezel = device === 'none' ? null : BEZEL[device]
+  const body = deviceBodyOf(board.device, board.width, board.height, board.turn)
   const screen = (
     <div
       className={`relative size-full overflow-clip ${
-        bezel
+        body
           ? ''
           : playing
             ? 'rounded-xl outline outline-2 outline-play-solid'
             : 'rounded-xl outline outline-1 outline-border'
       }`}
-      style={bezel ? { borderRadius: bezel.screen } : undefined}
     >
       <Thumbnail
         name={board.name}
@@ -173,9 +172,10 @@ export const Frame = memo(function Frame({
   const onNameBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
   }
+  const titleOffset = body?.titleOffset ?? 0
   const nameBox = {
-    bottom: bezel ? `calc(100% + ${bezel.top + 1}px)` : '100%',
-    blockSize: `calc(var(--k, 1) * ${bezel ? Math.max(0, room - bezel.top - 1) : room}px)`,
+    bottom: body ? `calc(100% + ${titleOffset}px)` : '100%',
+    blockSize: `calc(var(--k, 1) * ${body ? Math.max(0, room - titleOffset) : room}px)`,
     inlineSize: 'calc(var(--k, 1) * 100%)',
     transform: 'scale(var(--inv, 1))',
   }
@@ -309,51 +309,32 @@ export const Frame = memo(function Frame({
         </div>
       ) : null}
       </div>
-      {bezel ? (
-        <div
-          className={`absolute box-content border border-device-edge bg-device ${
-            playing ? 'outline-2 outline-play-solid outline-solid' : ''
-          }`}
-          style={{
-            left: -(bezel.side + 1),
-            top: -(bezel.top + 1),
-            width: board.width,
-            height: board.height,
-            padding: `${bezel.top}px ${bezel.side}px ${bezel.bottom}px ${bezel.side}px`,
-            borderRadius: bezel.outer,
-          }}
+      {body ? (
+        <DeviceBody
+          body={body}
+          width={board.width}
+          height={board.height}
+          playing={playing}
+          aura={
+            notChanged ? (
+              <div
+                className="aura"
+                style={{
+                  inset: 'auto',
+                  left: body.outer.x - 4,
+                  top: body.outer.y - 4,
+                  width: body.outer.width + 8,
+                  height: body.outer.height + 8,
+                  borderRadius: body.outer.radius + 4,
+                }}
+                role="status"
+                aria-label="The agent is generating this variant"
+              />
+            ) : null
+          }
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 start-0 @container"
-            style={{ width: `calc(var(--k, 1) * ${board.width}px)` }}
-          >
-            <div
-              className="relative h-full @max-[200px]:hidden"
-              style={{ width: board.width + bezel.side * 2 }}
-            >
-              {device === 'phone' ? (
-                <>
-                  <div className="absolute top-[10px] left-1/2 h-2 w-[72px] -translate-x-1/2 rounded-[4px] bg-border-strong" />
-                  <div className="absolute bottom-2 left-1/2 h-1 w-[120px] -translate-x-1/2 rounded-[2px] bg-border-strong" />
-                </>
-              ) : board.width <= board.height ? (
-                <div className="absolute top-1.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-border-strong" />
-              ) : (
-                <div className="absolute top-1/2 left-1.5 size-1.5 -translate-y-1/2 rounded-full bg-border-strong" />
-              )}
-            </div>
-          </div>
           {screen}
-          {notChanged ? (
-            <div
-              className="aura"
-              style={{ borderRadius: bezel.outer + 4 }}
-              role="status"
-              aria-label="The agent is generating this variant"
-            />
-          ) : null}
-        </div>
+        </DeviceBody>
       ) : (
         <>
           {screen}
@@ -366,16 +347,16 @@ export const Frame = memo(function Frame({
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute hidden outline-pick peer-has-[[data-frame-title]:hover]:block peer-has-[[data-frame-title]:focus-visible]:block ${
-            bezel ? '' : 'inset-0 rounded-xl'
+            body ? '' : 'inset-0 rounded-xl'
           }`}
           style={{
-            ...(bezel
+            ...(body
               ? {
-                  left: -(bezel.side + 1),
-                  top: -(bezel.top + 1),
-                  width: board.width + (bezel.side + 1) * 2,
-                  height: board.height + bezel.top + bezel.bottom + 2,
-                  borderRadius: bezel.outer,
+                  left: body.outer.x,
+                  top: body.outer.y,
+                  width: body.outer.width,
+                  height: body.outer.height,
+                  borderRadius: body.outer.radius,
                 }
               : {}),
             outlineWidth: 'calc(2px * var(--inv, 1))',

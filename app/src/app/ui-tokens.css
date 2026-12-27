@@ -36,6 +36,7 @@
   --border-strong: #d6d7d2;
   --device: #14161a;
   --device-edge: #d6d7d2;
+  --device-glow: rgba(20, 22, 26, 0.34);
   --input: #8a8f98;
   --ring: #14161a;
   --duration-micro: 80ms;
