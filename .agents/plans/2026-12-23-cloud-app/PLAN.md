@@ -8,7 +8,7 @@ Every change is kept as a version that a person can compare and restore.
 
 The local app stays free, works without an account, and does not depend on the cloud.
 
-This is a plan. The owner answered nine decisions on 2026-12-25. The billing decisions are open. The build table says which pieces can start now.
+This is a plan. The owner answered nine decisions on 2026-12-25 and the five billing decisions on 2026-12-27. Exact price, deletion after read only, and what the first teams pay are open. The build table says which pieces can start now.
 
 ## Decisions
 
@@ -27,9 +27,19 @@ This is a plan. The owner answered nine decisions on 2026-12-25. The billing dec
 | Who can use the cloud when it opens | Anyone who pays | This plan had recommended teams invited by Kafbit, free. Billing must now exist before the first outside team. See "Billing" |
 | Pieces that need no answer | Start them | Pieces 3, 4, 5 and 6 |
 
+### Decided by the owner on 2026-12-27 (billing)
+
+| Topic | Decision | What follows |
+|---|---|---|
+| Seller (decision 1) | Polar as merchant of record | Polar hosts checkout, cards and invoices, collects sales tax and VAT, and handles payouts |
+| Billable people (decision 2) | Each Owner and Editor. Viewers are not billed | Our server computes the billable count and syncs it to Polar seats |
+| Trial (decision 3) | 14 day trial with a card | Polar recurring product trial with credit card required up front. No free plan |
+| Price (decision 4) | About 10 US dollars per person per month | Exact monthly and yearly amounts remain to be set in Polar |
+| Failed payment or cancellation (decision 5) | 14 days, then read only | Our server enforces the 14 day window for both cases. Deletion after read only is still open |
+
 ### Open
 
-**Billing.** Six decisions, in the section "Billing" below. Decisions 1 to 5 are needed before the billing piece starts, and decision 6 before the first outside team.
+**Billing details.** Exact price (monthly and yearly), whether a workspace is deleted after read only (and after how many days), and decision 6 (what the first teams pay). None of these blocks starting the billing code.
 
 ### Needed from the owner before the first deploy
 
@@ -38,7 +48,7 @@ This is a plan. The owner answered nine decisions on 2026-12-25. The billing dec
 - A second registered domain only for board content, for example a name ending in `usercontent`. A subdomain of the app domain is not enough separation.
 - An AWS account and a Cloudflare account for the project, and approval of about $54 a month (see Hosting).
 - Google and GitHub sign-in apps, and an email sending account.
-- An account with the payment provider, approved for payouts. Approval can take time and is outside our control, so it starts first. See "Billing".
+- A Polar account, approved for payouts. Approval can take time and is outside our control, so it starts first. See "Billing".
 
 ## What exists today
 
@@ -108,9 +118,9 @@ The cloud cannot reuse four things as they are:
 | Yjs and Hocuspocus | Yes | Drops. There is no live code editor |
 | Five roles, or one role | Both | Three roles: Owner, Editor, Viewer |
 | Visibility per page and per board | Yes | Later. Access is per workspace, plus share links |
-| Polar billing and seats | Yes | Holds, and moves before the first outside team. Provider and price are open, see "Billing" |
+| Polar billing and seats | Yes | Holds, and moves before the first outside team. Exact price and first-team discount are open, see "Billing" |
 | Cloud AI plan, credits, credit packs | Yes | Drops |
-| Cloud Free plan | Yes | Open, see billing decision 3 |
+| Cloud Free plan | Yes | Drops. A new team gets a 14 day trial with a card instead |
 | Cloud code in `ee/`, under the Kafbit Commercial License | Yes | Drops. The server is in a private repository |
 | Monorepo move of `app/`, `bin/` and `plugin/` | Yes | Drops. It would break every open branch for little gain |
 
@@ -372,16 +382,28 @@ What the design needs, whatever the owner decides:
 - Billing code is in the private repository. The canvas app and the engine know only "read only, because", which the protocol carries as a reason.
 - The local app has no plan, no price and no account.
 
-**Decisions for the owner**
+**Billing decisions**
 
-| | Question | Options | Recommendation and consequence |
+| | Question | Owner answer | Status |
 |---|---|---|---|
-| 1 | Who sells to the customer? | 1. Polar as the seller (merchant of record). 2. Paddle as the seller. 3. Kafbit itself, with a payment service such as Stripe. | **1.** Polar collects and pays sales tax and VAT, has team seats [P3] and trials [P4], and pays out in the countries it lists [P2]. Starter costs 5% and 50 cents a payment, and $20 a month lowers that to 3.8% and 40 cents [P1]. Paddle's public price is the same 5% and 50 cents [P5], and it is the second choice if Polar does not approve the account. With 3, Kafbit must handle tax in every country it sells to. |
-| 2 | What does a team pay for? | 1. Each Owner and Editor, with Viewers free. 2. One price per workspace. 3. One price per workspace that includes some people, then a price per extra person. | **1.** The price grows with the team, and a free Viewer lets a team show work to others. 2 is simplest, but a large team pays the same as a small one. 3 has the fairest start for a small team and is the hardest to explain. |
-| 3 | Can someone try it before paying? | 1. No trial: pay first, with money back within 14 days. 2. A 14 day trial that needs a card. 3. A trial without a card. 4. A small free plan. | **2.** A team sees its own boards in the cloud before it pays, and a card keeps most abuse away. 1 is the least work, but few teams pay for something they have not seen. 3 and 4 let anyone store files for free, so protection against abuse must be built first, and 4 also changes the answer "anyone who pays". |
-| 4 | What is the price? | 1. $5 a person a month, from the older plan. 2. About $10 a person a month. 3. Decide after talking to five teams. | **2, checked with 3 before the opening.** The $5 price assumed AI use with the customer's own key, and that is gone. The fixed 50 cents takes 15% of a $5 payment by a single person, and 10% of a $10 payment. Fixed costs are about $54 a month. A year costs ten months. Price is a value in the provider's settings, so building does not wait for the number, only for the unit in decision 2. |
-| 5 | What happens when a payment fails or a team cancels? | 1. 14 days of normal use after a failed payment, then read only, and deleted 90 days after that with two emails before. 2. Read only at once. 3. Read only for ever. | **1.** A card that expired does not stop a team's work. A team that cancels keeps full use to the end of the paid period, then the same steps apply. 3 stores files for ever for people who do not pay. |
-| 6 | Do the first teams pay the full price? | 1. Everyone pays the same. 2. The first teams get a code for a lower price for a year. 3. Kafbit invites a few teams for free to test, before the opening. | **1.** It needs nothing extra. 2 is a setting at the provider and can be added on any day. 3 gives feedback before money is involved, but it is not what the owner answered, so it happens only if the owner asks for it. |
+| 1 | Who sells to the customer? | Polar (merchant of record). Polar handles sales tax, VAT, checkout, cards and invoices. | Decided 2026-12-27 |
+| 2 | What does a team pay for? | Each Owner and Editor. Viewers are not billed. | Decided 2026-12-27 |
+| 3 | Can someone try it before paying? | A 14 day trial with a card. No free plan. | Decided 2026-12-27 |
+| 4 | What is the price? | About 10 US dollars per person per month. Exact monthly and yearly prices are still to be set in Polar. | Decided 2026-12-27 (exact number open) |
+| 5 | What happens when a payment fails or a team cancels? | 14 days, then read only. Whether work is deleted later (for example 90 days after read only with two warning emails) is not decided yet. | Decided 2026-12-27 (deletion open) |
+| 6 | Do the first teams pay the full price? | Open: same price for everyone, a discount code for a year, or a few invited teams before opening. | Open |
+
+**Polar documentation check (2026-12-27) and mismatches**
+
+Polar supports seat-based recurring subscriptions (`seat_based` price type) [P3], recurring product trials with a credit card required up front [P4], and a configurable grace period for benefit revocation on failed payments [P6]. Three details do not match the owner's answers directly, and our server must bridge them:
+
+1. **Owner and Editor billed, Viewers free.** Polar's seat-based model separates the paying team customer from members who claim seats, and has its own member roles (`owner`, `billing_manager`, `member`) [P3]. It does not know irsim's `Owner`, `Editor` and `Viewer` roles. Our server must count only `Owner` and `Editor` members, sync that seat count to the Polar subscription (Polar allows changing seat counts while `active` or `trialing`, with proration) [P3, P7], and make sure Viewers never take a paid seat or change billing.
+2. **Failed payment: 14 days, then read only.** On a failed renewal Polar sets the subscription to `past_due`, sends payment recovery emails, and by default revokes benefits at once. Under **Settings → Subscriptions → Grace period for benefit revocation** (`subscription_settings.benefit_revocation_grace_period`), Polar offers 2, 7, 14 or 21 days, so 14 days is supported [P6]. However, Polar's automatic retry schedule stays fixed at 4 attempts over 21 days (after 2, 5, 7 and 7 days) [P6]. The grace period does not shorten the retries and does not keep the subscription status as `active`. Our server must switch the workspace to read only at day 14 of `past_due` even while Polar keeps retrying up to day 21, and restore full access if a later retry succeeds (`subscription.active`).
+3. **Cancellation: 14 days, then read only.** In Polar, a normal cancellation sets `cancel_at_period_end: true`: the subscription stays active until the end of the paid period (`current_period_end`), then ends and revokes benefits at once (an immediate revoke also ends benefits at once) [P8]. Polar has no built-in 14 day grace period after a cancellation ends. Our server must track the cancellation time (from the Polar webhooks) and keep the workspace usable for 14 days before switching it to read only in `can()`. Note also the exact wording: 14 days after the customer clicks cancel or 14 days after the paid period ends is worth confirming when building piece 20 (the usual reading when the paid period is kept is 14 days after the paid period ends, or simply ending access at the end of the paid period).
+
+One smaller note: Polar does not support switching plans during an active trial. That only matters if a team tries to switch between monthly and yearly billing during the 14 day trial.
+
+Starter fees at Polar are 5% and 50 cents a payment (with +1.5% for cards issued outside the US) [P1]. At $10 per person per month, Polar's fixed 50 cents is 10% for a single-person team before any non-US card fee.
 
 Terms, the refund rule and the privacy page depend on decisions 1, 3 and 5. The lawyer who reads the boundary reads them too.
 
@@ -420,22 +442,22 @@ The owner can change any of these without changing the architecture.
 ## Build pieces
 
 Each piece is one pull request. A piece that shows something new starts with its boards and the owner's approval of them.
-State on 2026-12-25, read from the pull requests and `main`.
+State on 2026-12-27, read from the pull requests and `main`.
 
 | # | Piece | Repository | State | Check | Needs |
 |---|---|---|---|---|---|
 | 1 | **Compare two versions of a design** | public | **Built.** #121 is merged, and the local change views on top of it too (#134 to #138) | Tests in #121 | nothing |
-| 2 | **Engine functions that take files, not a folder:** imports of a board, layout, lint, frame document. The local app calls the same functions | public | Not started. #127 (open, draft) already moves the frame document and the compare code to where the CLI can use them | Existing tests pass; the same files from disk and from memory give equal results | #127 merged or closed first, because both change the same files |
-| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | #147, open | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
-| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | #148, open | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
-| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | #149, open | No file names `ee/` except old plans | nothing |
-| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | #150, open | The local app works through the client; a contract test runs against the local server and can run against any other | nothing. #114, #117 and #122, which changed the same files, are merged |
-| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository, and 6 |
-| 8 | **New and changed cloud boards** | both | Not started | Check passes; the owner approves in irsim | 4. The billing boards also need billing decisions 1 to 5 |
-| 9 | **Engine as a program:** HTTP calls, container image, Chromium with limits | public | Not started. #139 (open) has code that draws boards to pictures | A board that loops forever is stopped; a board cannot reach a private address | 2 |
+| 2 | **Engine functions that take files, not a folder:** imports of a board, layout, lint, frame document. The local app calls the same functions | public | Not started. #127 is merged, so this is unblocked | Existing tests pass; the same files from disk and from memory give equal results | nothing |
+| 3 | **Board frames without access to the app.** Touch mode through messages, remove `allow-same-origin` in five files | public | **Built.** #147 is merged (2026-12-25) | Browser test: a board script cannot read the app or call its API; Play, touch, comments, change views and thumbnails work | nothing |
+| 4 | **Remove the 11 AI key boards** and the AI tab, and edit issue #45 | public | **Built.** #148 is merged (2026-12-25) | `design_canvas check` on page `cloud`; no board links to a removed one | nothing |
+| 5 | **Remove `ee/`** and its sentence in the README, and update issue #55 | public | **Built.** #149 is merged (2026-12-25) | No file names `ee/` except old plans | nothing |
+| 6 | **Protocol, and a canvas client without fixed addresses.** Projects, files, layout edits, comments, approvals, events | public | **Built.** #150 is merged (2026-12-25) | The local app works through the client; a contract test runs against the local server and can run against any other | nothing |
+| 7 | **Server base:** schema, sign-in, workspaces, projects, three roles, `can()` | private | Not started | Permission table test; two-workspace test; CI check that no public code is imported | the private repository, and 6 (merged) |
+| 8 | **New and changed cloud boards** | both | Not started | Check passes; the owner approves in irsim | 4 (merged). Billing decisions 1 to 5 are decided |
+| 9 | **Engine as a program:** HTTP calls, container image, Chromium with limits | public | Not started. #139 is merged with code that draws boards to pictures | A board that loops forever is stopped; a board cannot reach a private address | 2 |
 | 10 | **Deploy:** box, database, R2, both domains, backup | private | Not started | A release and a rollback on the real box; a restored backup opens | 7, the owner's accounts and domains |
 | 11 | **Cloud store:** files, versions, quota | private | Not started | Two uploads at once cannot pass the limit; a failed upload leaves no version | 7 |
-| 12 | **Open a cloud project,** read only, with frames from the content domain | both | Not started | Browser test in light, dark and phone; a hostile test board gets nothing | 3, 6, 8, 9, 11 |
+| 12 | **Open a cloud project,** read only, with frames from the content domain | both | Not started | Browser test in light, dark and phone; a hostile test board gets nothing | 3 (merged), 6 (merged), 8, 9, 11 |
 | 13 | **API and keys** | private | Not started | Two-workspace test over every route; revoked keys fail; a write with an old base version is not stored | 8, 11 |
 | 14 | **Shared editing:** layout, comments and approvals with live updates | both | Not started | Two browsers: both changes survive; a reconnect misses nothing; the contract test of piece 6 passes | 12 |
 | 15 | **Remote MCP** and the Connect an agent screens | private | Not started | Claude Code and Codex each connect, read, write and answer a comment | 13 |
@@ -443,10 +465,10 @@ State on 2026-12-25, read from the pull requests and `main`.
 | 17 | **History:** panel, names, compare, restore | both | Not started. The compare screens exist | Restore, then undo the restore, and get equal hashes | 14 |
 | 18 | **Comments to harness plugins** from the cloud, with a lease | both | Not started | A plugin killed in the middle does not lose the comment; a member cannot send to another member's agent | 14, 15 |
 | 19 | **Settings:** members, roles, storage, audit log | private | Not started | A role change works at once in an open browser and for a connected agent | 14 |
-| 20 | **Billing:** checkout, seats, the Billing tab, read only when not paid, cancel | private | Not started | With the provider's test mode: pay, add a person, fail a payment, cancel, pay again; a message that arrives twice or with a false signature changes nothing; an unpaid workspace can still export and pull | 7, 8, 13, 19, billing decisions 1 to 5, an approved provider account |
-| 21 | **Opening gate:** legal check of the boundary, terms, refunds, privacy, limits against abuse, security review | both | Not started | Issue #55 is closed; the review has no open high finding; a real payment and a refund work on the live service | 1 to 20, billing decision 6 |
+| 20 | **Billing:** checkout, seats (Owner + Editor, Viewers free), 14 day card trial, Billing tab, 14 days then read only on failed payment or cancellation | private | Not started | With Polar's sandbox: pay, add an Editor, add a Viewer (not billed), fail a payment (read only after 14 days, recovers if a later retry succeeds), cancel (read only after 14 days), pay again; a message that arrives twice or with a false signature changes nothing; an unpaid workspace can still export and pull | 7, 8, 13, 19, an approved Polar account |
+| 21 | **Opening gate:** legal check of the boundary, terms, refunds, privacy, limits against abuse, security review | both | Not started | Issue #55 is closed; the review has no open high finding; a real payment and a refund work on the live service | 1 to 20, exact price, billing decision 6 |
 | 22 | **Presence:** people, selection, cursors | both | Not started | Two browsers; a closed tab disappears | 14 |
-| 23 | **Share links** for one version | both | Not started. For pull requests, #127 and #139 build a static preview, and #126 has its boards (all open) | A later edit does not change the link; a revoked link stops working | 17 |
+| 23 | **Share links** for one version | both | Not started. #126, #127 and #139 (static preview and review screens for pull requests) are merged | A later edit does not change the link; a revoked link stops working | 17 |
 | 24 | **WebMCP adapter** | public | Not started | Works in Chrome with the trial; no error in a browser without it | 14 |
 
 **What the answer "anyone who pays" moves:**
@@ -459,10 +481,17 @@ State on 2026-12-25, read from the pull requests and `main`.
 - Opening an account with the payment provider starts now, because its approval takes time.
 - Pieces 2 to 18 keep their numbers and order.
 
-**Started on 2026-12-25:** 3, 4, 5 and 6. Piece 2 starts when #127 is merged or closed. Piece 7 starts when the private repository exists.
-Pieces 3 and 6 both edit the canvas frames, so whichever merges second needs a rebase.
+**Remaining pieces in order (on 2026-12-27):**
 
-The first point where Kafbit's own team can use it is after piece 16: open a project, edit it together, connect an agent, pull and push. The first outside team comes after piece 21.
+Pieces 1, 3, 4, 5 and 6 are merged (`#121`, `#147`, `#148`, `#149`, `#150`). Remaining:
+
+1. **Ready now (public):** 2 (engine functions taking files). Then 9 (engine as a program).
+2. **After the private repository exists:** 7 (server base), 8 (new and changed cloud boards), 10 (deploy), 11 (cloud store), 12 (open a cloud project), 13 (API and keys), 14 (shared editing), 15 (remote MCP), 16 (`irsim cloud` commands).
+3. **First usable point for Kafbit's own team** (after piece 16).
+4. **Before the first outside team:** 17 (history), 18 (comments to harness plugins), 19 (settings), 20 (billing), 21 (opening gate).
+5. **After opening:** 22 (presence), 23 (share links), 24 (WebMCP adapter).
+
+The first point where Kafbit's own team can use it is after piece 16: open a project, edit it together, connect an agent, pull and push. The first outside team comes after piece 21, which includes billing (piece 20).
 
 ## Risks
 
@@ -479,7 +508,7 @@ The first point where Kafbit's own team can use it is after piece 16: open a pro
 
 ## Sources
 
-Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived copy because the site did not answer. [P1] to [P5] were read on 25 December 2026.
+Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived copy because the site did not answer. [P1] to [P5] were read on 25 December 2026. [P6] to [P8] were checked on 27 December 2026.
 
 - [W1] WebMCP draft report: https://webmachinelearning.github.io/webmcp/
 - [W2] WebMCP on Chrome Status: https://chromestatus.com/feature/5117755740913664 and the trial: https://developer.chrome.com/docs/ai/webmcp
@@ -503,5 +532,8 @@ Read on 23 December 2026. [F1] was read on 25 December 2026, from an archived co
 - [P3] Polar seats: https://polar.sh/docs/features/seat-based-pricing
 - [P4] Polar trials: https://polar.sh/docs/features/trials
 - [P5] Paddle price: https://www.paddle.com/pricing
+- [P6] Polar failed payments and benefit revocation grace period: https://polar.sh/docs/features/subscriptions/recovering-failed-payments
+- [P7] Polar updating subscriptions (seats and trials): https://polar.sh/docs/features/subscriptions
+- [P8] Polar subscription cancellations: https://polar.sh/docs/features/subscriptions
 - [F1] FSF questions about the GPL, "mere aggregation" and containers: https://www.gnu.org/licenses/gpl-faq.html#MereAggregation
 - AGPL section 13: `LICENSE` in this repository
