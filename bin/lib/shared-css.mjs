@@ -25,8 +25,13 @@ export const inlineSharedCss = (css, path, files) =>
 export const moveSharedCss = (css, addressOf) =>
   css.replace(URL_TOKEN, (token, double, single, bare) => {
     const [, path, rest] = /^(?:\.\/)?shared\/([^?#]+)(.*)$/s.exec(double ?? single ?? bare ?? '') ?? []
-    const address = path && addressOf(decodeURIComponent(path))
-    return address ? `url("${address}${rest}")` : token
+    if (!path) return token
+    try {
+      const address = addressOf(decodeURIComponent(path))
+      return address ? `url("${address}${rest}")` : token
+    } catch {
+      return token
+    }
   })
 
 /**
