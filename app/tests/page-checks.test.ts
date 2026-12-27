@@ -627,14 +627,13 @@ describe('worst-case data checks', () => {
           defaultConfig(),
         )
         const found = dataFindingKeys(result?.warnings ?? [])
-        const overlapLine = name === 'WorstRows' ? 105 : 102
         const expected = ['light', 'dark']
           .flatMap((theme) => [
-            `broken-value ${name}:108 [${theme}]`,
-            `squashed ${name}:95 [${theme}]`,
-            `text-overlap ${name}:${overlapLine} [${theme}]`,
-            `text-spill ${name}:113 [${theme}]`,
-            `text-spill ${name}:99 [${theme}]`,
+            `broken-value ${name}:113 [${theme}]`,
+            `squashed ${name}:100 [${theme}]`,
+            `text-overlap ${name}:107 [${theme}]`,
+            `text-spill ${name}:104 [${theme}]`,
+            `text-spill ${name}:118 [${theme}]`,
           ])
           .sort()
         expect(found).toEqual(expected)

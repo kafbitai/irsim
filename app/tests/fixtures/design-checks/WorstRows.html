@@ -40,11 +40,12 @@
         border: 1px solid var(--border);
         border-radius: 8px;
         background: var(--surface);
-        max-width: 340px;
+        max-width: 420px;
       }
       .avatar {
         width: 36px;
         height: 36px;
+        min-width: 0;
         border-radius: 50%;
         background: #1d4ed8;
         color: #ffffff;
@@ -56,23 +57,27 @@
       }
       .avatar-ok { flex-shrink: 0; }
       .info { min-width: 0; flex: 1; }
-      .info-wide { flex: 1 0 290px; }
-      .name { font-size: 14px; font-weight: 600; }
-      .sub { font-size: 12px; color: var(--muted); }
+      .info-wide { flex: 0 0 350px; min-width: 0; }
+      .name { font-size: 14px; line-height: 20px; margin-bottom: 6px; font-weight: 600; }
+      .sub { font-size: 12px; line-height: 18px; color: var(--muted); }
+      .sub-overlap { white-space: nowrap; }
       .spill-box {
         width: 120px;
         padding: 2px 4px;
         border: 1px solid var(--border);
         border-radius: 4px;
         font-size: 12px;
+        line-height: 18px;
         white-space: nowrap;
       }
       .overlap-note {
         font-size: 12px;
+        line-height: 18px;
         color: var(--muted);
-        margin-top: -16px;
+        margin-top: -12px;
+        white-space: nowrap;
       }
-      .amount { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; align-self: flex-start; }
+      .amount { font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; align-self: flex-start; flex-shrink: 0; }
       .empty {
         padding: 24px;
         border: 1px dashed var(--border);
@@ -99,7 +104,7 @@
                   <div class="spill-box">{{row.note}}</div>
                 </sc-if>
                 <sc-if value="{{row.plainNote}}">
-                  <div class="sub">{{row.note}}</div>
+                  <div class="{{row.subClass}}">{{row.note}}</div>
                 </sc-if>
                 <sc-if value="{{row.hasOverlap}}">
                   <div class="overlap-note">{{row.overlapText}}</div>
@@ -138,6 +143,7 @@
                 initials: 'A',
                 avatarClass: 'avatar avatar-ok',
                 infoClass: 'info',
+                subClass: 'sub',
                 name: 'M',
                 note: 'very.long.unbroken.filename.for.audit.report@example.invalid',
                 spillBox: true,
@@ -150,18 +156,20 @@
                 initials: 'NR',
                 avatarClass: 'avatar avatar-ok',
                 infoClass: 'info',
+                subClass: 'sub sub-overlap',
                 name: 'Nadia Rahman',
-                note: 'Return receipt uploaded',
+                note: 'Receipt saved',
                 spillBox: false,
                 plainNote: true,
                 hasOverlap: true,
-                overlapText: 'Due date overlaps the line above',
+                overlapText: 'Overlaps line above',
                 amount: '-$450.00',
               },
               {
                 initials: 'KL',
                 avatarClass: 'avatar',
                 infoClass: 'info-wide',
+                subClass: 'sub',
                 name: 'فاطمة عبد الرحمن الهاشمي',
                 note: 'Checked out from warehouse B with extended battery kit and spare charger cables',
                 spillBox: false,
@@ -184,6 +192,7 @@
               initials: 'SC',
               avatarClass: 'avatar avatar-ok',
               infoClass: 'info',
+              subClass: 'sub',
               name: 'Samir Chen',
               note: 'Camera kit',
               spillBox: false,
@@ -196,6 +205,7 @@
               initials: 'LO',
               avatarClass: 'avatar avatar-ok',
               infoClass: 'info',
+              subClass: 'sub',
               name: 'Lina Ortiz',
               note: 'Audio recorder',
               spillBox: false,
