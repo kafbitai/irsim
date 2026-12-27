@@ -30,6 +30,7 @@ import {
   readViewport,
   readZoom,
   rotate,
+  shouldContainOnPhone,
   stateFromView,
   type PresetId,
   type ViewportState,
@@ -145,14 +146,24 @@ export function PlayView({
   onNotice?: (message: string, tone: 'error') => void
 }) {
   const [space, setSpace] = useState<Size | null>(null)
+  const [hasChosenViewport, setHasChosenViewport] = useState(
+    () => start !== null || readStored(STORAGE_KEY) !== null,
+  )
   const [state, setState] = useState<ViewportState>(() =>
     start ? stateFromView(start.view) : readViewport(readStored(STORAGE_KEY), board),
   )
   const [chosenZoom, setZoom] = useState<ZoomMode | null>(() => readZoom(readStored(ZOOM_KEY)))
   const root = useRef<HTMLDivElement>(null)
   const { header, startWidth, compact, short } = useHeaderFit(root, board.name)
-  /** On a narrow window the board starts at the width of the window, so all of it can be read. */
-  const zoom = chosenZoom ?? (compact ? 'fit-width' : 'normal')
+  const containPhoneDefault = shouldContainOnPhone({
+    compact,
+    board,
+    windowWidth: space?.width ?? 0,
+    hasChosenViewport,
+    hasChosenZoom: chosenZoom !== null,
+  })
+  /** On a compact window, wide non-fill boards default to `contain`; otherwise `fit-width` when compact. */
+  const zoom = chosenZoom ?? (containPhoneDefault ? 'contain' : compact ? 'fit-width' : 'normal')
   const [sheet, setSheet] = useState<'size' | 'threads' | null>(null)
   const openSheet = compact ? sheet : null
   const [shift, setShift] = useState<Shift>({ x: 0, y: 0 })
@@ -193,17 +204,18 @@ export function PlayView({
     return () => observer.disconnect()
   }, [])
 
-  const fillFit = board.fill === true && state.preset === 'fit'
+  const effectiveState: ViewportState = containPhoneDefault ? presetState('board', board) : state
+  const fillFit = board.fill === true && effectiveState.preset === 'fit'
   const shown: ViewportState = fillFit
-    ? { ...state, width: Math.round(space?.width ?? 0), height: Math.round(space?.height ?? 0) }
-    : state
+    ? { ...effectiveState, width: Math.round(space?.width ?? 0), height: Math.round(space?.height ?? 0) }
+    : effectiveState
   const k = fillFit ? 1 : (dragScale ?? (space ? zoomScale(zoom, shown, space, compact ? 0 : undefined) : 0))
   const visible = fillFit || k > 0
   const boxWidth = shown.width * k
   const boxHeight = shown.height * k
-  const responsive = state.preset === 'responsive'
+  const responsive = effectiveState.preset === 'responsive'
   const ready = readyKey === frameKey
-  const touch = touchOn(touchPref, state.preset)
+  const touch = touchOn(touchPref, effectiveState.preset)
 
   const syncTouch = () =>
     postToFrame(frameRef.current?.contentWindow, { type: 'touch', on: touch, drag: !commenting })
@@ -219,6 +231,7 @@ export function PlayView({
   })
 
   const change = (next: ViewportState) => {
+    setHasChosenViewport(true)
     setState(next)
     setPicked(null)
     store(STORAGE_KEY, writeViewport(next))

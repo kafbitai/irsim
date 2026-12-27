@@ -103,3 +103,27 @@ export const viewOf = (state: ViewportState, scroll: { x: number; y: number }): 
   scrollX: scroll.x,
   scrollY: scroll.y,
 })
+
+/**
+ * On a compact window, a board wider than the window starts at its own size scaled to fit
+ * (`board` + `contain`) until the user explicitly picks a viewport or zoom.
+ */
+export const shouldContainOnPhone = ({
+  compact,
+  board,
+  windowWidth,
+  hasChosenViewport,
+  hasChosenZoom,
+}: {
+  compact: boolean
+  board: { width: number; fill?: boolean }
+  windowWidth: number
+  hasChosenViewport: boolean
+  hasChosenZoom: boolean
+}): boolean =>
+  compact &&
+  !board.fill &&
+  windowWidth > 0 &&
+  board.width > windowWidth &&
+  !hasChosenViewport &&
+  !hasChosenZoom
