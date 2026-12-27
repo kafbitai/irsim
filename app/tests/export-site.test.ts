@@ -159,6 +159,26 @@ describe('irsim export', () => {
     expect(existsSync(join(out, framePage(), '../shared/ui/format.js'))).toBe(true)
   })
 
+  it('keeps the stylesheet next to shared/ when it uses @import without url() or references an SVG with relative paths', () => {
+    add('Root', 'Root screen')
+    writeCanvas([{ id: 'main', title: 'Main', boards: [page('Root', 'Root screen')] }])
+    mkdirSync(join(dir, 'shared', 'ui'), { recursive: true })
+    writeFileSync(join(dir, 'shared', 'base.css'), '@import "shared/other.css";\n.icon{background:url("./ui/icon.svg")}\n')
+    writeFileSync(join(dir, 'shared', 'other.css'), '.o{color:green}\n')
+    writeFileSync(join(dir, 'shared', 'ui', 'dot.png'), 'PNG')
+    writeFileSync(join(dir, 'shared', 'ui', 'icon.svg'), '<svg><image href="dot.png"/></svg>')
+
+    expect(run().status).toBe(0)
+    const { css } = frames()
+    expect(css).toMatch(/^\.\/[0-9a-f]{32}\.css$/)
+    const cssPath = join(out, framePage(), '..', css)
+    expect(existsSync(cssPath)).toBe(true)
+    expect(readFileSync(cssPath, 'utf8')).toContain('@import "shared/other.css";')
+    expect(readFileSync(join(out, framePage(), '../shared/other.css'), 'utf8')).toBe('.o{color:green}\n')
+    expect(readFileSync(join(out, framePage(), '../shared/ui/icon.svg'), 'utf8')).toContain('href="dot.png"')
+    expect(existsSync(join(out, framePage(), '../shared/ui/dot.png'))).toBe(true)
+  })
+
   it('changes only the files that depend on an edit', () => {
     add('One', 'One')
     add('Two', 'Two')

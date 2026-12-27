@@ -223,6 +223,44 @@ const reachedByCause = (pairs) => {
   return [...byBoards.values()].sort((a, b) => b.boards.length - a.boards.length)
 }
 
+const IMPORT_STRING = /@import\s+(?:"([^"]*)"|'([^']*)')/gi
+const URL_REF = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]+))\s*\)/gi
+const SVG_REF = /\b(?:xlink:)?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+const isRelativeRef = (ref) => Boolean(ref) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|[/#?])/i.test(ref)
+
+/**
+ * True when moving the stylesheet into `store/` would break a relative reference that `moveSharedCss` does not
+ * rewrite: an `@import "..."` without `url()`, or a referenced `.css`/`.svg` file in `shared/` that names another
+ * file by a relative path. Those stylesheets stay in `site/<tree>/`, next to `shared/`.
+ */
+const keepsSharedBase = (css, contents) => {
+  for (const [, double, single] of css.matchAll(IMPORT_STRING)) {
+    if (isRelativeRef(double ?? single ?? '')) return true
+  }
+  for (const [, double, single, bare] of css.matchAll(URL_REF)) {
+    const [, raw] = /^(?:\.\/)?shared\/([^?#]+)/s.exec(double ?? single ?? bare ?? '') ?? []
+    if (!raw) continue
+    let path
+    try {
+      path = decodeURIComponent(raw)
+    } catch {
+      continue
+    }
+    if (!/\.(?:css|svg)$/i.test(path) || !contents.has(path)) continue
+    const text = contents.get(path).toString('utf8')
+    if (/\.css$/i.test(path)) {
+      for (const [, d, s] of text.matchAll(IMPORT_STRING)) if (isRelativeRef(d ?? s ?? '')) return true
+      for (const [, d, s, b] of text.matchAll(URL_REF)) if (isRelativeRef(d ?? s ?? b ?? '')) return true
+    } else {
+      for (const [, d, s] of text.matchAll(SVG_REF)) if (isRelativeRef(d ?? s ?? '')) return true
+      for (const [, d, s, b] of text.matchAll(URL_REF)) if (isRelativeRef(d ?? s ?? b ?? '')) return true
+    }
+  }
+  return false
+}
+
+const cssAddress = (base, css) => (css.startsWith('./') ? css : `${base}${css}`)
+
 /**
  * The page that renders each board of one version of the design, the one in `?board=`. It is a file of the site
  * itself, never of a shared store, because the scripts of a board run on the host of this page.
@@ -232,7 +270,7 @@ const framePage = ({ store, loader, preload, ...version }) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 ${NOINDEX}
-${version.css ? `<link rel="preload" as="style" href="${store}${version.css}">\n` : ''}${[...preload.map((name) => `${store}${name}`), ...version.modules.map((path) => `./shared/${encodeURI(path)}`)].map((path) => `<link rel="modulepreload" href="${escapeHtml(path)}">`).join('\n')}
+${version.css ? `<link rel="preload" as="style" href="${escapeHtml(cssAddress(store, version.css))}">\n` : ''}${[...preload.map((name) => `${store}${name}`), ...version.modules.map((path) => `./shared/${encodeURI(path)}`)].map((path) => `<link rel="modulepreload" href="${escapeHtml(path)}">`).join('\n')}
 <script type="application/json" id="irsim-frames">${jsonForScript({ store, ...version })}</script>
 <script type="module" src="${store}${loader}"></script>
 </head>
@@ -269,7 +307,16 @@ const writeVersion = ({ design, out, sources, boards, frames, scripts, store, st
     writeFileSync(file, content)
   }
   const { css, modules } = readSharedSync(design)
-  const moved = moveSharedCss(css, (path) => contents.has(path) ? store(contents.get(path), extname(path)) : undefined)
+  let cssRef = ''
+  if (css && keepsSharedBase(css, contents)) {
+    const name = `${hashOf(css)}.css`
+    mkdirSync(join(out, 'site', tree), { recursive: true })
+    writeFileSync(join(out, 'site', tree, name), css)
+    cssRef = `./${name}`
+  } else if (css) {
+    const moved = moveSharedCss(css, (path) => contents.has(path) ? store(contents.get(path), extname(path)) : undefined)
+    cssRef = store(moved, '.css')
+  }
   // No prototype: `constructor` is a valid board name.
   const listed = Object.create(null)
   for (const board of boards) {
@@ -278,7 +325,7 @@ const writeVersion = ({ design, out, sources, boards, frames, scripts, store, st
       listed[name] ??= { src: store(sources.get(name), '.txt'), ...(uses.length > 0 ? { uses } : {}) }
     }
   }
-  const version = { boards: listed, frames, modules, css: moved && store(moved, '.css'), runtime: scripts.runtime[0] }
+  const version = { boards: listed, frames, modules, css: cssRef, runtime: scripts.runtime[0] }
   const page = framePage({ store: storeUrl ?? '../../store/', loader: scripts.loader[0], preload: [...scripts.runtime, ...scripts.loader.slice(1)], ...version })
   const path = `site/${tree}/${hashOf(page)}.htm`
   mkdirSync(join(out, 'site', tree), { recursive: true })
@@ -289,7 +336,7 @@ const writeVersion = ({ design, out, sources, boards, frames, scripts, store, st
     const { found, missing } = closureOf(sources, file)
     const imports = Object.fromEntries(found.map((name) => [name, sources.get(name)]))
     const at = '../../store/'
-    return { folder: `site/${tree}`, html: frameDocument({ source: sources.get(file), board, file, props, imports, missing, modules, css: version.css && `${at}${version.css}`, runtime: `${at}${version.runtime}` }) }
+    return { folder: `site/${tree}`, html: frameDocument({ source: sources.get(file), board, file, props, imports, missing, modules, css: version.css && cssAddress(at, version.css), runtime: `${at}${version.runtime}` }) }
   }
   return { page: path, pictureOf }
 }

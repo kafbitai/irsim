@@ -29,7 +29,7 @@ const show = async () => {
     imports,
     missing: [...names].filter((name) => !boards[name]),
     modules,
-    css: css && `${store}${css}`,
+    css: css && (css.startsWith('./') ? css : `${store}${css}`),
     runtime: `${store}${runtime}`,
   })
   await loaded
