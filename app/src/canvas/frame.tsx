@@ -147,6 +147,7 @@ export const Frame = memo(function Frame({
         rev={thumbRev}
         opens={thumbOpens}
         live={mounted && ready && !hidden}
+        sample={body !== null}
         onStale={onStale}
         onQueued={onThumbQueued}
         onCopyError={onCopyThumbError}

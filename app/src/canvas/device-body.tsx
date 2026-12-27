@@ -10,9 +10,10 @@ const EYE_MIX = 'color-mix(in srgb, var(--device-edge) 45%, var(--device))'
 const DARK_INK = '#14161a'
 const LIGHT_INK = '#ffffff'
 const DARK_LUM = 0.0077
-const DEFAULT_COLORS = { bg: '#ffffff', ink: DARK_INK }
+const DEFAULT_COLORS = { bg: 'var(--device)', ink: LIGHT_INK }
 
 const screenColorCache = new Map<string, { bg: string; ink: string }>()
+const lastScreenColorCache = new Map<string, { bg: string; ink: string }>()
 
 const toLinear = (channel: number) => {
   const c = channel / 255
@@ -54,10 +55,34 @@ export function sampleScreenColor(
       ink: inkForBackground(r ?? 255, g ?? 255, b ?? 255),
     }
     screenColorCache.set(key, color)
+    lastScreenColorCache.set(`${name}\0${edge}`, color)
     return color
   } catch {
     return null
   }
+}
+
+/** Returns the cached color for `(name, hash, edge)`, else the last known color for `(name, edge)`, else the device fallback. */
+export function resolveScreenColor(
+  name: string,
+  hash: string,
+  edge: 'top' | 'left',
+): { bg: string; ink: string } {
+  return (
+    screenColorCache.get(`${name}\0${hash}\0${edge}`) ??
+    lastScreenColorCache.get(`${name}\0${edge}`) ??
+    DEFAULT_COLORS
+  )
+}
+
+export function rememberScreenColor(
+  name: string,
+  hash: string,
+  edge: 'top' | 'left',
+  color: { bg: string; ink: string },
+) {
+  screenColorCache.set(`${name}\0${hash}\0${edge}`, color)
+  lastScreenColorCache.set(`${name}\0${edge}`, color)
 }
 
 export function applyScreenColor(
@@ -68,10 +93,8 @@ export function applyScreenColor(
   image?: HTMLImageElement,
 ) {
   if (!element) return
-  const color = image
-    ? sampleScreenColor(image, name, hash, edge)
-    : (screenColorCache.get(`${name}\0${hash}\0${edge}`) ?? null)
-  const { bg, ink } = color ?? DEFAULT_COLORS
+  if (image) sampleScreenColor(image, name, hash, edge)
+  const { bg, ink } = resolveScreenColor(name, hash, edge)
   element.style.setProperty('--screen-bg', bg)
   element.style.setProperty('--screen-ink', ink)
 }
@@ -211,7 +234,7 @@ export function DeviceBody({
         <div
           className={
             body
-              ? 'pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,#ffffff)] device-simple:inset-0! device-simple:overflow-visible! device-simple:rounded-none!'
+              ? 'pointer-events-auto absolute overflow-hidden bg-[var(--screen-bg,var(--device))] device-simple:inset-0! device-simple:overflow-visible! device-simple:rounded-none!'
               : 'contents'
           }
           style={
@@ -244,7 +267,7 @@ export function DeviceBody({
           {body?.strip ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-[var(--screen-bg,#ffffff)] text-[15px] font-semibold text-[var(--screen-ink,#14161a)] tabular-nums device-simple:hidden"
+              className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex box-border items-center justify-between bg-[var(--screen-bg,var(--device))] text-[15px] font-semibold text-[var(--screen-ink,#ffffff)] tabular-nums device-simple:hidden"
               style={{
                 height: body.strip.height,
                 paddingLeft: body.strip.pad,

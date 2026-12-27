@@ -122,6 +122,7 @@ export const Thumbnail = memo(function Thumbnail({
   rev,
   opens,
   live,
+  sample,
   onStale,
   onQueued,
   onCopyError,
@@ -134,6 +135,8 @@ export const Thumbnail = memo(function Thumbnail({
   rev: number
   opens: number
   live: boolean
+  /** Load the thumbnail even while live, so a device body can sample its status bar color. */
+  sample?: boolean | undefined
   onStale: (rev: number, stale: boolean) => void
   onQueued: (name: string, waiting: boolean) => void
   onCopyError: (name: string, reason: string) => void
@@ -232,7 +235,7 @@ export const Thumbnail = memo(function Thumbnail({
           )}
         </ScreenSized>
       )}
-      {(!live || seen !== null) && requested ? (
+      {(!live || seen !== null || sample) && requested ? (
         // oxlint-disable-next-line next/no-img-element -- dev canvas thumbnails are served by the project, no optimiser
         <img
           src={url}

@@ -13,6 +13,7 @@ import {
 } from '../src/lib/device-frame'
 import { arrangeContent } from '../src/lib/layout-engine.mjs'
 import { sectionFit } from '../src/canvas/sections'
+import { rememberScreenColor, resolveScreenColor } from '../src/canvas/device-body'
 
 describe('isDevice', () => {
   it('accepts every listed device id and rejects unknown values', () => {
@@ -232,6 +233,23 @@ describe('bodyRoom and arrangeContent', () => {
       y: 200 - 48 - 64,
       width: 480 + 128,
       height: 320 + 48 + 128,
+    })
+  })
+})
+
+describe('resolveScreenColor', () => {
+  it('falls back to device color with light ink when no color is known', () => {
+    expect(resolveScreenColor('UnknownBoard', 'h1', 'top')).toEqual({
+      bg: 'var(--device)',
+      ink: '#ffffff',
+    })
+  })
+
+  it('keeps the last known color for the same board name when hash changes', () => {
+    rememberScreenColor('ThemeBoard', 'h1', 'top', { bg: 'rgb(20, 30, 40)', ink: '#ffffff' })
+    expect(resolveScreenColor('ThemeBoard', 'h2', 'top')).toEqual({
+      bg: 'rgb(20, 30, 40)',
+      ink: '#ffffff',
     })
   })
 })
