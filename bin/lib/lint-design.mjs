@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
+import { clusterProblem } from './clusters.mjs'
 import { lintDesignRules } from './design-rules.mjs'
 import { lintBoardLinks } from './link-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
@@ -217,6 +218,8 @@ const lintCanvas = (designDir, boards, frames, add) => {
       if (board.section !== undefined && !sectionIds.has(board.section)) {
         add('error', file, `${spot}.section`, 'section-missing', `section ${JSON.stringify(board.section)} is not in the sections of page ${page.id}`, 'add the section to the page or remove the board section')
       }
+      const cluster = clusterProblem(board)
+      if (cluster) add('error', file, `${spot}.${cluster.key}`, cluster.rule, cluster.message, cluster.fix)
       // An incomplete rect is already a board-rect error; comparing it would add a second, wrong one.
       if (['x', 'y', 'width', 'height'].every((key) => isNumber(board[key])) && board.width > 0 && board.height > 0) {
         rects.push({ name: isText(name) ? name : spot, x: board.x, y: board.y, width: board.width, height: board.height, spot })

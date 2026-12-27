@@ -105,6 +105,7 @@ Board entry:
 | `x`, `y` | number | filled | Canvas position. Leave out for a new board: irsim computes it. Write it only when the user names a position. |
 | `placed` | `"hand"` | filled | Written by the canvas when a person moves the board. Only an arrange moves such a board. Never add or remove it. |
 | `section` | string | no | The `id` of the innermost section of the same page. |
+| `cluster` | string | no | The name of the group an arrange puts the board in, 1 to 60 characters. Boards of one section with the same `cluster` stand together. Without it the first words of the board name decide. |
 | `interactive` | boolean | no | Overrides the guess whether the board is a prototype. |
 | `expand` | string | no | `"fill"` makes it a web page in full screen play. |
 | `device` | string | no | `"phone"`, `"tablet"` or `"none"`. Draws a device body outside the board size; guessed from size when omitted. |
@@ -160,6 +161,8 @@ A complete 2-page example (the fields marked filled are left out on purpose):
 
 - **State structure**: the engine computes positions from the `section` of each board, the order of the `boards` and `sections` lists, the section nesting, the `layout` of a section and the `<a href="Other.html">` links between boards. Set `layout` only when the automatic choice does not fit.
 - **Arrange on request**: `irsim arrange --page <id> [--section <id>]` recomputes the positions of boards that are already placed. It replaces positions set by hand, so run it only when the user asks for an arrange or a tidy.
+- **Clusters**: an arrange groups the boards of each section without a `layout`, and the boards in no section, in clusters. More than 8 boards are grouped by the first words of their names. State words such as Dark, Phone, Empty or Error do not count, and boards that match nothing go to the last cluster, Other. `irsim arrange` prints the clusters.
+- **Group a page on request**: when the user asks to group a page or says a cluster is wrong, set `"cluster"` on the boards whose name puts them in the wrong group, then run `irsim arrange`. Tag only those boards. Never write `x` or `y` to form a group.
 - **Never hand-place new boards**: Omit `x` and `y` on new board entries in `design/canvas.json` and run `irsim build` (or `irsim lint --fix`). Hand-guessing coordinates causes collisions and far-away outlier frames.
 - **Keep sections and sub-sections cohesive**: When a section has sub-sections, put new frames in the right sub-section whenever possible. If a frame belongs directly to the parent section, omit `x` and `y` so it is placed beside the sub-sections.
 - **Check for overlaps**: Run `irsim lint` after every `canvas.json` change and resolve any `board-overlap` warnings before finishing.

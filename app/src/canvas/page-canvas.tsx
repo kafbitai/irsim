@@ -1092,7 +1092,7 @@ export function PageCanvas({
       sendAsk({
         sessionId,
         page: manifest.id,
-        prompt: `Reorganize the boards of this section: state the structure in canvas.json (sub-sections, board order, layout mode) without x or y, then run irsim arrange --page ${manifest.id} --section ${wholeSection}.`,
+        prompt: `Reorganize the boards of this section: state the structure in canvas.json (sub-sections, board order, layout mode, and "cluster" on a board whose name puts it in the wrong cluster) without x or y, then run irsim arrange --page ${manifest.id} --section ${wholeSection}.`,
         scope: 'section',
         section: wholeSection,
       })

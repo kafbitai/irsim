@@ -1,6 +1,8 @@
+import type { Cluster } from './clusters.mjs'
+
 export type Rect = { x: number; y: number; width: number; height: number }
 export type Point = { x: number; y: number }
-export type EngineBoard = { name: string; width: number; height: number; x?: number; y?: number; section?: unknown }
+export type EngineBoard = { name: string; width: number; height: number; x?: number; y?: number; section?: unknown; cluster?: unknown; board?: unknown }
 export type EngineSection = {
   id: string
   parent?: string | null
@@ -76,6 +78,7 @@ export function shiftAreas<S extends EngineSection>(
 export function needsLinks(before: EnginePage | undefined, page: EnginePage): boolean
 type EnginePage = { sections?: unknown[]; boards: { name: string }[] }
 export function layoutPage<P extends EnginePage>(before: EnginePage | undefined, page: P, links?: [string, string][]): P
+export function clustersOfPage<B extends EngineBoard>(boards: B[], sections: EngineSection[]): Map<string | null, Cluster<B>[]>
 export function arrangeContent<B extends EngineBoard, S extends EngineSection>(
   boards: B[],
   sections: S[],
