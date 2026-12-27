@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Frame in a device: the page is longer than the screen</title>
+<!-- Proposed, no app code yet. It is the frame of canvas/frame.tsx with a device: the name row, the device, the scroll rail beside it and the page length below it. Prop state: rest, selected (the wheel scrolls the board), comments (comment mode, with comments further down), full (Show full page is open: the whole page lies over the canvas, and no board moves). Prop at: the scroll position in px. Prop pages: the page length in screens. Prop link: yes is the first of several devices of the same board, other is one of the rest, which has its device name first. The controls keep their size at every zoom. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cg-root{--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--success-foreground:#1b6b3a;--warning-foreground:#8a4a0b;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--ring:#14161a}
+.cg-root.dark{--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--success-foreground:#86d6a6;--warning-foreground:#f3b66f;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--ring:#ecece8}
+.cg-btn{display:inline-flex;align-items:center;gap:6px;height:var(--cg-btn,28px);box-sizing:border-box;margin:0;padding:0 var(--cg-btn-x,10px);border:1px solid var(--border-strong);border-radius:8px;background:var(--card);color:var(--foreground);font:inherit;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cg-root {{themeClass}}" style="position: relative; box-sizing: border-box; width: 100%; min-height: var(--cg-h, 100vh); padding: var(--cg-pad, 88px 64px 64px); background: var(--cg-bg, var(--surface)); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 12px; line-height: 16px;">
+<div style="position: relative; width: {{w}}px; height: {{h}}px;">
+<sc-if value="{{device}}">
+<div style="--cd-h: 0px; --cd-pad: 0px; --cd-bg: transparent;"><import name="CanvasDevice" device="{{kind}}" turn="{{turn}}" scale="{{scale}}" detail="{{detail}}" page="{{page}}" fluid="{{fluid}}" bar="{{bar}}" mark="{{mark}}" scroll="{{at}}" on-moved="{{moved}}" theme="{{theme}}" hint-size="195px,422px"></import></div>
+</sc-if>
+<sc-if value="{{full}}">
+<div style="position: absolute; z-index: 5; left: 0; top: 0; width: {{w}}px; height: {{fullH}}px; overflow: hidden; border-radius: 12px; background: var(--ds-bg, #fbfaf5); outline: 2px solid var(--ring); box-shadow: 0 24px 60px rgba(20,22,26,0.28);">
+<div style="width: {{rawW}}px; transform: scale({{scale}}); transform-origin: 0 0; --ds-h: auto; --ds-scroll: visible;"><div style="height: {{rawFull}}px; overflow: hidden;"><import name="CanvasDeviceSample" page="{{page}}" fluid="{{fluid}}" theme="{{boardTheme}}" hint-size="390px,3194px"></import></div></div>
+<sc-for list="{{folds}}" as="f"><div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{f.y}}px; border-top: 1px dashed var(--muted-foreground);"></div></sc-for>
+</div>
+<sc-for list="{{screens}}" as="f"><span style="position: absolute; z-index: 5; left: {{sideX}}px; top: {{f.y}}px; white-space: nowrap; color: var(--muted-foreground);">Screen {{f.n}}</span></sc-for>
+</sc-if>
+<sc-if value="{{pins}}"><sc-for list="{{pinList}}" as="p"><div role="img" aria-label="Comment {{p.n}}" style="position: absolute; z-index: 6; left: {{p.x}}px; top: {{p.y}}px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-weight: 600; transform: translate(-50%, -50%);">{{p.n}}</div></sc-for></sc-if>
+<sc-if value="{{named}}">
+<div style="position: absolute; z-index: 6; left: {{nameX}}px; bottom: {{nameY}}px; display: flex; align-items: center; gap: 8px; width: {{nameW}}px; height: 28px; white-space: nowrap;">
+<sc-if value="{{status}}"><span style="flex-shrink: 0; font-weight: 500; color: {{statusColor}};">{{status}}</span></sc-if>
+<sc-if value="{{deviceFirst}}"><span style="flex-shrink: 0; font-weight: 500;">{{deviceFirst}}</span></sc-if>
+<span dir="auto" title="{{title}}" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; {{titleStyle}}">{{title}}</span>
+<sc-if value="{{deviceName}}"><span style="flex-shrink: 0; color: var(--muted-foreground);">{{deviceName}}</span></sc-if>
+<sc-if value="{{full}}"><button type="button" class="cg-btn" style="margin-left: auto; flex-shrink: 0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2"></path></svg>Back to device</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{rail}}">
+<div role="scrollbar" aria-label="Scroll the board" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}" style="position: absolute; left: {{railX}}px; top: 0; width: 16px; height: {{h}}px; cursor: pointer;">
+<div style="position: absolute; left: {{trackX}}px; top: 0; bottom: 0; width: {{trackW}}px; border-radius: 4px; background: var(--border-strong);"></div>
+<div ref="{{setThumb}}" style="position: absolute; left: {{trackX}}px; top: {{thumbY}}px; width: {{trackW}}px; height: {{thumbH}}px; border-radius: 4px; background: {{thumbColor}};"></div>
+</div>
+</sc-if>
+<sc-if value="{{foot}}">
+<div style="position: absolute; z-index: 6; left: 50%; top: {{footY}}px; display: flex; align-items: center; gap: 10px; min-height: 28px; white-space: nowrap; transform: translateX(-50%);">
+<sc-if value="{{footText}}"><span ref="{{setCount}}" style="color: var(--muted-foreground); font-variant-numeric: tabular-nums;">{{footText}}</span></sc-if>
+<sc-if value="{{showMore}}"><button type="button" class="cg-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"></path></svg>Show full page</button></sc-if>
+<sc-if value="{{below}}"><button type="button" class="cg-btn">{{below}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"></path></svg></button></sc-if>
+</div>
+</sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"device":{"editor":"enum","default":"phone","options":["phoneSmall","phone","phoneLarge","android","foldClosed","foldOpen","tablet","laptop"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"scale":{"editor":"number","default":0.75},"detail":{"editor":"enum","default":"full","options":["full","simple"]},"state":{"editor":"enum","default":"rest","options":["rest","selected","comments","full","plain"]},"at":{"editor":"number","default":0},"pages":{"editor":"number","default":3.78},"page":{"editor":"enum","default":"shop","options":["shop","plant","long","empty"]},"fluid":{"editor":"enum","default":"yes","options":["yes","no"]},"bar":{"editor":"enum","default":"above","options":["above","over"]},"title":{"editor":"text","default":"Shop home"},"link":{"editor":"enum","default":"no","options":["no","yes","other"]},"status":{"editor":"enum","default":"none","options":["none","Changed","New","Approved"]},"boardTheme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":440,"height":820}}'>
+const DEVICES = {
+  phoneSmall: { w: 375, h: 667, l: 15, t: 53, b: 15, title: 'Small phone' },
+  phone: { w: 390, h: 844, l: 14, t: 60, b: 14, title: 'Phone' },
+  phoneLarge: { w: 430, h: 932, l: 14, t: 62, b: 14, title: 'Large phone' },
+  android: { w: 412, h: 915, l: 12, t: 54, b: 12, title: 'Android phone' },
+  foldClosed: { w: 344, h: 882, l: 20, t: 52, b: 12, title: 'Fold, closed' },
+  foldOpen: { w: 690, h: 829, l: 13, t: 51, b: 13, title: 'Fold, open' },
+  tablet: { w: 820, h: 1180, l: 31, t: 63, b: 31, title: 'Tablet' },
+  laptop: { w: 1440, h: 900, l: 21, t: 21, b: 44, title: 'Laptop' },
+}
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, device, turn, detail, state, page, fluid, bar, title, link, status } = this.props
+    const s = Number(this.props.scale) || 1
+    const at = Number(this.props.at) || 0
+    const pages = Math.max(1, Number(this.props.pages) || 1)
+    const spec = DEVICES[device] || DEVICES.phone
+    const turned = turn === 'landscape'
+    const [rawW, rawH] = turned ? [spec.h, spec.w] : [spec.w, spec.h]
+    const flat = detail === 'simple'
+    const pad = flat ? { l: 4, t: 4, b: 4 } : { l: spec.l * s, t: (turned && device !== 'tablet' && device !== 'foldOpen' ? spec.l : spec.t) * s, b: spec.b * s }
+    const w = rawW * s
+    const h = rawH * s
+    const full = state === 'full'
+    const selected = state === 'selected'
+    const commenting = state === 'comments'
+    const long = page !== 'empty' && pages > 1
+    const rail = long && !full && !flat && state !== 'plain'
+    const thumbH = Math.max(28, h / pages)
+    const span = rawH * (pages - 1)
+    const place = (top) => (span > 0 ? Math.min(1, top / span) * (h - thumbH) : 0)
+    const total = Math.ceil(pages)
+    const now = (top) => Math.min(total, Math.round(top / rawH + (top >= span - 2 ? 1 : 0)) + (top >= span - 2 ? 0 : 1))
+    const label = (top) => `Screen ${top >= span - 2 && span > 0 ? total : now(top)} of ${total}`
+    const track = selected ? 6 : 4
+    const color = { Changed: 'var(--warning-foreground)', New: 'var(--info-foreground)', Approved: 'var(--success-foreground)' }[status] || 'inherit'
+    const pinSpots = [{ n: 1, x: 0.9, y: 262 }, { n: 2, x: 0.3, y: 1500 }, { n: 3, x: 0.7, y: 2380 }]
+    const visible = pinSpots.filter((pin) => full || (pin.y >= at && pin.y < at + rawH - 70))
+    const fullH = rawH * pages * s
+    const folds = full ? Array.from({ length: Math.ceil(pages) - 1 }, (_, i) => ({ y: (i + 1) * rawH * s })) : []
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme, turn, detail, page, fluid, bar, at, scale: s, title,
+      boardTheme: this.props.boardTheme === 'dark' ? 'dark' : 'light',
+      kind: device,
+      w, h, rawW,
+      rawFull: rawH * pages,
+      full,
+      fullH,
+      device: !full,
+      folds,
+      screens: full ? [{ n: 1, y: 6 }, ...folds.map((fold, i) => ({ n: i + 2, y: fold.y + 6 }))] : [],
+      sideX: w + 14,
+      mark: selected || full ? 'selected' : link === 'other' ? 'linked' : 'none',
+      named: !flat,
+      nameX: full ? 0 : -pad.l,
+      nameY: h + (full ? 8 : pad.t + 6),
+      nameW: full ? Math.max(w, 270) : w + 2 * pad.l,
+      deviceName: link === 'yes' ? spec.title : '',
+      deviceFirst: link === 'other' ? spec.title : '',
+      titleStyle: link === 'other' ? 'color: var(--muted-foreground);' : 'font-weight: 500;',
+      status: status === 'none' ? '' : status,
+      statusColor: color,
+      rail,
+      railX: w + pad.l + (selected ? 12 : 8),
+      trackX: 5,
+      trackW: track,
+      thumbH,
+      thumbY: place(at),
+      thumbColor: selected ? 'var(--ring)' : 'var(--muted-foreground)',
+      percent: span > 0 ? Math.round((at / span) * 100) : 0,
+      foot: !flat && state !== 'plain' && !full,
+      footY: h + pad.b + 10,
+      footText: page === 'empty' ? 'Empty board' : !long || commenting ? '' : selected || at > 0 ? label(at) : `${total} screens`,
+      showMore: selected && long,
+      below: commenting ? '2 comments further down' : '',
+      pins: commenting || (full && this.props.status === 'New'),
+      pinList: visible.map((pin) => ({ n: pin.n, x: pin.x * w, y: (pin.y - (full ? 0 : at)) * s })),
+      setThumb: (element) => { this.thumb = element },
+      setCount: (element) => { this.count = element },
+      moved: (scroller) => {
+        const max = scroller.scrollHeight - scroller.clientHeight
+        if (this.thumb && max > 0) this.thumb.style.top = `${(scroller.scrollTop / max) * (h - thumbH)}px`
+        if (this.count && scroller.scrollTop !== at) this.count.textContent = label(scroller.scrollTop)
+      },
+    }
+  }
+}
+</script>
+</body>
+</html>

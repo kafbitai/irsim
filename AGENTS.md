@@ -12,6 +12,8 @@ The page `cloud` (`/p/cloud`) holds the `Cloud*` boards, the design of the hoste
 That product has no app code in this repository yet, so those boards have no row in the table below and no app file to match.
 The page `hosted-review` (`/p/hosted-review`) holds the `HostedReview*` boards, the review of a pull request in the site that `irsim export --base` writes.
 Its source is `bin/lib/preview/`, not `app/src/canvas/`, and the rules for boards and code are the same.
+The page `devices` (`/p/devices`) holds the `CanvasDevice*` boards, a proposal for device sizes and mockups on the canvas.
+It has no app code yet, so those boards have no row in the table below.
 
 | App source | Board |
 |---|---|

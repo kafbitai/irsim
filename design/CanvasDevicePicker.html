@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Device picker</title>
+<!-- Proposed, no app code yet. It replaces the Device select of canvas/inspector.tsx. The previews are drawn at one scale (the laptop slightly smaller), so the sizes compare. Prop mode: change picks the device of the selected frame, add adds a second one (a device that is on the canvas already is off). Prop picked: the device in use. Prop sheet: yes fills a phone sheet, with 44 px targets. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cp-root{--foreground:#14161a;--popover:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--shell:#efefed;--ring:#14161a}
+.cp-root.dark{--foreground:#ecece8;--popover:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--shell:#0b0c0d;--ring:#ecece8}
+.cp-seg{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.cp-seg.on{background:var(--secondary);color:var(--foreground);font-weight:600}
+.cp-tile{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;margin:0;padding:10px 4px 9px;border:0;border-radius:10px;background:transparent;color:var(--foreground);font:inherit;text-align:center;cursor:pointer}
+.cp-tile.on{background:var(--secondary);outline:2px solid var(--ring);outline-offset:-2px}
+.cp-tile.off{cursor:default}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cp-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cp-h, 100vh); padding: var(--cp-pad, 24px); background: var(--cp-bg, var(--shell)); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 13px;">
+<div role="dialog" aria-label="{{heading}}" style="box-sizing: border-box; width: 100%; padding: {{pad}}; border: {{edge}}; border-radius: 14px; background: var(--popover); box-shadow: {{shadow}};">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 12px 8px;">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600;">{{heading}}</h2>
+<div role="radiogroup" aria-label="Orientation" style="display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 9px;">
+<button type="button" role="radio" aria-checked="{{upright}}" class="cp-seg {{uprightOn}}" style="height: {{segH}}px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"></rect></svg>Portrait</button>
+<button type="button" role="radio" aria-checked="{{turned}}" class="cp-seg {{turnedOn}}" style="height: {{segH}}px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"></rect></svg>Landscape</button>
+</div>
+</div>
+<div role="radiogroup" aria-label="Devices" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;">
+<sc-for list="{{tiles}}" as="t">
+<button type="button" role="radio" aria-checked="{{t.checked}}" aria-disabled="{{t.disabled}}" class="cp-tile {{t.cls}}">
+<span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 76px; opacity: {{t.fade}}; --cd-h: 0px; --cd-pad: 0px; --cd-bg: transparent;"><import name="CanvasDevice" device="{{t.id}}" turn="{{turn}}" detail="simple" page="none" scale="{{t.scale}}" width="720" height="560" theme="{{theme}}" hint-size="30px,50px"></import></span>
+<span style="margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 500; opacity: {{t.fade}};">{{t.title}}</span>
+<span style="font-size: 11px; line-height: 15px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;">{{t.note}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"change","options":["change","add"]},"picked":{"editor":"enum","default":"phone","options":["phoneSmall","phone","phoneLarge","android","foldClosed","foldOpen","tablet","laptop","none"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"sheet":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":400,"height":532}}'>
+const DEVICES = [
+  ['phoneSmall', 'Small phone', 375, 667], ['phone', 'Phone', 390, 844], ['phoneLarge', 'Large phone', 430, 932],
+  ['android', 'Android phone', 412, 915], ['foldClosed', 'Fold, closed', 344, 882], ['foldOpen', 'Fold, open', 690, 829],
+  ['tablet', 'Tablet', 820, 1180], ['laptop', 'Laptop', 1440, 900], ['none', 'No device', 720, 560],
+]
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, mode, picked, turn, sheet } = this.props
+    const add = mode === 'add'
+    const side = turn === 'landscape'
+    const wide = sheet === 'yes'
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme, turn,
+      heading: add ? 'Add a device' : 'Device',
+      pad: wide ? '8px 8px 16px' : '14px 12px 12px',
+      edge: wide ? '0' : '1px solid var(--border)',
+      shadow: wide ? 'none' : '0 14px 36px rgba(20,22,26,0.14)',
+      segH: wide ? 40 : 26,
+      upright: !side, turned: side,
+      uprightOn: side ? '' : 'on', turnedOn: side ? 'on' : '',
+      tiles: DEVICES.filter(([id]) => !(add && id === 'none')).map(([id, title, w, h]) => {
+        const used = add && id === picked
+        const flips = side && id !== 'laptop' && id !== 'none'
+        const size = flips ? `${h} × ${w}` : `${w} × ${h}`
+        return {
+          id, title,
+          scale: id === 'laptop' ? 0.055 : 0.061,
+          checked: !add && id === picked,
+          disabled: used,
+          cls: used ? 'off' : !add && id === picked ? 'on' : '',
+          fade: used ? 0.45 : 1,
+          note: used ? 'On the canvas' : id === 'none' ? 'Its own size' : size,
+        }
+      }),
+    }
+  }
+}
+</script>
+</body>
+</html>

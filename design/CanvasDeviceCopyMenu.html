@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Copy menu: image with the device</title>
+<!-- Proposed, no app code yet. It is the Copy flyout of the right click menu (canvas/context-menu.tsx) with three pictures in place of Copy as PNG. Copy as image is the default and has the device in the picture. The arrow at the end of a row saves the same picture as a file. Prop length: page (4 screens), long (13 screens, over the limit of 5, so Copy full page is off), short (the page fits the screen, so there is no Copy full page). Prop device: none is a board with no device, which has one picture. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.co-root{--foreground:#14161a;--popover:#ffffff;--accent:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--border:#e4e4e0;--surface:#fafaf8}
+.co-root.dark{--foreground:#ecece8;--popover:#1a1b1e;--accent:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--surface:#121315}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="co-root {{themeClass}}" style="position: relative; width: 100%; height: var(--co-h, 100vh); background: var(--co-bg, var(--surface)); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 14px;">
+<sc-if value="{{menu}}"><div style="position: absolute; left: 24px; top: 24px;"><import name="CanvasContextMenu" target="frame" submenu="copy" play="yes" theme="{{theme}}" hint-size="240px,376px"></import></div></sc-if>
+<div role="menu" aria-label="Copy" style="position: {{flyPos}}; left: 268px; top: 316px; z-index: 2; box-sizing: border-box; width: {{flyW}}; padding: 6px; border: {{flyEdge}}; border-radius: 12px; background: var(--popover); box-shadow: {{flyShadow}};">
+<sc-for list="{{rows}}" as="r">
+<sc-if value="{{r.sep}}"><div role="separator" style="height: 1px; margin: 6px 4px; background: var(--muted);"></div></sc-if>
+<div style="display: flex; align-items: center; border-radius: 6px; background: {{r.bg}};">
+<div role="menuitem" aria-disabled="{{r.off}}" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: {{r.h}}px; box-sizing: border-box; padding: 6px 10px;">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: var(--muted-foreground); opacity: {{r.fade}};"><path d="{{r.icon}}"></path></svg>
+<span style="display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px;"><span style="line-height: 20px; opacity: {{r.fade}};">{{r.title}}</span><sc-if value="{{r.note}}"><span style="font-size: 12px; line-height: 16px; color: var(--muted-foreground);">{{r.note}}</span></sc-if></span>
+</div>
+<sc-if value="{{r.save}}"><button type="button" aria-label="{{r.save}}" title="{{r.save}}" style="display: grid; place-items: center; flex-shrink: 0; width: {{saveW}}px; height: {{saveW}}px; margin-right: 4px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"length":{"editor":"enum","default":"page","options":["page","long","short"]},"device":{"editor":"enum","default":"phone","options":["phone","tablet","none"]},"sheet":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":610,"height":640}}'>
+const ICONS = {
+  copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
+  device: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  screen: 'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9h6v6H9z',
+  page: 'M7 2h10v20H7zM10 7h4M10 11h4M10 15h4',
+  image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM21 15l-3-3a2 2 0 0 0-3 0L6 21',
+  code: 'm16 18 6-6-6-6M8 6l-6 6 6 6',
+}
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, length, device, sheet } = this.props
+    const plain = device === 'none'
+    const wide = sheet === 'yes'
+    const long = length === 'long'
+    const size = { phone: '390 × 844', tablet: '820 × 1180' }[device]
+    const row = (icon, title, more = {}) => ({ icon: ICONS[icon], title, note: '', save: '', sep: false, off: false, fade: 1, h: more.note ? 50 : wide ? 48 : 38, bg: 'transparent', ...more })
+    const pictures = plain
+      ? [row('image', 'Copy as image', { sep: true, save: 'Save as image', bg: 'var(--accent)' })]
+      : [
+          row('device', 'Copy as image', { sep: true, note: `With the ${device}`, save: 'Save as image', bg: 'var(--accent)' }),
+          row('screen', 'Copy screen only', { note: size, save: 'Save screen only' }),
+          length === 'short' ? null : row('page', 'Copy full page', long ? { note: '13 screens tall. The limit is 5.', off: true, fade: 0.5 } : { note: '4 screens tall', save: 'Save full page' }),
+        ].filter(Boolean)
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme,
+      menu: !wide,
+      flyPos: wide ? 'static' : 'absolute',
+      flyW: wide ? '100%' : '300px',
+      flyEdge: wide ? '0' : '1px solid var(--border)',
+      flyShadow: wide ? 'none' : '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)',
+      saveW: wide ? 44 : 30,
+      rows: [row('copy', 'Copy frame name'), ...pictures, row('code', 'Copy as HTML', { sep: true })],
+    }
+  }
+}
+</script>
+</body>
+</html>

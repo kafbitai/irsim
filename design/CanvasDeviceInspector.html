@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Inspector: device</title>
+<!-- Proposed, no app code yet. It is CanvasInspector with a Devices section in place of the Size and Device rows (canvas/inspector.tsx). Prop devices: one, two, many (six, and a long board name), none (no device), nothing (no frame selected), fixed (the content does not fit the second device). Prop hover: remove shows the remove button of a row with its label. Prop length: the page length row (long: 13 screens; short: the page fits the screen; open: the full page is open). Prop picker: draws the picker beside the panel. Prop touch: 44 px rows on a phone. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.ci-root{--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--shell:#efefed;--ring:#14161a}
+.ci-root.dark{--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--warning:#3b2a14;--warning-foreground:#f3b66f;--shell:#0b0c0d;--ring:#ecece8}
+.ci-btn{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;gap:6px;height:var(--ci-btn,34px);box-sizing:border-box;margin:0;padding:0 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--background);color:var(--foreground);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.ci-quiet{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--foreground);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.ci-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted-foreground);cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="ci-root {{themeClass}}" style="--ci-btn: {{btnH}}px; position: relative; display: flex; justify-content: flex-end; width: 100%; min-height: var(--ci-h, 100vh); background: {{rootBg}}; color: var(--foreground); font-family: system-ui, sans-serif; font-size: 14px;">
+<sc-if value="{{pickerOpen}}"><div style="position: absolute; z-index: 3; right: 300px; top: 118px; width: 352px; --cp-h: 0px; --cp-pad: 0px; --cp-bg: transparent;"><import name="CanvasDevicePicker" mode="{{pickerMode}}" picked="{{picked}}" turn="{{pickerTurn}}" theme="{{theme}}" hint-size="352px,470px"></import></div></sc-if>
+<aside aria-label="Inspector" style="display: flex; flex-direction: column; width: {{panelW}}; flex-shrink: 0; box-sizing: border-box; height: var(--ci-h, 100vh); background: var(--card); border-left: 1px solid var(--border);">
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border);">
+<div role="tablist" aria-label="Right panel" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 10px;">
+<button type="button" role="tab" aria-selected="true" style="flex: 1; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--secondary); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 600;">Inspector</button>
+<button type="button" role="tab" aria-selected="false" style="flex: 1; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500;">Threads</button>
+</div>
+<button type="button" class="ci-icon" aria-label="Hide inspector" title="Hide inspector"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div>
+<header style="display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 16px 12px;">
+<h2 dir="auto" title="{{boardTitle}}" style="margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 24px; font-weight: 600;">{{boardTitle}}</h2>
+<p style="margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: {{nameWrap}}; color: var(--muted-foreground);">{{boardName}}</p>
+</header>
+<div style="display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px;">
+<sc-if value="{{frame}}">
+<section aria-label="Devices" style="display: flex; flex-direction: column; gap: 4px;">
+<h3 style="margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted-foreground);">{{sectionTitle}}</h3>
+<div role="list" style="display: flex; flex-direction: column; gap: 4px; margin: 0 -8px;">
+<sc-for list="{{rows}}" as="r">
+<div role="listitem" style="display: flex; align-items: center; gap: 4px; min-height: {{rowH}}px; padding: 0 4px 0 0; border-radius: 10px; background: {{r.bg}};">
+<button type="button" aria-label="Change the device {{r.title}}" aria-haspopup="dialog" aria-expanded="{{r.open}}" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: {{rowH}}px; margin: 0; padding: 0 0 0 8px; border: 0; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer;">
+<span style="display: flex; align-items: center; justify-content: center; width: 34px; height: 40px; flex-shrink: 0; --cd-h: 0px; --cd-pad: 0px; --cd-bg: transparent;"><import name="CanvasDevice" device="{{r.id}}" turn="{{r.turn}}" detail="simple" page="none" scale="{{r.scale}}" width="720" height="560" theme="{{theme}}" hint-size="16px,34px"></import></span>
+<span style="display: flex; flex: 1; min-width: 0; flex-direction: column;"><span style="font-size: 14px; line-height: 20px; font-weight: 500;">{{r.title}}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;">{{r.size}}</span></span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-right: 7px; color: var(--muted-foreground);"><path d="m6 9 6 6 6-6"></path></svg>
+</button>
+<sc-if value="{{removable}}"><button type="button" class="ci-icon" aria-label="Remove {{r.title}}" style="width: {{removeW}}px; height: {{removeW}}px; background: {{r.removeBg}}; color: {{r.removeFg}};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{removeTip}}"><div role="tooltip" style="align-self: flex-end; padding: 5px 8px; border-radius: 8px; background: var(--foreground); color: var(--card); font-size: 12px; line-height: 16px;">Remove the tablet. The board stays.</div></sc-if>
+<sc-if value="{{warn}}"><div role="status" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--warning); color: var(--warning-foreground); font-size: 13px; line-height: 18px;"><span>This board stays 390 px wide, so it does not fill the tablet.</span><button type="button" class="ci-btn" style="height: 30px; padding: 0 10px;">Ask the agent to fix it</button></div></sc-if>
+<div style="margin: 0 -8px;"><button type="button" class="ci-quiet" aria-haspopup="dialog" aria-expanded="{{adding}}" style="height: {{addH}}px; background: {{addBg}};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>{{addText}}</button></div>
+</section>
+<sc-if value="{{lengthText}}">
+<section aria-label="Page length" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 12px; color: var(--muted-foreground);">Page length</span><span style="font-variant-numeric: tabular-nums;">{{lengthText}}</span></div>
+<sc-if value="{{canOpen}}"><button type="button" class="ci-btn">{{lengthButton}}</button></sc-if>
+</section>
+</sc-if>
+<section aria-label="Details"><button type="button" aria-expanded="false" class="ci-quiet" style="height: 32px; margin: 0 -8px; font-size: 14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>Details</button></section>
+<button type="button" class="ci-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>Play</button>
+</sc-if>
+</div>
+<div style="flex-shrink: 0; padding: 12px 16px; border-top: 1px solid var(--border); --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasComposer" narrow="yes" state="empty" scope="{{scope}}" target="{{target}}" theme="{{theme}}" hint-size="288px,150px"></import></div>
+</aside>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"devices":{"editor":"enum","default":"one","options":["one","two","many","none","nothing","fixed"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"length":{"editor":"enum","default":"page","options":["page","long","short","open"]},"picker":{"editor":"enum","default":"none","options":["none","change","add"]},"hover":{"editor":"enum","default":"none","options":["none","remove"]},"touch":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":288,"height":820}}'>
+const DEVICES = {
+  phoneSmall: ['Small phone', 375, 667], phone: ['Phone', 390, 844], phoneLarge: ['Large phone', 430, 932], android: ['Android phone', 412, 915],
+  foldClosed: ['Fold, closed', 344, 882], foldOpen: ['Fold, open', 690, 829], tablet: ['Tablet', 820, 1180], laptop: ['Laptop', 1440, 900],
+}
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, devices, turn, length, picker, hover, touch } = this.props
+    const none = devices === 'none'
+    const many = devices === 'many'
+    const ids = { one: ['phone'], two: ['phone', 'tablet'], fixed: ['phone', 'tablet'], many: ['phone', 'phoneSmall', 'foldClosed', 'foldOpen', 'tablet', 'laptop'], none: ['none'] }[devices] || ['phone']
+    const open = picker !== 'none'
+    const big = touch === 'yes'
+    const lengths = { page: '4 screens', long: '13 screens', short: 'Fits the screen', open: '4 screens' }
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      theme,
+      rootBg: open ? 'var(--shell)' : 'var(--card)',
+      panelW: big ? '100%' : '288px',
+      pickerOpen: open,
+      pickerMode: picker === 'add' ? 'add' : 'change',
+      pickerTurn: turn,
+      picked: none ? 'none' : 'phone',
+      frame: devices !== 'nothing',
+      nameWrap: devices === 'nothing' ? 'normal' : 'nowrap',
+      scope: devices === 'nothing' ? 'page' : 'board',
+      lengthButton: length === 'open' ? 'Back to device' : 'Show full page',
+      boardTitle: devices === 'nothing' ? 'Nothing selected' : many ? 'Shop home with the spring campaign banner and the members price list' : 'Shop home',
+      boardName: devices === 'nothing' ? 'Pick a board on the canvas to see it, or ask the agent about the page.' : many ? 'ShopHomeSpringCampaignMembersPriceList' : 'ShopHome',
+      target: devices === 'nothing' ? 'Plant shop' : many ? 'ShopHomeSpringCampaignMembersPriceList' : 'ShopHome',
+      sectionTitle: ids.length > 1 ? `Devices (${ids.length})` : 'Device',
+      rows: ids.map((id, index) => {
+        const side = turn === 'landscape' && id !== 'laptop' && index === 0
+        const [title, a, b] = DEVICES[id] || ['No device', 720, 1960]
+        const removing = hover === 'remove' && id === 'tablet'
+        const active = picker === 'change' && index === 0
+        return {
+          id, title, turn: side ? 'landscape' : 'portrait',
+          scale: id === 'laptop' ? 0.018 : id === 'none' ? 0.034 : id === 'tablet' || id === 'foldOpen' ? 0.028 : 0.038,
+          size: side ? `${b} × ${a}, landscape` : `${a} × ${b}`,
+          open: active,
+          bg: active || removing ? 'var(--secondary)' : 'transparent',
+          removeBg: removing ? 'var(--border-strong)' : 'transparent',
+          removeFg: removing ? 'var(--foreground)' : 'var(--muted-foreground)',
+        }
+      }),
+      rowH: big ? 60 : 52,
+      btnH: big ? 44 : 34,
+      removable: ids.length > 1,
+      removeW: big ? 44 : 28,
+      removeTip: hover === 'remove',
+      warn: devices === 'fixed',
+      adding: picker === 'add',
+      addH: big ? 44 : 34,
+      addBg: picker === 'add' ? 'var(--secondary)' : 'transparent',
+      addText: 'Add a device',
+      lengthText: none ? '' : lengths[length] || lengths.page,
+      canOpen: length !== 'short',
+    }
+  }
+}
+</script>
+</body>
+</html>
