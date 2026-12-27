@@ -37,8 +37,12 @@ Every URL is relative, so the folder works at any mount path and behind any pref
 
 `<hash>` is the start of the SHA-256 of the file, so the same content has the same name in every export. `<tree>`
 is a hash over all files of `shared/`. `_headers` sends `private, max-age=31536000, immutable` for `store/` and
-`site/`, and `private, no-cache` for the rest. So a refresh asks the server for `index.html` and nothing else, and
-a new export at the same address loads only what changed. Another host needs the same two rules.
+`site/`, and `private, no-cache` for the rest. In Cloudflare Workers static assets, rules that match the same path
+join their header values, so `/site/*` and `/store/*` use `! Cache-Control` (with a space after `!`) to detach the
+value from `/*` before setting the new one, as documented in
+[Workers static assets headers](https://developers.cloudflare.com/workers/static-assets/headers/). So a refresh asks
+the server for `index.html` and nothing else, and a new export at the same address loads only what changed. Another
+host needs the same two rules.
 
 - **One edited board** gives a new source, a new frame page, a new `site/<hash>.js` and `index.html`.
 - **One edited stylesheet** also gives a new stylesheet. The fonts and images it names keep their names.

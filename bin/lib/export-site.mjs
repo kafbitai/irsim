@@ -442,8 +442,9 @@ const writeChanges = ({ design, out, base, sources, pageOf, writeOld }) =>
 const WRITTEN = ['b', 'base', 'site', 'store', 'changes.json', '.assetsignore', 'src', 'pictures', 'runtime', 'data.js', 'preview.css', 'preview.js', 'review.css', 'review.js']
 
 const YEAR = 'private, max-age=31536000, immutable'
-// Read by Cloudflare Workers static assets and Pages; other hosts serve it as a plain file. Two rules that match one
-// path join their values, so the second one removes the first value.
+// Read by Cloudflare Workers static assets (https://developers.cloudflare.com/workers/static-assets/headers/) and Pages;
+// other hosts serve it as a plain file. Two rules that match one path join their values, so `! Cache-Control`
+// (with the required space after `!`) detaches the first value before setting the new one.
 const HEADERS = `/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-cache
