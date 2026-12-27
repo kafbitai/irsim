@@ -80,7 +80,7 @@ import { serverConnection, visibleQueuedThumbs } from './server-status'
 import { ServerStrip } from './server-strip'
 import { useServerDown } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
-import type { Device } from '../lib/device-frame'
+import { type Device, type DeviceTurn, deviceSize, effectiveTurn } from '../lib/device-frame'
 import type { PageManifest, PageSummary } from './types'
 import { useBoardEditing } from './use-board-editing'
 import { useStableCallback } from './use-stable-callback'
@@ -632,16 +632,49 @@ export function PageCanvas({
     [editSections],
   )
   const setBoardDevice = useCallback(
-    (name: string, device: Device | null) => {
+    (name: string, device: Device, turn?: DeviceTurn) => {
       const board = latestEdit.current.boards.find((candidate) => candidate.name === name)
       if (!board) return
-      const current = board.deviceFlag ?? null
-      if (current === device) return
+      const currentDevice = board.deviceFlag ?? null
+      const currentTurn = board.turn ?? null
+      const nextTurn = effectiveTurn(device, turn) ?? null
+      const nextSize =
+        device === 'none'
+          ? (board.fileSize ?? { width: board.width, height: board.height })
+          : (deviceSize(device, nextTurn) ?? { width: board.width, height: board.height })
+      if (
+        currentDevice === device &&
+        currentTurn === nextTurn &&
+        board.width === nextSize.width &&
+        board.height === nextSize.height
+      ) {
+        return
+      }
       const title = board.title || name
       editSections(
         `device of ${title}`,
-        { boards: [{ name, device: current }] },
-        { boards: [{ name, device }] },
+        {
+          boards: [
+            {
+              name,
+              device: currentDevice,
+              turn: currentTurn,
+              width: board.width,
+              height: board.height,
+            },
+          ],
+        },
+        {
+          boards: [
+            {
+              name,
+              device,
+              turn: nextTurn,
+              width: nextSize.width,
+              height: nextSize.height,
+            },
+          ],
+        },
       )
     },
     [editSections],
@@ -759,7 +792,7 @@ export function PageCanvas({
   const selectedBoard = manifest.boards.find((board) => board.name === only)
   const inspectorBoard = useMemo(() => {
     if (!selectedBoard) return undefined
-    const { section: _stale, deviceFlag: _staleDevice, ...rest } = selectedBoard
+    const { section: _stale, deviceFlag: _staleDevice, turn: _staleTurn, ...rest } = selectedBoard
     const section = sectionOf[selectedBoard.name]
     return { ...rest, ...(section === undefined ? {} : { section }), ...selectedRect }
   }, [sectionOf, selectedBoard, selectedRect])

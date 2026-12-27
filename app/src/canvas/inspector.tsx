@@ -10,10 +10,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   IconButton,
-  Select,
 } from '../ui'
-import type { Device } from '../lib/device-frame'
+import { type Device, type DeviceTurn, deviceOf } from '../lib/device-frame'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CopyIcon, Play } from '../ui/icons'
+import { DevicePicker } from './device-picker'
 import { SECTION_TONES } from './section-colors'
 import { canNest, sharedSection } from './sections'
 import type { CanvasSection, ManifestBoard, PageSummary } from './types'
@@ -380,7 +380,7 @@ export function Inspector({
   pages: PageSummary[]
   placed: ReadonlySet<string>
   onFocusBoard: (name: string) => void
-  onDevice: (name: string, device: Device | null) => void
+  onDevice: (name: string, device: Device, turn?: DeviceTurn) => void
   onError: (message: string) => void
   /** The Approval box, shown above the Frame section. */
   children?: React.ReactNode
@@ -403,25 +403,13 @@ export function Inspector({
   return (
     <div className="flex flex-col gap-4">
       {children}
-      <section aria-label="Frame" className="flex flex-col gap-3">
-        <Row label="Size">
-          <span className="tabular-nums">
-            {board.width} × {board.height}
-          </span>
-        </Row>
-        <Row label="Device">
-          <Select
-            aria-label="Device"
-            value={board.deviceFlag ?? 'auto'}
-            onChange={(value) => onDevice(board.name, value === 'auto' ? null : (value as Device))}
-          >
-            <option value="auto">Auto</option>
-            <option value="phone">Phone</option>
-            <option value="tablet">Tablet</option>
-            <option value="none">None</option>
-          </Select>
-        </Row>
-      </section>
+      <DevicePicker
+        device={deviceOf(board.deviceFlag, board.width, board.height)}
+        turn={board.turn}
+        width={board.width}
+        height={board.height}
+        onPick={(device, turn) => onDevice(board.name, device, turn)}
+      />
       <section aria-label="Details" className="flex flex-col gap-3">
         <button
           type="button"
