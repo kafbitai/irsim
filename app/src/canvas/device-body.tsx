@@ -103,8 +103,8 @@ export function applyScreenColor(
  * Draws the device body outside the board box (width x height at 0,0) from `deviceBodyOf`.
  * Always keeps the same wrapper hierarchy around `children` even when `body` is null, so
  * switching between a device and No device never remounts or reloads the board iframe.
- * Below 25% zoom (`--k < 0.25`) a container query swaps the detailed shell and shadows
- * for a plain outline without changing React state.
+ * Below 25% zoom (`data-device-simple` on the canvas world) the detailed shell and shadows
+ * swap to a plain outline without changing React state.
  */
 export function DeviceBody({
   bodyRef,

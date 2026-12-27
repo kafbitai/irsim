@@ -1,6 +1,6 @@
 'use client'
 
-import { type FocusEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
+import { type FocusEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deviceBodyOf } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
 import { BOARD_FRAME } from './board-frame'
@@ -118,7 +118,10 @@ export const Frame = memo(function Frame({
   useEffect(() => {
     if (playing && ready) frame.current?.contentWindow?.focus()
   }, [playing, ready])
-  const body = deviceBodyOf(board.device, board.width, board.height, board.turn)
+  const body = useMemo(
+    () => deviceBodyOf(board.device, board.width, board.height, board.turn),
+    [board.device, board.width, board.height, board.turn],
+  )
   const sampleEdge: 'top' | 'left' = body?.slim ? 'left' : 'top'
   const onThumbLoaded = useCallback(
     (image: HTMLImageElement) => {
