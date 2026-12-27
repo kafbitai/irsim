@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BEZEL,
   bodyRoom,
   buildBoardSize,
   DEVICE_IDS,
@@ -192,12 +191,5 @@ describe('bodyRoom and arrangeContent', () => {
     const b1 = deviceBodyOf('tablet', t1.width, t1.height)!.outer
     const b2 = deviceBodyOf('tablet', t2.width, t2.height)!.outer
     expect(t2.y + b2.y - 48).toBeGreaterThanOrEqual(t1.y + b1.y + b1.height)
-  })
-})
-
-describe('BEZEL', () => {
-  it('defines phone and tablet dimensions', () => {
-    expect(BEZEL.phone).toEqual({ side: 12, top: 28, bottom: 20, outer: 56, screen: 44 })
-    expect(BEZEL.tablet).toEqual({ side: 18, top: 18, bottom: 18, outer: 32, screen: 18 })
   })
 })

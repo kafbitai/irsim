@@ -1,5 +1,4 @@
 export {
-  BEZEL,
   bodyRoom,
   buildBoardSize,
   DEVICE_ERROR,

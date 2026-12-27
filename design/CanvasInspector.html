@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas inspector</title>
-<!-- Source: canvas/inspector.tsx, canvas/approvals/approve-box.tsx, canvas/variants/variants-box.tsx (mode variant). Prop device: the Device select. Mode none: nothing selected. Prop collapsed: the 44 px rail with the Show inspector button. Prop server: stopped turns off the controls that save something. The agent composer is docked at the bottom in every mode, with nothing selected too. Device and Size sit above the Details accordion. Variants are generated from the composer Options (CanvasComposerOptions). -->
+<!-- Source: canvas/inspector.tsx, canvas/device-picker.tsx, canvas/approvals/approve-box.tsx, canvas/variants/variants-box.tsx (mode variant). Prop device: the selected device id (none, phone, tablet). Mode none: nothing selected. Prop collapsed: the 44 px rail with the Show inspector button. Prop server: stopped turns off the controls that save something. The agent composer is docked at the bottom in every mode, with nothing selected too. The Device picker row sits above the Details accordion. Variants are generated from the composer Options (CanvasComposerOptions). -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -73,15 +73,21 @@ body{margin:0}
 </section>
 </sc-if>
 <sc-if value="{{notMulti}}" hint-placeholder-val="{{true}}">
-<section aria-label="Frame" style="display: flex; flex-direction: column; gap: 12px;">
-<div style="display: flex; flex-direction: column; gap: 4px;">
-<dt style="font-size: 12px; color: var(--muted-foreground);">Size</dt>
-<dd style="margin: 0; font-size: 14px; font-variant-numeric: tabular-nums;">480 × 320</dd>
-</div>
-<div style="display: flex; flex-direction: column; gap: 4px;">
-<dt style="font-size: 12px; color: var(--muted-foreground);">Device</dt>
-<dd style="margin: 0; font-size: 14px;"><button type="button" aria-label="Device" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;"><span>{{deviceLabel}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: var(--muted-foreground);"><path d="m6 9 6 6 6-6"></path></svg></button></dd>
-</div></section>
+<section aria-label="Device" style="display: flex; flex-direction: column; gap: 4px;">
+<h3 style="margin: 0; font-size: 12px; font-weight: 400; color: var(--muted-foreground);">Device</h3>
+<button type="button" aria-label="Change the device {{deviceLabel}}" aria-haspopup="dialog" aria-expanded="false" style="display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 52px; box-sizing: border-box; margin: 0 -8px; padding: 0 4px 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer;">
+<span aria-hidden="true" style="display: flex; align-items: center; justify-content: center; width: 34px; height: 40px; flex-shrink: 0;">
+<sc-if value="{{isNoneDevice}}" hint-placeholder-val="{{true}}"><span style="display: block; width: 24px; height: 19px; border: 1px dashed var(--muted-foreground); border-radius: 5px;"></span></sc-if>
+<sc-if value="{{isPhoneDevice}}" hint-placeholder-val="{{false}}"><span style="position: relative; display: block; width: 15px; height: 32px; box-sizing: border-box; border: 1.75px solid var(--foreground); border-radius: 3px; background: var(--card);"><span style="position: absolute; top: 2px; left: 50%; width: 5px; height: 2px; border-radius: 999px; background: var(--foreground); transform: translateX(-50%);"></span></span></sc-if>
+<sc-if value="{{isTabletDevice}}" hint-placeholder-val="{{false}}"><span style="display: block; width: 23px; height: 33px; box-sizing: border-box; border: 1.75px solid var(--foreground); border-radius: 2px; background: var(--card);"></span></sc-if>
+</span>
+<span style="display: flex; flex: 1; min-width: 0; flex-direction: column;">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500;">{{deviceLabel}}</span>
+<span dir="ltr" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;">{{deviceSizeText}}</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-right: 6px; color: var(--muted-foreground);"><path d="m6 9 6 6 6-6"></path></svg>
+</button>
+</section>
 </sc-if>
 <section aria-label="Details" style="display: flex; flex-direction: column; gap: 12px;">
 <button type="button" aria-expanded="{{detailsExpanded}}" style="display: flex; align-items: center; gap: 6px; height: 32px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;"><sc-if value="{{detailsExpanded}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"></path></svg></sc-if><sc-if value="{{detailsCollapsed}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"></path></svg></sc-if>Details</button>
@@ -133,14 +139,17 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"approval":{"editor":"enum","default":"none","options":["none","new","approved","changed","queued"]},"imports":{"editor":"enum","default":"3","options":["3","0","10","10-expanded"]},"unchanged":{"editor":"enum","default":"yes","options":["yes","no"]},"shared":{"editor":"enum","default":"no","options":["no","yes"]},"menu":{"editor":"enum","default":"none","options":["none","open"]},"mode":{"editor":"enum","default":"default","options":["default","imports","multi","variant","none"]},"collapsed":{"editor":"enum","default":"no","options":["no","yes"]},"device":{"editor":"enum","default":"auto","options":["auto","phone","tablet","none"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":288,"height":820}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"approval":{"editor":"enum","default":"none","options":["none","new","approved","changed","queued"]},"imports":{"editor":"enum","default":"3","options":["3","0","10","10-expanded"]},"unchanged":{"editor":"enum","default":"yes","options":["yes","no"]},"shared":{"editor":"enum","default":"no","options":["no","yes"]},"menu":{"editor":"enum","default":"none","options":["none","open"]},"mode":{"editor":"enum","default":"default","options":["default","imports","multi","variant","none"]},"collapsed":{"editor":"enum","default":"no","options":["no","yes"]},"device":{"editor":"enum","default":"none","options":["none","phone","tablet"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":288,"height":820}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { approval, imports, theme, mode, device } = this.props
     const none = mode === 'none'
     const collapsed = this.props.collapsed === 'yes'
-    const deviceLabels = { auto: 'Auto', phone: 'Phone', tablet: 'Tablet', none: 'None' }
-    const deviceLabel = deviceLabels[device] || 'Auto'
+    const deviceLabels = { phone: 'Phone', tablet: 'Tablet', none: 'No device' }
+    const deviceSizes = { phone: '390 × 844', tablet: '820 × 1180', none: '480 × 320' }
+    const deviceKey = device === 'phone' || device === 'tablet' ? device : 'none'
+    const deviceLabel = deviceLabels[deviceKey]
+    const deviceSizeText = deviceSizes[deviceKey]
     const multi = mode === 'multi'
     const sharedSection = multi && this.props.shared === 'yes'
     const detailsOpen = mode === 'imports'
@@ -192,6 +201,10 @@ class Component extends BoardLogic {
       queued: approval === 'queued',
       showApprovalForm: approval !== 'approved',
       deviceLabel,
+      deviceSizeText,
+      isNoneDevice: deviceKey === 'none',
+      isPhoneDevice: deviceKey === 'phone',
+      isTabletDevice: deviceKey === 'tablet',
     }
   }
 }

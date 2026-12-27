@@ -11,8 +11,8 @@
 <helmet>
 <style>
 body{margin:0}
-.cf-root{--pick:#14161a;--device:#14161a;--device-edge:#d6d7d2;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--play-hover:#1d4ed8;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-on-ink:#ecece8;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--mock-accent:#2563eb;--play-solid:#2563eb}
-.cf-root.dark{--pick:#14161a;--device:#14161a;--device-edge:#3b3c42;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-hover:#93c5fd;--play-solid:#2563eb}
+.cf-root{--pick:#14161a;--device:#14161a;--device-edge:#d6d7d2;--device-glow:rgba(20,22,26,0.34);--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--play-hover:#1d4ed8;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-on-ink:#ecece8;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--mock-accent:#2563eb;--play-solid:#2563eb}
+.cf-root.dark{--pick:#14161a;--device:#14161a;--device-edge:#3b3c42;--device-glow:rgba(0,0,0,0.7);--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-hover:#93c5fd;--play-solid:#2563eb}
 .cf-spin{animation:cf-spin 1s linear infinite}
 @keyframes cf-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cf-pulse,.cf-spin{animation:none}}
@@ -57,16 +57,16 @@ body{margin:0}
 </sc-if>
 <div style="{{bodyStyle}}">
 <sc-if value="{{showPhoneCamera}}" hint-placeholder-val="{{false}}">
-<div aria-hidden="true" style="position: absolute; top: 10px; left: 50%; width: 72px; height: 8px; border-radius: 4px; background: var(--border-strong); transform: translateX(-50%); pointer-events: none;"></div>
-</sc-if>
-<sc-if value="{{showPhoneHome}}" hint-placeholder-val="{{false}}">
-<div aria-hidden="true" style="position: absolute; bottom: 8px; left: 50%; width: 120px; height: 4px; border-radius: 2px; background: var(--border-strong); transform: translateX(-50%); pointer-events: none;"></div>
+<div aria-hidden="true" style="position: absolute; z-index: 4; left: {{bezelSidePx}}; right: {{bezelSidePx}}; top: {{bezelTopPx}}; height: {{stripHeightPx}}; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 0 {{stripPadPx}}; border-radius: {{stripRadius}}; background: var(--mock-ink); color: #ffffff; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;"><span>10:24</span><span style="display: inline-flex; align-items: center; gap: 6px;"><svg width="17" height="13" viewBox="0 0 17 13" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="5" rx="1"></rect><rect x="4.6" y="5.5" width="3" height="7.5" rx="1"></rect><rect x="9.2" y="3" width="3" height="10" rx="1"></rect><rect x="13.8" y="0" width="3" height="13" rx="1" opacity="0.35"></rect></svg><svg width="25" height="13" viewBox="0 0 25 13" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="12" rx="3.5" stroke="currentColor" opacity="0.5"></rect><rect x="2" y="2" width="14" height="9" rx="2" fill="currentColor"></rect><path d="M23 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"></path></svg></span></div>
+<div aria-hidden="true" style="position: absolute; z-index: 5; top: {{camTopPx}}; left: 50%; width: 96px; height: 28px; border-radius: 40px; background: var(--device); transform: translate(-50%, -50%); pointer-events: none;"></div>
 </sc-if>
 <sc-if value="{{showTabletCameraTop}}" hint-placeholder-val="{{false}}">
-<div aria-hidden="true" style="position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); transform: translateX(-50%); pointer-events: none;"></div>
+<div aria-hidden="true" style="position: absolute; z-index: 4; left: {{bezelSidePx}}; right: {{bezelSidePx}}; top: {{bezelTopPx}}; height: {{stripHeightPx}}; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 0 {{stripPadPx}}; border-radius: {{stripRadius}}; background: var(--mock-ink); color: #ffffff; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;"><span>10:24</span><span style="display: inline-flex; align-items: center; gap: 6px;"><svg width="17" height="13" viewBox="0 0 17 13" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="5" rx="1"></rect><rect x="4.6" y="5.5" width="3" height="7.5" rx="1"></rect><rect x="9.2" y="3" width="3" height="10" rx="1"></rect><rect x="13.8" y="0" width="3" height="13" rx="1" opacity="0.35"></rect></svg><svg width="25" height="13" viewBox="0 0 25 13" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="12" rx="3.5" stroke="currentColor" opacity="0.5"></rect><rect x="2" y="2" width="14" height="9" rx="2" fill="currentColor"></rect><path d="M23 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"></path></svg></span></div>
+<div aria-hidden="true" style="position: absolute; top: 15px; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--device-edge) 45%, var(--device)); transform: translate(-50%, -50%); pointer-events: none;"></div>
 </sc-if>
 <sc-if value="{{showTabletCameraLeft}}" hint-placeholder-val="{{false}}">
-<div aria-hidden="true" style="position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); transform: translateY(-50%); pointer-events: none;"></div>
+<div aria-hidden="true" style="position: absolute; z-index: 4; left: {{bezelSidePx}}; right: {{bezelSidePx}}; top: {{bezelTopPx}}; height: {{stripHeightPx}}; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 0 {{stripPadPx}}; border-radius: {{stripRadius}}; background: var(--mock-ink); color: #ffffff; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;"><span>10:24</span><span style="display: inline-flex; align-items: center; gap: 6px;"><svg width="17" height="13" viewBox="0 0 17 13" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="5" rx="1"></rect><rect x="4.6" y="5.5" width="3" height="7.5" rx="1"></rect><rect x="9.2" y="3" width="3" height="10" rx="1"></rect><rect x="13.8" y="0" width="3" height="13" rx="1" opacity="0.35"></rect></svg><svg width="25" height="13" viewBox="0 0 25 13" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="12" rx="3.5" stroke="currentColor" opacity="0.5"></rect><rect x="2" y="2" width="14" height="9" rx="2" fill="currentColor"></rect><path d="M23 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"></path></svg></span></div>
+<div aria-hidden="true" style="position: absolute; left: 15px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--device-edge) 45%, var(--device)); transform: translate(-50%, -50%); pointer-events: none;"></div>
 </sc-if>
 <div style="position: relative; width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: {{screenRadius}}; background: {{screenBg}}; outline: {{outline}};">
 <sc-if value="{{showMock}}" hint-placeholder-val="{{true}}">
@@ -166,20 +166,25 @@ class Component extends BoardLogic {
     const isPhone = dev === 'phone'
     const isTablet = dev === 'tablet'
     const hasDevice = dev !== 'none'
-    const bezelSide = isPhone ? 12 : isTablet ? 18 : 0
-    const bezelTop = isPhone ? 28 : isTablet ? 18 : 0
-    const bezelBottom = isPhone ? 20 : isTablet ? 18 : 0
-    const outerRadiusNum = isPhone ? 56 : isTablet ? 32 : 0
-    const screenRadius = isPhone ? '44px' : isTablet ? '18px' : '12px'
+    const bezelSide = isPhone ? 11 : isTablet ? 28 : 0
+    const stripHeight = isPhone ? 46 : isTablet ? 32 : 0
+    const bezelTop = isPhone ? 11 : isTablet ? 28 : 0
+    const bezelBottom = isPhone ? 11 : isTablet ? 28 : 0
+    const ring = hasDevice ? 3 : 0
+    const screenRadiusNum = isPhone ? 54 : isTablet ? 20 : 12
+    const outerRadiusNum = hasDevice ? screenRadiusNum + bezelSide + ring : 0
+    const screenRadius = isPhone ? '0 0 54px 54px' : isTablet ? '0 0 20px 20px' : '12px'
+    const stripRadius = isPhone ? '54px 54px 0 0' : isTablet ? '20px 20px 0 0' : '0'
+    const stripPad = isPhone ? 33 : isTablet ? 22 : 0
     const outerRadius = `${outerRadiusNum}px`
     const auraRadius = hasDevice ? `${outerRadiusNum + 4}px` : '16px'
     const hoverRadius = hasDevice ? outerRadius : '12px'
     const composingRadius = hasDevice ? outerRadius : '0px'
-    const rootPadding = `${48 + bezelTop}px ${20 + bezelSide}px ${20 + bezelBottom}px ${20 + bezelSide}px`
-    const titleBottom = hasDevice ? `calc(100% + ${bezelTop + 1}px)` : '100%'
+    const rootPadding = `${48 + bezelTop + stripHeight + ring}px ${20 + bezelSide + ring}px ${20 + bezelBottom + ring}px ${20 + bezelSide + ring}px`
+    const titleBottom = hasDevice ? `calc(100% + ${bezelTop + stripHeight + ring}px)` : '100%'
     const playing = state === 'playing'
     const bodyStyle = hasDevice
-      ? `position: absolute; left: -${bezelSide + 1}px; top: -${bezelTop + 1}px; width: ${width}px; height: ${height}px; padding: ${bezelTop}px ${bezelSide}px ${bezelBottom}px ${bezelSide}px; border: 1px solid var(--device-edge); border-radius: ${outerRadius}; background: var(--device); outline: ${playing ? '2px solid var(--play-solid)' : 'none'}; box-sizing: content-box;`
+      ? `position: absolute; left: -${bezelSide + ring}px; top: -${bezelTop + stripHeight + ring}px; width: ${width}px; height: ${height}px; padding: ${bezelTop + stripHeight}px ${bezelSide}px ${bezelBottom}px ${bezelSide}px; border: ${ring}px solid var(--device-edge); border-radius: ${outerRadius}; background: var(--device); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 60px -28px var(--device-glow), 0 8px 18px -8px var(--device-glow); outline: ${playing ? '2px solid var(--play-solid)' : 'none'}; box-sizing: content-box;`
       : 'position: relative; width: 100%; height: 100%;'
     const placeholder = state === 'pending' || state === 'failed'
     const fullFailure = width >= 200 && height >= 140
@@ -232,7 +237,12 @@ class Component extends BoardLogic {
       hoverRadius,
       composingRadius,
       showPhoneCamera: isPhone && !compact,
-      showPhoneHome: isPhone && !compact,
+      bezelSidePx: `${bezelSide}px`,
+      bezelTopPx: `${bezelTop}px`,
+      stripHeightPx: `${stripHeight}px`,
+      stripPadPx: `${stripPad}px`,
+      stripRadius,
+      camTopPx: `${bezelTop + stripHeight / 2 + 2}px`,
       showTabletCameraTop: isTablet && !compact && width <= height,
       showTabletCameraLeft: isTablet && !compact && width > height,
       showMock: !placeholder,

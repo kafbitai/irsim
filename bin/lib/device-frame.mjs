@@ -309,11 +309,6 @@ export function deviceBodyOf(device, width, height, turn) {
   }
 }
 
-export const BEZEL = {
-  phone: { side: 12, top: 28, bottom: 20, outer: 56, screen: 44 },
-  tablet: { side: 18, top: 18, bottom: 18, outer: 32, screen: 18 },
-}
-
 const HALF_GAP = 40
 const HALF_V_ROOM = 16 // (GAP 80 - TITLE_BAR 48) / 2
 
