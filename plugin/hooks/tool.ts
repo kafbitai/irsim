@@ -4,7 +4,7 @@ import { openCanvas } from './canvas'
 
 export const TOOL_NAME = 'design_canvas'
 export const TOOL_DESCRIPTION =
-  'Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, resolve, approve, check, lint, rules, doctor. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
+  'Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, resolve, approve, check, lint, rules, doctor. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. On a large page it can stop at its time limit, and then it says which call checks the rest. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
 
 export const TOOL_MATCH = /^mcp__.*__design_canvas$/
 
@@ -18,6 +18,7 @@ export const TOOL_SCHEMA = {
     page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
     board: { type: 'string', description: 'Board name, for open, approve and check.' },
     open: { type: 'boolean', description: 'For open: true also opens the canvas in a browser on this computer. Leave it out unless the user asks for that. Without it the canvas URL is only returned.' },
+    rest: { type: 'boolean', description: 'For check with page: true checks only the boards that the earlier checks did not reach, or that changed since. Leave it out for a new check of the whole page.' },
     status: {
       type: 'string',
       enum: ['draft', 'queued', 'delivered', 'resolved'],
@@ -90,12 +91,12 @@ export function checkLines(results: CheckResult[]): string {
   return lines.join('\n')
 }
 
-async function check($: Engine, board?: string, page?: string): Promise<string> {
+async function check($: Engine, board?: string, page?: string, rest = false): Promise<string> {
   if (!board && !page) throw new CanvasError('check needs board or page')
   if (board && page) throw new CanvasError('check takes board or page, not both')
   const path = board
     ? `/api/boards/${encodeURIComponent(board)}/check`
-    : `/api/pages/${encodeURIComponent(page ?? '')}/check`
+    : `/api/pages/${encodeURIComponent(page ?? '')}/check?rest=${rest ? 1 : 0}`
   const lint = await api<LintReport>($, '/api/lint').catch(() => null)
   const rules = await api<RulesReport>($, '/api/rules').catch(() => null)
   const checked = await api<CheckResult[]>($, path, { method: 'POST' })
@@ -170,7 +171,7 @@ export async function runTool($: Engine, args: Record<string, unknown>): Promise
       return `Approved ${approved.map((one) => one.board).join(', ')}.`
     }
     case 'check':
-      return check($, optional(args, 'board'), optional(args, 'page'))
+      return check($, optional(args, 'board'), optional(args, 'page'), args.rest === true)
     case 'lint':
       return lintLines(await api<LintReport>($, '/api/lint'))
     case 'rules':

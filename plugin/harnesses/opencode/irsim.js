@@ -43,6 +43,7 @@ const toolArgs = (input, cwd) => {
   flag(args, 'status', input.status)
   flag(args, 'id', input.id)
   flag(args, 'body', input.body)
+  if (input.rest === true) args.push('--rest')
   return args
 }
 
@@ -179,6 +180,11 @@ export default {
               },
               page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
               board: { type: 'string', description: 'Board name, for open and check.' },
+              rest: {
+                type: 'boolean',
+                description:
+                  'For check with page: true checks only the boards that the earlier checks did not reach, or that changed since. Leave it out for a new check of the whole page.',
+              },
               status: {
                 type: 'string',
                 enum: ['draft', 'queued', 'delivered', 'resolved'],

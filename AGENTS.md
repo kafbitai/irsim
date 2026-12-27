@@ -35,8 +35,8 @@ A comment under the `<title>` of a board names its source files and describes it
 
 1. Load the `irsim-workflow` skill before changing what a screen shows.
 2. Change the board first, check it with `design_canvas {action: "check", page: "canvas-app"}` or `design_canvas {action: "check", page: "canvas-system"}`, and look at the screenshots.
-A page check can time out on a large page.
-Then check the changed boards one by one with `design_canvas {action: "check", board: "<Board>"}`, and check both pages when possible.
+A page check stops at its time limit on a large page.
+Then make the call it names, `design_canvas {action: "check", page: "canvas-app", rest: true}`, until no board is left, and check both pages.
 3. Stop and wait for the user's confirmation before writing app code, as the skill says.
 4. After the code change, compare the board and the running canvas at the same width with Playwright screenshots, light and dark.
 5. A new part, state or prop gets a board or a prop on the existing board, a comment in the board that names its source files and describes the prop or state, and a position on its page and its section in `design/canvas.json` that no other board covers.
@@ -99,6 +99,7 @@ The user accepts a board by looking at it in irsim (the Approve button or a repl
 ## Before you finish
 
 - `design_canvas {action: "check", page: "canvas-app"}` and `design_canvas {action: "check", page: "canvas-system"}` report no errors and no warnings.
-- When a page check times out, the changed boards pass `design_canvas {action: "check", board: "<Board>"}` one by one.
+- When a page check stops at its time limit, repeat it with `rest: true` until no board is `not checked`.
+- An exception in `design/rules.json` that a page check reports as unused is removed or corrected. A new line in a board moves the lines that `match` names.
 - `irsim lint` reports no `board-rect` error, no `board-overlap` warning is left on the boards you placed, and the boards you changed report no `layout:` cut-off warning.
 - The pull request description has the board checklist from `.github/pull_request_template.md` filled in.
