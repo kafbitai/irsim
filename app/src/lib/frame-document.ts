@@ -1,3 +1,4 @@
+import { keySharedCss, keySharedStyles } from './shared-css.mjs'
 import type { Shared } from './shared-folder'
 
 /** Injected as `window.__CANVAS_ENV__`; the runtime in `public/runtime/` reads it. */
@@ -65,13 +66,18 @@ export const frameDocument = (
   key: string,
 ): string => {
   const escape = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
-  const imports = Object.fromEntries(Object.entries(boards).filter(([name]) => name !== board))
+  const keyedSource = keySharedStyles(source, key)
+  const imports = Object.fromEntries(
+    Object.entries(boards)
+      .filter(([name]) => name !== board)
+      .map(([name, html]) => [name, keySharedStyles(html, key)]),
+  )
   const bundle = escape({ root: board, boards: imports, missing, shared: shared.modules })
-  const root = /<(x-dc|board)[\s>]/.exec(source)?.[1] ?? 'board'
-  const open = source.search(/<(?:x-dc|board)[\s>]/)
-  const shell = open < 0 ? source : `${source.slice(0, open)}<${root}></${root}>\n</body>\n</html>\n`
+  const root = /<(x-dc|board)[\s>]/.exec(keyedSource)?.[1] ?? 'board'
+  const open = keyedSource.search(/<(?:x-dc|board)[\s>]/)
+  const shell = open < 0 ? keyedSource : `${keyedSource.slice(0, open)}<${root}></${root}>\n</body>\n</html>\n`
   const style = shared.css
-    ? `<style data-irsim-shared>${shared.css.replace(/<\/style/gi, '<\\/style')}</style>`
+    ? `<style data-irsim-shared>${keySharedCss(shared.css, key).replace(/<\/style/gi, '<\\/style')}</style>`
     : ''
   // Before every other script of the board.
   const first = `${style}<script src="/runtime/prelude.js" data-key="${key}"></script>`
@@ -92,6 +98,6 @@ export const frameDocument = (
         `<script>window.__CANVAS_ENV__=${escape(envFor(board, Object.keys(boards), sourceBoard, fileOf, props))}</script>` +
         `<script>${ZOOM_GUARD}</script>` +
         `<script type="application/json" id="irsim-bundle">${bundle}</script>` +
-        `<template id="irsim-root">${source.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</template></head>`,
+        `<template id="irsim-root">${keyedSource.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</template></head>`,
     )
 }

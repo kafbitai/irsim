@@ -1,4 +1,5 @@
 import { AGENT_NAMES, type AgentId } from '../../lib/agents'
+import { judgingSeats } from '../../lib/council/climb-rule'
 import type { Council, SeatRun, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import type { Finding, Severity } from '../../lib/council/verdict'
@@ -53,10 +54,21 @@ export const findingsPrompt = (council: Council, findings: readonly SeatFinding[
 
 export const doneCount = (council: Council): number => council.seats.filter(({ run }) => run.state === 'done').length
 
-/** The seat that holds the council up, with a limit after a failure. */
+export const skippedCount = (council: Council): number => council.seats.filter(({ run }) => run.state === 'skipped').length
+
+export const problemSeats = (council: Council): number[] =>
+  council.seats
+    .map(({ run }, index) => (run.state === 'failed' || run.state === 'limit' || run.state === 'stopped' ? index : -1))
+    .filter((index) => index >= 0)
+
+/** The seat that holds the council up, with a limit after a failure, then stopped. */
 export const openSeat = (council: Council): number => {
-  const failed = council.seats.findIndex(({ run }) => run.state === 'failed')
-  return failed >= 0 ? failed : council.seats.findIndex(({ run }) => run.state === 'limit')
+  const active = council.climb ? judgingSeats(council, council.climb) : council.seats.map((_, index) => index)
+  const find = (state: SeatRun['state']) => active.find((seat) => council.seats[seat]?.run.state === state) ?? -1
+  const failed = find('failed')
+  if (failed >= 0) return failed
+  const limited = find('limit')
+  return limited >= 0 ? limited : find('stopped')
 }
 
 export const toneOf = (council: Council): { label: string; tone: BadgeTone } => {
@@ -65,13 +77,17 @@ export const toneOf = (council: Council): { label: string; tone: BadgeTone } => 
   if (council.state === 'done') return { label: 'Review done', tone: 'success' }
   if (council.state === 'stopped') return { label: 'Stopped', tone: 'neutral' }
   if (council.state === 'failed') return { label: 'No pictures', tone: 'danger' }
-  return council.seats.some(({ run }) => run.state === 'failed')
+  const failed = council.seats.filter(({ run }) => run.state === 'failed').length
+  const held = problemSeats(council).length
+  if (failed > 0 && held >= 2) return { label: `${held} seats failed`, tone: 'danger' }
+  return failed > 0
     ? { label: 'A seat failed', tone: 'danger' }
     : { label: 'Waiting for a seat', tone: 'warning' }
 }
 
 export const centerOf = (council: Council): { title: string; text: string } => {
   const done = doneCount(council)
+  const skipped = skippedCount(council)
   const of = council.seats.length
   const stay = done > 0 ? `${done} of ${of} verdicts ${done === 1 ? 'is in and stays' : 'are in and stay'}` : 'No verdict is in'
   if (council.state === 'capturing') return { title: 'Pictures', text: 'irsim takes the pictures for the seats' }
@@ -81,7 +97,7 @@ export const centerOf = (council: Council): { title: string; text: string } => {
   if (council.state === 'waiting') return { title: 'The review waits', text: stay }
   const findings = allFindings(council)
   const high = findings.filter(({ severity }) => severity === 'high').length
-  return { title: plural(done, 'verdict'), text: `${plural(findings.length, 'finding')}, ${high} high` }
+  return { title: skipped > 0 ? `${done} of ${of} verdicts` : plural(done, 'verdict'), text: `${plural(findings.length, 'finding')}, ${high} high` }
 }
 
 /** The angle of each seat, clockwise from the right. The table text needs its middle row free, so two seats sit below it. */
@@ -96,7 +112,7 @@ export const ringOf = (run: SeatRun, images: number): { fill: number; turns: boo
   if (run.state === 'working') {
     return run.opened && images > 0 ? { fill: (run.opened / images) * 100, turns: false } : { fill: 25, turns: true }
   }
-  return { fill: run.state === 'waiting' || run.state === 'stopped' ? 0 : 100, turns: false }
+  return { fill: run.state === 'waiting' || run.state === 'stopped' || run.state === 'skipped' ? 0 : 100, turns: false }
 }
 
 export const seatText = (run: SeatRun, images: number): string => {
@@ -111,6 +127,8 @@ export const seatText = (run: SeatRun, images: number): string => {
       return limitText(run)
     case 'failed':
       return 'No verdict'
+    case 'skipped':
+      return 'Skipped'
     default:
       return 'Stopped'
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { climbGraph, climbRows } from '../src/canvas/council/climb-model'
-import { dropsOf, isAtGoal, isKept, movement, seatJob, whyLost } from '../src/lib/council/climb-rule'
+import { climbCenter, climbGraph, climbRows, climbSteps, climbSummary, climbTone, rulesOf } from '../src/canvas/council/climb-model'
+import { openSeat, toneOf } from '../src/canvas/council/model'
+import { dropsOf, isAtGoal, isKept, movement, seatJob, tooFewSeats, whyLost } from '../src/lib/council/climb-rule'
 import type { Climb, ClimbVersion, Council, Pick } from '../src/lib/council/council-types'
 import type { Verdict } from '../src/lib/council/verdict'
 
@@ -124,5 +125,125 @@ describe('the climb history', () => {
       ['0 of 1 new', 'Reverted: Pi fell by 3'],
       ['', 'Codex changes the copy'],
     ])
+  })
+})
+
+describe('waiting, too-few, and board state alignment', () => {
+  const councilOf = (seats: Council['seats'], next: Climb, state: Council['state'] = 'waiting'): Council => ({
+    id: 'k_t1',
+    page: 'app',
+    board: 'Team',
+    title: 'Team',
+    createdAt: '',
+    criteria: [{ name: 'Clarity', text: 'Clear.' }],
+    decided: [],
+    images: [],
+    seats,
+    runs: 6,
+    state,
+    climb: next,
+  })
+
+  it('does not treat 2 failed seats out of 3 active seats as tooFewSeats until one leaves', () => {
+    const c = climb(
+      { ...version('open', [seven, null, null], [null, null, null]), images: ['a.png'] },
+      { step: 'score' },
+    )
+    const council = councilOf(
+      [
+        { agent: 'codex', run: { state: 'done', verdict: seven } },
+        { agent: 'opencode', run: { state: 'failed', message: '401' } },
+        { agent: 'pi', run: { state: 'limit' } },
+      ],
+      c,
+    )
+    expect(tooFewSeats(council, c)).toBe(false)
+    expect(climbTone(council, c)).toEqual({ label: '2 seats failed', tone: 'danger' })
+    expect(climbSummary(council, c).title).toBe('2 seats have no verdict')
+
+    c.versions[1]!.skipped = [false, true, false]
+    expect(tooFewSeats(council, c)).toBe(true)
+    expect(climbTone(council, c)).toEqual({ label: 'Too few seats', tone: 'danger' })
+  })
+
+  it('ignores skipped or dropped climb seats in openSeat', () => {
+    const c = climb(
+      { ...version('open', [seven, null, null, seven], [null, null, null, null]), images: ['a.png'], skipped: [false, true, false, false] },
+      { step: 'score' },
+    )
+    const council = councilOf(
+      [
+        { agent: 'codex', run: { state: 'done', verdict: seven } },
+        { agent: 'opencode', run: { state: 'failed', message: 'old' } },
+        { agent: 'pi', run: { state: 'limit' } },
+        { agent: 'command-code', run: { state: 'done', verdict: seven } },
+      ],
+      c,
+    )
+    expect(openSeat(council)).toBe(2)
+  })
+
+  it('matches approved board states for undecided finish, baseline failure, and review-none', () => {
+    const undecided = climb(
+      { ...version('undecided', [seven, null, null], [null, null, null]), images: ['a.png'], skipped: [false, true, false], why: 'only 1 seat was left' },
+      { step: 'score', end: 'person' },
+    )
+    const doneCouncil = councilOf(
+      [
+        { agent: 'codex', run: { state: 'done', verdict: seven } },
+        { agent: 'opencode', run: { state: 'failed', message: 'a' } },
+        { agent: 'pi', run: { state: 'failed', message: 'b' } },
+      ],
+      undecided,
+      'done',
+    )
+    expect(climbSteps(doneCouncil, undecided).map(({ label, done }) => [label, done])).toEqual([
+      ['Build', true],
+      ['Capture', true],
+      ['Score', false],
+      ['Blind pick', false],
+      ['Decide', false],
+    ])
+    expect(rulesOf(doneCouncil, undecided)).toEqual([])
+
+    const baseFail: Climb = {
+      ...climb(version('open', [seven, null, seven]), { step: 'baseline' }),
+      versions: [{ ...version('baseline', [seven, null, seven]), images: ['a.png'] }],
+    }
+    const baseCouncil = councilOf(
+      [
+        { agent: 'codex', run: { state: 'done', verdict: seven } },
+        { agent: 'opencode', run: { state: 'failed', message: 'boom' } },
+        { agent: 'pi', run: { state: 'done', verdict: seven } },
+      ],
+      baseFail,
+    )
+    expect(climbCenter(baseCouncil, baseFail)).toEqual({ title: 'The baseline waits', text: '2 of 3 seats are done' })
+    expect(climbSummary(baseCouncil, baseFail).text).toContain('The baseline waits, and the scores that are in stay.')
+
+    const twoBase: Climb = {
+      ...climb(version('open', [seven, null]), { step: 'baseline' }),
+      versions: [{ ...version('baseline', [seven, null]), images: ['a.png'] }],
+    }
+    const twoBaseCouncil = councilOf(
+      [
+        { agent: 'codex', run: { state: 'done', verdict: seven } },
+        { agent: 'opencode', run: { state: 'failed', message: 'boom' } },
+      ],
+      twoBase,
+    )
+    expect(climbSummary(twoBaseCouncil, twoBase).title).toBe('Too few seats for the baseline')
+
+    const reviewNone: Council = {
+      ...doneCouncil,
+      climb: undefined,
+      state: 'waiting',
+      seats: [
+        { agent: 'codex', run: { state: 'failed', message: 'a' } },
+        { agent: 'opencode', run: { state: 'failed', message: 'b' } },
+        { agent: 'pi', run: { state: 'limit' } },
+      ],
+    }
+    expect(toneOf(reviewNone)).toEqual({ label: '3 seats failed', tone: 'danger' })
   })
 })
