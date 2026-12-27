@@ -19,6 +19,7 @@
   --danger-bg: #fee2e2;
   --primary-bg: #1f2937;
   --primary-fg: #ffffff;
+  --focus: #2563eb;
 }
 [data-theme="dark"] {
   --bg: #0f1115;
@@ -30,6 +31,7 @@
   --danger-bg: #450a0a;
   --primary-bg: #e5e7eb;
   --primary-fg: #111827;
+  --focus: #60a5fa;
 }
 * { box-sizing: border-box; }
 html, body {
@@ -67,13 +69,21 @@ html, body {
   gap: 14px;
 }
 .card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 12px;
+}
+.card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .top {
   display: flex;
@@ -86,6 +96,23 @@ html, body {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
+}
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.card-link:focus-visible {
+  outline: none;
+}
+.card-link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .alert {
   display: inline-block;
@@ -108,16 +135,30 @@ html, body {
   font-size: 14px;
   color: var(--muted);
 }
+.chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+}
 .primary {
+  position: relative;
+  z-index: 1;
   align-self: flex-start;
-  padding: 8px 14px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 10px 16px;
   border-radius: 8px;
   border: 0;
   background: var(--primary-bg);
   color: var(--primary-fg);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+}
+.primary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 </style>
 </helmet>
@@ -129,20 +170,29 @@ html, body {
   <div class="list">
     <sc-for list="{{loans}}" as="loan">
       <div class="card">
-        <div class="top">
-          <h2 class="item">{{loan.item}}</h2>
-          <sc-if value="{{loan.late}}">
-            <span class="alert">{{loan.dueLabel}}</span>
-          </sc-if>
-          <sc-if value="{{loan.onTime}}">
-            <span class="meta">{{loan.dueLabel}}</span>
+        <div class="card-body">
+          <div class="top">
+            <h2 class="item"><a class="card-link" href="{{loan.href}}">{{loan.item}}</a></h2>
+            <sc-if value="{{loan.late}}">
+              <span class="alert">{{loan.dueLabel}}</span>
+            </sc-if>
+            <sc-if value="{{loan.onTime}}">
+              <span class="meta">{{loan.dueLabel}}</span>
+            </sc-if>
+          </div>
+          <div class="detail">
+            <span>{{loan.borrower}}</span>
+            <span>Due {{loan.due}}</span>
+          </div>
+          <sc-if value="{{loan.action}}">
+            <button type="button" class="primary">{{loan.action}}</button>
           </sc-if>
         </div>
-        <div class="detail">
-          <span>{{loan.borrower}}</span>
-          <span>Due {{loan.due}}</span>
-        </div>
-        <button type="button" class="primary">{{loan.action}}</button>
+        <span class="chevron" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
       </div>
     </sc-for>
   </div>
@@ -161,7 +211,8 @@ class Component extends BoardLogic {
           dueLabel: '6 days late',
           late: true,
           onTime: false,
-          action: 'Call borrower'
+          action: 'Call borrower',
+          href: '#loan-1'
         },
         {
           item: 'Thermal Camera T4',
@@ -170,7 +221,8 @@ class Component extends BoardLogic {
           dueLabel: 'Due in 2 days',
           late: false,
           onTime: true,
-          action: 'Open loan'
+          action: '',
+          href: '#loan-2'
         },
         {
           item: 'Survey Tripod S9',
@@ -179,7 +231,8 @@ class Component extends BoardLogic {
           dueLabel: 'Due in 5 days',
           late: false,
           onTime: true,
-          action: 'Open loan'
+          action: '',
+          href: '#loan-3'
         }
       ]
     }

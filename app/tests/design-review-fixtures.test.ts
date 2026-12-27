@@ -118,8 +118,26 @@ describe('design-review sample boards', () => {
           }
 
           if (board.name === 'CalmList' && theme === 'light') {
-            const cardCount = await page.locator('.card').count()
-            expect(cardCount).toBe(3)
+            const measured = await page.evaluate(() => {
+              const cards = [...document.querySelectorAll('.card')]
+              const buttons = [...document.querySelectorAll('button')]
+              const links = [...document.querySelectorAll('.card-link')]
+              return {
+                cardCount: cards.length,
+                buttonTexts: buttons.map((b) => b.textContent?.trim()),
+                buttonHeight: buttons[0] ? Math.round(buttons[0].getBoundingClientRect().height) : 0,
+                linkCount: links.length,
+                chevronCount: document.querySelectorAll('.chevron').length,
+                cardHeights: cards.map((c) => Math.round(c.getBoundingClientRect().height)),
+              }
+            })
+            expect(measured.cardCount).toBe(3)
+            expect(measured.buttonTexts).toEqual(['Call borrower'])
+            expect(measured.buttonHeight).toBeGreaterThanOrEqual(44)
+            expect(measured.linkCount).toBe(3)
+            expect(measured.chevronCount).toBe(3)
+            expect(measured.cardHeights[0]).toBeGreaterThan(measured.cardHeights[1]!)
+            expect(measured.cardHeights[1]).toBe(measured.cardHeights[2])
           }
 
           if (board.name === 'LandingSection' && theme === 'light') {
