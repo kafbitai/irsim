@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import type { Page } from 'playwright-core'
 import { resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type RuleException } from './design-rules.mjs'
+import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
 
 export const PAGE_CHECK_CODES = [
   'text-contrast',
@@ -25,7 +24,9 @@ export type PageCheckFinding = {
   fix: string
   /** Distinguishes an unmarked dimmed control from a deliberately dimmed area. */
   kind?: 'control' | 'area'
+  /** Set by `groupPageFindings`: every board and theme that has the same problem. */
   boards?: string[]
+  themes?: Array<'light' | 'dark'>
 }
 
 export type PageCheckOutput = {
@@ -60,16 +61,6 @@ type AxeRunResults = {
 
 type RawFinding = Omit<PageCheckFinding, 'level' | 'board' | 'theme'>
 
-const require = createRequire(import.meta.url)
-let cachedAxeSource: string | null = null
-
-const loadAxeSource = (): string => {
-  if (cachedAxeSource !== null) return cachedAxeSource
-  const axePath = require.resolve('axe-core/axe.min.js')
-  cachedAxeSource = readFileSync(axePath, 'utf8')
-  return cachedAxeSource
-}
-
 export const pageCheckConfigFrom = (resolved: ResolvedDesignRules): PageCheckConfig => {
   const levels = {} as Record<PageCheckCode, CheckLevel>
   for (const code of PAGE_CHECK_CODES) {
@@ -96,49 +87,58 @@ const cleanText = (value: string, max = 48): string => {
   return compact.length > max ? `${compact.slice(0, max - 1)}…` : compact
 }
 
+const axeRulesOf = ({ levels, tapMin }: PageCheckConfig): string[] => [
+  ...(levels['text-contrast'] !== 'off' || levels['disabled-not-marked'] !== 'off' ? ['color-contrast'] : []),
+  ...(levels['control-name'] !== 'off' ? CONTROL_NAME_RULES : []),
+  ...(levels['tap-size'] !== 'off' && tapMin <= 24 ? ['target-size'] : []),
+]
+
+/** Opens the world the checks run in, apart from the board's own code, with axe-core loaded when a check needs it. */
+export const openCheckWorld = async (page: Page, config: PageCheckConfig): Promise<IsolatedWorld> => {
+  const world = await openIsolatedWorld(page)
+  if (axeRulesOf(config).length > 0) await world.load((await import('axe-core/axe.min.js')).default.source)
+  return world
+}
+
 /**
- * Runs the enabled rendered checks inside a loaded Playwright page.
+ * Runs the enabled rendered checks in a world from `openCheckWorld`.
  * Returns raw findings (with `board` and `theme` filled in) and the count of
  * contrast checks axe could not decide.
  */
 export const runPageChecks = async (
-  page: Page,
+  world: IsolatedWorld,
   board: string,
   config: PageCheckConfig,
   opts: { theme?: 'light' | 'dark'; width?: number } = {},
 ): Promise<PageCheckOutput> => {
   const { levels, tapMin } = config
-  const needContrast = levels['text-contrast'] !== 'off' || levels['disabled-not-marked'] !== 'off'
   const needControlName = levels['control-name'] !== 'off'
   const needTapSize = levels['tap-size'] !== 'off'
   const needFocus = levels['focus-visible'] !== 'off'
   const needTextCut = levels['text-cut'] !== 'off'
   const needFontCount = levels['font-count'] !== 'off'
 
-  const axeRules: string[] = []
-  if (needContrast) axeRules.push('color-contrast')
-  if (needControlName) axeRules.push(...CONTROL_NAME_RULES)
-  if (needTapSize && tapMin <= 24) axeRules.push('target-size')
+  const axeRules = axeRulesOf(config)
 
   const findings: RawFinding[] = []
   let notMeasuredContrast = 0
 
   if (axeRules.length > 0) {
-    const axeSource = loadAxeSource()
-    await page.addScriptTag({ content: axeSource })
-    const axeOutput = await page.evaluate(
+    const axeOutput = await world.run(
       async ({ rules, checkContrast, checkDisabled, checkControlName, checkTap }) => {
         const axe = (window as unknown as {
           axe: {
             run: (
               context: Element | Document,
-              options: { runOnly: { type: 'rule'; values: string[] }; resultTypes: string[] },
+              options: { runOnly: { type: 'rule'; values: string[] }; resultTypes: string[]; iframes: boolean },
             ) => Promise<AxeRunResults>
           }
         }).axe
         const results = await axe.run(document, {
           runOnly: { type: 'rule', values: rules },
           resultTypes: ['violations', 'incomplete', 'passes'],
+          // axe asks a frame through messages, which the board can answer.
+          iframes: false,
         })
 
         const CONTROL_SEL =
@@ -455,7 +455,7 @@ export const runPageChecks = async (
   }
 
   // Custom DOM checks: tap-size > 24, focus-visible, text-cut, font-count.
-  const customFindings = await page.evaluate(
+  const customFindings = await world.run(
     ({ checkTapLarge, tapMin, checkFocus, checkTextCut, checkFontCount, isPhone }) => {
       const out: Array<{
         check: 'tap-size' | 'focus-visible' | 'text-cut' | 'font-count'
@@ -587,23 +587,18 @@ export const runPageChecks = async (
           if (isScreenReaderOnly(el)) continue
           const s = getComputedStyle(el)
           if (s.display === 'none' || s.visibility === 'hidden') continue
-          if (s.textOverflow === 'ellipsis') continue
-          if (s.webkitLineClamp && s.webkitLineClamp !== 'none') continue
-          const clipsX = s.overflowX === 'hidden' || s.overflowX === 'clip'
-          const clipsY = s.overflowY === 'hidden' || s.overflowY === 'clip'
-          if (!clipsX && !clipsY) continue
-          // Skip scrollable carousels / scroll containers.
-          if (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.overflowY === 'auto' || s.overflowY === 'scroll') {
-            continue
-          }
-          const cutX = clipsX && el.scrollWidth > el.clientWidth + 2
-          const cutY = clipsY && el.scrollHeight > el.clientHeight + 2
+          const clips = (overflow: string) => overflow === 'hidden' || overflow === 'clip'
+          const clamped = Boolean(s.webkitLineClamp) && s.webkitLineClamp !== 'none'
+          const cutX =
+            clips(s.overflowX) && s.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2
+          const cutY = clips(s.overflowY) && !clamped && el.scrollHeight > el.clientHeight + 2
           if (cutX || cutY) {
             reported.add(el)
             const source = sourceOf(el)
-            const lost = cutX
-              ? `${Math.round(el.scrollWidth - el.clientWidth)} px wide`
-              : `${Math.round(el.scrollHeight - el.clientHeight)} px tall`
+            const lost = [
+              ...(cutX ? [`${Math.round(el.scrollWidth - el.clientWidth)} px wide`] : []),
+              ...(cutY ? [`${Math.round(el.scrollHeight - el.clientHeight)} px tall`] : []),
+            ].join(' and ')
             out.push({
               check: 'text-cut',
               ...(source ? { source } : {}),
@@ -700,7 +695,8 @@ const exceptionMatches = (ex: RuleException, finding: PageCheckFinding): boolean
 /** Formats a single finding line with source location and theme when present. */
 export const formatFindingLine = (finding: PageCheckFinding): string => {
   const prefix = finding.source ? `${finding.source} ` : ''
-  const theme = finding.theme ? ` [${finding.theme}]` : ''
+  const themes = finding.themes ?? (finding.theme ? [finding.theme] : [])
+  const theme = themes.length > 0 ? ` [${themes.join(', ')}]` : ''
   const seen =
     finding.boards && finding.boards.length > 1 ? ` (seen on ${finding.boards.length} boards)` : ''
   return `${finding.check}: ${prefix}${finding.message}${theme}${seen} (fix: ${finding.fix})`
@@ -725,26 +721,22 @@ export const resolvePageFindings = (
   return resolved
 }
 
-/** Groups findings that share `(check, level, source, theme)` across boards. */
+/**
+ * Lists a problem once, on the first board that has it, with every board and theme it is on. The same check on
+ * the same source line, or with the same text when there is no line, is the same problem. A contrast problem is
+ * one for each theme, because each theme has its own colors to fix.
+ */
 export const groupPageFindings = (findings: PageCheckFinding[]): PageCheckFinding[] => {
-  const out: PageCheckFinding[] = []
-  const byKey = new Map<string, PageCheckFinding>()
+  const byKey = new Map<string, PageCheckFinding & { boards: string[]; themes: Array<'light' | 'dark'> }>()
   for (const finding of findings) {
-    if (!finding.source) {
-      out.push(finding)
-      continue
-    }
-    const key = `${finding.check}\0${finding.level}\0${finding.source}\0${finding.theme ?? ''}`
-    const existing = byKey.get(key)
-    if (!existing) {
-      const entry: PageCheckFinding = { ...finding, boards: [finding.board] }
-      byKey.set(key, entry)
-      out.push(entry)
-    } else if (existing.boards && !existing.boards.includes(finding.board)) {
-      existing.boards.push(finding.board)
-    }
+    const theme = finding.check === 'text-contrast' ? finding.theme : undefined
+    const key = [finding.check, finding.level, finding.source ?? finding.message, theme ?? ''].join('\0')
+    const entry = byKey.get(key) ?? { ...finding, boards: [], themes: [] }
+    byKey.set(key, entry)
+    if (!entry.boards.includes(finding.board)) entry.boards.push(finding.board)
+    if (finding.theme && !entry.themes.includes(finding.theme)) entry.themes.push(finding.theme)
   }
-  return out
+  return [...byKey.values()]
 }
 
 export const splitFindingsByLevel = (

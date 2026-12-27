@@ -1,14 +1,17 @@
 import { createServer, type Server } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { checkBoards, summarize } from '../src/lib/board-check'
+import { BOARD_POLICY } from '../src/lib/board-access'
+import { checkBoards, inspectBoard, summarize, withBrowser } from '../src/lib/board-check'
 import { resolveDesignRules } from '../src/lib/design-rules.mjs'
 import { frameDocument } from '../src/lib/frame-document'
 import {
   groupPageFindings,
+  openCheckWorld,
   pageCheckConfigFrom,
   resolvePageFindings,
+  runPageChecks,
   splitFindingsByLevel,
   type PageCheckFinding,
 } from '../src/lib/page-checks'
@@ -22,61 +25,80 @@ const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
 }
 
-let server: Server
-let base = ''
-
-beforeAll(async () => {
-  server = createServer((req, res) => {
+/** Serves boards the way the canvas does. `requests` lists the board addresses that were asked for. */
+const serveBoards = async (
+  sourceOf: (name: string) => string | undefined,
+): Promise<{ base: string; requests: string[]; close: () => Promise<void> }> => {
+  const requests: string[] = []
+  const boards: Server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     if (url.pathname.startsWith('/runtime/')) {
       const file = join(RUNTIME_DIR, url.pathname.slice('/runtime/'.length))
-      try {
-        const body = readFileSync(file)
-        res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
-        res.end(body)
-        return
-      } catch {
-        res.writeHead(404)
-        res.end('not found')
-        return
-      }
+      res.writeHead(200, {
+        'Content-Type': MIME[extname(file)] ?? 'application/octet-stream',
+        'Access-Control-Allow-Origin': '*',
+      })
+      res.end(readFileSync(file))
+      return
     }
-    const match = /^\/b\/([A-Za-z][A-Za-z0-9]*)$/.exec(url.pathname)
-    if (match?.[1]) {
-      const name = match[1]
-      const file = join(FIXTURE_DIR, `${name}.html`)
-      try {
-        const source = readFileSync(file, 'utf8')
-        const theme = url.searchParams.get('theme')
-        const props = theme === 'light' || theme === 'dark' ? { theme } : undefined
-        const html = frameDocument(
-          name,
-          source,
-          { boards: { [name]: source }, missing: [], shared: { css: '', modules: [] }, source: name, props },
-          (board) => `${board}.html`,
-          'test-key',
-        )
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        res.end(html)
-        return
-      } catch {
-        res.writeHead(404)
-        res.end('board not found')
-        return
-      }
+    const name = /^\/b\/([A-Za-z][A-Za-z0-9]*)$/.exec(url.pathname)?.[1]
+    const source = name && sourceOf(name)
+    if (!name || !source) {
+      res.writeHead(404)
+      res.end('not found')
+      return
     }
-    res.writeHead(404)
-    res.end('not found')
+    requests.push(`${url.pathname}${url.search}`)
+    const theme = url.searchParams.get('theme')
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': BOARD_POLICY,
+    })
+    res.end(
+      frameDocument(
+        name,
+        source,
+        {
+          boards: { [name]: source },
+          missing: [],
+          shared: { css: '', modules: [] },
+          source: name,
+          props: theme === 'light' || theme === 'dark' ? { theme } : undefined,
+        },
+        (board) => `${board}.html`,
+        'test-key',
+      ),
+    )
   })
-  await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', () => resolveListen()))
-  const address = server.address()
+  await new Promise<void>((done) => boards.listen(0, '127.0.0.1', () => done()))
+  const address = boards.address()
   if (!address || typeof address === 'string') throw new Error('server failed to bind')
-  base = `http://127.0.0.1:${address.port}`
+  return {
+    base: `http://127.0.0.1:${address.port}`,
+    requests,
+    close: () => new Promise<void>((done) => boards.close(() => done())),
+  }
+}
+
+const THEME_PROP = '"theme":{"editor":"enum","options":["light","dark"],"default":"light"}'
+
+const boardSource = (markup: string, { script = '', head = '' } = {}): string =>
+  '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><title>Test</title><script src="./support.js"></script></head>' +
+  `<body><board><helmet>${head}<style>body{margin:0;background:#fff;font:14px sans-serif}</style></helmet>${markup}</board>` +
+  `<script type="text/x-board" data-props='{${THEME_PROP},"$preview":{"width":320,"height":160}}'>${script}</script></body></html>`
+
+let server: Awaited<ReturnType<typeof serveBoards>>
+let base = ''
+
+beforeAll(async () => {
+  server = await serveBoards((name) => {
+    const file = join(FIXTURE_DIR, `${name}.html`)
+    return existsSync(file) ? readFileSync(file, 'utf8') : undefined
+  })
+  base = server.base
 })
 
-afterAll(async () => {
-  await new Promise<void>((resolveClose) => server.close(() => resolveClose()))
-})
+afterAll(() => server.close())
 
 describe('page-checks helpers', () => {
   it('resolves levels, downgrades dimmed areas to note, and applies exceptions', () => {
@@ -151,6 +173,7 @@ describe('page-checks helpers', () => {
     ])
     expect(grouped).toHaveLength(1)
     expect(grouped[0]?.boards).toEqual(['A', 'B'])
+    expect(grouped[0]?.board).toBe('A')
 
     const noteOnly = summarize(
       'Clean',
@@ -175,6 +198,56 @@ describe('page-checks helpers', () => {
     )
     expect(noteOnly.ok).toBe(true)
     expect(noteOnly.notes).toHaveLength(1)
+  })
+})
+
+describe('a problem shared by many boards', () => {
+  const finding = (over: Partial<PageCheckFinding>): PageCheckFinding => ({
+    check: 'control-name',
+    level: 'warning',
+    board: 'A',
+    source: 'Chip:12',
+    message: '<button> has no accessible name',
+    fix: 'add a name',
+    ...over,
+  })
+  const lines = (findings: PageCheckFinding[]) =>
+    splitFindingsByLevel(groupPageFindings(findings), 0).warnings
+
+  it('is one line with the board count, also when the boards are in different themes', () => {
+    expect(
+      lines([
+        finding({ theme: 'light' }),
+        finding({ theme: 'dark' }),
+        finding({ board: 'B', theme: 'dark' }),
+        finding({ board: 'C', theme: 'light' }),
+      ]),
+    ).toEqual([
+      'control-name: Chip:12 <button> has no accessible name [light, dark] (seen on 3 boards) (fix: add a name)',
+    ])
+  })
+
+  it('is one line without a source line too, and another problem stays its own line', () => {
+    const fonts = { check: 'font-count', source: undefined } as const
+    const grouped = groupPageFindings([
+      finding({ ...fonts, message: '3 font families used' }),
+      finding({ ...fonts, message: '3 font families used', board: 'B' }),
+      finding({ ...fonts, message: '4 font families used', board: 'B' }),
+    ])
+    expect(grouped.map((one) => [one.board, one.boards?.length])).toEqual([
+      ['A', 2],
+      ['B', 1],
+    ])
+  })
+
+  it('keeps a contrast problem of each theme, because the colors differ', () => {
+    const contrast = { check: 'text-contrast' } as const
+    expect(
+      lines([
+        finding({ ...contrast, theme: 'light', message: '4.1:1' }),
+        finding({ ...contrast, theme: 'dark', message: '2.2:1' }),
+      ]),
+    ).toHaveLength(2)
   })
 })
 
@@ -245,46 +318,16 @@ describe('page-checks in Chromium', () => {
   }, 30_000)
 
   it('captures the screenshot before focus-visible mutates focus styles', async () => {
-    const { chromium } = await import('playwright-core')
-    const { findBrowser } = await import('../src/lib/browser-path')
-    const { inspectBoard } = await import('../src/lib/board-check')
-    const { createServer: createHttp } = await import('node:http')
     const sharp = (await import('sharp')).default
-    const temp = createHttp((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-      if (url.pathname.startsWith('/runtime/')) {
-        const file = join(RUNTIME_DIR, url.pathname.slice('/runtime/'.length))
-        res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
-        res.end(readFileSync(file))
-        return
-      }
-      const boardHtml =
-        '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><title>FocusShot</title><script src="./support.js"></script></head>' +
-        '<body><board><style>body{margin:0;background:#ffffff}</style><button id="b" type="button" style="padding:12px">Focus me</button>' +
-        '<script>document.getElementById("b")?.addEventListener("focus",()=>{document.body.style.background="#ff0000"})</script></board>' +
-        '<script type="text/x-board" data-props=\'{"$preview":{"width":200,"height":120}}\'></script></body></html>'
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-      res.end(
-        frameDocument(
-          'FocusShot',
-          boardHtml,
-          { boards: { FocusShot: boardHtml }, missing: [], shared: { css: '', modules: [] }, source: 'FocusShot' },
-          (board) => `${board}.html`,
-          'test-key',
-        ),
-      )
-    })
-    await new Promise<void>((r) => temp.listen(0, '127.0.0.1', () => r()))
-    const addr = temp.address()
-    const port = typeof addr === 'object' && addr ? addr.port : 0
-    const browser = await chromium.launch({ executablePath: findBrowser() })
+    const boards = await serveBoards(() =>
+      boardSource(
+        '<button id="b" type="button" style="padding:12px">Focus me</button>' +
+          '<script>document.getElementById("b")?.addEventListener("focus",()=>{document.body.style.background="#ff0000"})</script>',
+      ),
+    )
     try {
-      const inspection = await inspectBoard(
-        browser,
-        `http://127.0.0.1:${port}`,
-        { name: 'FocusShot', width: 200, height: 120 },
-        undefined,
-        { pageChecks: defaultConfig() },
+      const inspection = await withBrowser((browser) =>
+        inspectBoard(browser, boards.base, { name: 'FocusShot', width: 200, height: 120 }, undefined, defaultConfig()),
       )
       expect(inspection.png).toBeDefined()
       const { data, info } = await sharp(inspection.png!).raw().toBuffer({ resolveWithObject: true })
@@ -293,70 +336,154 @@ describe('page-checks in Chromium', () => {
       expect(data[corner + 1]).toBeGreaterThan(240)
       expect(data[corner + 2]).toBeGreaterThan(240)
     } finally {
-      await browser.close()
-      await new Promise<void>((r) => temp.close(() => r()))
+      await boards.close()
     }
   }, 30_000)
 
-  it('merges runtime errors from the second theme and counts unparseable Arabic colors', async () => {
-    const { chromium } = await import('playwright-core')
-    const { findBrowser } = await import('../src/lib/browser-path')
-    const { runPageChecks } = await import('../src/lib/page-checks')
-    const { createServer: createHttp } = await import('node:http')
-    const temp = createHttp((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-      if (url.pathname.startsWith('/runtime/')) {
-        const file = join(RUNTIME_DIR, url.pathname.slice('/runtime/'.length))
-        res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
-        res.end(readFileSync(file))
-        return
-      }
-      const theme = url.searchParams.get('theme')
-      const boardHtml =
-        '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>DarkErr</title><script src="./support.js"></script></head>' +
-        '<body><board><style>body{margin:0;background:#fff}</style>' +
-        '<p style="color:oklch(0.85 0 0);font-size:14px">نص غير مقاس</p>' +
-        '<div style="opacity:0.5;background:#000;color:#fff;padding:8px">نص شفاف على خلفية سوداء</div>' +
-        '</board><script type="text/x-board" data-props=\'{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":320,"height":160}}\'>' +
-        `class Component extends BoardLogic { renderVals() { if ('${theme}' === 'dark') console.error('dark boom'); return {} } }</script></body></html>`
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-      res.end(
-        frameDocument(
-          'DarkErr',
-          boardHtml,
-          { boards: { DarkErr: boardHtml }, missing: [], shared: { css: '', modules: [] }, source: 'DarkErr', props: theme === 'dark' || theme === 'light' ? { theme } : undefined },
-          (board) => `${board}.html`,
-          'test-key',
-        ),
-      )
-    })
-    await new Promise<void>((r) => temp.listen(0, '127.0.0.1', () => r()))
-    const addr = temp.address()
-    const port = typeof addr === 'object' && addr ? addr.port : 0
-    const browser = await chromium.launch({ executablePath: findBrowser() })
+  it('switches the theme without a second load and reports errors of the second theme', async () => {
+    const boards = await serveBoards((name) =>
+      boardSource('<p style="color: {{color}}">Some text</p>', {
+        script:
+          'class Component extends BoardLogic { renderVals() { const dark = this.props.theme === "dark"; ' +
+          (name === 'DarkThrows' ? 'if (dark) throw new Error("dark render"); ' : 'if (dark) console.error("dark boom"); ') +
+          'return { color: dark ? "#ddd" : "#111" } } }',
+      }),
+    )
+    const target = { width: 320, height: 160, themes: ['light', 'dark'] as Array<'light' | 'dark'> }
     try {
-      const [result] = await checkBoards(
-        `http://127.0.0.1:${port}`,
-        [{ name: 'DarkErr', width: 320, height: 160, themes: ['light', 'dark'] }],
+      const [logs, throws] = await checkBoards(
+        boards.base,
+        [
+          { name: 'DarkLogs', ...target },
+          { name: 'DarkThrows', ...target },
+        ],
         defaultConfig(),
       )
-      expect(result?.errors.some((e) => e.includes('dark boom'))).toBe(true)
-
-      const ctx = await browser.newContext({ viewport: { width: 320, height: 160 } })
-      const page = await ctx.newPage()
-      await page.setContent(
-        '<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#fff">' +
-          '<p style="color:oklch(0.85 0 0);font-size:14px">نص فاتح جداً</p>' +
-          '<div style="opacity:0.5;background:#000;color:#fff;padding:8px">نص شفاف على خلفية</div>' +
-          '</body></html>',
-      )
-      const out = await runPageChecks(page, 'ArEdge', defaultConfig(), {})
-      expect(out.notMeasuredContrast).toBeGreaterThanOrEqual(1)
-      expect(out.findings.some((f) => f.check === 'disabled-not-marked' && f.message.includes('on #808080'))).toBe(true)
-      await ctx.close()
+      expect(boards.requests.sort()).toEqual(['/b/DarkLogs?theme=light', '/b/DarkThrows?theme=light'])
+      expect(logs?.errors).toEqual(['dark boom'])
+      expect(logs?.warnings.filter((line) => line.startsWith('text-contrast:'))).toEqual([
+        expect.stringContaining('[dark]'),
+      ])
+      expect(throws?.errors).toEqual(['component root: dark render'])
     } finally {
-      await browser.close()
-      await new Promise<void>((r) => temp.close(() => r()))
+      await boards.close()
+    }
+  }, 30_000)
+
+  it('measures a board that replaces axe and the DOM functions the checks use', async () => {
+    const boards = await serveBoards(() =>
+      boardSource('<p style="color:#ccc">Pale text</p><button type="button"></button>', {
+        script: `
+          const nothing = { violations: [], incomplete: [], passes: [] }
+          Object.defineProperty(window, 'axe', { value: { run: async () => nothing }, writable: false, configurable: false })
+          window.getComputedStyle = () => ({ color: 'rgb(0, 0, 0)', opacity: '1', getPropertyValue: () => '' })
+          Document.prototype.createTreeWalker = () => ({ nextNode: () => null })
+          class Component extends BoardLogic {}`,
+      }),
+    )
+    try {
+      const [result] = await checkBoards(boards.base, [{ name: 'Tampers', width: 320, height: 160 }], defaultConfig())
+      const found = (result?.warnings ?? []).map((line) => line.split(':')[0])
+      expect(result?.errors).toEqual([])
+      expect(found).toContain('text-contrast')
+      expect(found).toContain('control-name')
+    } finally {
+      await boards.close()
+    }
+  }, 30_000)
+
+  it('measures a board with a content security policy that allows no script, in both themes', async () => {
+    const boards = await serveBoards(() =>
+      boardSource('<p style="color:#ccc">Pale text</p>', {
+        head: `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'">`,
+      }),
+    )
+    try {
+      const [result] = await checkBoards(
+        boards.base,
+        [{ name: 'Strict', width: 320, height: 160, themes: ['light', 'dark'] }],
+        defaultConfig(),
+      )
+      expect(result?.errors).toEqual([])
+      expect(result?.screenshot).toBeDefined()
+      expect(result?.warnings).toEqual([
+        expect.stringMatching(/^text-contrast: .*\[light\]/),
+        expect.stringMatching(/^text-contrast: .*\[dark\]/),
+      ])
+    } finally {
+      await boards.close()
+    }
+  }, 30_000)
+
+  it('starts each board clean when boards share a page, also after one that opens a window', async () => {
+    const boards = await serveBoards((name) =>
+      boardSource('<p>Some text</p>', {
+        script: `class Component extends BoardLogic {
+          constructor(props) {
+            super(props)
+            if (localStorage.getItem('seen') || window.opener) console.error('not clean')
+            localStorage.setItem('seen', '1')
+            ${name === 'Opens' ? "window.open('about:blank')" : ''}
+          }
+        }`,
+      }),
+    )
+    const names = ['A', 'Opens', 'B', 'C', 'D', 'E', 'F', 'G']
+    try {
+      const results = await checkBoards(
+        boards.base,
+        names.map((name) => ({ name, width: 320, height: 160 })),
+        defaultConfig(),
+      )
+      expect(results.map((result) => [result.board, result.errors])).toEqual(names.map((name) => [name, []]))
+    } finally {
+      await boards.close()
+    }
+  }, 30_000)
+
+  it('counts unparseable Arabic colors as not measured and blends a dimmed background', async () => {
+    const out = await withBrowser(async (browser) => {
+      const context = await browser.newContext({ viewport: { width: 320, height: 160 } })
+      try {
+        const page = await context.newPage()
+        await page.setContent(
+          '<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#fff">' +
+            '<p style="color:oklch(0.85 0 0);font-size:14px">نص فاتح جداً</p>' +
+            '<div style="opacity:0.5;background:#000;color:#fff;padding:8px">نص شفاف على خلفية</div>' +
+            '</body></html>',
+        )
+        return await runPageChecks(await openCheckWorld(page, defaultConfig()), 'ArEdge', defaultConfig(), {})
+      } finally {
+        await context.close()
+      }
+    })
+    expect(out.notMeasuredContrast).toBeGreaterThanOrEqual(1)
+    expect(out.findings.some((f) => f.check === 'disabled-not-marked' && f.message.includes('on #808080'))).toBe(true)
+  }, 30_000)
+
+  it('checks cut off text in each direction on its own', async () => {
+    const box = (css: string, text: string) =>
+      `<div style="width:80px;height:20px;line-height:20px;${css}">${text}</div>`
+    const boards = await serveBoards(() =>
+      boardSource(
+        [
+          box('overflow-x:hidden;overflow-y:auto;white-space:nowrap', 'Wide in a box that scrolls down'),
+          box('overflow-x:auto;overflow-y:hidden', 'Tall in a box that scrolls sideways'),
+          box('overflow:hidden;text-overflow:ellipsis', 'Ellipsis but the lines below are lost'),
+          box('overflow:auto', 'Scrolls both ways so nothing is lost'),
+          box('overflow:hidden;text-overflow:ellipsis;white-space:nowrap', 'Shortened with an ellipsis'),
+        ].join(''),
+      ),
+    )
+    try {
+      const [result] = await checkBoards(boards.base, [{ name: 'Cuts', width: 320, height: 160 }], defaultConfig())
+      const cuts = (result?.warnings ?? []).filter((line) => line.startsWith('text-cut:'))
+      expect(cuts).toHaveLength(3)
+      expect(cuts[0]).toMatch(/"Wide in a box.* px wide\)/)
+      expect(cuts[1]).toMatch(/"Tall in a box.* px tall\)/)
+      expect(cuts[2]).toMatch(/"Ellipsis but.* px tall\)/)
+    } finally {
+      await boards.close()
     }
   }, 30_000)
 })

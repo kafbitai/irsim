@@ -15,6 +15,8 @@ const publicHost = devOriginHost(process.env.IRSIM_PUBLIC_HOST)
 const config: NextConfig = {
   allowedDevOrigins: publicHost ? [publicHost] : [],
   output: 'standalone',
+  // The board check sends the source of axe-core to the browser, so the file must stay as it was published.
+  serverExternalPackages: ['axe-core'],
   outputFileTracingExcludes: {
     '*': [
       './src/**',

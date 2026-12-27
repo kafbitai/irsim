@@ -70,6 +70,18 @@
       "reason": "Known baseline: sample dialog Delete button contrast; fix with a paired UI PR."
     },
     {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasAppTablet:61",
+      "reason": "Known baseline: sample dialog body stays light in the dark theme; fix with a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasAppTablet:65",
+      "reason": "Known baseline: sample dialog Delete button contrast in the dark theme; fix with a paired UI PR."
+    },
+    {
       "check": "focus-visible",
       "board": "*",
       "match": "CanvasInspector:47",

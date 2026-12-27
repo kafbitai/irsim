@@ -125,17 +125,47 @@ describe('check helpers', () => {
     expect(selfBase(forwarded, '')).toBe('http://localhost:8080')
   })
 
-  it('decodes HTML entities in data-props when detecting theme options', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'themes-ent-'))
-    try {
-      writeFileSync(
-        join(tmp, 'Enc.html'),
+  describe('themes to measure', () => {
+    let dir: string
+    const props = (theme: string, more = '') =>
+      `<script type="text/x-board" data-props='{"theme":{"default":"${theme}","options":["light","dark"]}${more}}'></script>`
+    const write = (name: string, source: string) => writeFileSync(join(dir, `${name}.html`), source)
+    const placed = (over: object) => ({ name: 'X', title: 'X', x: 0, y: 0, width: 1, height: 1, ...over })
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'themes-'))
+    })
+    afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+    it('decodes HTML entities in data-props', () => {
+      write(
+        'Enc',
         '<board></board><script type="text/x-board" data-props="{&#34;theme&#34;:{&#x22;options&#x22;:[&quot;light&quot;,&quot;dark&quot;]}}"></script>',
       )
-      expect(themesOf('Enc', undefined, tmp)).toEqual(['light', 'dark'])
-    } finally {
-      rmSync(tmp, { recursive: true, force: true })
-    }
+      expect(themesOf('Enc', undefined, dir)).toEqual(['light', 'dark'])
+    })
+
+    it('a board with markup or options of its own is measured in both, its default first', () => {
+      write('Base', `<board><div><import name="Chip" theme="{{theme}}"></import></div></board>${props('dark')}`)
+      write('Options', `<board><import name="Chip" theme="{{theme}}"></import></board>${props('light', ',"size":{"default":"s"}')}`)
+      expect(themesOf('Base', undefined, dir)).toEqual(['dark', 'light'])
+      expect(themesOf('Options', undefined, dir)).toEqual(['light', 'dark'])
+    })
+
+    it('a board that shows one fixed state is measured in its default theme only', () => {
+      const state = '<helmet><style>body{margin:0}</style></helmet>\n<!-- a > b -->\n<import name="Chip" label="a > b" theme="{{theme}}"></import>\n'
+      write('Open', `<board>${state}</board>${props('light')}`)
+      write('OpenDark', `<x-dc>${state.replaceAll('import', 'dc-import')}</x-dc>${props('dark')}`)
+      expect(themesOf('Open', undefined, dir)).toEqual(['light'])
+      expect(themesOf('OpenDark', undefined, dir)).toEqual(['dark'])
+    })
+
+    it('a frame that shows another board with fixed props is measured in one theme', () => {
+      write('Chip', `<board><b>chip</b></board>${props('light', ',"open":{"default":false}')}`)
+      expect(themesOf('ChipOpen', placed({ board: 'Chip', props: { open: true } }), dir)).toEqual(['light'])
+      expect(themesOf('ChipDark', placed({ board: 'Chip', props: { theme: 'dark' } }), dir)).toEqual(['dark'])
+      expect(themesOf('ChipCopy', placed({ board: 'Chip' }), dir)).toEqual(['light', 'dark'])
+    })
   })
 })
 
