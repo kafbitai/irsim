@@ -27,10 +27,11 @@ export const runDataChecks = (world: IsolatedWorld, flags: DataCheckFlags): Prom
       const CODE_TAGS = new Set(['CODE', 'PRE', 'KBD', 'TEXTAREA', 'SCRIPT', 'STYLE'])
       const BROKEN_RE =
         /\{\{[^}]*\}\}|\[object Object\]|\bInvalid Date\b|(?:^|[\s,;:()[\]{}/|$€£¥%+=-])NaN(?:$|[\s,;:()[\]{}/|$€£¥%+=.,!?])/
-      const NULL_UNDEF_EXACT = /^(?:null|undefined)$/i
-      const NULL_UNDEF_LABEL = /^[^.!?\n]{1,40}:\s*(?:null|undefined)$/i
-      const NULL_UNDEF_UNIT_AFTER = /^(?:null|undefined)\s+[a-zA-Z%$€£¥\u0600-\u06FF]{1,12}$/i
-      const NULL_UNDEF_UNIT_BEFORE = /^[$€£¥+-]\s*(?:null|undefined)$/i
+      const NULL_UNDEF_EXACT = /^(?:null|undefined)$/
+      const NULL_UNDEF_LABEL = /^[^.!?\n]{1,40}:\s*(?:null|undefined)$/
+      const NULL_UNDEF_UNIT_AFTER =
+        /^(?:null|undefined)\s+(?:%|[$€£¥]|kg|g|km|m|cm|mm|px|ms|s|min|h|d|GB|MB|KB|SAR|USD|EUR|EGP|AED|ريال|جنيه|درهم|دولار|يورو)$/
+      const NULL_UNDEF_UNIT_BEFORE = /^[$€£¥+-]\s*(?:null|undefined)$/
 
       const out: Array<{
         check: 'text-spill' | 'text-overlap' | 'squashed' | 'broken-value'
@@ -215,7 +216,6 @@ export const runDataChecks = (world: IsolatedWorld, flags: DataCheckFlags): Prom
       const frameW = document.documentElement.clientWidth || window.innerWidth
       const frameH = document.documentElement.clientHeight || window.innerHeight
       const pageScrollsY = document.documentElement.scrollHeight > frameH + TOL
-      const pageScrollsX = document.documentElement.scrollWidth > frameW + TOL
 
       const getStack = (el: Element): string => {
         let cached = stackCache.get(el)
@@ -295,7 +295,7 @@ export const runDataChecks = (world: IsolatedWorld, flags: DataCheckFlags): Prom
           }
         }
 
-        const outFrameX = !pageScrollsX && info.clipDepthX === 0 && (left < -TOL || right > frameW + TOL)
+        const outFrameX = info.clipDepthX === 0 && (left < -TOL || right > frameW + TOL)
         const outFrameY = !pageScrollsY && info.clipDepthY === 0 && (top < -TOL || bottom > frameH + TOL)
         if (outFrameX || outFrameY) {
           const px = Math.round(
@@ -333,7 +333,7 @@ export const runDataChecks = (world: IsolatedWorld, flags: DataCheckFlags): Prom
                   NULL_UNDEF_UNIT_AFTER.test(elText) ||
                   NULL_UNDEF_UNIT_BEFORE.test(elText)
                 ) {
-                  const kw = /\b(null|undefined)\b/i.exec(elText)
+                  const kw = /\b(null|undefined)\b/.exec(elText)
                   if (kw) matched = kw[1]!
                 }
               }
