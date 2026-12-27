@@ -393,4 +393,32 @@ describe('climb seats, rules, and codex effort flag', () => {
     const live = (globalThis as unknown as { irsimCouncils: Map<string, { base: string }> }).irsimCouncils
     expect(live.get('k_base1')?.base).toBe('http://localhost:4321')
   })
+
+  it('clears pending usage-limit retry timers when finishing a climb with too few seats', async () => {
+    const at = new Date(Date.now() + 3 * 60 * 60_000)
+    const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    const date = at.toLocaleDateString('en-US', { month: 'short' })
+    const text = `You've hit your usage limit. Try again at ${date} ${at.getDate()}th, ${at.getFullYear()} ${time}.`
+    standIn('codex', `out({ type: 'turn.failed', error: { message: ${JSON.stringify(text)} } })\nprocess.exitCode = 1`)
+    const council = makeClimbCouncil('k_finretry', 2)
+    council.seats[0]!.agent = 'pi'
+    council.seats[1]!.agent = 'codex'
+    council.seats[1]!.run = { state: 'failed', message: 'boom' }
+    council.climb!.step = 'score'
+    council.climb!.versions[1]!.verdicts[1] = null
+    council.climb!.versions[1]!.picks = [null, null]
+    mkdirSync(join(root, 'data/council/k_finretry/evidence/1'), { recursive: true })
+    writeFileSync(join(root, 'data/council/k_finretry/evidence/1/light-1440.png'), 'png')
+    await saveCouncil(council)
+
+    await runSeatAgain('k_finretry', 1, undefined, 'http://localhost:1')
+    await until('k_finretry', ({ state, seats }) => state === 'waiting' && seats[1]?.run.state === 'limit')
+    const live = (globalThis as unknown as { irsimCouncils: Map<string, { retries: Map<number, ReturnType<typeof setTimeout>> }> }).irsimCouncils
+    expect(live.get('k_finretry')?.retries.has(1)).toBe(true)
+
+    const finished = await decideClimb('k_finretry', 'http://localhost:1', 'finish')
+    expect(typeof finished).toBe('object')
+    expect((finished as Council).state).toBe('done')
+    expect(live.get('k_finretry')?.retries.size).toBe(0)
+  })
 })

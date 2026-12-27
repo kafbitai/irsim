@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, type WriteStream } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -56,6 +56,14 @@ const watchExit = () => {
   watchesExit = true
   process.once('exit', () => running.forEach((child) => signal(child, 'SIGKILL')))
 }
+
+const closeStream = (stream: WriteStream): Promise<void> =>
+  new Promise((resolve) => {
+    if (stream.closed || stream.destroyed) return resolve()
+    stream.once('close', () => resolve())
+    stream.once('error', () => resolve())
+    stream.end()
+  })
 
 const envFor = (agent: JudgeAgent): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(process.env).filter(([name]) => !agent.dropEnv?.test(name))) as NodeJS.ProcessEnv
@@ -165,8 +173,7 @@ export const startJudge = <T>(run: JudgeRun<T>): { done: Promise<JudgeResult<T>>
       clearTimeout(timer)
       running.delete(started)
       readLine(rest)
-      log.end()
-      errors.end()
+      await Promise.all([closeStream(log), closeStream(errors)])
 
       const used = tokens.input + tokens.output > 0 ? { tokens } : {}
       const meta = { code, stderr, hadAnswer: answer !== undefined, hadLimit: limit !== undefined }

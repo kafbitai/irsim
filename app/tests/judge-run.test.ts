@@ -186,6 +186,7 @@ describe('startJudge', () => {
     expect(logged[0]).toContain('--effort')
     expect(logged[1]).not.toContain('--effort')
     expect(logged[1]).toContain('model_reasoning_effort="high"')
+    expect(readFileSync(join(root, 'log/errors.txt'), 'utf8')).toBe('')
   })
 
   it('does not retry Codex on exit code 2 when stderr does not mention --effort', async () => {

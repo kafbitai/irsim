@@ -192,8 +192,11 @@ const enqueue = (entry: Live, seat: number): void => {
 const retryLater = (entry: Live, seat: number, resetsAt: string): { resetsAt: string; retryAt?: string } => {
   const at = Date.parse(resetsAt) + RESET_GRACE_MS
   const wait = at - Date.now()
-  if (entry.council.state === 'stopped' || wait > MAX_TIMER_MS) return { resetsAt }
-  const timer = setTimeout(() => enqueue(entry, seat), Math.max(wait, 0))
+  if (entry.council.state === 'stopped' || entry.council.state === 'done' || entry.council.climb?.end || wait > MAX_TIMER_MS) return { resetsAt }
+  const timer = setTimeout(() => {
+    if (entry.council.state === 'stopped' || entry.council.state === 'done' || entry.council.climb?.end) return
+    enqueue(entry, seat)
+  }, Math.max(wait, 0))
   timer.unref()
   entry.retries.set(seat, timer)
   return { resetsAt, retryAt: new Date(at).toISOString() }
@@ -452,6 +455,8 @@ export const decideClimb = async (
     const canFinishWaiting = choice === 'finish' && council.state === 'waiting' && tooFewSeats(council, climb)
     if (council.state !== 'paused' && !canFinishWaiting) return 'This climb does not wait for a decision.'
     if (choice === 'finish') {
+      entry.retries.forEach(clearTimeout)
+      entry.retries.clear()
       await finish(host, 'person')
     } else {
       if (sessionId) {
