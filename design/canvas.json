@@ -3444,7 +3444,7 @@
         },
         {
           "name": "CanvasPlayViewGestures",
-          "title": "Play view gestures",
+          "title": "Option A · Play view gestures (menu closed)",
           "x": -9910,
           "y": 25408,
           "width": 1440,
@@ -3453,7 +3453,7 @@
         },
         {
           "name": "CanvasPlayViewGesturesMenu",
-          "title": "Play view gestures: menu open",
+          "title": "Option A · Play view gestures (menu open)",
           "x": -8390,
           "y": 25408,
           "width": 1440,
@@ -3462,7 +3462,7 @@
         },
         {
           "name": "CanvasPlayViewGesturesPinch",
-          "title": "Play view gestures: pinch active",
+          "title": "Option A · Play view gestures (pinch active)",
           "x": -9910,
           "y": 26388,
           "width": 1440,
@@ -3471,7 +3471,7 @@
         },
         {
           "name": "CanvasPlayViewGesturesRefresh",
-          "title": "Play view gestures: pull to refresh",
+          "title": "Option A · Play view gestures (pull to refresh)",
           "x": -8390,
           "y": 26388,
           "width": 1440,
@@ -3480,7 +3480,7 @@
         },
         {
           "name": "CanvasPlayViewGesturesGlow",
-          "title": "Play view gestures: end of page glow",
+          "title": "Option A · Play view gestures (end of page glow)",
           "x": -9910,
           "y": 27368,
           "width": 1440,
@@ -3489,7 +3489,7 @@
         },
         {
           "name": "CanvasPlayViewGesturesDark",
-          "title": "Play view gestures: dark",
+          "title": "Option A · Play view gestures (dark)",
           "x": -8390,
           "y": 27368,
           "width": 1440,
@@ -3498,9 +3498,45 @@
         },
         {
           "name": "CanvasPlayViewGesturesPhone",
-          "title": "Play view gestures on a phone",
+          "title": "Option A · Play view gestures on a phone",
           "x": -6870,
           "y": 27368,
+          "width": 390,
+          "height": 844,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewGesturesMenuNoRefresh",
+          "title": "Option A · Play view gestures (menu, no refresh)",
+          "x": -9910,
+          "y": 28348,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewPinch",
+          "title": "Option B · Play view pinch button (rest)",
+          "x": -8390,
+          "y": 28348,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewPinchActive",
+          "title": "Option B · Play view pinch button (pinch active)",
+          "x": -9910,
+          "y": 29328,
+          "width": 1440,
+          "height": 900,
+          "section": "full-screen-views-gestures"
+        },
+        {
+          "name": "CanvasPlayViewPinchPhone",
+          "title": "Option B · Play view on a phone (no gesture menu)",
+          "x": -6870,
+          "y": 25408,
           "width": 390,
           "height": 844,
           "section": "full-screen-views-gestures"

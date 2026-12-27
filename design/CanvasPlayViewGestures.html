@@ -2,8 +2,8 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Play view gestures</title>
-<!-- Proposed gesture control for phone and tablet Play view. Reuses CanvasPlayView header and bar; adds one Gestures button with no permanent row. Source: canvas/play-view.tsx, canvas/viewport-bar.tsx (planned). Prop state: closed, menu, pinch, refresh, glow. -->
+<title>Option A · Play view gestures (menu closed)</title>
+<!-- Option A (Gestures menu) for phone and tablet Play view. Reuses CanvasPlayView header and bar; adds one Gestures button with no permanent row. Source: canvas/play-view.tsx, canvas/viewport-bar.tsx (planned). Prop state: closed, menu, pinch, refresh, glow. Prop refreshAllowed: yes, no. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -31,32 +31,36 @@ body{margin:0}
 <div style="position: relative;">
 <button type="button" aria-haspopup="menu" aria-expanded="{{menuOpen}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; box-sizing: border-box; padding: 0 10px; border: 1px solid {{gesturesBorder}}; border-radius: 8px; background: {{gesturesBg}}; color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><path d="M3 12h4"/><path d="M17 12h4"/></svg>{{gesturesLabel}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
-<div role="menu" aria-label="Gestures" style="position: absolute; left: 0; top: 40px; z-index: 6; display: flex; flex-direction: column; width: 268px; box-sizing: border-box; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
-<button type="button" role="menuitem" style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer;">
-<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: var(--muted-foreground);"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>
-<span style="flex: 1; font-weight: 500;">Double tap</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">2× tap</span>
+<div role="menu" aria-label="Gestures" style="position: absolute; left: 0; top: 40px; z-index: 6; display: flex; flex-direction: column; width: 296px; box-sizing: border-box; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<button type="button" role="menuitem" style="display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer;">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px; color: var(--muted-foreground);"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+<span style="font-weight: 500;">Double tap</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">Next click sends a double tap</span>
+</span>
 </button>
-<button type="button" role="menuitem" style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer;">
-<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: var(--muted-foreground);"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-<span style="flex: 1; font-weight: 500;">Long press</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">500 ms</span>
+<button type="button" role="menuitem" style="display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer;">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px; color: var(--muted-foreground);"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+<span style="font-weight: 500;">Long press</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">Next click holds for 500 ms</span>
+</span>
 </button>
 <div style="height: 1px; margin: 4px 6px; background: var(--border);"></div>
 <button type="button" role="menuitem" style="display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 6px; background: var(--secondary); color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer;">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>
 <span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
 <span style="font-weight: 500;">Pinch</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">Two points · Alt or click to place</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">Starts two-point zoom in the preview</span>
 </span>
 <span style="font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;">100%</span>
 </button>
 <div style="height: 1px; margin: 4px 6px; background: var(--border);"></div>
-<button type="button" role="menuitem" style="display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer;">
+<button type="button" role="menuitem" aria-disabled="{{refreshDisabled}}" style="display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); opacity: {{refreshOpacity}}; font: inherit; font-size: 13px; text-align: left; cursor: {{refreshCursor}};">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px; color: var(--muted-foreground);"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
 <span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
 <span style="font-weight: 500;">Pull to refresh</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">Boards that allow refresh</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">{{refreshHint}}</span>
 </span>
 </button>
 </div>
@@ -110,8 +114,8 @@ body{margin:0}
 <svg aria-hidden="true" width="390" height="790" viewBox="0 0 390 790" style="position: absolute; inset: 0; pointer-events: none;">
 <line x1="126" y1="452" x2="268" y2="306" stroke="var(--play)" stroke-width="2" stroke-dasharray="5 5"/>
 </svg>
-<div aria-label="Touch point 1" style="position: absolute; left: 126px; top: 452px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid var(--play); border-radius: 50%; background: color-mix(in srgb, var(--play) 20%, transparent); transform: translate(-50%, -50%); pointer-events: none; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--play);">1</div>
-<div aria-label="Touch point 2" style="position: absolute; left: 268px; top: 306px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid var(--play); border-radius: 50%; background: color-mix(in srgb, var(--play) 20%, transparent); transform: translate(-50%, -50%); pointer-events: none; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--play);">2</div>
+<div aria-label="Touch point 1" style="position: absolute; left: 126px; top: 452px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid var(--background); box-shadow: 0 0 0 1.5px var(--play), 0 2px 6px rgba(20,22,26,0.28); border-radius: 50%; background: var(--play); transform: translate(-50%, -50%); pointer-events: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--background);">1</div>
+<div aria-label="Touch point 2" style="position: absolute; left: 268px; top: 306px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid var(--background); box-shadow: 0 0 0 1.5px var(--play), 0 2px 6px rgba(20,22,26,0.28); border-radius: 50%; background: var(--play); transform: translate(-50%, -50%); pointer-events: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--background);">2</div>
 <div role="status" aria-label="Pinch zoom controls" style="position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 12px;">
 <span style="font-weight: 600; font-variant-numeric: tabular-nums; color: var(--foreground);">160%</span>
 <span style="flex: 1; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Drag point or Alt+drag</span>
@@ -120,7 +124,7 @@ body{margin:0}
 </div>
 </sc-if>
 <sc-if value="{{showDot}}" hint-placeholder-val="{{true}}">
-<div aria-hidden="true" style="position: absolute; left: 268px; top: 540px; width: 28px; height: 28px; box-sizing: border-box; border: 1px solid var(--foreground); border-radius: 50%; background: color-mix(in srgb, var(--foreground) 22%, transparent); transform: translate(-50%, -50%); pointer-events: none;"></div>
+<div aria-hidden="true" style="position: absolute; left: 268px; top: 540px; width: 28px; height: 28px; box-sizing: border-box; border: 1px solid rgba(20,22,26,0.9); box-shadow: 0 0 0 1.5px rgba(255,255,255,0.85); border-radius: 50%; background: rgba(20,22,26,0.22); transform: translate(-50%, -50%); pointer-events: none;"></div>
 </sc-if>
 </div>
 </div>
@@ -130,14 +134,15 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"closed","options":["closed","menu","pinch","refresh","glow"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"closed","options":["closed","menu","pinch","refresh","glow"]},"refreshAllowed":{"editor":"enum","default":"yes","options":["yes","no"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, state } = this.props
+    const { theme, state, refreshAllowed } = this.props
     const menuOpen = state === 'menu'
     const pinching = state === 'pinch'
     const refreshing = state === 'refresh'
     const glowing = state === 'glow'
+    const canRefresh = refreshAllowed !== 'no'
     return {
       theme,
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -146,6 +151,12 @@ class Component extends BoardLogic {
       refreshing,
       glowing,
       showDot: !pinching && !refreshing,
+      refreshDisabled: !canRefresh,
+      refreshOpacity: canRefresh ? 1 : 0.48,
+      refreshCursor: canRefresh ? 'pointer' : 'not-allowed',
+      refreshHint: canRefresh
+        ? 'Drags down from the top to refresh'
+        : 'Not available on this board',
       gesturesLabel: pinching ? 'Pinch · 160%' : 'Gestures',
       gesturesBg: menuOpen || pinching ? 'var(--secondary)' : 'transparent',
       gesturesBorder: menuOpen || pinching ? 'var(--border-strong)' : 'transparent',

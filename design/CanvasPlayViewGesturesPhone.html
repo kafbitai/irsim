@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Play view gestures on a phone</title>
+<title>Option A · Play view gestures on a phone</title>
 <!-- irsim Play view on a 390 px wide phone showing the Gestures sheet. Source: canvas/play-sheets.tsx (planned). -->
 <script src="./support.js"></script>
 </head>
@@ -42,20 +42,20 @@ body{margin:0}
 <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Gestures</h2>
 <button type="button" aria-label="Close" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 10px; color: var(--foreground); background: transparent;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
 </div>
-<button type="button" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; text-align: left;"><span style="flex: 1; font-weight: 500;">Double tap</span><span style="font-size: 13px; color: var(--muted-foreground);">2× tap</span></button>
-<button type="button" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; text-align: left;"><span style="flex: 1; font-weight: 500;">Long press</span><span style="font-size: 13px; color: var(--muted-foreground);">500 ms</span></button>
+<button type="button" style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; text-align: left;"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1;"><span style="font-weight: 500;">Double tap</span><span style="font-size: 12px; color: var(--muted-foreground);">Next tap sends a double tap</span></span></button>
+<button type="button" style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; text-align: left;"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1;"><span style="font-weight: 500;">Long press</span><span style="font-size: 12px; color: var(--muted-foreground);">Next tap holds for 500 ms</span></span></button>
 <div style="height: 1px; margin: 2px 12px; background: var(--border);"></div>
 <button type="button" style="display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--secondary); color: var(--foreground); font: inherit; font-size: 15px; text-align: left;">
 <span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
 <span style="font-weight: 500;">Pinch zoom</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">Preview only · Tap to place 2nd point</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">Starts two-point zoom in the preview</span>
 </span>
 <span style="font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted-foreground);">100%</span>
 </button>
 <button type="button" style="display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; text-align: left;">
 <span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
 <span style="font-weight: 500;">Pull to refresh</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">Boards that allow refresh</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">Drags down from the top to refresh</span>
 </span>
 </button>
 </section>
