@@ -137,7 +137,13 @@ export function ThreadPanel({
           {sections.map(([title, list]) =>
             list.length === 0 ? null : (
               <section key={title} className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
+                <div
+                  className={
+                    title === 'Draft'
+                      ? 'sticky -top-4 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 py-2'
+                      : 'flex items-center justify-between gap-2'
+                  }
+                >
                   <h3 className="m-0 text-xs font-semibold text-muted-foreground">
                     {title} ({list.length})
                   </h3>
