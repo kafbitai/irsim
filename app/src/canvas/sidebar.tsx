@@ -53,6 +53,7 @@ const BoardRow = memo(function BoardRow({
   board,
   selected,
   status,
+  statusTitle,
   indent = 0,
   onFocusBoard,
   onMenu,
@@ -63,6 +64,8 @@ const BoardRow = memo(function BoardRow({
   selected: boolean;
   /** The word the review shows for this board, or nothing when it is approved or as first seen. */
   status?: "changed" | "new" | undefined;
+  /** Explains which version the badge compares with. */
+  statusTitle?: string | undefined;
   onFocusBoard: (name: string) => void;
   onMenu: (name: string, point: Point) => void;
 }) {
@@ -95,6 +98,7 @@ const BoardRow = memo(function BoardRow({
           <span className="truncate">{board.name}</span>
           {status ? (
             <span
+              title={statusTitle}
               className={`inline-flex shrink-0 items-center gap-1 ${
                 status === "new" ? "text-info-foreground" : "text-warning-foreground"
               }`}
@@ -445,6 +449,7 @@ export const Sidebar = memo(function Sidebar({
   selected,
   searchRef,
   statusOf,
+  hasApproval,
   onFocusBoard,
   onSelectBoards,
   onFocusSection,
@@ -460,6 +465,8 @@ export const Sidebar = memo(function Sidebar({
   searchRef: Ref<HTMLInputElement>;
   /** The approval state of a board, which the review filter and each row read. */
   statusOf: (name: string) => ApprovalState | undefined;
+  /** Whether a board has a prior approval, so tooltips name the version compared against. */
+  hasApproval?: (name: string) => boolean;
   onFocusBoard: (name: string) => void;
   onSelectBoards: (names: string[]) => void;
   onFocusSection: (id: string) => void;
@@ -501,17 +508,32 @@ export const Sidebar = memo(function Sidebar({
     .filter((board) => !board.section || !known.has(board.section))
     .sort(byTitle);
   const chosen = new Set(selected);
-  const renderBoard = (board: ManifestBoard, indent: number) => (
-    <BoardRow
-      key={board.name}
-      board={board}
-      selected={chosen.has(board.name)}
-      status={reviewStatus(statusOf(board.name))}
-      indent={indent}
-      onFocusBoard={onFocusBoard}
-      onMenu={onFrameMenu}
-    />
-  );
+  const anyApproved = hasApproval ? boards.some((board) => hasApproval(board.name)) : false;
+  const changedTabTitle = anyApproved
+    ? "Changed since your last approval"
+    : "Changed since the first version seen";
+  const statusTitleOf = (name: string, status: "changed" | "new" | undefined): string | undefined => {
+    if (!status) return undefined;
+    const prefix = status === "new" ? "New" : "Changed";
+    return hasApproval?.(name)
+      ? `${prefix} since your last approval`
+      : `${prefix} since the first version seen`;
+  };
+  const renderBoard = (board: ManifestBoard, indent: number) => {
+    const status = reviewStatus(statusOf(board.name));
+    return (
+      <BoardRow
+        key={board.name}
+        board={board}
+        selected={chosen.has(board.name)}
+        status={status}
+        statusTitle={statusTitleOf(board.name, status)}
+        indent={indent}
+        onFocusBoard={onFocusBoard}
+        onMenu={onFrameMenu}
+      />
+    );
+  };
   // A section, its own boards, then its sub-sections, one level further in. A section with nothing
   // to show under the search is left out.
   const renderSection = (
@@ -598,6 +620,7 @@ export const Sidebar = memo(function Sidebar({
             type="button"
             role="tab"
             id={`boards-tab-${value}`}
+            title={value === "changed" ? changedTabTitle : undefined}
             aria-selected={filter === value}
             aria-controls="boards-list"
             tabIndex={filter === value ? 0 : -1}

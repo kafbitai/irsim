@@ -144,7 +144,7 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasThread:102",
+      "match": "CanvasThread:103",
       "reason": "Known baseline: dimmed Send comments button styled with opacity only; fix in a paired UI PR."
     },
     {

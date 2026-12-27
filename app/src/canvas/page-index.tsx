@@ -4,7 +4,7 @@ import { formatNumber } from '../lib/format-number'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { rectSortingStrategy } from '@dnd-kit/sortable'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, cn } from '../ui'
 import { ChevronDown } from '../ui/icons'
 import { Shell, Status } from './canvas'
@@ -81,8 +81,102 @@ function Index({ onOpenSettings, onSearch }: { onOpenSettings: () => void; onSea
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4'
 
+/** How many board chips fit in two lines while keeping `+N more` on the same line as the last chip. */
+export function fitChipCount(
+  chipWidths: number[],
+  total: number,
+  containerWidth: number,
+  gap = 6,
+  moreWidthFor = (rest: number) => `+${rest} more`.length * 6.5 + 16,
+): number {
+  if (chipWidths.length === 0 || containerWidth <= 0) return 0
+  const maxLines = 2
+  const rows: number[] = []
+  let line = 0
+  let used = 0
+  for (let index = 0; index < chipWidths.length; index += 1) {
+    const w = Math.min(chipWidths[index]!, containerWidth)
+    const need = used === 0 ? w : used + gap + w
+    if (used > 0 && need > containerWidth) {
+      if (line + 1 >= maxLines) break
+      line += 1
+      used = w
+    } else {
+      used = need
+    }
+    rows.push(used)
+  }
+  let count = rows.length
+  while (count > 1 && total - count > 0) {
+    const lastUsed = rows[count - 1]!
+    const moreWidth = moreWidthFor(total - count)
+    if (lastUsed + gap + moreWidth <= containerWidth) break
+    count -= 1
+  }
+  return count
+}
+
+function BoardChips({ titles, total }: { titles: string[]; total: number }) {
+  const containerRef = useRef<HTMLSpanElement>(null)
+  const measureRef = useRef<HTMLSpanElement>(null)
+  const [visible, setVisible] = useState(() => Math.min(titles.length, 6))
+
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    const measure = measureRef.current
+    if (!container || !measure) return
+    const recompute = () => {
+      const width = container.clientWidth
+      if (width <= 0) return
+      const widths = Array.from(measure.children).map((child) => child.getBoundingClientRect().width)
+      setVisible(fitChipCount(widths, total, width, 6))
+    }
+    recompute()
+    const observer = new ResizeObserver(recompute)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [titles, total])
+
+  const shown = titles.slice(0, visible)
+  const rest = Math.max(0, total - shown.length)
+
+  return (
+    <span ref={containerRef} className="pointer-events-none relative flex flex-wrap gap-1.5">
+      <span
+        ref={measureRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute start-0 top-0 -z-10 flex flex-nowrap gap-1.5 overflow-hidden"
+      >
+        {titles.map((title, index) => (
+          <span
+            key={`${index}:${title}`}
+            className="max-w-full shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap"
+          >
+            {title}
+          </span>
+        ))}
+      </span>
+      {shown.map((title, index) => (
+        <span
+          key={`${index}:${title}`}
+          dir="auto"
+          className="max-w-full truncate rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+        >
+          {title}
+        </span>
+      ))}
+      {rest > 0 ? (
+        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+          +{formatNumber(rest, CHROME_FORMAT)} more
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 function PageCard({ page, store }: { page: PageSummary; store: ReturnType<typeof usePageGroups> }) {
   const item = usePageItem(page.id)
+  const titles = page.boardTitles ?? page.boards
   return (
     <li ref={item.setNodeRef} style={item.style} className="relative" {...item.listeners}>
       {item.marked ? (
@@ -108,20 +202,22 @@ function PageCard({ page, store }: { page: PageSummary; store: ReturnType<typeof
               draggable={false}
               className="absolute inset-0 rounded-xl outline-none"
             />
-            <span className="pointer-events-none flex items-center gap-2">
-              <span className="pointer-events-auto relative inline-flex">{icon}</span>
-              <span className={cn('relative min-w-0', renaming && 'pointer-events-auto')}>{title}</span>
+            <span className="pointer-events-none flex items-baseline gap-2">
+              <span className="pointer-events-auto relative inline-flex self-center">{icon}</span>
+              <span className={cn('relative min-w-0 flex-1 truncate', renaming && 'pointer-events-auto')}>
+                {title}
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {formatNumber(page.boardCount, CHROME_FORMAT)} {page.boardCount === 1 ? 'board' : 'boards'}
+              </span>
             </span>
-            <span className="pointer-events-none text-xs text-muted-foreground">
-              {formatNumber(page.boardCount, CHROME_FORMAT)} {page.boardCount === 1 ? 'board' : 'boards'}
-            </span>
-            <span className="pointer-events-none flex flex-wrap gap-1.5">
-              {page.boards.map((name) => (
-                <span key={name} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                  {name}
-                </span>
-              ))}
-            </span>
+            {page.boardCount === 0 ? (
+              <span className="pointer-events-none text-xs text-muted-foreground">
+                Open the page and ask the agent for the first board.
+              </span>
+            ) : (
+              <BoardChips titles={titles} total={page.boardCount} />
+            )}
           </div>
         )}
       </PageMenu>
@@ -231,26 +327,27 @@ function Groups({
   const empty = pages.length === 0
   const serverDown = useServerDown()
 
+  const sessionPicker = (
+    <SessionRow
+      compact
+      sessions={session.sessions}
+      loaded={session.loaded}
+      sessionId={session.sessionId}
+      onPick={session.pick}
+    />
+  )
+
   return (
-    <main className="mx-auto max-w-6xl p-8">
+    <main className="mx-auto max-w-6xl p-4 sm:p-8">
       <div className="mb-6 flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
         <h1 className="m-0 shrink-0 text-2xl font-semibold">Pages</h1>
         <div inert={serverDown} className="order-last flex w-full min-w-0 justify-center inert:opacity-50 sm:order-none sm:flex-1">
           <SearchTrigger onClick={onSearch} className="max-w-none sm:max-w-105" hintClassName="hidden sm:inline" />
         </div>
-        <div className="ms-auto w-44 shrink-0 sm:ms-0 sm:w-65">
-          <SessionRow
-            compact
-            sessions={session.sessions}
-            loaded={session.loaded}
-            sessionId={session.sessionId}
-            onPick={session.pick}
-          />
-        </div>
         <Link
           href="/design-system"
           inert={serverDown}
-          className="inline-flex h-8.5 shrink-0 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent inert:opacity-50"
+          className="ms-auto inline-flex h-8.5 shrink-0 items-center rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground hover:bg-accent inert:opacity-50 sm:ms-0"
         >
           Design system
         </Link>
@@ -266,12 +363,12 @@ function Groups({
               Your agent session draws the boards and adds them to a new page.
             </p>
           </div>
-          <AgentComposer page="" scope={{ kind: 'none' }} />
+          <AgentComposer page="" scope={{ kind: 'none' }} sessionNote={false} sessionPicker={sessionPicker} />
         </section>
       ) : (
         <>
           <div className="mb-6">
-            <AgentComposer page="" scope={{ kind: 'none' }} size="slim" />
+            <AgentComposer page="" scope={{ kind: 'none' }} sessionNote={false} sessionPicker={sessionPicker} />
           </div>
           <UpdateNotice className="mb-6 max-w-sm" />
         </>

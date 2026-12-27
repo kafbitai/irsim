@@ -31,20 +31,21 @@ const ORDER: Kind[] = ['new', 'removed', 'text', 'style', 'moved', 'size']
 const LONGEST = 40
 
 const NOUNS: Record<string, string> = {
-  button: 'button',
-  a: 'link',
-  input: 'field',
-  textarea: 'field',
-  select: 'field',
-  img: 'image',
+  button: 'Button',
+  a: 'Link',
+  input: 'Field',
+  textarea: 'Field',
+  select: 'Field',
+  img: 'Image',
 }
 
 const short = (text: string): string => (text.length > LONGEST ? `${text.slice(0, LONGEST - 1).trimEnd()}…` : text)
 
-const nameOf = ({ tag, label }: Drawn): string | undefined => {
+const nameOf = ({ tag, label, text }: Drawn): string | undefined => {
   const noun = NOUNS[tag]
-  if (label === '') return noun && `${noun[0]?.toUpperCase()}${noun.slice(1)}`
-  return noun ? `${short(label)} ${noun}` : short(label)
+  if (label === '') return noun
+  if (noun) return `${noun} "${short(label)}"`
+  return text !== '' ? `Text "${short(label)}"` : short(label)
 }
 
 const listed = (parts: string[]): string => {
@@ -52,15 +53,33 @@ const listed = (parts: string[]): string => {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 }
 
+const weightWord = (before: string, after: string): string => {
+  const prev = Number(before)
+  const next = Number(after)
+  if (Number.isFinite(prev) && Number.isFinite(next) && prev !== next) {
+    return next > prev ? 'bolder text' : 'lighter text'
+  }
+  return 'text weight'
+}
+
+const sizeWord = (before: string, after: string): string => {
+  const prev = Number.parseFloat(before)
+  const next = Number.parseFloat(after)
+  if (Number.isFinite(prev) && Number.isFinite(next) && prev !== next) {
+    return next > prev ? 'larger text' : 'smaller text'
+  }
+  return 'text size'
+}
+
 const styleOf = (before: Drawn, after: Drawn): string[] => [
-  ...(before.fill === after.fill ? [] : ['fill']),
+  ...(before.fill === after.fill ? [] : ['new color']),
   ...(before.border === after.border ? [] : ['border']),
   ...(before.corners === after.corners ? [] : ['corners']),
   ...(before.opacity === after.opacity ? [] : ['opacity']),
   // An element without text of its own only passes these on.
   ...(after.text === '' || before.color === after.color ? [] : ['text color']),
-  ...(after.text === '' || before.weight === after.weight ? [] : ['text weight']),
-  ...(after.text === '' || before.textSize === after.textSize ? [] : ['text size']),
+  ...(after.text === '' || before.weight === after.weight ? [] : [weightWord(before.weight, after.weight)]),
+  ...(after.text === '' || before.textSize === after.textSize ? [] : [sizeWord(before.textSize, after.textSize)]),
 ]
 
 const moveOf = (before: Drawn, after: Drawn): string => {
@@ -74,8 +93,13 @@ const moveOf = (before: Drawn, after: Drawn): string => {
 
 const changeOf = (before: Drawn, after: Drawn): Change | null => {
   if (before.text !== after.text) {
-    // The new text is in `how`, so the old one names the element.
-    return { kind: 'text', element: after, named: before.text === '' ? after : before, how: after.text === '' ? 'Text removed' : `Text: "${short(after.text)}"` }
+    const how =
+      after.text === ''
+        ? 'Text removed'
+        : before.text === ''
+          ? 'Added'
+          : `Was "${short(before.text)}"`
+    return { kind: 'text', element: after, named: after, how }
   }
   const style = styleOf(before, after)
   if (style.length > 0) return { kind: 'style', element: after, how: listed(style) }
@@ -125,7 +149,7 @@ const changesOf = (before: Drawn[], after: Drawn[]): Change[] => {
   }
   return [
     ...changes,
-    ...outermost(current).map((element): Change => ({ kind: 'new', element, how: 'New element' })),
+    ...outermost(current).map((element): Change => ({ kind: 'new', element, how: 'Added' })),
     ...outermost(old).map((element): Change => ({ kind: 'removed', element, how: 'Removed' })),
   ]
 }
@@ -134,9 +158,39 @@ const sharedPixels = (a: HeatArea, b: HeatArea): number =>
   Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
 
+const distanceBetween = (a: HeatArea, b: Drawn): number => {
+  const dx = Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width))
+  const dy = Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height))
+  return Math.hypot(dx, dy)
+}
+
+const containsArea = (element: Drawn, area: HeatArea): boolean =>
+  element.x <= area.x &&
+  element.y <= area.y &&
+  element.x + element.width >= area.x + area.width &&
+  element.y + element.height >= area.y + area.height
+
+const isJoinedContainer = (element: Drawn, all: Drawn[]): boolean => {
+  if (element.text.trim() !== '') return false
+  const prefix = `${element.path}.`
+  let labeledChildren = 0
+  for (const other of all) {
+    if (other.path.startsWith(prefix) && other.label.trim() !== '') {
+      labeledChildren += 1
+      if (labeledChildren >= 2) return true
+    }
+  }
+  return false
+}
+
+const nearestLabeled = (area: HeatArea, elements: Drawn[]): Drawn | undefined =>
+  elements
+    .filter((element) => element.label.trim() !== '' && !isJoinedContainer(element, elements))
+    .sort((a, b) => distanceBetween(area, a) - distanceBetween(area, b) || a.width * a.height - b.width * b.height)[0]
+
 /**
- * Says for each area which element changed and how. An area where no element explains the pixels, such
- * as a changed picture, keeps only its size.
+ * Says for each area which element changed and how. When no element explains the pixels, names the
+ * nearest labeled element instead so the user never sees bare coordinates.
  */
 export const nameAreas = (areas: HeatArea[], before: Drawn[], after: Drawn[]): HeatArea[] => {
   const changes = changesOf(before, after)
@@ -147,7 +201,16 @@ export const nameAreas = (areas: HeatArea[], before: Drawn[], after: Drawn[]): H
       .filter(({ element, shared }) => shared * 2 >= element.width * element.height && shared > 0)
       .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.shared - a.shared)
     const [main] = here
-    if (!main) return area
+    if (!main) {
+      const near = nearestLabeled(area, after) ?? nearestLabeled(area, before)
+      if (!near) return area
+      const preposition = containsArea(near, area) ? 'In' : 'Next to'
+      return {
+        ...area,
+        what: `${preposition} "${short(near.label)}"`,
+        how: 'Something small changed here',
+      }
+    }
     const what = nameOf(main.named ?? main.element)
     return { ...area, ...(what ? { what } : {}), how: main.how }
   })
