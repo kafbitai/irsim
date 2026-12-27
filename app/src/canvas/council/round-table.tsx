@@ -29,6 +29,7 @@ const COLOR = {
   done: 'var(--success-foreground)',
   limit: 'var(--warning-foreground)',
   failed: 'var(--destructive)',
+  skipped: 'var(--border-strong)',
 }
 const TEXT = { limit: 'text-warning-foreground', failed: 'text-destructive' } as Record<string, string | undefined>
 const PICK = { new: 'bg-success text-success-foreground', kept: 'bg-warning text-warning-foreground', same: 'bg-secondary text-foreground' }
@@ -84,9 +85,11 @@ export function RoundTable({
         const y = g.cy + Math.sin(angle) * (Math.sin(angle) < 0 ? g.top : g.reach)
         const now = climb
           ? climbSeat(council, climb, seat)
-          : { ...ringOf(run, council.images.length), text: seatText(run, council.images.length), score: run.state === 'done' ? run.verdict.overall : undefined, pick: undefined }
-        const held = run.state === 'limit' || run.state === 'failed'
-        const badge = held ? '!' : (now.score ?? null)
+          : { ...ringOf(run, council.images.length), text: seatText(run, council.images.length), score: run.state === 'done' ? run.verdict.overall : undefined, pick: undefined, out: run.state === 'skipped' }
+        const out = Boolean(now.out)
+        const building = Boolean(climb && (climb.step === 'build' || climb.step === 'capture'))
+        const held = !out && !building && (run.state === 'limit' || run.state === 'failed')
+        const badge = out ? null : held ? '!' : (now.score ?? null)
         const { text, pick } = now
         return [
           <button
@@ -95,11 +98,17 @@ export function RoundTable({
             aria-pressed={open === seat}
             aria-label={`${AGENT_NAMES[agent]}: ${text}${!climb && now.score !== undefined ? `, overall ${now.score}` : ''}${pick ? `, picked ${pickLabel(pick)}` : ''}`}
             onClick={() => onOpen(open === seat ? null : seat)}
-            className="absolute flex cursor-pointer flex-col items-center gap-0.5 rounded-[14px] border-0 bg-transparent p-1.5 text-center text-foreground hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:ring-1 aria-pressed:ring-border-strong"
+            className={cn(
+              'absolute flex cursor-pointer flex-col items-center gap-0.5 rounded-[14px] border-0 bg-transparent p-1.5 text-center text-foreground hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-ring',
+              wide && 'aria-pressed:bg-card aria-pressed:ring-1 aria-pressed:ring-border-strong',
+            )}
             style={{ left: x - g.seat / 2, top: y - g.disc / 2 - 6, width: g.seat }}
           >
             <span
-              className="relative mb-1 inline-flex items-center justify-center rounded-full bg-card"
+              className={cn(
+                'relative mb-1 inline-flex items-center justify-center rounded-full bg-card',
+                !wide && open === seat && 'outline-2 outline-offset-[3px] outline-foreground',
+              )}
               style={{ width: g.disc, height: g.disc }}
             >
               <svg
@@ -108,12 +117,14 @@ export function RoundTable({
                 aria-hidden="true"
                 className={cn('absolute inset-0 size-full -rotate-90', now.turns && 'animate-[spin_1.8s_linear_infinite] motion-reduce:animate-none')}
               >
-                <circle cx="36" cy="36" r="33.5" stroke="var(--border-strong)" strokeWidth="2" />
+                <circle cx="36" cy="36" r="33.5" stroke="var(--border-strong)" strokeWidth="2" strokeDasharray={out ? '4 5' : undefined} />
                 {now.fill > 0 ? (
                   <circle cx="36" cy="36" r="33.5" stroke={COLOR[run.state]} strokeWidth="5" pathLength="100" strokeDasharray={`${now.fill} 100`} />
                 ) : null}
               </svg>
-              <AgentLogo agent={agent} size={g.logo} />
+              <span className={cn('inline-flex items-center justify-center', out && 'opacity-45')}>
+                <AgentLogo agent={agent} size={g.logo} />
+              </span>
               {badge === null ? null : (
                 <span
                   className={cn(
@@ -126,7 +137,7 @@ export function RoundTable({
               )}
             </span>
             <span className="text-sm font-semibold">{AGENT_NAMES[agent]}</span>
-            <span className={cn('text-xs leading-4', TEXT[run.state] ?? 'text-muted-foreground')}>{text}</span>
+            <span className={cn('text-xs leading-4', out || building ? 'text-muted-foreground' : (TEXT[run.state] ?? 'text-muted-foreground'))}>{text}</span>
           </button>,
           pick ? (
             <span

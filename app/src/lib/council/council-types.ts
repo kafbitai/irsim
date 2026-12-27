@@ -17,6 +17,7 @@ export type SeatRun = { startedAt?: string; tokens?: { input: number; output: nu
   | { state: 'limit'; resetsAt?: string; retryAt?: string }
   | { state: 'failed'; message: string }
   | { state: 'stopped' }
+  | { state: 'skipped' }
 )
 
 /** `waiting` waits for a seat, and `paused` waits for a person to decide how a climb goes on. */
@@ -24,7 +25,7 @@ export type CouncilState = 'capturing' | 'running' | 'waiting' | 'paused' | 'don
 
 /** One version of the copy. The first one is the baseline. The lists have one entry for each seat. */
 export type ClimbVersion = {
-  result: 'baseline' | 'open' | 'kept' | 'reverted'
+  result: 'baseline' | 'open' | 'kept' | 'reverted' | 'undecided'
   /** File names in the folder of this version. */
   images: string[]
   /** What the agent says it changed. */
@@ -33,7 +34,11 @@ export type ClimbVersion = {
   picks: (Pick | null)[]
   /** Whether a seat gets the new version as A. */
   newIsA: boolean[]
-  /** Why a round was reverted. */
+  /** Seats skipped in this version only. Their scores stay readable and do not count. */
+  skipped?: boolean[]
+  /** Seats dropped in this version, kept so bringing a seat back does not rewrite past rounds. */
+  dropped?: boolean[]
+  /** Why a round was reverted or not decided. */
   why?: string
 }
 
@@ -55,6 +60,8 @@ export type Climb = {
   lost: number
   /** The prompt the agent works on. */
   thread?: string
+  /** For each seat, the round number where it was dropped, or null when active. */
+  dropped?: (number | null)[]
   /** Why a paused climb waits, when it is not two lost rounds. */
   problem?: { title: string; text: string; again: 'capture' | 'ask' }
   end?: 'goal' | 'budget' | 'person'
@@ -65,6 +72,8 @@ export type Climb = {
 export const MAX_ROUNDS = 4
 /** A climb pauses after this many rounds in a row that keep nothing. */
 export const LOST_ROUNDS = 2
+/** A round needs at least this many seats to decide. A council that starts with 1 seat still decides alone. */
+export const MIN_DECIDING_SEATS = 2
 /** Every seat gives this overall score or more, with no high finding: the climb is at its goal. */
 export const GOAL = 9
 

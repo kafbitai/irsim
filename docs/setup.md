@@ -239,7 +239,9 @@ orca bot item link 12 "$(irsim link --page checkout)"
 - Every 5 minutes the gateway reads the open items with `orca bot item list`. It finds its links on them by the `<id>` in the address. While an item is Planned, In progress, Needs you, Waiting or snoozed, it starts a canvas that is down. To stop such a canvas yourself, run `irsim link --forget` first.
 - When every item with the link is Done or Canceled, it stops the canvas, but only one that irsim or an agent plugin started, that no open tab shows and that no agent session uses. A canvas you started with `irsim serve` is left alone.
 
-The link needs the gateway. It starts again with the next `irsim serve`, `irsim link` or canvas that an agent opens. After a restart of the computer the links do not answer until then. The gateway stops when no project has a link. Without Orca, `irsim link` still gives a stable address, and nothing starts or stops because of an item. A computer where nobody runs `irsim link` has no gateway.
+Each project with an open item has its own canvas server, so many open items use more memory.
+
+The link needs the gateway. It starts again with the next `irsim serve`, `irsim link` or canvas that an agent opens. After a restart of the computer the links do not answer until then, unless you turn on the [login service](#start-the-links-at-login). The gateway stops when no project has a link and `--watch` is off. Without Orca, `irsim link` still gives a stable address, and nothing starts or stops because of an item. A computer where nobody runs `irsim link` has no gateway.
 
 The gateway listens on `127.0.0.1`. It answers only its own host names. A link that another website opens does not start a canvas: the page shows a button, and only a click on that page starts it.
 
@@ -249,7 +251,29 @@ The gateway listens on `127.0.0.1`. It answers only its own host names. A link t
 irsim link --host 0.0.0.0 --public-host my-box
 ```
 
-New links then start with `http://my-box:3199`, and a canvas on that computer with no host of its own listens on `0.0.0.0` too. Links made before keep the old host name, so attach them again. On a plain `http` address the browser does not tell the gateway where a click came from, so a canvas that is down shows the button first. The gateway reads the items of the bots on its own computer only. When the bot is on another computer, the link still starts the canvas on demand, but the canvas is not kept up and not stopped by the status of the item.
+New links then start with `http://my-box:3199`, and a canvas on that computer with no host of its own listens on `0.0.0.0` too. Links made before keep the old host name, so attach them again. On a plain `http` address the browser does not tell the gateway where a click came from, so a canvas that is down shows the button first.
+
+**A bot on another computer.** The gateway reads the items of the bots on its own computer. When the canvas is on an Orca server that is paired with the computer of the bot, install irsim on both, and run this once on the computer of the bot, in an Orca terminal:
+
+```bash
+irsim link --watch on
+```
+
+- The gateway there reads the items of its bots every 5 minutes. For a link that another computer made, it runs `irsim link --item-status` on the paired server, in a background terminal that Orca opens and closes. This uses the connection and the login of the Orca pairing. irsim opens no port for it.
+- It sends the id from the link, `open`, `closed` or `none`, and a code for the sending computer. It does not send the title, the text or the number of an item.
+- It sends a report when the status changes, and once a day while an item is open. It looks for the right computer by asking its paired servers whether they made the link.
+- When the other computer does not answer, it tries again after 15 minutes, and the canvas stays as it is. A canvas stops only after a report that every item is closed, never because reports are missing. When the bot's computer is gone for good, run `irsim link --forget` in the project. It also drops the reports for that link. A new link in the project gets the status with the next report, which can take a day.
+
+`irsim link --watch off` turns it off. The last reports stay in force.
+
+### Start the links at login
+
+```bash
+irsim link --at-login on
+irsim link --at-login off
+```
+
+It is off until you turn it on. On Linux it writes a systemd user service, `~/.config/systemd/user/irsim-links.service`, and on macOS a launch agent, `~/Library/LaunchAgents/com.kafbit.irsim.links.plist`. At login the service runs `irsim link --start`, which starts the gateway when there are links, and the gateway starts the canvases of open items. The service keeps the `PATH` of the terminal where you turned it on, so turn it on again after you move node or Orca. On a server, `loginctl enable-linger` starts it with the computer, before a login. Turning it off removes the files and stops nothing that runs now. `irsim uninstall` removes it too.
 
 The settings are in `~/.local/state/irsim` (`IRSIM_STATE_DIR` moves it), with the log in `link-gateway.log`. The log of a canvas it starts is `.irsim/canvas.log` in the project.
 

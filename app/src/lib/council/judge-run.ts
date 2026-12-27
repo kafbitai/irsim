@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, type WriteStream } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -11,6 +11,7 @@ const TIMEOUT_MS = 15 * 60_000
 const KILL_AFTER_MS = 3_000
 /** A line longer than this is not an event a judge needs, and would only fill the memory. */
 const MAX_LINE = 4 * 1024 * 1024
+const MAX_STDERR = 4096
 const MODEL = /^[A-Za-z0-9][\w./:#@[\]-]*$/
 
 export type JudgeProgress = { opened: number; images: number }
@@ -56,6 +57,14 @@ const watchExit = () => {
   process.once('exit', () => running.forEach((child) => signal(child, 'SIGKILL')))
 }
 
+const closeStream = (stream: WriteStream): Promise<void> =>
+  new Promise((resolve) => {
+    if (stream.closed || stream.destroyed) return resolve()
+    stream.once('close', () => resolve())
+    stream.once('error', () => resolve())
+    stream.end()
+  })
+
 const envFor = (agent: JudgeAgent): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(process.env).filter(([name]) => !agent.dropEnv?.test(name))) as NodeJS.ProcessEnv
 
@@ -82,100 +91,113 @@ export const startJudge = <T>(run: JudgeRun<T>): { done: Promise<JudgeResult<T>>
     await Promise.all(run.images.map((path) => copyFile(path, join(dir, basename(path)))))
     await mkdir(run.logDir, { recursive: true })
     const schemaFile = join(dir, 'answer.schema.json')
-    const command = agent.start({ dir, brief: run.brief, images, schemaFile, schema: run.schema, model, effort })
-    await Promise.all(
-      Object.entries({ 'answer.schema.json': JSON.stringify(run.schema), ...command.files }).map(([name, content]) =>
-        writeFile(join(dir, name), content),
-      ),
-    )
-    if (stopped) return { state: 'stopped' }
+    const startInput = { dir, brief: run.brief, images, schemaFile, schema: run.schema, model, effort }
+    await writeFile(schemaFile, JSON.stringify(run.schema))
 
-    const opened = new Set<string>()
-    const tokens: JudgeTokens = { input: 0, output: 0 }
-    let answer: unknown
-    let limit: Extract<JudgeEvent, { type: 'limit' }> | undefined
-    let failure: string | undefined
-    const take = (event: JudgeEvent) => {
-      if (event.type === 'answer') answer = event.value
-      else if (event.type === 'limit') limit = event
-      else if (event.type === 'failed') failure = event.message
-      else if (event.type === 'tokens') {
-        tokens.input += event.input
-        tokens.output += event.output
-      } else {
-        const before = opened.size
-        for (const name of images) if (event.path.includes(name)) opened.add(name)
-        if (opened.size > before) run.onProgress?.({ opened: opened.size, images: images.length })
+    const runOnce = async (command: ReturnType<JudgeAgent['start']>): Promise<{ result: JudgeResult<T>; code: number | null; stderr: string; hadAnswer: boolean; hadLimit: boolean }> => {
+      if (command.files) {
+        await Promise.all(Object.entries(command.files).map(([name, content]) => writeFile(join(dir, name), content)))
       }
-    }
-    const readLine = (line: string) => {
-      if (!line.trim().startsWith('{')) return
-      try {
-        agent.read(record(JSON.parse(line))).forEach(take)
-      } catch {}
-    }
+      if (stopped) return { result: { state: 'stopped' }, code: null, stderr: '', hadAnswer: false, hadLimit: false }
 
-    watchExit()
-    const log = createWriteStream(join(run.logDir, 'output.jsonl'))
-    const errors = createWriteStream(join(run.logDir, 'errors.txt'))
-    // A log that cannot be written must not end the run.
-    log.on('error', () => {})
-    errors.on('error', () => {})
-    const started = spawn(agent.command, command.args, {
-      cwd: dir,
-      env: envFor(agent),
-      detached: process.platform !== 'win32',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
-    child = started
-    running.add(started)
-    const timer = setTimeout(() => {
-      timedOut = true
-      end()
-    }, run.timeoutMs ?? TIMEOUT_MS)
+      const opened = new Set<string>()
+      const tokens: JudgeTokens = { input: 0, output: 0 }
+      let answer: unknown
+      let limit: Extract<JudgeEvent, { type: 'limit' }> | undefined
+      let failure: string | undefined
+      let stderr = ''
+      const take = (event: JudgeEvent) => {
+        if (event.type === 'answer') answer = event.value
+        else if (event.type === 'limit') limit = event
+        else if (event.type === 'failed') failure = event.message
+        else if (event.type === 'tokens') {
+          tokens.input += event.input
+          tokens.output += event.output
+        } else {
+          const before = opened.size
+          for (const name of images) if (event.path.includes(name)) opened.add(name)
+          if (opened.size > before) run.onProgress?.({ opened: opened.size, images: images.length })
+        }
+      }
+      const readLine = (line: string) => {
+        if (!line.trim().startsWith('{')) return
+        try {
+          agent.read(record(JSON.parse(line))).forEach(take)
+        } catch {}
+      }
 
-    const decoder = new StringDecoder('utf8')
-    let rest = ''
-    started.stdout.on('data', (chunk: Buffer) => {
-      log.write(chunk)
-      // Split on LF only: an answer can hold the line separators that readline splits on too.
-      const lines = (rest + decoder.write(chunk)).split('\n')
-      rest = lines.pop() ?? ''
-      if (rest.length > MAX_LINE) rest = ''
-      lines.forEach(readLine)
-    })
-    started.stderr.on('data', (chunk: Buffer) => errors.write(chunk))
-    // The process can end before it reads its input.
-    started.stdin.on('error', () => {})
-    started.stdin.end(command.stdin ?? '')
-
-    const code = await new Promise<number | null>((resolve) => {
-      started.once('error', (error: NodeJS.ErrnoException) => {
-        failure = error.code === 'ENOENT' ? `The command ${agent.command} is not installed.` : error.message
-        resolve(null)
+      watchExit()
+      const log = createWriteStream(join(run.logDir, 'output.jsonl'))
+      const errors = createWriteStream(join(run.logDir, 'errors.txt'))
+      // A log that cannot be written must not end the run.
+      log.on('error', () => {})
+      errors.on('error', () => {})
+      const started = spawn(agent.command, command.args, {
+        cwd: dir,
+        env: envFor(agent),
+        detached: process.platform !== 'win32',
+        stdio: ['pipe', 'pipe', 'pipe'],
       })
-      started.once('close', resolve)
-    })
-    clearTimeout(timer)
-    running.delete(started)
-    readLine(rest)
-    log.end()
-    errors.end()
+      child = started
+      running.add(started)
+      const timer = setTimeout(() => {
+        timedOut = true
+        end()
+      }, run.timeoutMs ?? TIMEOUT_MS)
 
-    const used = tokens.input + tokens.output > 0 ? { tokens } : {}
-    if (stopped) return { state: 'stopped', ...used }
-    if (timedOut) return { state: 'failed', message: 'The judge took too long and was stopped.', ...used }
-    const exit = code === null ? undefined : agent.exitText?.[code]
-    if (exit) take(exit)
-    if (answer !== undefined && code === 0) {
-      try {
-        return { state: 'done', answer: run.parse(typeof answer === 'string' ? jsonOf(answer) : answer), ...used }
-      } catch (error) {
-        if (!limit) return { state: 'failed', message: error instanceof Error ? error.message : String(error), ...used }
+      const decoder = new StringDecoder('utf8')
+      let rest = ''
+      started.stdout.on('data', (chunk: Buffer) => {
+        log.write(chunk)
+        // Split on LF only: an answer can hold the line separators that readline splits on too.
+        const lines = (rest + decoder.write(chunk)).split('\n')
+        rest = lines.pop() ?? ''
+        if (rest.length > MAX_LINE) rest = ''
+        lines.forEach(readLine)
+      })
+      started.stderr.on('data', (chunk: Buffer) => {
+        errors.write(chunk)
+        if (stderr.length < MAX_STDERR) stderr += chunk.toString('utf8').slice(0, MAX_STDERR - stderr.length)
+      })
+      // The process can end before it reads its input.
+      started.stdin.on('error', () => {})
+      started.stdin.end(command.stdin ?? '')
+
+      const code = await new Promise<number | null>((resolve) => {
+        started.once('error', (error: NodeJS.ErrnoException) => {
+          failure = error.code === 'ENOENT' ? `The command ${agent.command} is not installed.` : error.message
+          resolve(null)
+        })
+        started.once('close', resolve)
+      })
+      clearTimeout(timer)
+      running.delete(started)
+      readLine(rest)
+      await Promise.all([closeStream(log), closeStream(errors)])
+
+      const used = tokens.input + tokens.output > 0 ? { tokens } : {}
+      const meta = { code, stderr, hadAnswer: answer !== undefined, hadLimit: limit !== undefined }
+      if (stopped) return { result: { state: 'stopped', ...used }, ...meta }
+      if (timedOut) return { result: { state: 'failed', message: 'The judge took too long and was stopped.', ...used }, ...meta }
+      const exit = code === null ? undefined : agent.exitText?.[code]
+      if (exit) take(exit)
+      if (answer !== undefined && code === 0) {
+        try {
+          return { result: { state: 'done', answer: run.parse(typeof answer === 'string' ? jsonOf(answer) : answer), ...used }, ...meta }
+        } catch (error) {
+          if (!limit) return { result: { state: 'failed', message: error instanceof Error ? error.message : String(error), ...used }, ...meta }
+        }
       }
+      if (limit) return { result: { state: 'limit', ...(limit.resetsAt ? { resetsAt: limit.resetsAt } : {}), ...used }, ...meta }
+      return { result: { state: 'failed', message: failure ?? `The agent ended without an answer (exit code ${code}).`, ...used }, ...meta }
     }
-    if (limit) return { state: 'limit', ...(limit.resetsAt ? { resetsAt: limit.resetsAt } : {}), ...used }
-    return { state: 'failed', message: failure ?? `The agent ended without an answer (exit code ${code}).`, ...used }
+
+    const first = await runOnce(agent.start(startInput))
+    if (!stopped && !timedOut && !first.hadAnswer && !first.hadLimit && first.result.state === 'failed') {
+      const retry = agent.fallback?.(startInput, { code: first.code, stderr: first.stderr })
+      if (retry) return (await runOnce(retry)).result
+    }
+    return first.result
   }
 
   const done = (async (): Promise<JudgeResult<T>> => {

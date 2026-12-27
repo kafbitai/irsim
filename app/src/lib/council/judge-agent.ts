@@ -39,6 +39,8 @@ export type JudgeAgent = {
   /** Whether effort is an option of the command. OpenCode has it in the model name. */
   hasEffort: boolean
   start: (run: JudgeStart) => JudgeCommand
+  /** Optional fallback command when a run ends without an answer (for example, an older CLI missing a flag). */
+  fallback?: (run: JudgeStart, exit: { code: number | null; stderr: string }) => JudgeCommand | null
   /** Reads one line of the JSON output. */
   read: (line: Record<string, unknown>) => JudgeEvent[]
   /** Variables of the irsim process that would change the run. */
