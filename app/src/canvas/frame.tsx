@@ -1,12 +1,13 @@
 'use client'
 
-import { type FocusEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
+import { type FocusEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GAP } from '../lib/board-placement.mjs'
-import { BEZEL } from '../lib/device-frame'
+import { deviceBodyOf } from '../lib/device-frame'
 import type { ApprovalState } from './approvals/use-approvals'
 import { BOARD_FRAME } from './board-frame'
 import { storageName } from './board-storage'
 import { CLUSTER_NAME_ROOM } from './clusters'
+import { applyScreenColor, DeviceBody } from './device-body'
 import { FramePlay } from './frame-play'
 import { labelMaxInline, type PlacedBoard } from './geometry'
 import type { Report } from './mount-policy'
@@ -95,6 +96,7 @@ export const Frame = memo(function Frame({
   // Interacting is Play on the canvas: the frame is live, outlined in blue, and has a Stop chip.
   const playing = interacting
   const frame = useRef<HTMLIFrameElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const [focused, setFocused] = useState(false)
   const [staleRev, setStaleRev] = useState<number | null>(null)
   const onStale = useCallback(
@@ -121,18 +123,29 @@ export const Frame = memo(function Frame({
   useEffect(() => {
     if (playing && ready) frame.current?.contentWindow?.focus()
   }, [playing, ready])
-  const device = board.device === 'phone' || board.device === 'tablet' ? board.device : 'none'
-  const bezel = device === 'none' ? null : BEZEL[device]
+  const body = useMemo(
+    () => deviceBodyOf(board.device, board.width, board.height, board.turn),
+    [board.device, board.width, board.height, board.turn],
+  )
+  const sampleEdge: 'top' | 'left' = body?.slim ? 'left' : 'top'
+  const onThumbLoaded = useCallback(
+    (image: HTMLImageElement) => {
+      applyScreenColor(bodyRef.current, board.name, board.hash, sampleEdge, image)
+    },
+    [board.name, board.hash, sampleEdge],
+  )
+  useEffect(() => {
+    if (body) applyScreenColor(bodyRef.current, board.name, board.hash, sampleEdge)
+  }, [body, board.name, board.hash, sampleEdge])
   const screen = (
     <div
       className={`relative size-full overflow-clip ${
-        bezel
+        body
           ? ''
           : playing
             ? 'rounded-xl outline outline-2 outline-play-solid'
             : 'rounded-xl outline outline-1 outline-border'
       }`}
-      style={bezel ? { borderRadius: bezel.screen } : undefined}
     >
       <Thumbnail
         name={board.name}
@@ -142,9 +155,11 @@ export const Frame = memo(function Frame({
         rev={thumbRev}
         opens={thumbOpens}
         live={mounted && ready && !hidden}
+        sample={body !== null}
         onStale={onStale}
         onQueued={onThumbQueued}
         onCopyError={onCopyThumbError}
+        onImageLoaded={onThumbLoaded}
       />
       {mounted ? (
         <iframe
@@ -178,10 +193,10 @@ export const Frame = memo(function Frame({
   const onNameBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
   }
-  const above = bezel ? bezel.top + 1 : 0
+  const above = body?.titleOffset ?? 0
   const clear = Math.max(0, room - above)
   const nameBox = {
-    bottom: bezel ? `calc(100% + ${bezel.top + 1}px)` : '100%',
+    bottom: body ? `calc(100% + ${above}px)` : '100%',
     blockSize:
       shared === undefined
         ? `calc(var(--k, 1) * ${clear}px)`
@@ -319,73 +334,50 @@ export const Frame = memo(function Frame({
         </div>
       ) : null}
       </div>
-      {bezel ? (
-        <div
-          className={`absolute box-content border border-device-edge bg-device ${
-            playing ? 'outline-2 outline-play-solid outline-solid' : ''
-          }`}
-          style={{
-            left: -(bezel.side + 1),
-            top: -(bezel.top + 1),
-            width: board.width,
-            height: board.height,
-            padding: `${bezel.top}px ${bezel.side}px ${bezel.bottom}px ${bezel.side}px`,
-            borderRadius: bezel.outer,
-          }}
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 start-0 @container"
-            style={{ width: `calc(var(--k, 1) * ${board.width}px)` }}
-          >
-            <div
-              className="relative h-full @max-[200px]:hidden"
-              style={{ width: board.width + bezel.side * 2 }}
-            >
-              {device === 'phone' ? (
-                <>
-                  <div className="absolute top-[10px] left-1/2 h-2 w-[72px] -translate-x-1/2 rounded-[4px] bg-border-strong" />
-                  <div className="absolute bottom-2 left-1/2 h-1 w-[120px] -translate-x-1/2 rounded-[2px] bg-border-strong" />
-                </>
-              ) : board.width <= board.height ? (
-                <div className="absolute top-1.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-border-strong" />
-              ) : (
-                <div className="absolute top-1/2 left-1.5 size-1.5 -translate-y-1/2 rounded-full bg-border-strong" />
-              )}
-            </div>
-          </div>
-          {screen}
-          {notChanged ? (
+      <DeviceBody
+        bodyRef={bodyRef}
+        body={body}
+        width={board.width}
+        height={board.height}
+        playing={playing}
+        aura={
+          notChanged ? (
             <div
               className="aura"
-              style={{ borderRadius: bezel.outer + 4 }}
+              style={
+                body
+                  ? {
+                      inset: 'auto',
+                      left: body.outer.x - 4,
+                      top: body.outer.y - 4,
+                      width: body.outer.width + 8,
+                      height: body.outer.height + 8,
+                      borderRadius: body.outer.radius + 4,
+                    }
+                  : undefined
+              }
               role="status"
               aria-label="The agent is generating this variant"
             />
-          ) : null}
-        </div>
-      ) : (
-        <>
-          {screen}
-          {notChanged ? (
-            <div className="aura" role="status" aria-label="The agent is generating this variant" />
-          ) : null}
-        </>
-      )}
+          ) : null
+        }
+      >
+        {screen}
+      </DeviceBody>
       {commenting ? (
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute hidden outline-pick peer-has-[[data-frame-title]:hover]:block peer-has-[[data-frame-title]:focus-visible]:block ${
-            bezel ? '' : 'inset-0 rounded-xl'
+            body ? '' : 'inset-0 rounded-xl'
           }`}
           style={{
-            ...(bezel
+            ...(body
               ? {
-                  left: -(bezel.side + 1),
-                  top: -(bezel.top + 1),
-                  width: board.width + (bezel.side + 1) * 2,
-                  height: board.height + bezel.top + bezel.bottom + 2,
-                  borderRadius: bezel.outer,
+                  left: body.outer.x,
+                  top: body.outer.y,
+                  width: body.outer.width,
+                  height: body.outer.height,
+                  borderRadius: body.outer.radius,
                 }
               : {}),
             outlineWidth: 'calc(2px * var(--inv, 1))',

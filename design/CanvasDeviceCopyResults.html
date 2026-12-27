@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Copy as image: the three pictures</title>
+<!-- Proposed, no app code yet. What each choice of CanvasDeviceCopyMenu puts on the clipboard. The checkered area is transparent in the picture. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cr-root{--foreground:#14161a;--muted-foreground:#5a606b;--surface:#fafaf8;--card:#ffffff;--border:#e4e4e0;--cr-check:#ececea}
+.cr-root.dark{--foreground:#ecece8;--muted-foreground:#a3a7ae;--surface:#121315;--card:#1a1b1e;--border:#2d2e33;--cr-check:#25262a}
+.cr-pic{position:relative;overflow:hidden;border:1px solid var(--border);background-color:var(--card);background-image:conic-gradient(var(--cr-check) 25%,transparent 0 50%,var(--cr-check) 0 75%,transparent 0);background-size:16px 16px}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cr-root {{themeClass}}" style="position: relative; display: flex; align-items: flex-start; gap: 64px; box-sizing: border-box; width: 100%; height: 100vh; padding: 48px 56px; background: var(--surface); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 14px; --cd-h: 0px; --cd-pad: 0px; --cd-bg: transparent;">
+<div style="width: 236px;"><div style="font-weight: 600;">Copy as image</div><div style="margin: 2px 0 16px; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">With the phone, on a transparent background</div><div class="cr-pic" style="height: 426px;"><div style="position: absolute; left: 47px; top: 54px;"><import name="CanvasDevice" device="phone" scale="0.36" theme="{{theme}}" hint-size="140px,304px"></import></div></div></div>
+<div style="width: 176px;"><div style="font-weight: 600;">Copy screen only</div><div style="margin: 2px 0 16px; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Square corners, no camera or status bar</div><div class="cr-pic" style="width: 140px; height: 304px;"><div style="width: 390px; height: 844px; transform: scale(0.36); transform-origin: 0 0; --ds-h: 844px;"><import name="CanvasDeviceSample" theme="{{boardTheme}}" hint-size="390px,844px"></import></div></div></div>
+<div style="width: 190px;"><div style="font-weight: 600;">Copy full page</div><div style="margin: 2px 0 16px; font-size: 13px; line-height: 18px; color: var(--muted-foreground);">The whole length, up to 5 screens</div><div class="cr-pic" style="width: 140px; height: 1150px;"><div style="width: 390px; height: 3194px; overflow: hidden; transform: scale(0.36); transform-origin: 0 0; --ds-h: auto; --ds-scroll: visible;"><import name="CanvasDeviceSample" theme="{{boardTheme}}" hint-size="390px,3194px"></import></div></div></div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"boardTheme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":850,"height":1310}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme, boardTheme: this.props.boardTheme, themeClass: this.props.theme === 'dark' ? 'dark' : '' }
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { boardFileName, listBoards } from './board-file.mjs'
+import { buildBoardSize, isDevice, isTurn } from './device-frame.mjs'
 import { arrangeContent, clustersOfPage, isPlaced, layoutPage, linksIn, needsLinks, sectionTree } from './layout-engine.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 import { committedPlaces, readSectionRecord, recordedSection, writeSectionRecord } from './section-record.mjs'
@@ -133,6 +134,7 @@ export const buildCanvas = (designDir, recordFile = null) => {
     const sectionIds = new Set(sections.map((entry) => entry.id))
     const boards = sized.map((board) => {
       const kept = earlier.get(board.name)
+      const size = buildBoardSize(kept, board)
       return {
         name: board.name,
         ...(typeof kept?.board === 'string' && kept.board !== '' ? { board: kept.board } : {}),
@@ -142,8 +144,10 @@ export const buildCanvas = (designDir, recordFile = null) => {
         title: board.title,
         x: kept && isPlaced(kept) ? kept.x : undefined,
         y: kept && isPlaced(kept) ? kept.y : undefined,
-        width: board.width,
-        height: board.height,
+        width: size.width,
+        height: size.height,
+        ...(isDevice(kept?.device) ? { device: kept.device } : {}),
+        ...(isTurn(kept?.turn) ? { turn: kept.turn } : {}),
         ...(kept?.placed === 'hand' ? { placed: 'hand' } : {}),
         ...(typeof kept?.interactive === 'boolean' ? { interactive: kept.interactive } : {}),
         ...(typeof kept?.expand === 'string' ? { expand: kept.expand } : {}),

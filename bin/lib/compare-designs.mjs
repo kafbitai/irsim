@@ -72,7 +72,7 @@ const frameOf = (entry, name, file, source, page) => {
     },
     file,
     props: isObject(entry.props) && Object.keys(entry.props).length > 0 ? stableJson(entry.props) : '',
-    size: stableJson([entry.width ?? meta.width ?? null, entry.height ?? meta.height ?? null, entry.device ?? null]),
+    size: stableJson([entry.width ?? meta.width ?? null, entry.height ?? meta.height ?? null, entry.device ?? null, entry.turn ?? null]),
   }
 }
 

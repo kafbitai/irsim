@@ -201,9 +201,31 @@ describe('applyEdit', () => {
   })
 
   it('answers 400 for an unknown device', () => {
+    const result = applyEdit(canvas(), 'sales', {
+      boards: [{ name: 'Leads', device: 'watch' as unknown as 'phone' }],
+    })
+    expect(result).toMatchObject({ status: 400 })
+    expect('error' in result && result.error).toContain('phone-small')
+  })
+
+  it('round-trips every device id and landscape turn, and rejects invalid turn', () => {
+    const ids = ['phone-small', 'phone', 'phone-large', 'android', 'fold-closed', 'fold-open', 'tablet', 'laptop', 'none'] as const
+    for (const id of ids) {
+      const updated = edited(
+        applyEdit(canvas(), 'sales', {
+          boards: [{ name: 'Leads', device: id, turn: id === 'laptop' || id === 'none' ? null : 'landscape' }],
+        }),
+      )
+      expect(updated.pages[0]?.boards[0]?.device).toBe(id)
+      if (id === 'laptop' || id === 'none') {
+        expect('turn' in (updated.pages[0]?.boards[0] ?? {})).toBe(false)
+      } else {
+        expect(updated.pages[0]?.boards[0]?.turn).toBe('landscape')
+      }
+    }
     expect(
       applyEdit(canvas(), 'sales', {
-        boards: [{ name: 'Leads', device: 'watch' as unknown as 'phone' }],
+        boards: [{ name: 'Leads', turn: 'portrait' as unknown as 'landscape' }],
       }),
     ).toMatchObject({ status: 400 })
   })

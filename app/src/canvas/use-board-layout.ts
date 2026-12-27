@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Arranged } from '../lib/arrange-canvas'
 import type { CanvasEdit, ClearedBoard } from '../lib/canvas-layout'
 import type { TakenBack } from '../lib/person-edits'
-import { type Device, deviceOf } from '../lib/device-frame'
+import { type Device, type DeviceTurn, deviceOf } from '../lib/device-frame'
 import { arrangeEdits } from './arrange-result'
 import { takenEdits } from './kept-edits'
 import { editsOf, type Move, moveRect, type Place, placeAfter, placeOf } from './frame-edit'
@@ -81,6 +81,7 @@ export function useBoardLayout(
 ) {
   const [placed, setPlaced] = useState<Record<string, LocalRect>>({})
   const [devices, setDevices] = useState<Record<string, Device | null>>({})
+  const [turns, setTurns] = useState<Record<string, DeviceTurn | null>>({})
   const [live, setLive] = useState<Record<string, Rect> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sectionState, setSectionState] = useState<SectionState>(() =>
@@ -98,6 +99,14 @@ export function useBoardLayout(
       const kept = Object.entries(current).filter(([name, flag]) => {
         const board = served.get(name)
         return !(board && (board.deviceFlag ?? null) === flag)
+      })
+      return kept.length === Object.keys(current).length ? current : Object.fromEntries(kept)
+    })
+    setTurns((current) => {
+      const served = new Map(base.map((board) => [board.name, board]))
+      const kept = Object.entries(current).filter(([name, turn]) => {
+        const board = served.get(name)
+        return !(board && (board.turn ?? null) === turn)
       })
       return kept.length === Object.keys(current).length ? current : Object.fromEntries(kept)
     })
@@ -138,23 +147,26 @@ export function useBoardLayout(
           const local = live?.[board.name] ?? placed[board.name]
           const rect = local && rectOf(local)
           const hasDevice = board.name in devices
-          if (!rect && !hasDevice) return board
+          const hasTurn = board.name in turns
+          if (!rect && !hasDevice && !hasTurn) return board
           const width = rect?.width ?? board.width
           const height = rect?.height ?? board.height
           const flag = hasDevice ? (devices[board.name] ?? undefined) : board.deviceFlag
-          const { deviceFlag: _dropped, placed: served, ...rest } = board
+          const turn = hasTurn ? (turns[board.name] ?? undefined) : board.turn
+          const { deviceFlag: _dropped, turn: _droppedTurn, placed: served, ...rest } = board
           const mark = (placed[board.name] ?? { placed: served }).placed
           return {
             ...rest,
             ...rect,
             ...(mark ? { placed: mark } : {}),
             ...(flag === undefined ? {} : { deviceFlag: flag }),
+            ...(turn === undefined ? {} : { turn }),
             device: deviceOf(flag, width, height),
           }
         }),
         sectionState.sectionOf,
       ),
-    [base, placed, live, devices, sectionState.sectionOf],
+    [base, placed, live, devices, turns, sectionState.sectionOf],
   )
   useEffect(() => {
     baseRef.current = base
@@ -170,6 +182,16 @@ export function useBoardLayout(
       for (const item of edit.boards ?? []) {
         if (item.device === undefined) continue
         next[item.name] = item.device
+        changed = true
+      }
+      return changed ? next : current
+    })
+    setTurns((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const item of edit.boards ?? []) {
+        if (item.turn === undefined) continue
+        next[item.name] = item.turn
         changed = true
       }
       return changed ? next : current

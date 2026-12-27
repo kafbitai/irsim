@@ -37,6 +37,7 @@ export class Camera {
   private gridLayer: HTMLElement | null = null
   private written = new Map<string, string>()
   private zoomedOut = false
+  private deviceSimple = false
 
   constructor(onSettle: (view: View, size: Size) => void) {
     this.onSettle = onSettle
@@ -54,6 +55,7 @@ export class Camera {
     this.labels = true
     this.written.clear()
     this.zoomedOut = false
+    this.deviceSimple = false
     this.draw()
   }
 
@@ -206,6 +208,11 @@ export class Camera {
       if (zoomedOut !== this.zoomedOut) {
         this.zoomedOut = zoomedOut
         this.world.toggleAttribute('data-zoomed-out', zoomedOut)
+      }
+      const deviceSimple = k < 0.25
+      if (deviceSimple !== this.deviceSimple) {
+        this.deviceSimple = deviceSimple
+        this.world.toggleAttribute('data-device-simple', deviceSimple)
       }
     }
     if (this.viewport) {

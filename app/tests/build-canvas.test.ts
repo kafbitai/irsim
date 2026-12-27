@@ -411,4 +411,56 @@ describe('irsim build', () => {
     // Right of H2 (x=760) would encroach on V's padded area (x=796..1224), so H3 goes below H1.
     expect(h3).toMatchObject({ x: 0, y: 280 })
   })
+
+  it('keeps device, turn and entry size when a device is set, and uses file size otherwise', () => {
+    add('WithDevice', 'With device', { width: 390, height: 844 })
+    add('WithoutDevice', 'Without device', { width: 500, height: 400 })
+    writeFileSync(
+      join(dir, 'canvas.json'),
+      JSON.stringify({
+        version: 1,
+        pages: [
+          {
+            id: 'app',
+            title: 'App',
+            boards: [
+              {
+                name: 'WithDevice',
+                title: 'With device',
+                x: 0,
+                y: 0,
+                width: 915,
+                height: 412,
+                device: 'android',
+                turn: 'landscape',
+              },
+              {
+                name: 'WithoutDevice',
+                title: 'Without device',
+                x: 1100,
+                y: 0,
+                width: 915,
+                height: 412,
+              },
+            ],
+          },
+        ],
+        overrides: { colors: {}, radius: {}, type: {} },
+        bindings: {},
+      }),
+    )
+    run()
+    const boards = canvas().pages[0]?.boards ?? []
+    expect(boards.find((b) => b.name === 'WithDevice')).toMatchObject({
+      device: 'android',
+      turn: 'landscape',
+      width: 915,
+      height: 412,
+    })
+    expect(boards.find((b) => b.name === 'WithoutDevice')).toMatchObject({
+      width: 500,
+      height: 400,
+    })
+    expect(boards.find((b) => b.name === 'WithoutDevice')).not.toHaveProperty('device')
+  })
 })
