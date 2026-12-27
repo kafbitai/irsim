@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { findOverlaps, type PlacementRect } from '../src/lib/board-placement.mjs'
 import { type SectionEntry, validateSections } from '../src/lib/canvas-layout'
+import { formatRulesText, groupProblems, resolveDesignRules } from '../src/lib/design-rules.mjs'
 import { lintDesign, readBoardMeta } from '../src/lib/lint-design.mjs'
 import { parseBoard } from '../public/runtime/parse.js'
 
@@ -620,6 +621,92 @@ describe('lintDesign design rules', () => {
     expect([files('board-raw-value'), files('board-theme')]).toEqual([[], ['Bad.html']])
     save([])
     expect([files('board-raw-value'), files('board-theme')]).toEqual([[], []])
+  })
+
+  it('uses checks levels, note severity, and rule severity overrides', () => {
+    themed('Good', TOKENS + DARK)
+    themed('Bad', TOKENS, '<p style="color: #2563eb"></p>')
+    // Checks override supports string levels and objects with options.
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({
+        version: 1,
+        checks: {
+          'board-raw-value': { level: 'error' },
+          'board-theme': 'note',
+        },
+      }),
+    )
+    const result = lintDesign(dir)
+    expect(result.ok).toBe(false)
+    expect(found('board-raw-value')[0]?.severity).toBe('error')
+    expect(found('board-theme')[0]?.severity).toBe('note')
+
+    // When checks is omitted, rule.severity drives the level (guidance -> note).
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({
+        version: 1,
+        rules: [
+          { id: 'use-design-tokens-only', enabled: true, severity: 'guidance' },
+          { id: 'support-light-dark-themes', enabled: true, severity: 'error' },
+        ],
+      }),
+    )
+    const fromRules = lintDesign(dir)
+    expect(fromRules.ok).toBe(false)
+    expect(found('board-raw-value')[0]?.severity).toBe('note')
+    expect(found('board-theme')[0]?.severity).toBe('error')
+
+    // Note level does not fail lint.
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({ version: 1, checks: { 'board-raw-value': 'note', 'board-theme': 'off' } }),
+    )
+    expect(lintDesign(dir).ok).toBe(true)
+    expect(found('board-raw-value')[0]?.severity).toBe('note')
+    expect(found('board-theme')).toEqual([])
+  })
+
+  it('suppresses matching exceptions and reports unused or reasonless ones', () => {
+    themed('Good', TOKENS + DARK)
+    themed('Bad', TOKENS, '<p style="color: #2563eb"></p>')
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({
+        version: 1,
+        exceptions: [
+          { check: 'board-raw-value', board: 'Bad', match: '#2563eb', reason: 'Brand swatch' },
+          { check: 'board-theme', board: 'Missing', reason: 'Old exception' },
+          { check: 'board-raw-value', board: 'Bad', match: '#000000' },
+          { check: 'tap-size', board: 'MapScreen', match: 'pin', reason: 'Future check' },
+        ],
+      }),
+    )
+    expect(found('board-raw-value')).toEqual([])
+    expect(found('board-theme').map((p) => p.file)).toEqual(['Bad.html'])
+    const unused = found('exception-unused')
+    expect(unused.map((p) => p.path)).toEqual(['exceptions[1]', 'exceptions[2]'])
+    expect(found('exception-no-reason').map((p) => p.path)).toEqual(['exceptions[2]'])
+  })
+
+  it('resolves defaults, formats rules text, and groups problems by source', () => {
+    const resolved = resolveDesignRules(dir)
+    expect(resolved.exists).toBe(false)
+    expect(resolved.checks['board-raw-value']?.level).toBe('warning')
+    expect(resolved.checks['board-theme']?.level).toBe('warning')
+    expect(resolved.summary).toBe('Rules: 2 checks on, 0 off, 0 exceptions.')
+    expect(formatRulesText(resolved)).toContain('No design/rules.json found')
+
+    const grouped = groupProblems([
+      { severity: 'warning', file: 'A.html', path: '', rule: 'text-contrast', message: 'Low contrast', fix: 'fix', source: 'Chip:12' },
+      { severity: 'warning', file: 'B.html', path: '', rule: 'text-contrast', message: 'Low contrast', fix: 'fix', source: 'Chip:12' },
+      { severity: 'warning', file: 'C.html', path: '', rule: 'board-unlisted', message: 'Unlisted', fix: 'fix' },
+    ])
+    expect(grouped).toHaveLength(2)
+    expect(grouped[0]?.message).toBe('Low contrast (seen on 2 boards)')
+    expect(grouped[0]?.boards).toEqual(['A.html', 'B.html'])
+    expect(grouped[1]?.message).toBe('Unlisted')
   })
 })
 

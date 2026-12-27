@@ -428,8 +428,14 @@ const lintLines = (report) => {
     ),
   )
   const errors = problems.filter((one) => one.severity === 'error').length
-  const warnings = problems.length - errors
-  lines.push(`${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`)
+  const warnings = problems.filter((one) => one.severity === 'warning').length
+  const notes = problems.filter((one) => one.severity === 'note').length
+  const counts = [
+    `${errors} ${errors === 1 ? 'error' : 'errors'}`,
+    `${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`,
+    ...(notes > 0 ? [`${notes} ${notes === 1 ? 'note' : 'notes'}`] : []),
+  ]
+  lines.push(counts.join(', '))
   return lines.join('\n')
 }
 
@@ -439,13 +445,16 @@ const problemLine = (one) =>
 const checkLintLines = (report, checked) => {
   const names = new Set(checked)
   const shown = []
-  let other = 0
+  let otherWarnings = 0
+  let otherNotes = 0
   for (const one of report.problems) {
     if (one.severity === 'error') shown.push(problemLine(one))
     else if (names.has(boardNameOf(basename(String(one.file))))) shown.push(problemLine(one))
-    else other += 1
+    else if (one.severity === 'note') otherNotes += 1
+    else otherWarnings += 1
   }
-  if (other > 0) shown.push(`${other} other ${other === 1 ? 'warning' : 'warnings'}, run design_canvas lint to list them`)
+  if (otherWarnings > 0) shown.push(`${otherWarnings} other ${otherWarnings === 1 ? 'warning' : 'warnings'}, run design_canvas lint to list them`)
+  if (otherNotes > 0) shown.push(`${otherNotes} other ${otherNotes === 1 ? 'note' : 'notes'}, run design_canvas lint to list them`)
   return shown.join('\n')
 }
 
@@ -489,7 +498,7 @@ const resolveTarget = async (port, wanted) => {
   throw new Error(`no page or board named "${name}", pages: ${ids}`)
 }
 
-const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'doctor']
+const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor']
 
 /** The actions that read or change the calling session. */
 const SESSION_ACTIONS = ['open', 'stop', 'reply', 'resolve']
@@ -601,15 +610,29 @@ const runTool = async ({ action, byAgent = false, ...args }) => {
         ? `/api/boards/${encodeURIComponent(args.board)}/check`
         : `/api/pages/${encodeURIComponent(args.page)}/check`
       const lint = await readLint(port)
+      const rulesInfo = await request(port, '/api/rules').catch(() => null)
       const checked = await request(port, path, { method: 'POST', timeout: 120_000 })
       const results = checkLines(checked)
-      if (!lint) return results
-      const problems = checkLintLines(lint, checked.map((one) => boardNameOf(one.board)))
-      return problems === '' ? results : `Format problems:\n${problems}\n${results}`
+      const withLint = (() => {
+        if (!lint) return results
+        const problems = checkLintLines(lint, checked.map((one) => boardNameOf(one.board)))
+        return problems === '' ? results : `Format problems:\n${problems}\n${results}`
+      })()
+      return typeof rulesInfo?.summary === 'string' && rulesInfo.summary
+        ? `${withLint}\n${rulesInfo.summary}`
+        : withLint
     }
     case 'lint': {
       const report = await request(port, '/api/lint')
       return lintLines(report)
+    }
+    case 'rules': {
+      const { formatRulesText, resolveDesignRules } = await import(
+        pathToFileURL(join(dirname(new URL(import.meta.url).pathname), 'design-rules.mjs')).href
+      )
+      const remote = await request(port, '/api/rules').catch(() => null)
+      if (remote && Array.isArray(remote.rules) && remote.checks) return formatRulesText(remote)
+      return formatRulesText(resolveDesignRules(join(root, 'design')))
     }
   }
   throw new Error(`unknown action ${action}`)
@@ -1093,7 +1116,7 @@ const mcpTool = (agent) => {
   return {
     name: 'design_canvas',
     description:
-      `Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, and checks the project. Actions: ${actions.join(', ')}. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.`,
+      `Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: ${actions.join(', ')}. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -1474,7 +1497,7 @@ export const runBridge = async (args) => {
           '  turn --session <id> --tried                            lift a limit that may be over, so the agent tries again',
           '  turn --session <id> --failed <error json>              report a failed turn, prints "limited" for a usage limit',
           '  leave --session <id>                                   unregister a session',
-          '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, doctor)',
+          '  tool --action <name> [--page] [--board] [--id] [--body] run a design_canvas action (open, stop, page, comments, reply, resolve, approve, check, lint, rules, doctor)',
           '  tool --action open --open                              also open the canvas in a browser (IRSIM_OPEN=1 does it on every open)',
           '  hook codex <Event>                                     serve one Codex hook (stdin JSON)',
           '  hook antigravity <Event>                               serve one Antigravity hook (stdin JSON)',
