@@ -359,7 +359,7 @@ export const AgentComposer = memo(function AgentComposer({
             {sessionPicker ? (
               <div className="flex min-w-0 items-center gap-2 border-t border-border pt-1.5 pe-1.5 pb-0.5 text-xs text-muted-foreground sm:w-auto sm:shrink-0 sm:border-t-0 sm:border-s sm:pt-0 sm:ps-2.5 sm:pe-1 sm:pb-0">
                 <span className="shrink-0">Sends to</span>
-                <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">{sessionPicker}</div>
+                <div className="min-w-0 flex-1 sm:w-60 sm:flex-none">{sessionPicker}</div>
               </div>
             ) : null}
           </>
