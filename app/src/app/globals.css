@@ -55,10 +55,14 @@ body {
 }
 [data-device-simple] .device-glass {
   inset: 0 !important;
-  border-radius: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: var(--device-simple-radius, 0) !important;
 }
 [data-device-simple] .device-screen {
   inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
 }
 /* The room above a cluster is less than its name, or fits it above the names of its boards (canvas/cluster-names.tsx). */
 @custom-variant cluster-name-crowded {

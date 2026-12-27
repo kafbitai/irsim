@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
 import type { DeviceBody as DeviceBodyGeometry } from '../lib/device-frame'
 
 const EDGE_MIX = 'color-mix(in srgb, var(--device-edge) 70%, var(--device))'
@@ -131,7 +131,16 @@ export function DeviceBody({
       data-device-body={body?.spec.id}
       data-device-turn={body?.turned ? 'landscape' : undefined}
       className={body ? 'pointer-events-none absolute left-0 top-0' : 'contents'}
-      style={body ? { width: 0, height: 0, contain: 'layout style' } : undefined}
+      style={
+        body
+          ? ({
+              width: 0,
+              height: 0,
+              contain: 'layout style',
+              '--device-simple-radius': simpleRadius,
+            } as CSSProperties)
+          : undefined
+      }
     >
       <div className={body ? 'relative' : 'contents'} style={body ? { width, height } : undefined}>
         {/* Full detail shell (hidden below 25% zoom) */}
