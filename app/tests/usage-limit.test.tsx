@@ -188,6 +188,13 @@ describe('the usage limit on the canvas', () => {
     expect(row(session(), true)).not.toContain('Usage limit')
   })
 
+  it('shows listening without a leading dot when no branch is set', () => {
+    const withoutBranch = row(session({ branch: undefined }))
+    expect(withoutBranch).toContain('>listening<')
+    expect(withoutBranch).not.toContain('· listening')
+    expect(row(session({ branch: 'main' }))).toContain('· listening')
+  })
+
   it('shows the limit under the composer only when it is set', async () => {
     let live = session({ limit })
     mock.module('../src/canvas/comments/use-session', () => ({

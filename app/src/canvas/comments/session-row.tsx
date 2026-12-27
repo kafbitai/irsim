@@ -29,7 +29,7 @@ function Branch({
           <span className="truncate font-mono">{branch}</span>
         </>
       ) : null}
-      {listening ? <span className="shrink-0">· listening</span> : null}
+      {listening ? <span className="shrink-0">{branch ? '· listening' : 'listening'}</span> : null}
     </span>
   )
 }
