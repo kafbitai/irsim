@@ -11,6 +11,19 @@ const MAX_HEIGHT = 140
 const FADE_DELAY_MS = 1200
 const FADED_OPACITY = '0.35'
 
+/** Ends a minimap drag cleanly on pointer up or cancel without releasing an uncaptured pointer. */
+export function endMinimapDrag(
+  event: Pick<PointerEvent<HTMLDivElement>, 'currentTarget' | 'pointerId'>,
+  state: { dragging: { current: boolean }; camera: Pick<Camera, 'settle'>; scheduleFade: () => void },
+) {
+  state.dragging.current = false
+  if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  state.camera.settle()
+  state.scheduleFade()
+}
+
 /**
  * A 200 px map of the page: every board as a rectangle, the viewport as an outline. Pressing or
  * dragging on it centres the camera on that point. The viewport outline and fade state are updated
@@ -84,6 +97,13 @@ export function Minimap({
     [camera, map],
   )
 
+  const endDrag = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      endMinimapDrag(event, { dragging, camera, scheduleFade })
+    },
+    [camera, scheduleFade],
+  )
+
   return (
     <div
       ref={root}
@@ -107,12 +127,8 @@ export function Minimap({
         aim(event)
       }}
       onPointerMove={(event) => dragging.current && aim(event)}
-      onPointerUp={(event) => {
-        dragging.current = false
-        event.currentTarget.releasePointerCapture(event.pointerId)
-        camera.settle()
-        scheduleFade()
-      }}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
     >
       {sections.map((bounds) => {
         const rect = toMinimap(map, bounds)
