@@ -26,6 +26,8 @@ export function SendFooter({
         <div className="min-w-0 flex-1">
           <SessionRow
             compact
+            opens="up"
+            hint
             sessions={sessions}
             loaded={loaded}
             sessionId={sessionId}
