@@ -36,7 +36,7 @@ function Branch({
 
 const sessionTooltip = (session: Session | undefined): string | undefined => {
   if (!session) return undefined
-  if (session.limit) return `${session.title} — ${sessionLimitText(session.limit)}`
+  if (session.limit) return `${session.title} · ${sessionLimitText(session.limit)}`
   return [session.title, session.branch, 'listening'].filter(Boolean).join(' · ')
 }
 

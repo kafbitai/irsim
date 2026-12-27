@@ -164,9 +164,28 @@ const distanceBetween = (a: HeatArea, b: Drawn): number => {
   return Math.hypot(dx, dy)
 }
 
+const containsArea = (element: Drawn, area: HeatArea): boolean =>
+  element.x <= area.x &&
+  element.y <= area.y &&
+  element.x + element.width >= area.x + area.width &&
+  element.y + element.height >= area.y + area.height
+
+const isJoinedContainer = (element: Drawn, all: Drawn[]): boolean => {
+  if (element.text.trim() !== '') return false
+  const prefix = `${element.path}.`
+  let labeledChildren = 0
+  for (const other of all) {
+    if (other.path.startsWith(prefix) && other.label.trim() !== '') {
+      labeledChildren += 1
+      if (labeledChildren >= 2) return true
+    }
+  }
+  return false
+}
+
 const nearestLabeled = (area: HeatArea, elements: Drawn[]): Drawn | undefined =>
   elements
-    .filter((element) => element.label.trim() !== '')
+    .filter((element) => element.label.trim() !== '' && !isJoinedContainer(element, elements))
     .sort((a, b) => distanceBetween(area, a) - distanceBetween(area, b) || a.width * a.height - b.width * b.height)[0]
 
 /**
@@ -185,9 +204,10 @@ export const nameAreas = (areas: HeatArea[], before: Drawn[], after: Drawn[]): H
     if (!main) {
       const near = nearestLabeled(area, after) ?? nearestLabeled(area, before)
       if (!near) return area
+      const preposition = containsArea(near, area) ? 'In' : 'Next to'
       return {
         ...area,
-        what: `Next to "${short(near.label)}"`,
+        what: `${preposition} "${short(near.label)}"`,
         how: 'Something small changed here',
       }
     }

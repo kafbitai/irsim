@@ -71,6 +71,15 @@ describe('nameAreas', () => {
     ])
   })
 
+  it('says In when the nearest element contains the area and skips joined container labels', () => {
+    const wrapper = drawn('0.1', 'Team Invite Cancel', [100, 100, 200, 80], { text: '' })
+    const team = drawn('0.1.0', 'Team', [110, 110, 100, 40])
+    const invite = drawn('0.1.1', 'Invite', [220, 110, 60, 30])
+    expect(
+      named([wrapper, team, invite], [wrapper, team, invite], { x: 120, y: 120, width: 16, height: 16 }),
+    ).toEqual(['In "Team"', 'Something small changed here'])
+  })
+
   it('gives no name when no element has a label', () => {
     const page = drawn('0', '', [0, 0, 400, 400])
     expect(named([page], [page])).toEqual([undefined, undefined])
