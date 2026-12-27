@@ -174,7 +174,7 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{showThread}}" hint-placeholder-val="{{false}}">
-<div role="dialog" aria-label="Comments drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 320px; max-width: 88%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;">
+<div role="dialog" aria-label="Comments drawer" style="--cv-tap: 44px; position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 320px; max-width: 88%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;">
 <import name="CanvasThread" theme="{{theme}}" state="{{threads}}" prompts="{{prompts}}" tabs="yes" limit="{{limit}}" hint-size="320px,796px"></import>
 </div>
 </sc-if>

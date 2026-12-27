@@ -2,6 +2,8 @@ import type { ApprovalState } from './use-approvals'
 
 export type PendingBoards = { changed: string[]; added: string[] }
 
+export type PendingEntry = { name: string; state: 'changed' | 'new' }
+
 export const pendingOf = (
   names: string[],
   stateOf: (name: string) => ApprovalState | undefined,
@@ -15,3 +17,23 @@ export const pendingOf = (
   }
   return { changed, added }
 }
+
+/** The New and Changed boards in send order, each with its badge state. */
+export const pendingList = (pending: PendingBoards): PendingEntry[] => [
+  ...pending.changed.map((name) => ({ name, state: 'changed' as const })),
+  ...pending.added.map((name) => ({ name, state: 'new' as const })),
+]
+
+/** The names sent by Approve N boards and build: only New and Changed boards. */
+export const pendingNames = (pending: PendingBoards): string[] => [
+  ...pending.changed,
+  ...pending.added,
+]
+
+export const approveLabel = (count: number, narrow = false): string => {
+  if (narrow) return `Approve all (${count})`
+  return `Approve ${count} ${count === 1 ? 'board' : 'boards'} and build`
+}
+
+export const wholePageApproveLabel = (count: number): string =>
+  `Approve the whole page (${count})`

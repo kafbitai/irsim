@@ -1210,6 +1210,7 @@ export function PageCanvas({
       <TopBar
         pageTitle={manifest.title}
         boards={boardNames}
+        titleOf={titleOf}
         pending={pending}
         sidebarShown={sidebarShown}
         onToggleSidebar={toggleSidebar}
@@ -1240,6 +1241,7 @@ export function PageCanvas({
               selected={selection.names}
               searchRef={searchRef}
               statusOf={approvals.stateOf}
+              hasApproval={approvals.hasApproval}
               onFocusBoard={sidebarFocusBoard}
               onSelectBoards={selectBoards}
               onFocusSection={sidebarFocusSection}
@@ -1257,6 +1259,7 @@ export function PageCanvas({
           selected={selection.names}
           searchRef={searchRef}
           statusOf={approvals.stateOf}
+          hasApproval={approvals.hasApproval}
           onFocusBoard={sidebarFocusBoard}
           onSelectBoards={selectBoards}
           onFocusSection={sidebarFocusSection}
@@ -1498,6 +1501,7 @@ export function PageCanvas({
                   />
                 }
                 scopeOf={scopeOf}
+                titleOf={titleOf}
                 onOpen={setActiveComment}
                 comments={comments.comments}
                 numbers={numbers}

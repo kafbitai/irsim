@@ -4,13 +4,22 @@ import Link from 'next/link'
 import { memo, useState } from 'react'
 import { Check, Ellipsis, PanelLeft, PanelRight, Search } from 'lucide-react'
 import {
+  Badge,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui'
-import type { PendingBoards } from './approvals/pending'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/components/ui/tooltip'
+import { agentName } from '../lib/agents'
+import {
+  approveLabel,
+  pendingList,
+  pendingNames,
+  wholePageApproveLabel,
+  type PendingBoards,
+} from './approvals/pending'
 import { SessionRow } from './comments/session-row'
 import { useSession } from './comments/use-session'
 import { sendPageRequest } from './page-requests'
@@ -23,12 +32,14 @@ const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg
 
 /**
  * The bar above the sidebar and the canvas: the sidebar toggle, the page name, the search field,
- * the listening agent session, `Approve all and build` (shown while a board is New or Changed, it
- * sends every board of the page in one turn) and the More menu.
+ * the listening agent session, `Approve N boards and build` (shown while a board is New or Changed,
+ * sending only those boards in one turn, with a list on hover and focus), and the More menu (which
+ * keeps `Approve the whole page (N)` to send every board of the page).
  */
 export const TopBar = memo(function TopBar({
   pageTitle,
   boards,
+  titleOf,
   pending,
   sidebarShown,
   onToggleSidebar,
@@ -49,6 +60,7 @@ export const TopBar = memo(function TopBar({
 }: {
   pageTitle: string
   boards: string[]
+  titleOf?: (name: string) => string
   pending: PendingBoards
   sidebarShown: boolean
   onToggleSidebar: () => void
@@ -72,7 +84,12 @@ export const TopBar = memo(function TopBar({
   const serverDown = useServerDown()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const total = pending.changed.length + pending.added.length
+  const toApprove = pendingNames(pending)
+  const approveEntries = pendingList(pending)
+  const shownEntries = approveEntries.slice(0, 8)
+  const extraEntries = approveEntries.length - shownEntries.length
+  const total = toApprove.length
+  const currentSession = session.sessions.find((item) => item.id === session.sessionId)
   const ready = Boolean(session.sessionId) && !busy && !serverDown
   const phone = layoutMode === 'phone'
   const narrow = isNarrowLayout(layoutMode)
@@ -165,16 +182,56 @@ export const TopBar = memo(function TopBar({
         </div>
       ) : null}
       {!phone && total > 0 ? (
-        <button
-          type="button"
-          disabled={!ready || boards.length === 0}
-          title={session.sessionId ? undefined : 'No agent session listening'}
-          onClick={() => void run(boards)}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50"
-        >
-          <Check size={16} aria-hidden="true" />
-          {narrow ? `Approve all (${total})` : 'Approve all and build'}
-        </button>
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <span className="inline-flex shrink-0">
+              <button
+                type="button"
+                disabled={!ready || total === 0}
+                onClick={() => void run(toApprove)}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50"
+              >
+                <Check size={16} aria-hidden="true" />
+                {approveLabel(total, narrow)}
+              </button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent
+            dir="ltr"
+            side="bottom"
+            align="end"
+            sideOffset={6}
+            className="flex w-72 flex-col gap-2.5 rounded-xl border border-border bg-popover p-3.5 text-left text-[13px] leading-5 text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+          >
+            <span className="font-semibold">
+              {total} {total === 1 ? 'board' : 'boards'} to approve
+            </span>
+            <span className="flex flex-col gap-1.5">
+              {shownEntries.map((entry) => (
+                <span key={entry.name} className="flex items-center justify-between gap-3">
+                  <span dir="auto" className="min-w-0 truncate">
+                    {titleOf ? titleOf(entry.name) : entry.name}
+                  </span>
+                  <Badge
+                    size="sm"
+                    tone={entry.state === 'new' ? 'info' : 'warning'}
+                    className="shrink-0"
+                  >
+                    {entry.state === 'new' ? 'New' : 'Changed'}
+                  </Badge>
+                </span>
+              ))}
+              {extraEntries > 0 ? (
+                <span className="text-xs text-muted-foreground">and {extraEntries} more</span>
+              ) : null}
+            </span>
+            <span className="border-t border-border pt-2.5 text-xs leading-[18px] text-muted-foreground">
+              {currentSession
+                ? `They go to ${agentName(currentSession.agent)}, in the session "${currentSession.title}".`
+                : 'No agent session listening.'}
+            </span>
+          </TooltipContent>
+        </Tooltip>
       ) : null}
       {narrow && onToggleInspector ? (
         <button
@@ -217,10 +274,10 @@ export const TopBar = memo(function TopBar({
               </div>
               {total > 0 ? (
                 <DropdownMenuItem
-                  disabled={!ready || boards.length === 0}
-                  onSelect={() => void run(boards)}
+                  disabled={!ready || total === 0}
+                  onSelect={() => void run(toApprove)}
                 >
-                  Approve all and build ({total})
+                  {approveLabel(total, false)}
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuSeparator />
@@ -246,6 +303,12 @@ export const TopBar = memo(function TopBar({
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!session.sessionId || serverDown} onSelect={() => void reorganize()}>
             Reorganize frames with agent
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!ready || boards.length === 0}
+            onSelect={() => void run(boards)}
+          >
+            {wholePageApproveLabel(boards.length)}
           </DropdownMenuItem>
           {onShortcuts ? (
             <>

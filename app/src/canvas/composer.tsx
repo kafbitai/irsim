@@ -144,23 +144,26 @@ function OptionsMenu({
 
 /**
  * The prompt box that talks to the agent session: what the prompt is about, the prompt, then Attach
- * and Send. `slim` is one line. `sessionNote` is off where a session row beside it says the same.
+ * and Send. When `sessionPicker` is given (on the Pages list), it uses the two-part layout with
+ * the scope chip, Attach, "Sends to", and Send below the text field (and "Sends to" on its own
+ * bottom row on narrow screens). `sessionNote` is off where a session row beside it says the same.
  */
 export const AgentComposer = memo(function AgentComposer({
   page,
   scope,
-  size = 'hero',
   narrow = false,
   sessionNote = true,
+  sessionPicker,
   focusSignal = 0,
   optionsSignal = 0,
   onSent,
 }: {
   page: string
   scope: ComposerScope
-  size?: 'hero' | 'slim'
   narrow?: boolean
   sessionNote?: boolean
+  /** Optional "Sends to" session picker placed inside the prompt box. */
+  sessionPicker?: React.ReactNode
   focusSignal?: number
   optionsSignal?: number
   onSent?: (threadId: string | null) => void
@@ -191,7 +194,7 @@ export const AgentComposer = memo(function AgentComposer({
     setVariants((now) => ({ ...now, on: true }))
     setMenuOpen(true)
   }, [optionsSignal, setVariants])
-  const slim = size === 'slim'
+  const inlinePicker = Boolean(sessionPicker)
   const names = scopeNames(scope)
   const board = scope.kind === 'board' ? scope.name : null
   const generating = variants.on && board !== null
@@ -257,8 +260,8 @@ export const AgentComposer = memo(function AgentComposer({
       onPaste={pasted.onPaste}
       className={cn(
         FIELD,
-        slim
-          ? 'min-h-5 min-w-0 flex-1 p-0'
+        inlinePicker
+          ? 'min-h-12 px-4 pt-3.5 pb-2 text-[15px] leading-6 max-sm:text-base max-sm:leading-6'
           : cn('px-3 pt-2.5 pb-2', narrow ? 'min-h-9.5' : 'min-h-14.5'),
       )}
     />
@@ -289,7 +292,7 @@ export const AgentComposer = memo(function AgentComposer({
     ) : null
   const sendLabel = generating ? generateLabel(chosen.length) : 'Send'
   const noSession = loaded && sessionId === null
-  const attachWord = !slim && !(narrow && board !== null)
+  const attachWord = !(narrow && board !== null)
   const attach = (
     <>
       {fileInput}
@@ -312,12 +315,9 @@ export const AgentComposer = memo(function AgentComposer({
       disabled={!ready}
       pending={pending}
       onClick={() => void submit()}
-      className={cn(
-        'h-8 shrink-0 gap-1.5 rounded-lg text-[13px] font-medium pointer-coarse:h-11',
-        slim ? 'w-8 p-0 pointer-coarse:w-11' : 'ps-3 pe-2.5',
-      )}
+      className="h-8 shrink-0 gap-1.5 rounded-lg ps-3 pe-2.5 text-[13px] font-medium pointer-coarse:h-11"
     >
-      {slim ? null : <span>{sendLabel}</span>}
+      <span>{sendLabel}</span>
       <ArrowUp size={16} aria-hidden="true" className="size-4" />
     </Button>
   )
@@ -335,20 +335,24 @@ export const AgentComposer = memo(function AgentComposer({
     <div dir="ltr" lang="en" className="flex flex-col gap-1.5">
       <section
         aria-label="Ask the agent"
-        className={cn(
-          'rounded-xl border border-border-strong bg-background focus-within:border-ring',
-          slim ? 'flex min-h-11 items-center gap-1.5 py-[5px] ps-3 pe-1.5' : 'flex flex-col',
-        )}
+        className="flex flex-col rounded-xl border border-border-strong bg-background focus-within:border-ring"
       >
-        {slim ? (
+        {inlinePicker ? (
           <>
-            <Sparkles size={16} aria-hidden="true" className="shrink-0" />
-            <span className="me-1 ms-0.5 flex max-w-[45%] shrink-0 items-center gap-1.5">
-              <ScopeChip scope={names} />
-            </span>
             {textarea}
-            {attach}
-            {send}
+            {hasStrip ? <div className="flex flex-col gap-1.5 px-4 pt-1 pb-2">{strip}</div> : null}
+            <div className="flex flex-wrap items-center gap-2 px-2 pb-2">
+              <span className="ms-2 flex shrink-0 items-center">
+                <ScopeChip scope={names} />
+              </span>
+              {attach}
+              <span className="flex-1" />
+              <div className="order-3 flex w-full min-w-0 items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground sm:order-none sm:w-auto sm:border-t-0 sm:pt-0">
+                <span className="shrink-0">Sends to</span>
+                <div className="min-w-0 flex-1 sm:w-60 sm:flex-none">{sessionPicker}</div>
+              </div>
+              {send}
+            </div>
           </>
         ) : (
           <>
@@ -359,7 +363,7 @@ export const AgentComposer = memo(function AgentComposer({
             </div>
             {textarea}
             {hasStrip ? <div className="flex flex-col gap-1.5 px-3 pt-1.5 pb-2">{strip}</div> : null}
-            <div className="flex items-center gap-1 px-1.5 pb-1.5">
+            <div className="flex flex-wrap items-center gap-1 px-1.5 pb-1.5">
               {attach}
               {options}
               <span className="me-1 min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
@@ -370,18 +374,17 @@ export const AgentComposer = memo(function AgentComposer({
           </>
         )}
       </section>
-      {slim && hasStrip ? strip : null}
-      {serverDown && !slim && text.trim() !== '' ? (
+      {serverDown && text.trim() !== '' ? (
         <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
           Your text stays here. You can send it when irsim runs again.
         </p>
       ) : null}
-      {noSession && sessionNote && !slim && !serverDown ? (
+      {noSession && sessionNote && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
           {NO_SESSION_HINT}
         </p>
       ) : null}
-      {limit && !slim && !serverDown ? (
+      {limit && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-warning-foreground">
           {composerLimitText(limit)}
         </p>

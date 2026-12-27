@@ -1,11 +1,11 @@
 'use client'
 
-import { IconButton } from '../../ui'
-import { ChevronRight, X } from '../../ui/icons'
+import { Button, IconButton } from '../../ui'
+import { ChevronRight, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
 import { CommentCard } from './comment-card'
-import { groupComments, resolvedHeading, waitsForEndedSession } from './model'
+import { groupComments, resolvedHeading, sendLabel, waitsForEndedSession } from './model'
 import { useServerDown } from '../use-server-status'
 import { SendFooter } from './send-footer'
 import type { Comment } from './types'
@@ -34,13 +34,16 @@ type Props = {
   composer?: ReactNode
   /** What a prompt was about, with the titles of the page. */
   scopeOf?: ((comment: Comment) => ScopeNames | undefined) | undefined
+  /** Human title of a board name, used as the card heading. */
+  titleOf?: ((name: string) => string) | undefined
   /** Omit outer `<aside>` and header when embedded inside the unified right drawer. */
   embedded?: boolean | undefined
 }
 
 /**
- * The end-side panel: the page's comments and prompts as Draft and Sent, then the composer, the
- * session and the button that sends the drafts, and Resolved pinned to the bottom.
+ * The end-side panel: the page's comments and prompts as Draft (with the primary Send button in
+ * its header row) and Sent, then the composer and "Sends to" session row, and Resolved pinned to
+ * the bottom.
  */
 export function ThreadPanel({
   comments,
@@ -53,11 +56,13 @@ export function ThreadPanel({
   onOpen,
   composer,
   scopeOf,
+  titleOf,
   embedded = false,
   ...actions
 }: Props) {
   const groups = groupComments(comments)
   const session = useSession()
+  const [sending, setSending] = useState(false)
   // Oldest first, so a new prompt appears next to the composer it came from.
   const sections = [
     ['Draft', groups.draft.toReversed()],
@@ -77,6 +82,7 @@ export function ThreadPanel({
       number={numbers.get(comment.id) ?? 0}
       active={activeId === comment.id}
       scope={scopeOf?.(comment)}
+      boardTitle={titleOf?.(comment.board) ?? comment.board}
       onOpen={onOpen}
       onLocate={onLocate}
       onEdit={actions.onEdit}
@@ -111,6 +117,13 @@ export function ThreadPanel({
       list.current?.scrollTo({ top: list.current.scrollHeight })
   }, [comments, activeId, session.loaded])
 
+  const sendDrafts = async () => {
+    if (!session.sessionId) return
+    setSending(true)
+    await actions.onSend(session.sessionId).catch(() => {})
+    setSending(false)
+  }
+
   const body = (
     <>
       <div ref={list} className="flex min-h-24 flex-1 flex-col gap-4 overflow-y-auto p-4">
@@ -124,9 +137,28 @@ export function ThreadPanel({
           {sections.map(([title, list]) =>
             list.length === 0 ? null : (
               <section key={title} className="flex flex-col gap-2">
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">
-                  {title} ({list.length})
-                </h3>
+                <div
+                  className={
+                    title === 'Draft'
+                      ? 'sticky -top-4 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 py-2'
+                      : 'flex items-center justify-between gap-2'
+                  }
+                >
+                  <h3 className="m-0 text-xs font-semibold text-muted-foreground">
+                    {title} ({list.length})
+                  </h3>
+                  {title === 'Draft' ? (
+                    <Button
+                      size="sm"
+                      icon={<Send className="size-3.5" />}
+                      disabled={!session.sessionId || serverDown}
+                      pending={sending}
+                      onClick={sendDrafts}
+                    >
+                      {sendLabel(list.length)}
+                    </Button>
+                  ) : null}
+                </div>
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {list.map(card)}
                 </ul>
@@ -140,10 +172,8 @@ export function ThreadPanel({
         sessions={session.sessions}
         loaded={session.loaded}
         sessionId={session.sessionId}
-        draftCount={groups.draft.length}
         composer={composer}
         onPick={session.pick}
-        onSend={actions.onSend}
       />
       {resolvedTitle ? (
         <section
