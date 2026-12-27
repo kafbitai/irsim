@@ -31,7 +31,7 @@ export function Minimap({
   const root = useRef<HTMLDivElement>(null)
   const outline = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
-  const interacting = useRef({ hover: false, focus: false })
+  const hovering = useRef(false)
   const fadeTimer = useRef<number | null>(null)
 
   const clearFade = useCallback(() => {
@@ -48,9 +48,9 @@ export function Minimap({
 
   const scheduleFade = useCallback(() => {
     clearFade()
-    if (interacting.current.hover || interacting.current.focus) return
+    if (hovering.current || dragging.current) return
     fadeTimer.current = window.setTimeout(() => {
-      if (!interacting.current.hover && !interacting.current.focus && root.current) {
+      if (!hovering.current && !dragging.current && root.current) {
         root.current.style.opacity = FADED_OPACITY
       }
     }, FADE_DELAY_MS)
@@ -88,23 +88,14 @@ export function Minimap({
     <div
       ref={root}
       role="presentation"
-      tabIndex={0}
-      className="relative cursor-pointer overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_36px_rgba(20,22,26,0.14)] transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+      className="relative cursor-pointer overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_36px_rgba(20,22,26,0.14)] transition-opacity duration-200 motion-reduce:transition-none"
       style={{ width: map.width, height: map.height, opacity: 1 }}
       onPointerEnter={() => {
-        interacting.current.hover = true
+        hovering.current = true
         reveal()
       }}
       onPointerLeave={() => {
-        interacting.current.hover = false
-        scheduleFade()
-      }}
-      onFocus={() => {
-        interacting.current.focus = true
-        reveal()
-      }}
-      onBlur={() => {
-        interacting.current.focus = false
+        hovering.current = false
         scheduleFade()
       }}
       onPointerDown={(event) => {
