@@ -230,7 +230,7 @@ describe('touch-physics', () => {
     expect(screenYAfter).toBeCloseTo(22.4, 1)
   })
 
-  it('passes leftover pan delta through to scroll when hitting pan limit', () => {
+  it('passes leftover pan delta divided by zoom scale through to scroll when hitting pan limit', () => {
     const hitBottom = panWithOverflow({
       panX: 0,
       panY: -700,
@@ -241,7 +241,7 @@ describe('touch-physics', () => {
       height: 700,
     })
     expect(hitBottom.panY).toBe(-700)
-    expect(hitBottom.scrollY).toBe(50)
+    expect(hitBottom.scrollY).toBe(25)
 
     const hitTop = panWithOverflow({
       panX: 0,
@@ -253,7 +253,7 @@ describe('touch-physics', () => {
       height: 700,
     })
     expect(hitTop.panY).toBe(0)
-    expect(hitTop.scrollY).toBe(-30)
+    expect(hitTop.scrollY).toBe(-15)
   })
 
   it('checks CSS touch-action for pinch-zoom support', () => {
@@ -275,8 +275,8 @@ describe('touch-physics', () => {
       pullRefreshDecision({ dy: PULL_REFRESH_THRESHOLD, atTop: true, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: false }).triggered,
     ).toBe(true)
     expect(
-      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: true }).triggered,
-    ).toBe(false)
+      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: true }),
+    ).toEqual({ allowed: false, pull: 0, triggered: false })
     expect(
       pullRefreshDecision({ dy: 120, atTop: false, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: false }).allowed,
     ).toBe(false)

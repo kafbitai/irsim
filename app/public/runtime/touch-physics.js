@@ -252,8 +252,8 @@ export const panWithOverflow = ({ panX, panY, dx, dy, scale, width, height }) =>
   return {
     panX: clamped.panX,
     panY: clamped.panY,
-    scrollX: clamped.panX - nextX,
-    scrollY: clamped.panY - nextY,
+    scrollX: scale > 1 ? (clamped.panX - nextX) / scale : 0,
+    scrollY: scale > 1 ? (clamped.panY - nextY) / scale : 0,
   }
 }
 
@@ -334,13 +334,13 @@ export const pullRefreshDecision = ({
   const ov = (overscrollY || '').trim().toLowerCase()
   const blockedByOverscroll = ov === 'contain' || ov === 'none'
   const allowed =
-    dy > 0 && atTop && !blockedByOverscroll && !inNestedScroller && !commenting
+    dy > 0 && atTop && !blockedByOverscroll && !inNestedScroller && !commenting && !hasDirtyField
   if (!allowed) return { allowed: false, pull: 0, triggered: false }
   const pull = Math.min(110, Math.round(dy * 0.7))
   return {
     allowed: true,
     pull,
-    triggered: !hasDirtyField && dy >= PULL_REFRESH_THRESHOLD,
+    triggered: dy >= PULL_REFRESH_THRESHOLD,
   }
 }
 

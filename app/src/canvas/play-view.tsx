@@ -678,7 +678,7 @@ export function PlayView({
                         {`${Math.round(pinchScale * 100)}%`}
                       </span>
                       <span className="flex-1 truncate text-muted-foreground">
-                        Drag point or Alt+drag
+                        {pinchActive ? 'Drag point or Alt+drag' : ''}
                       </span>
                       <button
                         type="button"
@@ -687,13 +687,15 @@ export function PlayView({
                       >
                         Reset 100%
                       </button>
-                      <button
-                        type="button"
-                        onClick={togglePinch}
-                        className="h-7 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground"
-                      >
-                        Done
-                      </button>
+                      {pinchActive ? (
+                        <button
+                          type="button"
+                          onClick={togglePinch}
+                          className="h-7 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground"
+                        >
+                          Done
+                        </button>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
