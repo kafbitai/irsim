@@ -8,6 +8,9 @@ export const DOUBLE_TAP_SLOP = 40
 export const VELOCITY_WINDOW_MS = 100
 export const DECAY_TIME_CONSTANT_MS = 325
 export const MIN_VELOCITY = 0.02
+export const MIN_ZOOM = 1
+export const MAX_ZOOM = 4
+export const PULL_REFRESH_THRESHOLD = 80
 
 /** @typedef {{ t: number, pos: number }} VelocitySample */
 /** @typedef {'x' | 'y'} Axis */
@@ -198,6 +201,118 @@ export const accumulateScroll = (remainder, step) => {
   const total = remainder + step
   const whole = Math.trunc(total)
   return { whole, remainder: total - whole }
+}
+
+/**
+ * Clamps preview pinch zoom between 100% and 400%.
+ * @param {number} scale
+ * @returns {number}
+ */
+export const clampZoom = (scale) => {
+  if (!Number.isFinite(scale)) return MIN_ZOOM
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale))
+}
+
+/**
+ * Clamps pan translation so a zoomed preview stays inside the viewport bounds.
+ * @param {{ panX: number, panY: number, scale: number, width: number, height: number }} state
+ * @returns {{ panX: number, panY: number }}
+ */
+export const clampPan = ({ panX, panY, scale, width, height }) => {
+  if (scale <= 1) return { panX: 0, panY: 0 }
+  const minX = width * (1 - scale)
+  const minY = height * (1 - scale)
+  return {
+    panX: Math.min(0, Math.max(minX, panX)),
+    panY: Math.min(0, Math.max(minY, panY)),
+  }
+}
+
+/**
+ * Computes next pinch scale and pan anchored around the midpoint of the two touch points.
+ * @param {{
+ *   startDist: number,
+ *   currentDist: number,
+ *   startScale: number,
+ *   startPan: { x: number, y: number },
+ *   startMid: { x: number, y: number },
+ *   currentMid: { x: number, y: number },
+ *   width: number,
+ *   height: number,
+ * }} input
+ * @returns {{ scale: number, panX: number, panY: number }}
+ */
+export const pinchZoom = ({
+  startDist,
+  currentDist,
+  startScale,
+  startPan,
+  startMid,
+  currentMid,
+  width,
+  height,
+}) => {
+  if (startDist <= 0 || currentDist <= 0) {
+    const clamped = clampPan({ panX: startPan.x, panY: startPan.y, scale: startScale, width, height })
+    return { scale: startScale, ...clamped }
+  }
+  const scale = clampZoom(startScale * (currentDist / startDist))
+  const ratio = scale / startScale
+  const rawX = currentMid.x - (startMid.x - startPan.x) * ratio
+  const rawY = currentMid.y - (startMid.y - startPan.y) * ratio
+  const clamped = clampPan({ panX: rawX, panY: rawY, scale, width, height })
+  return { scale, ...clamped }
+}
+
+/**
+ * Whether CSS `touch-action` along the ancestor chain permits pinch zooming.
+ * `<meta name="viewport" content="user-scalable=no">` is ignored.
+ * @param {string[]} touchActions
+ * @returns {boolean}
+ */
+export const allowsPinchZoom = (touchActions) => {
+  for (const raw of touchActions) {
+    const value = raw.trim().toLowerCase()
+    if (!value || value === 'auto' || value === 'manipulation') continue
+    if (value === 'none') return false
+    const tokens = value.split(/\s+/)
+    if (!tokens.includes('pinch-zoom')) return false
+  }
+  return true
+}
+
+/**
+ * Evaluates whether a downward drag at the top of the root scroller drives pull-to-refresh
+ * and whether releasing it should reload the preview.
+ * @param {{
+ *   dy: number,
+ *   atTop: boolean,
+ *   overscrollY: string,
+ *   inNestedScroller: boolean,
+ *   commenting?: boolean,
+ *   hasDirtyField: boolean,
+ * }} state
+ * @returns {{ allowed: boolean, pull: number, triggered: boolean }}
+ */
+export const pullRefreshDecision = ({
+  dy,
+  atTop,
+  overscrollY,
+  inNestedScroller,
+  commenting = false,
+  hasDirtyField,
+}) => {
+  const ov = (overscrollY || '').trim().toLowerCase()
+  const blockedByOverscroll = ov === 'contain' || ov === 'none'
+  const allowed =
+    dy > 0 && atTop && !blockedByOverscroll && !inNestedScroller && !commenting
+  if (!allowed) return { allowed: false, pull: 0, triggered: false }
+  const pull = Math.min(110, Math.round(dy * 0.7))
+  return {
+    allowed: true,
+    pull,
+    triggered: !hasDirtyField && dy >= PULL_REFRESH_THRESHOLD,
+  }
 }
 
 /**

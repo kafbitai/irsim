@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
   IconButton,
 } from '../ui'
-import { Check, ChevronDown, Monitor, Pointer, RotateIcon } from '../ui/icons'
+import { Check, ChevronDown, Maximize, Monitor, Pointer, RotateIcon } from '../ui/icons'
 import { FIELD_EDGE } from '../ui/input'
 import { cn } from '../ui/cn'
 import { DEVICE_PRESETS, presetLabel } from '../lib/view-label'
@@ -126,6 +126,9 @@ export function ViewportBar({
   onZoom,
   touch,
   onTouch,
+  pinchActive = false,
+  pinchScale = 1,
+  onPinch,
 }: {
   state: ViewportState
   scale: number
@@ -138,6 +141,9 @@ export function ViewportBar({
   onZoom: (mode: ZoomMode) => void
   touch: boolean
   onTouch: () => void
+  pinchActive?: boolean
+  pinchScale?: number
+  onPinch?: () => void
 }) {
   const row = (entry: Entry) => (
     <DropdownMenuItem
@@ -217,6 +223,24 @@ export function ViewportBar({
         onClick={onTouch}
         className={cn('size-8', touch ? 'bg-secondary text-foreground' : '')}
       />
+      {touch && onPinch ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-pressed={pinchActive}
+          title="Alt + drag to pinch zoom the preview"
+          icon={<Maximize className="size-3.5" />}
+          onClick={onPinch}
+          className={cn(
+            'whitespace-nowrap tabular-nums',
+            pinchActive ? 'border-border-strong bg-secondary text-foreground' : '',
+          )}
+        >
+          {pinchActive || pinchScale > 1
+            ? `Pinch · ${Math.round(pinchScale * 100)}%`
+            : 'Pinch'}
+        </Button>
+      ) : null}
       <ZoomMenu zoom={zoom} onZoom={onZoom}>
         <Button
           variant="ghost"

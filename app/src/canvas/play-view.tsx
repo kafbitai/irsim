@@ -171,11 +171,14 @@ export function PlayView({
   const stage = useRef<HTMLDivElement>(null)
   const [commenting, setCommenting] = useState(false)
   const [touchPref, setTouchPref] = useState<TouchPref>(null)
+  const [pinchActive, setPinchActive] = useState(false)
+  const [pinchScale, setPinchScale] = useState(1)
+  const [refreshNonce, setRefreshNonce] = useState(0)
   const [picked, setPicked] = useState<Picked | null>(null)
   const [panelOpen, setPanelOpen] = useState(start !== null)
   const [activeId, setActiveId] = useState<string | null>(start?.commentId ?? null)
   const [dragScale, setDragScale] = useState<number | null>(null)
-  const frameKey = `${board.name}:${reload}`
+  const frameKey = `${board.name}:${reload}:${refreshNonce}`
   const [readyKey, setReadyKey] = useState<string | null>(null)
   const [scroll, setScroll] = useState({ key: frameKey, x: 0, y: 0 })
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -188,6 +191,8 @@ export function PlayView({
   const [seenBoard, setSeenBoard] = useState(boardKey)
   if (seenBoard !== boardKey) {
     setSeenBoard(boardKey)
+    setPinchActive(false)
+    setPinchScale(1)
     if (state.preset === 'fit' || state.preset === 'board') {
       setState(presetState(state.preset, board))
     }
@@ -219,6 +224,17 @@ export function PlayView({
 
   const syncTouch = () =>
     postToFrame(frameRef.current?.contentWindow, { type: 'touch', on: touch, drag: !commenting })
+
+  const togglePinch = () => {
+    const next = !pinchActive
+    setPinchActive(next)
+    postToFrame(frameRef.current?.contentWindow, { type: 'pinch-mode', on: next })
+  }
+
+  const resetPinch = () => {
+    setPinchScale(1)
+    postToFrame(frameRef.current?.contentWindow, { type: 'pinch-reset' })
+  }
 
   // Syncs with the frame document, an external system: touch mode adds a style, a dot and drag scrolling to it.
   useEffect(() => {
@@ -317,7 +333,10 @@ export function PlayView({
 
   const escape = () => {
     if (openSheet) setSheet(null)
-    else if (commenting) setComment(false)
+    else if (pinchActive) {
+      setPinchActive(false)
+      postToFrame(frameRef.current?.contentWindow, { type: 'pinch-mode', on: false })
+    } else if (commenting) setComment(false)
     else onClose()
   }
 
@@ -325,10 +344,20 @@ export function PlayView({
   useEffect(() => {
     const onMessage = (event: MessageEvent<{ type?: unknown }>) => {
       if (event.source !== frameRef.current?.contentWindow) return
-      const message = event.data as { type?: unknown; details?: { x?: unknown; y?: unknown } }
+      const message = event.data as {
+        type?: unknown
+        details?: { x?: unknown; y?: unknown; active?: unknown; scale?: unknown }
+      }
       if (message.type === 'escape') escape()
       else if (message.type === 'comment-key') setComment(!commenting)
-      else if (
+      else if (message.type === 'pinch-state') {
+        if (typeof message.details?.active === 'boolean') setPinchActive(message.details.active)
+        if (typeof message.details?.scale === 'number') setPinchScale(message.details.scale)
+      } else if (message.type === 'pull-refresh') {
+        setPinchActive(false)
+        setPinchScale(1)
+        setRefreshNonce((n) => n + 1)
+      } else if (
         message.type === 'scroll' &&
         typeof message.details?.x === 'number' &&
         typeof message.details.y === 'number'
@@ -447,6 +476,10 @@ export function PlayView({
 
   const pickPreset = (id: PresetId) => {
     setTouchPref(null)
+    setPinchActive(false)
+    setPinchScale(1)
+    postToFrame(frameRef.current?.contentWindow, { type: 'pinch-mode', on: false })
+    postToFrame(frameRef.current?.contentWindow, { type: 'pinch-reset' })
     change(presetState(id, board, shown))
   }
 
@@ -550,7 +583,16 @@ export function PlayView({
             onRotate={() => change(rotate(state))}
             onZoom={changeZoom}
             touch={touch}
-            onTouch={() => setTouchPref(touch ? 'off' : 'on')}
+            onTouch={() => {
+              if (touch) {
+                setPinchActive(false)
+                setPinchScale(1)
+              }
+              setTouchPref(touch ? 'off' : 'on')
+            }}
+            pinchActive={pinchActive}
+            pinchScale={pinchScale}
+            onPinch={togglePinch}
           />
           <div className="flex items-center justify-end gap-2">
             <Button
@@ -622,6 +664,34 @@ export function PlayView({
                       syncTouch()
                     }}
                   />
+                  {!compact && touch && (pinchActive || pinchScale > 1) ? (
+                    <div
+                      role="status"
+                      aria-label="Pinch zoom controls"
+                      className="absolute inset-x-4 bottom-4 z-5 flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-2 text-xs shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+                    >
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {`${Math.round(pinchScale * 100)}%`}
+                      </span>
+                      <span className="flex-1 truncate text-muted-foreground">
+                        Drag point or Alt+drag
+                      </span>
+                      <button
+                        type="button"
+                        onClick={resetPinch}
+                        className="h-7 rounded-md border border-border-strong bg-background px-2 text-xs font-medium text-foreground"
+                      >
+                        Reset 100%
+                      </button>
+                      <button
+                        type="button"
+                        onClick={togglePinch}
+                        className="h-7 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
                 {responsive
                   ? [
@@ -684,7 +754,7 @@ export function PlayView({
                     responsive ? 'mt-4' : 'mt-2'
                   }`}
                 >
-                  {presetLabel(state.preset)} · {shown.width} × {shown.height}{touch ? ' · Touch' : ''}
+                  {presetLabel(state.preset)} · {shown.width} × {shown.height}{touch ? ' · Touch' : ''}{pinchScale > 1 ? ` · Preview zoom ${Math.round(pinchScale * 100)}%` : ''}{touch && !pinchActive && pinchScale <= 1 ? ' · Alt+drag to pinch' : ''}
                 </p>
               )}
             </div>

@@ -223,12 +223,23 @@ and turn desktop mouse input into phone-like gestures:
     `prefers-reduced-motion: reduce`, momentum and glow are disabled.
   - Long press (500 ms) dispatches `contextmenu` without a click. Two taps within 300 ms also
     dispatch `dblclick`.
+  - Pinch zoom (via the Pinch button or Alt+drag) places two contact points, dispatches two
+    pointer events (`pointerId: 1` and `2`) and a two-touch `TouchEvent`, respects
+    `preventDefault()` and CSS `touch-action` without `pinch-zoom`, ignores
+    `user-scalable=no`, and scales `document.documentElement` between 100% and 400% around the
+    midpoint while keeping pinch handles unscaled in the top layer. Dragging while zoomed pans.
+  - Pull to refresh drags down at the top of the root scroller, shows the indicator, and posts
+    `pull-refresh` past 80 px to reload only the preview iframe. It is disabled for
+    `overscroll-behavior-y: contain|none`, inside nested scrollers, in comment mode, and when a
+    text field has unsaved edits.
   - Real touch input (`pointerType: "touch"`) drops the shield so native touch goes straight through.
   - Comment mode passes `drag: false` so `pick.js` keeps receiving real pointer and mouse events.
 - **Not simulated:**
   - Media queries `(hover: none)` and `(pointer: coarse)` still report the host desktop browser.
   - `navigator.userAgent` and `devicePixelRatio` are unchanged.
   - Synthetic pointer, touch and mouse events have `isTrusted: false`.
+  - Pinch zoom uses CSS `transform` rather than native browser zoom, so `window.visualViewport.scale`
+    remains `1` and `position: fixed` board elements scale with the document.
 
 ## Limits, deliberately
 

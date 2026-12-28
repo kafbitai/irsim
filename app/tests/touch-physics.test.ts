@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   accumulateScroll,
+  allowsPinchZoom,
   allowsScroll,
+  clampPan,
+  clampZoom,
   computeVelocity,
   DECAY_TIME_CONSTANT_MS,
   DOUBLE_TAP_MS,
@@ -10,10 +13,15 @@ import {
   hasSnap,
   isDoubleTap,
   lockAxis,
+  MAX_ZOOM,
   MIN_VELOCITY,
+  MIN_ZOOM,
   MOVE_THRESHOLD,
   pastThreshold,
+  pinchZoom,
   pruneSamples,
+  PULL_REFRESH_THRESHOLD,
+  pullRefreshDecision,
   stepMomentum,
   tapActions,
 } from '../public/runtime/touch-physics.js'
@@ -180,5 +188,66 @@ describe('touch-physics', () => {
     const c = accumulateScroll(-0.3, -0.8)
     expect(c.whole).toBe(-1)
     expect(c.remainder).toBeCloseTo(-0.1)
+  })
+
+  it('clamps pinch zoom between 100% and 400% and pans around midpoint', () => {
+    expect(clampZoom(0.5)).toBe(MIN_ZOOM)
+    expect(clampZoom(5)).toBe(MAX_ZOOM)
+    expect(clampZoom(2)).toBe(2)
+
+    const out = pinchZoom({
+      startDist: 100,
+      currentDist: 200,
+      startScale: 1,
+      startPan: { x: 0, y: 0 },
+      startMid: { x: 195, y: 400 },
+      currentMid: { x: 195, y: 400 },
+      width: 390,
+      height: 844,
+    })
+    expect(out.scale).toBeCloseTo(2)
+    expect(out.panX).toBeCloseTo(-195)
+    expect(out.panY).toBeCloseTo(-400)
+
+    expect(clampPan({ panX: 50, panY: 50, scale: 1, width: 390, height: 844 })).toEqual({ panX: 0, panY: 0 })
+    expect(clampPan({ panX: 20, panY: -9999, scale: 2, width: 390, height: 844 })).toEqual({ panX: 0, panY: -844 })
+  })
+
+  it('checks CSS touch-action for pinch-zoom support', () => {
+    expect(allowsPinchZoom(['auto'])).toBe(true)
+    expect(allowsPinchZoom(['manipulation'])).toBe(true)
+    expect(allowsPinchZoom(['pinch-zoom'])).toBe(true)
+    expect(allowsPinchZoom(['pan-x pinch-zoom'])).toBe(true)
+    expect(allowsPinchZoom(['none'])).toBe(false)
+    expect(allowsPinchZoom(['pan-x'])).toBe(false)
+    expect(allowsPinchZoom(['pan-y'])).toBe(false)
+    expect(allowsPinchZoom(['auto', 'pan-y'])).toBe(false)
+  })
+
+  it('evaluates pull-to-refresh rules and dirty field guard', () => {
+    expect(
+      pullRefreshDecision({ dy: 40, atTop: true, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: false }),
+    ).toEqual({ allowed: true, pull: 28, triggered: false })
+    expect(
+      pullRefreshDecision({ dy: PULL_REFRESH_THRESHOLD, atTop: true, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: false }).triggered,
+    ).toBe(true)
+    expect(
+      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: true }).triggered,
+    ).toBe(false)
+    expect(
+      pullRefreshDecision({ dy: 120, atTop: false, overscrollY: 'auto', inNestedScroller: false, hasDirtyField: false }).allowed,
+    ).toBe(false)
+    expect(
+      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'contain', inNestedScroller: false, hasDirtyField: false }).allowed,
+    ).toBe(false)
+    expect(
+      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'none', inNestedScroller: false, hasDirtyField: false }).allowed,
+    ).toBe(false)
+    expect(
+      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'auto', inNestedScroller: true, hasDirtyField: false }).allowed,
+    ).toBe(false)
+    expect(
+      pullRefreshDecision({ dy: 120, atTop: true, overscrollY: 'auto', inNestedScroller: false, commenting: true, hasDirtyField: false }).allowed,
+    ).toBe(false)
   })
 })
