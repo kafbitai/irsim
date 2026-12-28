@@ -1014,6 +1014,8 @@ export function PageCanvas({
     edit.undo,
     focusBoard,
     fullPlay,
+    fullPageBoard,
+    deviceHint,
     narrow,
     nudges,
     only,

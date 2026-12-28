@@ -176,12 +176,15 @@ export const Frame = memo(function Frame({
   const appliedScrollRef = useRef<string>('')
   useEffect(() => {
     if (!ready || fullPage) return
-    const key = `${reload}\0${board.scroll ?? 0}`
-    if (appliedScrollRef.current === key) return
+    const targetScroll = board.scroll && board.scroll > 0 ? board.scroll : 0
+    const prev = appliedScrollRef.current
+    if (targetScroll === 0 && (prev === '' || prev === `${reload}\x000`)) return
+    const key = `${reload}\x00${targetScroll}`
+    if (prev === key) return
     appliedScrollRef.current = key
     postToFrame(frame.current?.contentWindow, {
       type: 'scroll-set',
-      top: board.scroll ?? 0,
+      top: targetScroll,
       instant: true,
     })
   }, [ready, reload, board.scroll, fullPage])
@@ -641,6 +644,9 @@ export const Frame = memo(function Frame({
                   onClick={() => onFullPage?.(board.name, false)}
                   className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground shadow-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                 >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2" />
+                  </svg>
                   Back to device
                 </button>
               </div>
@@ -705,7 +711,7 @@ export const Frame = memo(function Frame({
                   ? initMetrics?.activeLabel
                   : initMetrics?.restLabel}
             </span>
-            {selected && onFullPage ? (
+            {selected && !commenting && onFullPage ? (
               <button
                 type="button"
                 onClick={(event) => {

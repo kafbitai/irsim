@@ -548,6 +548,9 @@ export const exportSite = ({ designDir, outDir, runtimeDir, title = 'irsim previ
         y: board.y,
         width: board.width,
         height: board.height,
+        ...(typeof board.scroll === 'number' && Number.isFinite(board.scroll) && board.scroll > 0
+          ? { scroll: Math.round(board.scroll) }
+          : {}),
       })),
     })),
   }

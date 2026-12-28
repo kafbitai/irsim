@@ -46,7 +46,10 @@ export const hasRoom = (position, size, client, delta, rtl) => {
  * @returns {MeasuredScroller | null}
  */
 export const pickScroller = (root, candidates, screenWidth, screenHeight, styleOf) => {
-  if (root && root.scrollHeight - root.clientHeight >= 1) return root
+  const rootOverflow = root ? styleOf(root).overflowY : 'hidden'
+  if (root && rootOverflow !== 'hidden' && rootOverflow !== 'clip' && root.scrollHeight - root.clientHeight >= 1) {
+    return root
+  }
   const minArea = screenWidth * screenHeight * 0.6
   if (minArea <= 0) return root
   /** @type {MeasuredScroller | null} */

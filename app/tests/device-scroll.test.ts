@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { pickScroller, scrollStateOf } from '../public/runtime/scroll.js'
+import { compareDesigns } from '../../bin/lib/compare-designs.mjs'
 import {
   clampScrollTop,
   fullPageStep,
@@ -128,6 +129,39 @@ test('fullPageStep stops for 100vh growth and caps at 20 screens', () => {
 
   const huge = fullPageStep(844, 844 * 30, 844, 0)
   assert.deepEqual(huge, { height: 844 * MAX_FULL_SCREENS, done: false, capped: true })
+})
+
+test('pickScroller ignores root when overflowY is hidden or clip', () => {
+  const root = makeBox(1200, 844, { left: 0, top: 0, right: 390, bottom: 844 }, 'hidden')
+  const inner = makeBox(2400, 700, { left: 0, top: 56, right: 390, bottom: 756 }, 'auto')
+  const picked = pickScroller(root, [inner], 390, 844, (n: any) => ({ overflowY: n.overflowY }))
+  assert.equal(picked, inner)
+})
+
+test('compareDesigns carries scroll into changed board info', () => {
+  const html = Buffer.from(
+    '<!doctype html><html lang="en" dir="ltr"><head><title>Long</title></head><body><board></board></body></html>',
+  )
+  const canvas = (scroll?: number) =>
+    Buffer.from(
+      JSON.stringify({
+        pages: [{ id: 'p', title: 'P', boards: [{ name: 'Long', width: 390, height: 844, ...(scroll ? { scroll } : {}) }] }],
+      }),
+    )
+  const result = compareDesigns(
+    new Map([
+      ['Long.html', html],
+      ['canvas.json', canvas(400)],
+    ]),
+    new Map([
+      ['Long.html', html],
+      ['canvas.json', canvas(900)],
+    ]),
+  )
+  assert.equal(result.status, 'compared')
+  assert.equal(result.changed.length, 1)
+  assert.equal(result.changed[0]?.before.scroll, 400)
+  assert.equal(result.changed[0]?.after.scroll, 900)
 })
 
 test('furtherDownCount, isPinVisible, clampScrollTop and hasDeviceScroll', () => {
