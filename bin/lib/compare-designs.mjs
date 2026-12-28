@@ -1,4 +1,5 @@
 import { BOARD_SUFFIX, importsOf, isBoardSource, LEGACY_SUFFIX, legacyFormOf } from './board-file.mjs'
+import { deviceOf, deviceSize, isDevice } from './device-frame.mjs'
 import { readBoardMeta } from './lint-design.mjs'
 
 const BOARD_NAME = /^[A-Za-z][A-Za-z0-9]*$/
@@ -66,6 +67,10 @@ const frameOf = (entry, name, file, source, page) => {
     typeof entry.scroll === 'number' && Number.isFinite(entry.scroll) && entry.scroll > 0
       ? Math.round(entry.scroll)
       : undefined
+  const width = entry.width ?? meta.width ?? null
+  const height = entry.height ?? meta.height ?? null
+  const device = entry.device ?? null
+  const turn = entry.turn ?? null
   return {
     info: {
       name,
@@ -77,14 +82,25 @@ const frameOf = (entry, name, file, source, page) => {
     },
     file,
     props: isObject(entry.props) && Object.keys(entry.props).length > 0 ? stableJson(entry.props) : '',
-    size: stableJson([
-      entry.width ?? meta.width ?? null,
-      entry.height ?? meta.height ?? null,
-      entry.device ?? null,
-      entry.turn ?? null,
-      scroll ?? null,
-    ]),
+    size: stableJson([width, height, device, turn, scroll ?? null]),
+    rawSize: { width, height, device, turn, scroll: scroll ?? null },
   }
+}
+
+const isDeviceConversion = (from, to) => {
+  const a = from.rawSize
+  const b = to.rawSize
+  if (!a || !b) return false
+  if (a.scroll !== b.scroll || a.turn !== b.turn) return false
+  if (a.device === 'none' || b.device === 'none') return false
+  if (typeof a.width !== 'number' || typeof a.height !== 'number') return false
+  if (typeof b.width !== 'number' || typeof b.height !== 'number') return false
+  const fromDevice = deviceOf(a.device, a.width, a.height)
+  if (fromDevice === 'none' || fromDevice === 'laptop') return false
+  if (!isDevice(b.device) || b.device !== fromDevice) return false
+  const target = deviceSize(fromDevice, b.turn)
+  if (!target) return false
+  return a.height > target.height && b.width === target.width && b.height === target.height
 }
 
 const readDesign = (files, version) => {
@@ -245,7 +261,7 @@ export const compareDesigns = (beforeFiles, afterFiles) => {
     else if (own && changedFiles.has(to.file)) changes.push({ kind: 'source' })
     if (from.info.title !== to.info.title) changes.push({ kind: 'title' })
     if (from.props !== to.props) changes.push({ kind: 'props' })
-    if (from.size !== to.size) changes.push({ kind: 'frame' })
+    if (from.size !== to.size && !isDeviceConversion(from, to)) changes.push({ kind: 'frame' })
     const base = from.info.variantOf
     if ((base && nameAfter(base)) !== to.info.variantOf || from.info.variantLabel !== to.info.variantLabel) {
       changes.push({ kind: 'variant' })
