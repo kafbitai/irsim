@@ -1213,12 +1213,27 @@ const attachTouch = (options) => {
 
     const currentTap = { t: now, x: event.clientX, y: event.clientY }
     const double = isDoubleTap(lastTap, currentTap)
-    fireMouse(g.target, 'click', event.clientX, event.clientY, double ? 2 : 1)
-    if (double) {
-      fireMouse(g.target, 'dblclick', event.clientX, event.clientY, 2)
-      lastTap = null
+    const tapTarget = g.target
+    const tapX = event.clientX
+    const tapY = event.clientY
+    const dispatchClick = () => {
+      fireMouse(tapTarget, 'click', tapX, tapY, double ? 2 : 1)
+      if (double) {
+        fireMouse(tapTarget, 'dblclick', tapX, tapY, 2)
+      }
+    }
+    if (double) lastTap = null
+    else lastTap = currentTap
+
+    // Opening a popover="auto" synchronously inside pointerup lets the browser light-dismiss it
+    // immediately because the real pointerdown hit the shield outside the popover. Deferring the
+    // synthetic click past pointerup avoids that while keeping focus and showPicker synchronous.
+    const opensPopover =
+      tapTarget.closest('button[popovertarget], input[popovertarget]') !== null
+    if (opensPopover) {
+      setTimeout(dispatchClick, 0)
     } else {
-      lastTap = currentTap
+      dispatchClick()
     }
   }
 
