@@ -75,6 +75,7 @@ export const Frame = memo(function Frame({
   onJumpComment,
   reload,
   approval,
+  linkRole = 'no',
   thumbRev,
   thumbOpens,
   onThumbQueued,
@@ -103,6 +104,7 @@ export const Frame = memo(function Frame({
   onJumpComment?: (name: string, targetY: number) => void
   reload: number
   approval?: ApprovalState | undefined
+  linkRole?: 'no' | 'yes' | 'other'
   thumbRev: number
   thumbOpens: number
   onThumbQueued: (name: string, waiting: boolean) => void
@@ -524,12 +526,22 @@ export const Frame = memo(function Frame({
               dotShown={topStatus === 'New'}
             />
           ) : null}
-          <span dir="auto" className="truncate font-medium">
+          {linkRole === 'other' && body ? (
+            <span className="shrink-0 font-medium">{body.spec.label}</span>
+          ) : null}
+          <span
+            dir="auto"
+            className={`truncate ${linkRole === 'other' ? 'text-muted-foreground' : 'font-medium'}`}
+          >
             {board.title}
           </span>
-          <span className="min-w-0 shrink-[10000] truncate text-muted-foreground">
-            {board.name}
-          </span>
+          {linkRole === 'yes' && body ? (
+            <span className="shrink-0 text-muted-foreground">{body.spec.label}</span>
+          ) : (
+            <span className="min-w-0 shrink-[10000] truncate text-muted-foreground">
+              {board.name}
+            </span>
+          )}
         </button>
         {board.interactive || playing ? (
           <FramePlay

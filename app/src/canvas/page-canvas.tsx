@@ -8,7 +8,25 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type Set
 import { ApproveBox } from './approvals/approve-box'
 import { useApprovals } from './approvals/use-approvals'
 import { useBoardStorage } from './board-storage'
-import { copyImage, copyPlainText } from './clipboard'
+import { copyImage, copyPlainText, downloadBlob } from './clipboard'
+import { DeviceConvertDialog } from './device-convert-dialog'
+import {
+  type ConvertCandidate,
+  buildConvertEdits,
+  findTallDeviceBoards,
+  hasSeenConvertPrompt,
+  markConvertPromptSeen,
+} from '../lib/device-convert'
+import { deviceCopyNote, fullPageCopyState, type ImageCopyMode } from '../lib/device-image'
+import {
+  deviceLinkRole,
+  isFixedWidthOnWiderDevice,
+  siblingDevicesOf,
+  siblingLinkSegments,
+  sourceBoardOf,
+  usedDevicesForBoard,
+} from '../lib/device-group'
+import { LinkIcon } from '../ui/icons'
 import { fetchBoard, useBoardSource } from './use-board-source'
 import { CommentLayer } from './comments/comment-layer'
 import { Composer } from './comments/composer'
@@ -24,6 +42,7 @@ import type { Comment, CommentView, PickedElement } from './comments/types'
 import { useBoardReloads } from './comments/use-board-reloads'
 import { useCommentMode } from './comments/use-comment-mode'
 import { useComments } from './comments/use-comments'
+import { useSession } from './comments/use-session'
 import { useEvents } from './comments/use-events'
 import { Frame } from './frame'
 import {
@@ -94,7 +113,7 @@ import { serverConnection, visibleQueuedThumbs } from './server-status'
 import { ServerStrip } from './server-strip'
 import { useServerDown } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
-import { type Device, type DeviceTurn, deviceSize, effectiveTurn } from '../lib/device-frame'
+import { type Device, type DeviceTurn, deviceOf, deviceSize, deviceSpec, effectiveTurn } from '../lib/device-frame'
 import type { PageManifest, PageSummary } from './types'
 import { useBoardEditing } from './use-board-editing'
 import { useStableCallback } from './use-stable-callback'
@@ -277,6 +296,18 @@ export function PageCanvas({
   const deviceScrollRef = useRef<DeviceScrollTarget | null>(null)
   const [fullPageBoard, setFullPageBoard] = useState<string | null>(null)
   const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
+  const [convertCandidates, setConvertCandidates] = useState<ConvertCandidate[]>([])
+  const { sessionId } = useSession()
+  const convertProjectKey = manifest.id
+  useEffect(() => {
+    if (hasSeenConvertPrompt(convertProjectKey)) return
+    const found = findTallDeviceBoards(manifest.boards)
+    if (found.length > 0) setConvertCandidates(found)
+  }, [convertProjectKey, manifest.boards])
+  const dismissConvert = useCallback(() => {
+    markConvertPromptSeen(convertProjectKey)
+    setConvertCandidates([])
+  }, [convertProjectKey])
   const {
     camera,
     view,
@@ -527,6 +558,18 @@ export function PageCanvas({
     [actions],
   )
   const { sections, sectionOf, editSections } = edit
+  const confirmConvert = useCallback(() => {
+    if (convertCandidates.length === 0) return
+    markConvertPromptSeen(convertProjectKey)
+    const byId = new Map(latestEdit.current.boards.map((board) => [board.name, board]))
+    const { before, after } = buildConvertEdits(convertCandidates, byId)
+    const label =
+      convertCandidates.length === 1
+        ? 'resize 1 tall board'
+        : `resize ${convertCandidates.length} tall boards`
+    editSections(label, before, after)
+    setConvertCandidates([])
+  }, [convertCandidates, convertProjectKey, editSections])
   const placedSectionList = useMemo(
     () => placedSections(sections, boards),
     [sections, boards],
@@ -1177,26 +1220,124 @@ export function PageCanvas({
     menu && !menu.canvas && menu.wholeSection === null && menu.names.length === 1 ? (menu.names[0] ?? null) : null
   const source = useBoardSource(menu, sourceName, setNotice)
   const sourceLoading = sourceName !== null && source === null
+  const approvalStateOf = useCallback(
+    (name: string) => {
+      const own = approvals.stateOf(name)
+      if (own !== undefined) return own
+      const target = boards.find((board) => board.name === name)
+      if (!target) return undefined
+      const source = sourceBoardOf(target)
+      return source !== name ? approvals.stateOf(source) : undefined
+    },
+    [approvals, boards],
+  )
+  const addSiblingDevice = useCallback(
+    (originName: string, device: Device, turn: DeviceTurn | undefined) => {
+      if (device === 'none') return
+      fetch('/api/canvas/devices', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page: manifest.id, board: originName, device, turn: turn ?? null }),
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            const body = (await response.json().catch(() => null)) as { error?: string } | null
+            throw new Error(body?.error ?? `HTTP ${response.status}`)
+          }
+          const spec = deviceSpec(device)
+          setNotice(`Added ${spec?.label.toLowerCase() ?? device}`, 'info')
+          router.refresh()
+        })
+        .catch((failure: unknown) => setNotice(String((failure as Error)?.message ?? failure), 'error'))
+    },
+    [manifest.id, router, setNotice],
+  )
+  const removeSiblingDevice = useCallback(
+    (targetName: string) => {
+      const target = boards.find((board) => board.name === targetName)
+      const label = target
+        ? (deviceSpec(deviceOf(target.deviceFlag, target.width, target.height))?.label.toLowerCase() ??
+          target.title)
+        : targetName
+      fetch('/api/canvas/devices', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page: manifest.id, board: targetName }),
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            const body = (await response.json().catch(() => null)) as { error?: string } | null
+            throw new Error(body?.error ?? `HTTP ${response.status}`)
+          }
+          setNotice(`Removed the ${label}`, 'info')
+          router.refresh()
+        })
+        .catch((failure: unknown) => setNotice(String((failure as Error)?.message ?? failure), 'error'))
+    },
+    [boards, manifest.id, router, setNotice],
+  )
+  const askAgentFixWidth = useCallback(
+    (name: string, contentWidth: number, deviceLabel: string) => {
+      if (!sessionId) {
+        setNotice('Connect your coding agent to ask for a fix', 'error')
+        return
+      }
+      const board = boards.find((candidate) => candidate.name === name)
+      const source = board ? sourceBoardOf(board) : name
+      sendAsk({
+        sessionId,
+        page: manifest.id,
+        board: source,
+        scope: 'board',
+        prompt: `This board stays ${contentWidth} px wide, so it does not fill the ${deviceLabel.toLowerCase()}. Update its layout so it fills the wider device cleanly.`,
+      })
+        .then(() => setNotice('Asked the agent to fix the width', 'info'))
+        .catch((failure: unknown) => setNotice(String((failure as Error)?.message ?? failure), 'error'))
+    },
+    [boards, manifest.id, sessionId, setNotice],
+  )
+  const siblingLinks = useMemo(() => siblingLinkSegments(boards), [boards])
   const menuItems = useCallback(
-    (connected: boolean) =>
-      menu?.canvas
-        ? canvasMenuGroups({ connected, sidebarShown, hasBoards: boards.length > 0 })
-        : menu
-        ? menuGroups({
-            names: menu.names,
-            boards: boards.map((board) => ({
-              name: board.name,
-              section: board.section,
-              interactive: board.interactive,
-              variantOf: variantOf.get(board.name),
-            })),
-            sections,
-            connected,
-            wholeSection: menu.wholeSection,
-            sidebar: menu.sidebar,
-            sourceLoading,
-          })
-        : [],
+    (connected: boolean) => {
+      if (menu?.canvas) return canvasMenuGroups({ connected, sidebarShown, hasBoards: boards.length > 0 })
+      if (!menu) return []
+      let deviceCopy: Parameters<typeof menuGroups>[0]['deviceCopy'] = null
+      if (!menu.wholeSection && menu.names.length === 1 && menu.names[0]) {
+        const board = boards.find((candidate) => candidate.name === menu.names[0])
+        if (board) {
+          const device = deviceOf(board.deviceFlag, board.width, board.height)
+          if (device !== 'none') {
+            const scrollState = getDeviceScroll(board.name, board.hash)
+            const full = fullPageCopyState(scrollState?.length, board.height)
+            deviceCopy = {
+              deviceNote: deviceCopyNote(device),
+              screenSize: `${board.width} × ${board.height}`,
+              fullPage:
+                full.kind === 'allowed'
+                  ? { kind: 'allowed', screens: full.screens }
+                  : full.kind === 'too-long'
+                    ? { kind: 'too-long', screens: full.screens, max: full.max }
+                    : { kind: 'short' },
+            }
+          }
+        }
+      }
+      return menuGroups({
+        names: menu.names,
+        boards: boards.map((board) => ({
+          name: board.name,
+          section: board.section,
+          interactive: board.interactive,
+          variantOf: variantOf.get(board.name),
+        })),
+        sections,
+        connected,
+        wholeSection: menu.wholeSection,
+        sidebar: menu.sidebar,
+        sourceLoading,
+        deviceCopy,
+      })
+    },
     [menu, boards, variantOf, sections, sidebarShown, sourceLoading],
   )
   // A composer mounts with the current signal value, so a bump for one that is not on screen yet has to run after the render that mounts it.
@@ -1222,14 +1363,32 @@ export function PageCanvas({
         .then(() => setNotice(done, 'info'))
         .catch(fail)
     // A browser that cannot copy an image gets the PNG as a download, so the frame is not lost.
-    const copyAsPng = (name: string) =>
-      fetchBoard(name, 'image')
+    const exportBoardImage = (name: string, mode: ImageCopyMode, saveOnly: boolean) => {
+      const suffix = mode === 'screen' ? '-screen' : mode === 'full' ? '-full' : ''
+      const fileName = `${name}${suffix}.png`
+      return fetchBoard(name, 'image', undefined, { mode })
         .then((response) => response.blob())
-        .then((blob) => copyImage(blob, `${name}.png`))
+        .then((blob) => {
+          if (saveOnly) {
+            downloadBlob(blob, fileName)
+            return 'downloaded' as const
+          }
+          return copyImage(blob, fileName)
+        })
         .then((result) =>
-          setNotice(result === 'copied' ? `Copied ${name} as a PNG` : `Saved ${name}.png`, 'info'),
+          setNotice(
+            result === 'copied'
+              ? mode === 'screen'
+                ? `Copied ${name} screen as PNG`
+                : mode === 'full'
+                  ? `Copied ${name} full page as PNG`
+                  : `Copied ${name} as image`
+              : `Saved ${fileName}`,
+            'info',
+          ),
         )
         .catch(fail)
+    }
     const copyAsHtml = (name: string) => {
       if (source && 'text' in source) void copyText(source.text, `Copied ${name} as HTML`)
       else if (source) setNotice(source.reason, 'error')
@@ -1274,7 +1433,18 @@ export function PageCanvas({
       } else if (first) focusBoard(first)
     } else if (id === 'copy-name') {
       copyText(names.join('\n'), names.length === 1 ? `Copied ${first}` : `Copied ${names.length} frame names`)
-    } else if (id === 'copy-png' && first) copyAsPng(first)
+    } else if (id === 'copy-png' && first) {
+      const board = boards.find((candidate) => candidate.name === first)
+      const hasDevice = board ? deviceOf(board.deviceFlag, board.width, board.height) !== 'none' : false
+      void exportBoardImage(first, hasDevice ? 'device' : 'screen', false)
+    } else if (id === 'copy-screen' && first) void exportBoardImage(first, 'screen', false)
+    else if (id === 'copy-full' && first) void exportBoardImage(first, 'full', false)
+    else if (id === 'save-image' && first) {
+      const board = boards.find((candidate) => candidate.name === first)
+      const hasDevice = board ? deviceOf(board.deviceFlag, board.width, board.height) !== 'none' : false
+      void exportBoardImage(first, hasDevice ? 'device' : 'screen', true)
+    } else if (id === 'save-screen' && first) void exportBoardImage(first, 'screen', true)
+    else if (id === 'save-full' && first) void exportBoardImage(first, 'full', true)
     else if (id === 'copy-html' && first) copyAsHtml(first)
     else if (id === 'play' && first) playBoard(first, 'canvas')
     else if (id === 'changes' && first) router.push(changesHref(manifest.id, first))
@@ -1510,6 +1680,23 @@ export function PageCanvas({
             onResizeSection={resizeSection}
             onGuides={showGuides}
           />
+          {siblingLinks.map((seg) => (
+            <div key={seg.key} aria-hidden="true" className="pointer-events-none">
+              <div
+                className="absolute border-t-2 border-dashed border-muted-foreground"
+                style={{ left: seg.x, top: seg.y, width: seg.width }}
+              />
+              <div
+                role="img"
+                aria-label="The same board on two devices"
+                title="The same board on two devices"
+                className="absolute z-[2] grid size-[26px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-border-strong bg-card text-muted-foreground"
+                style={{ left: seg.cx, top: seg.y }}
+              >
+                <LinkIcon className="size-[13px]" aria-hidden="true" />
+              </div>
+            </div>
+          ))}
           {boards.map((board) => {
             const entry = mounts.state.entries[board.name]
             return (
@@ -1530,7 +1717,8 @@ export function PageCanvas({
                 commentPinYs={commentPinYsByBoard.get(board.name) ?? emptyPins}
                 onJumpComment={onJumpComment}
                 reload={reloads.counters[board.name] ?? 0}
-                approval={approvals.stateOf(board.name)}
+                approval={approvalStateOf(board.name)}
+                linkRole={deviceLinkRole(boards, board)}
                 thumbRev={thumbs.revs[board.name] ?? 0}
                 thumbOpens={thumbs.opens}
                 onThumbQueued={thumbs.onQueued}
@@ -1742,31 +1930,78 @@ export function PageCanvas({
                 onColor={colorSection}
               />
             ) : inspectorBoard ? (
-              <Inspector
-                board={inspectorBoard}
-                pageId={manifest.id}
-                pages={pages}
-                placed={onPage}
-                fullPage={fullPageBoard === inspectorBoard.name}
-                onFullPage={onFullPage}
-                onSetScroll={setBoardScroll}
-                onFocusBoard={focusBoard}
-                onDevice={setBoardDevice}
-                onError={setNotice}
-              >
-                {selectedBoard && approvals.stateOf(selectedBoard.name) !== undefined &&
-                approvals.stateOf(selectedBoard.name) !== 'approved' ? (
-                  <ApproveBox
-                    key={selectedBoard.name}
-                    board={selectedBoard.name}
-                    state={approvals.stateOf(selectedBoard.name)}
-                    approval={approvals.approvals.get(selectedBoard.name)}
-                    // Without an approval, Changed means since the first look at the page, so the branch is the closest version.
-                    changesHref={(approvals.approvals.has(selectedBoard.name) ? approvalHref : changesHref)(manifest.id, selectedBoard.name)}
-                    onApprove={approvals.approve}
-                  />
-                ) : null}
-              </Inspector>
+              (() => {
+                const siblings = siblingDevicesOf(boards, inspectorBoard)
+                const deviceEntries = siblings.map((s) => ({
+                  name: s.name,
+                  device: deviceOf(s.deviceFlag, s.width, s.height),
+                  turn: s.turn,
+                  width: s.width,
+                  height: s.height,
+                }))
+                const usedDevices = usedDevicesForBoard(boards, inspectorBoard)
+                const activeDevice = deviceOf(
+                  inspectorBoard.deviceFlag,
+                  inspectorBoard.width,
+                  inspectorBoard.height,
+                )
+                const activeSpec = deviceSpec(activeDevice)
+                const narrowSibling = siblings.find((s) => s.width < inspectorBoard.width)
+                const fixedWarning =
+                  activeSpec &&
+                  narrowSibling &&
+                  isFixedWidthOnWiderDevice(narrowSibling.width, inspectorBoard.width) &&
+                  inspectorBoard.fileSize &&
+                  inspectorBoard.fileSize.width < inspectorBoard.width - 120
+                    ? {
+                        contentWidth: inspectorBoard.fileSize.width,
+                        deviceLabel: activeSpec.label,
+                      }
+                    : null
+                const approveTarget = sourceBoardOf(inspectorBoard)
+                const approveState = approvalStateOf(inspectorBoard.name)
+                return (
+                  <Inspector
+                    board={inspectorBoard}
+                    pageId={manifest.id}
+                    pages={pages}
+                    placed={onPage}
+                    fullPage={fullPageBoard === inspectorBoard.name}
+                    onFullPage={onFullPage}
+                    onSetScroll={setBoardScroll}
+                    onFocusBoard={focusBoard}
+                    onDevice={setBoardDevice}
+                    deviceEntries={deviceEntries}
+                    usedDevices={usedDevices}
+                    fixedWarning={fixedWarning}
+                    onAskFixWidth={
+                      fixedWarning
+                        ? () =>
+                            askAgentFixWidth(
+                              inspectorBoard.name,
+                              fixedWarning.contentWidth,
+                              fixedWarning.deviceLabel,
+                            )
+                        : undefined
+                    }
+                    onAddDevice={(device, turn) => addSiblingDevice(inspectorBoard.name, device, turn)}
+                    onRemoveDevice={removeSiblingDevice}
+                    onError={setNotice}
+                  >
+                    {selectedBoard && approveState !== undefined && approveState !== 'approved' ? (
+                      <ApproveBox
+                        key={approveTarget}
+                        board={approveTarget}
+                        state={approveState}
+                        approval={approvals.approvals.get(approveTarget)}
+                        // Without an approval, Changed means since the first look at the page, so the branch is the closest version.
+                        changesHref={(approvals.approvals.has(approveTarget) ? approvalHref : changesHref)(manifest.id, approveTarget)}
+                        onApprove={approvals.approve}
+                      />
+                    ) : null}
+                  </Inspector>
+                )
+              })()
             ) : null}
           </InspectorColumn>
         </div>
@@ -1806,6 +2041,11 @@ export function PageCanvas({
         gap={sections.find((candidate) => candidate.id === arrangeFor)?.layout?.gap ?? DEFAULT_GAP}
       />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <DeviceConvertDialog
+        candidates={convertCandidates}
+        onConfirm={confirmConvert}
+        onDismiss={dismissConvert}
+      />
       {fullBoard ? (
         <PlayView
           board={fullBoard}

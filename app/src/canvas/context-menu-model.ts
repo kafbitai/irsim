@@ -6,6 +6,11 @@ export type MenuItemId =
   | 'copy'
   | 'copy-name'
   | 'copy-png'
+  | 'copy-screen'
+  | 'copy-full'
+  | 'save-image'
+  | 'save-screen'
+  | 'save-full'
   | 'copy-html'
   | 'play'
   | 'comment'
@@ -39,6 +44,9 @@ export type MenuItemId =
 export type MenuItem = {
   id: MenuItemId
   label: string
+  note?: string
+  saveId?: MenuItemId
+  saveLabel?: string
   shortcut?: string
   danger?: boolean
   disabled?: boolean
@@ -91,6 +99,15 @@ type MenuBoard = {
   variantOf?: string | undefined
 }
 
+export type DeviceCopyInfo = {
+  deviceNote: string
+  screenSize: string
+  fullPage:
+    | { kind: 'short' }
+    | { kind: 'allowed'; screens: number }
+    | { kind: 'too-long'; screens: number; max: number }
+}
+
 export function menuGroups(input: {
   names: string[]
   boards: MenuBoard[]
@@ -99,8 +116,9 @@ export function menuGroups(input: {
   wholeSection: string | null
   sidebar?: boolean
   sourceLoading?: boolean
+  deviceCopy?: DeviceCopyInfo | null
 }): MenuItem[][] {
-  const { names, boards, sections, connected, wholeSection, sidebar = false, sourceLoading = false } = input
+  const { names, boards, sections, connected, wholeSection, sidebar = false, sourceLoading = false, deviceCopy = null } = input
   const [only] = names
   const single = names.length === 1 && wholeSection === null && only !== undefined
   const board = single ? boards.find((candidate) => candidate.name === only) : undefined
@@ -178,10 +196,48 @@ export function menuGroups(input: {
   const copyChildren: MenuItem[] = [{ id: 'copy-name', label: copyLabel }]
   if (single) {
     const html: MenuItem = { id: 'copy-html', label: 'Copy as HTML' }
-    copyChildren.push(
-      { id: 'copy-png', label: 'Copy as PNG' },
-      sourceLoading ? { ...html, disabled: true, busy: true } : html,
-    )
+    if (deviceCopy) {
+      copyChildren.push(
+        {
+          id: 'copy-png',
+          label: 'Copy as image',
+          note: deviceCopy.deviceNote,
+          saveId: 'save-image',
+          saveLabel: 'Save as image',
+        },
+        {
+          id: 'copy-screen',
+          label: 'Copy screen only',
+          note: deviceCopy.screenSize,
+          saveId: 'save-screen',
+          saveLabel: 'Save screen only',
+        },
+      )
+      if (deviceCopy.fullPage.kind === 'allowed') {
+        copyChildren.push({
+          id: 'copy-full',
+          label: 'Copy full page',
+          note: `${deviceCopy.fullPage.screens} screens tall`,
+          saveId: 'save-full',
+          saveLabel: 'Save full page',
+        })
+      } else if (deviceCopy.fullPage.kind === 'too-long') {
+        copyChildren.push({
+          id: 'copy-full',
+          label: 'Copy full page',
+          note: `${deviceCopy.fullPage.screens} screens tall. The limit is ${deviceCopy.fullPage.max}.`,
+          disabled: true,
+        })
+      }
+    } else {
+      copyChildren.push({
+        id: 'copy-png',
+        label: 'Copy as image',
+        saveId: 'save-image',
+        saveLabel: 'Save as image',
+      })
+    }
+    copyChildren.push(sourceLoading ? { ...html, disabled: true, busy: true } : html)
   }
   const foot: MenuItem[] = [
     ...arrange,

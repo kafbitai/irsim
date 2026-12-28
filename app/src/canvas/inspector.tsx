@@ -13,7 +13,7 @@ import {
 } from '../ui'
 import { type Device, type DeviceTurn, deviceOf } from '../lib/device-frame'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CopyIcon, Play } from '../ui/icons'
-import { DevicePicker } from './device-picker'
+import { DevicePicker, type DeviceEntry } from './device-picker'
 import {
   getDeviceScroll,
   hasDeviceScroll,
@@ -382,6 +382,12 @@ export function Inspector({
   onSetScroll,
   onFocusBoard,
   onDevice,
+  deviceEntries,
+  usedDevices,
+  fixedWarning,
+  onAskFixWidth,
+  onAddDevice,
+  onRemoveDevice,
   onError,
   children,
 }: {
@@ -394,6 +400,12 @@ export function Inspector({
   onSetScroll?: (name: string, scroll: number | null) => void
   onFocusBoard: (name: string) => void
   onDevice: (name: string, device: Device, turn?: DeviceTurn) => void
+  deviceEntries?: readonly DeviceEntry[] | undefined
+  usedDevices?: ReadonlySet<Device> | undefined
+  fixedWarning?: { contentWidth: number; deviceLabel: string } | null | undefined
+  onAskFixWidth?: (() => void) | undefined
+  onAddDevice?: ((device: Device, turn: DeviceTurn | undefined) => void) | undefined
+  onRemoveDevice?: ((name: string) => void) | undefined
   onError: (message: string) => void
   /** The Approval box, shown above the Frame section. */
   children?: React.ReactNode
@@ -445,7 +457,14 @@ export function Inspector({
         turn={board.turn}
         width={board.width}
         height={board.height}
+        entries={deviceEntries}
+        usedDevices={usedDevices}
+        fixedWarning={fixedWarning}
+        onAskFixWidth={onAskFixWidth}
         onPick={(next, turn) => onDevice(board.name, next, turn)}
+        onPickEntry={onDevice}
+        onAddDevice={onAddDevice}
+        onRemoveDevice={onRemoveDevice}
       />
       {lengthText ? (
         <section aria-label="Page length" className="flex items-center justify-between gap-2">

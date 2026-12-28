@@ -27,7 +27,7 @@ describe('menuGroups', () => {
     expect(ids(groups)).toEqual([['ask-agent', 'variants', 'council'], ['play', 'comment', 'changes'], ['section', 'copy']])
     expect(groups[2]?.[1]?.children?.map((item) => item.label)).toEqual([
       'Copy frame name',
-      'Copy as PNG',
+      'Copy as image',
       'Copy as HTML',
     ])
     expect(groups[2]?.[0]?.children?.map((item) => item.id)).toEqual(['create-section'])
