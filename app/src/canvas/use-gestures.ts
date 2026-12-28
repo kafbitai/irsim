@@ -223,7 +223,9 @@ export function useGestures({
       }
     }
     if (event.button !== 0 && event.button !== 1) return
-    const onLabel = (event.target as HTMLElement).closest('[data-frame-title], [data-cluster-name], [data-pin]')
+    const onLabel = (event.target as HTMLElement).closest(
+      '[data-frame-title], [data-cluster-name], [data-pin], [data-device-foot], [data-device-rail], [data-full-page-bar]',
+    )
     if (onLabel && !hand && event.button === 0) return
     const hitBoard = boardOf(event.target)
     const target = deviceScrollRef?.current ?? null

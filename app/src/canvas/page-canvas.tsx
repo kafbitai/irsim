@@ -466,8 +466,17 @@ export function PageCanvas({
       const board = latest.current.boards.find((candidate) => candidate.name === data.board)
       if (!board) return
       setDeviceScroll(board.name, board.hash, { top, length, screen })
+      const isLong = hasDeviceScroll({ top, length, screen })
       if (deviceScrollRef.current && deviceScrollRef.current.board === board.name) {
-        deviceScrollRef.current.isLong = hasDeviceScroll({ top, length, screen })
+        deviceScrollRef.current.isLong = isLong
+        if (isLong && !deviceScrollRef.current.commenting && !deviceScrollRef.current.fullPage) {
+          const isPhone = window.innerWidth <= PHONE_MAX_WIDTH
+          const key = isPhone ? TOUCH_HINT_KEY : SCROLL_HINT_KEY
+          if (!hasSeenHint(key)) {
+            markHintSeen(key)
+            setDeviceHint(isPhone ? 'touch' : 'desktop')
+          }
+        }
       }
     }
     window.addEventListener('message', onScrollMessage)
@@ -1379,6 +1388,7 @@ export function PageCanvas({
     }
   }, [only, boards, selection.names.length, commenting, fullPageBoard, layoutMode, deviceHint])
   const emptyPins = useMemo<number[]>(() => [], [])
+  const emptySelection = useMemo<string[]>(() => [], [])
   return (
     <div className="flex h-screen flex-col">
       <TopBar
@@ -1543,9 +1553,9 @@ export function PageCanvas({
         <Overlay
           camera={camera}
           boards={boards}
-          hovered={hovered}
-          selected={selection.names}
-          editable={moving && !selection.interacting}
+          hovered={fullPageBoard ? null : hovered}
+          selected={fullPageBoard ? emptySelection : selection.names}
+          editable={moving && !selection.interacting && !fullPageBoard}
           onResizeStart={frameEdit.onResizeDown}
         />
         <SnapGuides ref={guidesRef} camera={camera} />
@@ -1588,7 +1598,7 @@ export function PageCanvas({
             onExit={() => stopPlay(playingOnCanvas)}
           />
         ) : null}
-        {deviceHint === 'desktop' ? (
+        {deviceHint === 'desktop' && !fullPageBoard ? (
           <div
             role="status"
             className="pointer-events-auto absolute bottom-20 left-1/2 z-40 w-[230px] -translate-x-1/2 rounded-[10px] border border-border bg-card px-3 py-2.5 text-xs leading-[17px] shadow-[0_14px_36px_rgba(20,22,26,0.14)]"

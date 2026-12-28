@@ -627,7 +627,8 @@ export const Frame = memo(function Frame({
                 </span>
               ))}
               <div
-                className="pointer-events-auto absolute start-0 bottom-full z-[6] mb-2 flex origin-bottom-left items-center gap-2 whitespace-nowrap"
+                data-full-page-bar=""
+                className="pointer-events-auto absolute end-0 bottom-full z-[6] mb-2 flex origin-bottom-right items-center gap-2 whitespace-nowrap"
                 style={{ transform: 'scale(var(--inv, 1))' }}
               >
                 {fullCapped ? (
