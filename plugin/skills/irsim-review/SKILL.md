@@ -31,6 +31,8 @@ Write one line each: who uses the screen, what they came to do, the one main act
 - Every line between elements starts at one element and ends at another, never in empty space.
 - A highlight has visible space at its sides, and still looks right when the text wraps across lines.
 - Cards side by side end at the same height, and their action buttons sit on one line.
+- On a narrow screen, a text block never shares a row with a wide button (creating wrapped lines beside empty space); lower the grade when it does, even from a picture alone.
+- Rows of one card or list start on the same leading edge unless an icon, avatar, checkbox, or indent explains the inset; lower the grade for a ragged inset, even from a picture alone.
 - Every control that can be clicked looks clickable in the picture, without hovering over it.
 
 **Data and states**

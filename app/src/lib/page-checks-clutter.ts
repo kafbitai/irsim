@@ -1,0 +1,970 @@
+import type { IsolatedWorld } from './isolated-world'
+
+export const CLUTTER_CHECK_CODES = [
+  'crowded-item',
+  'group-spacing',
+  'uneven-cards',
+  'highlight-padding',
+  'line-end',
+  'crowded-area',
+  'accent-count',
+  'squeezed-text',
+  'ragged-inset',
+] as const
+
+export const MOTION_CHECK_CODE = 'motion-reduced' as const
+
+export type ClutterCheckCode = (typeof CLUTTER_CHECK_CODES)[number]
+export type MotionCheckCode = typeof MOTION_CHECK_CODE
+
+export type RawClutterFinding = {
+  check: ClutterCheckCode | MotionCheckCode
+  source?: string
+  message: string
+  fix: string
+}
+
+export type ClutterCheckFlags = Record<ClutterCheckCode, boolean>
+
+/**
+ * Measures clutter, spacing, alignment, highlight padding, connector lines,
+ * area density, and strong color repetition in one isolated-world DOM walk.
+ * Performs no DOM writes.
+ */
+export const runClutterChecks = (
+  world: IsolatedWorld,
+  flags: ClutterCheckFlags,
+  opts: { isPhone?: boolean } = {},
+): Promise<RawClutterFinding[]> =>
+  world.run(
+    ({ flags, isPhone }) => {
+      const CHART_RE = /\b(?:chart|axis|axes|graph|plot|sparkline|heat-?map|grid-?line|divider|separator)\b/i
+      const SVG_PRIMITIVES = 'line, rect, circle, ellipse, path, polyline, polygon'
+      const out: Array<{
+        check:
+          | 'crowded-item'
+          | 'group-spacing'
+          | 'uneven-cards'
+          | 'highlight-padding'
+          | 'line-end'
+          | 'crowded-area'
+          | 'accent-count'
+          | 'squeezed-text'
+          | 'ragged-inset'
+        source?: string
+        message: string
+        fix: string
+      }> = []
+
+      const styleCache = new Map<Element, CSSStyleDeclaration>()
+      const rectCache = new Map<Element, DOMRect>()
+      const hiddenCache = new Map<Element, boolean>()
+      const scaledCache = new Map<Element, boolean>()
+      const chartCache = new Map<Element, boolean>()
+
+      const getStyle = (el: Element): CSSStyleDeclaration => {
+        let s = styleCache.get(el)
+        if (!s) {
+          s = getComputedStyle(el)
+          styleCache.set(el, s)
+        }
+        return s
+      }
+
+      const getRect = (el: Element): DOMRect => {
+        let r = rectCache.get(el)
+        if (!r) {
+          r = el.getBoundingClientRect()
+          rectCache.set(el, r)
+        }
+        return r
+      }
+
+      const sourceOf = (el: Element | null): string | undefined => {
+        const stamped = el?.closest('[data-irsim-at]')
+        return stamped?.getAttribute('data-irsim-at') || undefined
+      }
+
+      const labelOf = (el: Element): string => {
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+        if (text) return `"${text.length > 36 ? `${text.slice(0, 35)}…` : text}"`
+        const aria = el.getAttribute('aria-label')?.trim()
+        if (aria) return `"${aria}"`
+        return `<${el.tagName.toLowerCase()}>`
+      }
+
+      const parseRgba = (raw: string): [number, number, number, number] | null => {
+        const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/i.exec(raw)
+        if (!m) return null
+        return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])]
+      }
+
+      const isTransparent = (bg: string): boolean => {
+        if (!bg || bg === 'transparent') return true
+        const rgba = parseRgba(bg)
+        return rgba !== null && rgba[3] <= 0.01
+      }
+
+      const hasBorder = (s: CSSStyleDeclaration): boolean =>
+        (Number.parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && !isTransparent(s.borderTopColor)) ||
+        (Number.parseFloat(s.borderRightWidth) > 0 && s.borderRightStyle !== 'none' && !isTransparent(s.borderRightColor)) ||
+        (Number.parseFloat(s.borderBottomWidth) > 0 && s.borderBottomStyle !== 'none' && !isTransparent(s.borderBottomColor)) ||
+        (Number.parseFloat(s.borderLeftWidth) > 0 && s.borderLeftStyle !== 'none' && !isTransparent(s.borderLeftColor))
+
+      const hasRadius = (s: CSSStyleDeclaration): boolean =>
+        Number.parseFloat(s.borderTopLeftRadius) > 0 ||
+        Number.parseFloat(s.borderTopRightRadius) > 0 ||
+        Number.parseFloat(s.borderBottomRightRadius) > 0 ||
+        Number.parseFloat(s.borderBottomLeftRadius) > 0
+
+      const isBox = (s: CSSStyleDeclaration): boolean =>
+        !isTransparent(s.backgroundColor) || hasBorder(s) || hasRadius(s)
+
+      const isHidden = (el: Element): boolean => {
+        let cached = hiddenCache.get(el)
+        if (cached !== undefined) return cached
+        const parent = el.parentElement
+        if (parent && parent !== document.documentElement && isHidden(parent)) {
+          hiddenCache.set(el, true)
+          return true
+        }
+        const s = getStyle(el)
+        if (s.display === 'none' || s.visibility === 'hidden' || Number.parseFloat(s.opacity) === 0) {
+          hiddenCache.set(el, true)
+          return true
+        }
+        const r = getRect(el)
+        const srOnly =
+          (r.width <= 1 && r.height <= 1) ||
+          s.clip === 'rect(0px, 0px, 0px, 0px)' ||
+          Boolean(s.clipPath && s.clipPath.includes('inset(50%')) ||
+          el.classList.contains('sr-only')
+        cached = r.width <= 0 || r.height <= 0 || srOnly
+        hiddenCache.set(el, cached)
+        return cached
+      }
+
+      // Skip descendants of scaled-down miniatures so their tiny UI text is not flagged.
+      const isInScaledDown = (el: Element): boolean => {
+        let cached = scaledCache.get(el)
+        if (cached !== undefined) return cached
+        const s = getStyle(el)
+        let scaled = false
+        if (s.transform && s.transform.startsWith('matrix(')) {
+          const parts = s.transform.slice(7, -1).split(',').map((v) => Number.parseFloat(v.trim()))
+          if (parts.length >= 4) {
+            const sx = Math.hypot(parts[0]!, parts[1]!)
+            const sy = Math.hypot(parts[2]!, parts[3]!)
+            if (sx < 0.8 || sy < 0.8) scaled = true
+          }
+        }
+        if (!scaled && el.parentElement && el.parentElement !== document.documentElement) {
+          scaled = isInScaledDown(el.parentElement)
+        }
+        scaledCache.set(el, scaled)
+        return scaled
+      }
+
+      const isInChartContext = (el: Element): boolean => {
+        let cached = chartCache.get(el)
+        if (cached !== undefined) return cached
+        const role = el.getAttribute('role') ?? ''
+        const aria = el.getAttribute('aria-label') ?? ''
+        const cls = typeof el.className === 'string' ? el.className : ''
+        const id = el.id ?? ''
+        let hit =
+          role === 'img' ||
+          CHART_RE.test(aria) ||
+          CHART_RE.test(cls) ||
+          CHART_RE.test(id)
+        if (!hit && el.parentElement && el.parentElement !== document.documentElement) {
+          hit = isInChartContext(el.parentElement)
+        }
+        chartCache.set(el, hit)
+        return hit
+      }
+
+      const effectiveBg = (el: Element | null): string => {
+        let cur = el
+        while (cur && cur !== document.documentElement) {
+          const bg = getStyle(cur).backgroundColor
+          if (!isTransparent(bg)) return bg
+          cur = cur.parentElement
+        }
+        return 'rgb(255, 255, 255)'
+      }
+
+      const sameBg = (a: string, b: string): boolean => {
+        const ra = parseRgba(a)
+        const rb = parseRgba(b)
+        if (!ra || !rb) return a === b
+        return (
+          Math.abs(ra[0] - rb[0]) <= 2 &&
+          Math.abs(ra[1] - rb[1]) <= 2 &&
+          Math.abs(ra[2] - rb[2]) <= 2 &&
+          Math.abs(ra[3] - rb[3]) <= 0.05
+        )
+      }
+
+      const rgbToHsl = (r: number, g: number, b: number): [number, number, number] => {
+        const rn = r / 255
+        const gn = g / 255
+        const bn = b / 255
+        const max = Math.max(rn, gn, bn)
+        const min = Math.min(rn, gn, bn)
+        const l = (max + min) / 2
+        if (max === min) return [0, 0, l]
+        const d = max - min
+        const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+        let h = 0
+        if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0)
+        else if (max === gn) h = (bn - rn) / d + 2
+        else h = (rn - gn) / d + 4
+        return [h / 6, s, l]
+      }
+
+      const colorHex = (rgba: [number, number, number, number]): string =>
+        `#${[rgba[0], rgba[1], rgba[2]].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
+
+      const isStrongColor = (raw: string): [number, number, number, number] | null => {
+        const rgba = parseRgba(raw)
+        if (!rgba || rgba[3] < 0.5) return null
+        const [, s, l] = rgbToHsl(rgba[0], rgba[1], rgba[2])
+        if (s < 0.45 || l < 0.15 || l > 0.85) return null
+        return rgba
+      }
+
+      const hasDirectText = (el: Element): boolean => {
+        for (let i = 0; i < el.childNodes.length; i++) {
+          const n = el.childNodes[i]!
+          if (n.nodeType === 3 && (n.textContent ?? '').trim() !== '') return true
+        }
+        return false
+      }
+
+      const frameW = document.documentElement.clientWidth || window.innerWidth
+      const frameH = document.documentElement.clientHeight || window.innerHeight
+      const maxDocW = Math.max(frameW, document.documentElement.scrollWidth || 0)
+      const maxDocH = Math.max(frameH, document.documentElement.scrollHeight || 0)
+
+      const textEls: Array<{ el: Element; r: DOMRect; fontSize: string; fontWeight: string }> = []
+      const textElMeta = new Map<Element, { fontSize: string; fontWeight: string }>()
+      const boxRects: Array<{ el: Element; r: DOMRect }> = []
+      const areaBoxes: Array<{ r: DOMRect }> = []
+      const containerCandidates: Element[] = []
+      const accentCounts = new Map<string, Set<Element>>()
+      const lineCandidates: Array<{
+        el: Element
+        x1: number
+        y1: number
+        x2: number
+        y2: number
+        label: string
+      }> = []
+
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node as Element
+        const tag = el.tagName.toLowerCase()
+        if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') continue
+        if (isHidden(el) || isInScaledDown(el)) continue
+        const r = getRect(el)
+        const s = getStyle(el)
+        const isPageRoot =
+          el === document.body || (r.width >= frameW * 0.9 && r.height >= frameH * 0.9)
+
+        if (el.children.length >= 2 && !el.closest('svg')) {
+          containerCandidates.push(el)
+        }
+
+        const directText = hasDirectText(el)
+        if (directText && tag !== 'svg') {
+          textEls.push({ el, r, fontSize: s.fontSize, fontWeight: s.fontWeight })
+          textElMeta.set(el, { fontSize: s.fontSize, fontWeight: s.fontWeight })
+        }
+
+        const boxed = isBox(s)
+        if (boxed && !isPageRoot) {
+          if (r.width >= 20 && r.height >= 20) {
+            boxRects.push({ el, r })
+          }
+          if (r.width >= 8 && r.height >= 8 && r.width < frameW * 0.9) {
+            areaBoxes.push({ r })
+          }
+        }
+
+        // highlight-padding: inline or inline-block background behind words with < 3px horizontal padding.
+        if (
+          flags['highlight-padding'] &&
+          (s.display === 'inline' || s.display === 'inline-block') &&
+          !isTransparent(s.backgroundColor) &&
+          !sameBg(s.backgroundColor, effectiveBg(el.parentElement))
+        ) {
+          const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if (text.length >= 2) {
+            const padX = (Number.parseFloat(s.paddingLeft) || 0) + (Number.parseFloat(s.paddingRight) || 0)
+            if (padX < 3) {
+              const source = sourceOf(el)
+              out.push({
+                check: 'highlight-padding',
+                ...(source ? { source } : {}),
+                message: `highlight ${labelOf(el)} has ${Math.round(padX * 10) / 10} px horizontal padding in total (needs at least 3 px)`,
+                fix: 'add horizontal padding (for example padding: 0 4px) so letters do not touch the edge',
+              })
+            }
+          }
+        }
+
+        // line-end candidates: thin HTML elements and standalone SVG lines.
+        if (flags['line-end'] && !isInChartContext(el)) {
+          if (tag === 'line' && 'ownerSVGElement' in el && (el as SVGElement).ownerSVGElement) {
+            const svg = (el as SVGElement).ownerSVGElement!
+            const sr = getRect(svg)
+            if (sr.width > 32 || sr.height > 32) {
+              const primCount = svg.querySelectorAll(SVG_PRIMITIVES).length
+              if (!isInChartContext(svg) && primCount <= 8) {
+                const x1Attr = Number.parseFloat(el.getAttribute('x1') ?? '0')
+                const y1Attr = Number.parseFloat(el.getAttribute('y1') ?? '0')
+                const x2Attr = Number.parseFloat(el.getAttribute('x2') ?? '0')
+                const y2Attr = Number.parseFloat(el.getAttribute('y2') ?? '0')
+                const vb = svg.viewBox?.baseVal
+                const sx = vb && vb.width > 0 ? sr.width / vb.width : 1
+                const sy = vb && vb.height > 0 ? sr.height / vb.height : 1
+                const ox = vb ? vb.x : 0
+                const oy = vb ? vb.y : 0
+                const x1 = sr.left + (x1Attr - ox) * sx
+                const y1 = sr.top + (y1Attr - oy) * sy
+                const x2 = sr.left + (x2Attr - ox) * sx
+                const y2 = sr.top + (y2Attr - oy) * sy
+                if (Math.hypot(x2 - x1, y2 - y1) >= 12) {
+                  lineCandidates.push({ el, x1, y1, x2, y2, label: '<line>' })
+                }
+              }
+            }
+          } else if (tag !== 'hr' && tag !== 'svg' && !el.closest('svg')) {
+            const isHoriz = r.height <= 3 && r.width >= 12
+            const isVert = r.width <= 3 && r.height >= 12
+            // Only treat positioned connector lines (not flex/grid dividers or rounded mock bars) as line-end candidates.
+            const isConnector =
+              (s.position === 'absolute' || s.position === 'fixed') &&
+              !hasRadius(s) &&
+              !(el.parentElement && getStyle(el.parentElement).display.includes('flex') && r.width <= 2)
+            if ((isHoriz || isVert) && isConnector && (!isTransparent(s.backgroundColor) || hasBorder(s))) {
+              if (isHoriz) {
+                const cy = (r.top + r.bottom) / 2
+                lineCandidates.push({ el, x1: r.left, y1: cy, x2: r.right, y2: cy, label: labelOf(el) })
+              } else {
+                const cx = (r.left + r.right) / 2
+                lineCandidates.push({ el, x1: cx, y1: r.top, x2: cx, y2: r.bottom, label: labelOf(el) })
+              }
+            }
+          }
+        }
+
+      // accent-count: strong saturated colors on visible elements.
+        if (flags['accent-count'] && !isPageRoot && !el.closest('svg')) {
+          const seenForEl = new Set<string>()
+          const recordColor = (raw: string) => {
+            const rgba = isStrongColor(raw)
+            if (!rgba) return
+            const hex = colorHex(rgba)
+            if (seenForEl.has(hex)) return
+            seenForEl.add(hex)
+            let set = accentCounts.get(hex)
+            if (!set) {
+              set = new Set()
+              accentCounts.set(hex, set)
+            }
+            set.add(el)
+          }
+          if (!isTransparent(s.backgroundColor)) recordColor(s.backgroundColor)
+          if (hasBorder(s)) recordColor(s.borderTopColor)
+          if (directText) {
+            const parentColor = el.parentElement ? getStyle(el.parentElement).color : ''
+            if (s.color !== parentColor) recordColor(s.color)
+          }
+        }
+      }
+
+      // Container checks: crowded-item, uneven-cards, group-spacing.
+      const needContainers = flags['crowded-item'] || flags['uneven-cards'] || flags['group-spacing']
+      if (needContainers) {
+        const classTokens = (el: Element): string[] => {
+          const raw = typeof el.className === 'string' ? el.className : ''
+          return raw.split(/\s+/).filter(Boolean)
+        }
+        const sameKind = (a: Element, b: Element): boolean => {
+          if (a.tagName !== b.tagName) return false
+          const ca = classTokens(a)
+          const cb = classTokens(b)
+          if (ca.length === 0 && cb.length === 0) return true
+          return ca.some((c) => cb.includes(c))
+        }
+        const reportedCrowded = new Set<Element>()
+        const reportedUneven = new Set<Element>()
+        const reportedSpacing = new Set<Element>()
+        const realPhone = Boolean(isPhone) && frameH >= 600
+
+        for (const parent of containerCandidates) {
+          const children = [...parent.children].filter(
+            (c) =>
+              c.tagName !== 'SCRIPT' &&
+              c.tagName !== 'STYLE' &&
+              !isHidden(c) &&
+              getStyle(c).position !== 'absolute' &&
+              getStyle(c).position !== 'fixed',
+          )
+          if (children.length < 2) continue
+
+          const ps = getStyle(parent)
+          const boxedChildren = children.filter((c) => {
+            const r = getRect(c)
+            return r.width >= 80 && r.height >= 40 && isBox(getStyle(c))
+          })
+
+          // crowded-item
+          if (flags['crowded-item'] && boxedChildren.length >= 2 && !reportedCrowded.has(parent)) {
+            const repeated = boxedChildren.filter((c, _, arr) => arr.some((o) => o !== c && sameKind(c, o)))
+            if (repeated.length >= 2) {
+              const firstR = getRect(repeated[0]!)
+              const secondR = getRect(repeated[1]!)
+              const isSideBySide = Math.abs(firstR.top - secondR.top) <= 12
+              const isWholePanels = isSideBySide && firstR.width >= 200 && firstR.height >= frameH * 0.5
+              if (!isWholePanels) {
+                for (const card of repeated) {
+                  const cr = getRect(card)
+                  const cardTexts: Array<{ fontSize: string; fontWeight: string }> = []
+                  const subNodes = card.querySelectorAll('*')
+                  for (let si = 0; si < subNodes.length; si++) {
+                    const meta = textElMeta.get(subNodes[si]!)
+                    if (meta) cardTexts.push(meta)
+                  }
+                  const tooManyTexts = cardTexts.length > 12
+                  const tooTallPhone = realPhone && cr.height > frameH * 0.5
+                  if (!tooManyTexts && !tooTallPhone) continue
+
+                  const actions = card.querySelectorAll('button, a[href], [role="button"], [role="link"]').length
+                  const buckets = new Map<string, number>()
+                  for (const t of cardTexts) {
+                    const key = `${t.fontSize}/${t.fontWeight}`
+                    buckets.set(key, (buckets.get(key) ?? 0) + 1)
+                  }
+                  let maxSame = 0
+                  let maxStyle = ''
+                  for (const [k, count] of buckets) {
+                    if (count > maxSame) {
+                      maxSame = count
+                      maxStyle = k
+                    }
+                  }
+                  const reasons: string[] = []
+                  if (tooManyTexts) reasons.push(`${cardTexts.length} texts`)
+                  if (tooTallPhone) reasons.push(`${Math.round(cr.height)} px tall on a ${frameH} px phone`)
+                  const details = [
+                    `${actions} ${actions === 1 ? 'action' : 'actions'}`,
+                    ...(maxSame > 1 ? [`${maxSame} texts at ${maxStyle}`] : []),
+                  ].join(', ')
+                  const source = sourceOf(card)
+                  reportedCrowded.add(parent)
+                  out.push({
+                    check: 'crowded-item',
+                    ...(source ? { source } : {}),
+                    message: `repeated card has ${reasons.join(' and ')} (${details})`,
+                    fix: 'move secondary fields and repeated actions into a detail view or menu so at most 12 texts remain',
+                  })
+                  break
+                }
+              }
+            }
+          }
+
+          // uneven-cards
+          if (flags['uneven-cards'] && boxedChildren.length >= 2 && !reportedUneven.has(parent)) {
+            const isCssColumns = ps.columnCount !== 'auto' && Number.parseInt(ps.columnCount, 10) > 1
+            if (!isCssColumns) {
+              // Detect JS/flex masonry where cards stack vertically inside shared horizontal columns.
+              let hasMasonryColumn = false
+              for (let i = 0; i < boxedChildren.length && !hasMasonryColumn; i++) {
+                const a = getRect(boxedChildren[i]!)
+                for (let j = i + 1; j < boxedChildren.length; j++) {
+                  const b = getRect(boxedChildren[j]!)
+                  const horizOverlap = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+                  if (horizOverlap > Math.min(a.width, b.width) * 0.5 && Math.abs(a.top - b.top) > 12) {
+                    hasMasonryColumn = true
+                    break
+                  }
+                }
+              }
+              if (!hasMasonryColumn) {
+                const rows: Element[][] = []
+                for (const card of boxedChildren) {
+                  const cr = getRect(card)
+                  if (cr.width < 100) continue
+                  const row = rows.find((g) => Math.abs(getRect(g[0]!).top - cr.top) <= 8)
+                  if (row) row.push(card)
+                  else rows.push([card])
+                }
+                for (const row of rows) {
+                  if (row.length < 2) continue
+                  const comparable = row.filter((c, _, arr) => arr.some((o) => o !== c && sameKind(c, o)))
+                  if (comparable.length < 2) continue
+                  const heights = comparable.map((c) => getRect(c).height)
+                  const minH = Math.min(...heights)
+                  const maxH = Math.max(...heights)
+                  if (maxH - minH > 4) {
+                    const source = sourceOf(comparable[0]!) ?? sourceOf(parent)
+                    reportedUneven.add(parent)
+                    out.push({
+                      check: 'uneven-cards',
+                      ...(source ? { source } : {}),
+                      message: `${comparable.length} cards in a row differ by ${Math.round(maxH - minH)} px (${heights.map((h) => Math.round(h)).join(', ')} px)`,
+                      fix: 'stretch cards in the same row to equal height (align-items: stretch) and align their actions',
+                    })
+                    break
+                  }
+                }
+              }
+            }
+          }
+
+          // group-spacing
+          if (flags['group-spacing'] && children.length >= 2 && !reportedSpacing.has(parent)) {
+            const parentBg = effectiveBg(parent)
+            const hasSeparator = children.some((c) => {
+              const t = c.tagName.toLowerCase()
+              const r = getRect(c)
+              return t === 'hr' || (r.height <= 2 && hasBorder(getStyle(c)))
+            })
+            if (hasSeparator) continue
+
+            const groups = children.filter((c) => {
+              const cs = getStyle(c)
+              if (hasBorder(cs)) return false
+              if (!isTransparent(cs.backgroundColor) && !sameBg(cs.backgroundColor, parentBg)) return false
+              const sub = [...c.children].filter((s) => !isHidden(s))
+              return sub.length >= 2
+            })
+            if (groups.length < 2) continue
+            if (groups.length !== children.length) continue
+
+            const groupRects = groups.map((g) => getRect(g))
+            let vertical = true
+            for (let i = 1; i < groupRects.length; i++) {
+              if (groupRects[i]!.top < groupRects[i - 1]!.bottom - 2) {
+                vertical = false
+                break
+              }
+            }
+            if (!vertical) continue
+
+            const betweenGaps: number[] = []
+            for (let i = 1; i < groupRects.length; i++) {
+              betweenGaps.push(groupRects[i]!.top - groupRects[i - 1]!.bottom)
+            }
+            const minBetween = Math.min(...betweenGaps)
+
+            let maxInner = 0
+            let groupHasDivider = false
+            for (const g of groups) {
+              const sub = [...g.children].filter((s) => !isHidden(s))
+              if (sub.some((s) => hasBorder(getStyle(s)) || (!isTransparent(getStyle(s).backgroundColor) && !sameBg(getStyle(s).backgroundColor, parentBg)))) {
+                groupHasDivider = true
+                break
+              }
+              for (let i = 1; i < sub.length; i++) {
+                const gap = getRect(sub[i]!).top - getRect(sub[i - 1]!).bottom
+                if (gap > maxInner) maxInner = gap
+              }
+            }
+            if (groupHasDivider) continue
+
+            if (minBetween >= 0 && maxInner >= 4 && minBetween <= maxInner) {
+              const source = sourceOf(parent)
+              reportedSpacing.add(parent)
+              out.push({
+                check: 'group-spacing',
+                ...(source ? { source } : {}),
+                message: `space between groups (${Math.round(minBetween)} px) is not larger than space inside them (${Math.round(maxInner)} px)`,
+                fix: 'increase the gap between groups so it is visibly larger than the space inside each group',
+              })
+            }
+          }
+        }
+      }
+
+      // line-end distance check
+      if (flags['line-end'] && lineCandidates.length > 0) {
+        const distToRect = (px: number, py: number, r: DOMRect): number =>
+          Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom))
+
+        for (const line of lineCandidates) {
+          let min1 = Infinity
+          let min2 = Infinity
+          for (const box of boxRects) {
+            if (box.el === line.el || box.el.contains(line.el) || line.el.contains(box.el)) continue
+            const d1 = distToRect(line.x1, line.y1, box.r)
+            const d2 = distToRect(line.x2, line.y2, box.r)
+            if (d1 < min1) min1 = d1
+            if (d2 < min2) min2 = d2
+          }
+          if (min1 === Infinity && min2 === Infinity) continue
+          const worst = Math.max(min1, min2)
+          if (worst > 6) {
+            const source = sourceOf(line.el)
+            out.push({
+              check: 'line-end',
+              ...(source ? { source } : {}),
+              message: `line ${line.label} ends ${Math.round(worst)} px from the nearest box`,
+              fix: 'connect both ends of the line to a box edge or remove the line',
+            })
+          }
+        }
+      }
+
+      // crowded-area sliding 400x400 window
+      if (flags['crowded-area']) {
+        const win = 400
+        const step = 200
+        let maxTexts = 0
+        let maxBoxes = 0
+        for (let y = 0; y === 0 || y + step < maxDocH; y += step) {
+          for (let x = 0; x === 0 || x + step < maxDocW; x += step) {
+            let texts = 0
+            for (const t of textEls) {
+              const cx = (t.r.left + t.r.right) / 2
+              const cy = (t.r.top + t.r.bottom) / 2
+              if (cx >= x && cx <= x + win && cy >= y && cy <= y + win) texts += 1
+            }
+            let boxes = 0
+            for (const b of areaBoxes) {
+              const cx = (b.r.left + b.r.right) / 2
+              const cy = (b.r.top + b.r.bottom) / 2
+              if (cx >= x && cx <= x + win && cy >= y && cy <= y + win) boxes += 1
+            }
+            if (texts > maxTexts) maxTexts = texts
+            if (boxes > maxBoxes) maxBoxes = boxes
+          }
+        }
+        if (maxTexts > 40 || maxBoxes > 50) {
+          const parts: string[] = []
+          if (maxTexts > 40) parts.push(`${maxTexts} texts (limit 40)`)
+          if (maxBoxes > 50) parts.push(`${maxBoxes} boxes (limit 50)`)
+          out.push({
+            check: 'crowded-area',
+            message: `400x400 px area has ${parts.join(' and ')}`,
+            fix: 'reduce density in that area or move secondary details behind a tab or detail view',
+          })
+        }
+      }
+
+      // squeezed-text: heading or body text squeezed into a narrow column beside a sibling in a row.
+      if (flags['squeezed-text']) {
+        const range = document.createRange()
+        const reportedSqueezed = new Set<Element>()
+        const lineStatsOf = (el: Element): { lines: number; avgChars: number } => {
+          const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if (!text) return { lines: 0, avgChars: 0 }
+          const tops: number[] = []
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (!(tn.textContent ?? '').trim()) continue
+            range.selectNodeContents(tn)
+            const rects = range.getClientRects()
+            for (let i = 0; i < rects.length; i++) {
+              const rc = rects[i]!
+              if (rc.width <= 1 || rc.height <= 1) continue
+              const midY = rc.top + rc.height / 2
+              if (!tops.some((y) => Math.abs(y - midY) <= Math.max(4, rc.height * 0.45))) {
+                tops.push(midY)
+              }
+            }
+          }
+          const lines = tops.length
+          return { lines, avgChars: lines > 0 ? [...text].length / lines : 0 }
+        }
+
+        const isRowContainer = (el: Element): boolean => {
+          const s = getStyle(el)
+          if (
+            (s.display === 'flex' || s.display === 'inline-flex') &&
+            (s.flexDirection === 'row' || s.flexDirection === 'row-reverse') &&
+            s.flexWrap === 'nowrap'
+          ) {
+            return true
+          }
+          if (s.display === 'grid' || s.display === 'inline-grid') {
+            const cols = s.gridTemplateColumns.trim().split(/\s+/).filter(Boolean)
+            return cols.length >= 2
+          }
+          return false
+        }
+
+        const textBlocks = document.body.querySelectorAll('h1, h2, h3, h4, h5, h6, p, [role="heading"]')
+        for (const el of textBlocks) {
+          if (reportedSqueezed.has(el) || isHidden(el) || isInScaledDown(el)) continue
+          const isHeading = /^H[1-6]$/.test(el.tagName) || el.getAttribute('role') === 'heading'
+          let col: Element = el
+          let row: Element | null = el.parentElement
+          // Walk up at most 3 levels to find the enclosing row holding this text column and a sibling control.
+          let foundRow: Element | null = null
+          for (let depth = 0; depth < 3 && row && row !== document.body; depth++) {
+            if (isRowContainer(row)) {
+              const rowKids = [...row.children].filter((c) => !isHidden(c))
+              if (rowKids.length >= 2) {
+                foundRow = row
+                break
+              }
+            }
+            col = row
+            row = row.parentElement
+          }
+          if (!foundRow || reportedSqueezed.has(col)) continue
+          const colR = getRect(col)
+          if (colR.width <= 0) continue
+          const rowS = getStyle(foundRow)
+          const rowR = getRect(foundRow)
+          const rowContentW =
+            rowR.width - (Number.parseFloat(rowS.paddingLeft) || 0) - (Number.parseFloat(rowS.paddingRight) || 0)
+          if (rowContentW < colR.width * 1.4) continue
+
+          const siblings = [...foundRow.children].filter((c) => c !== col && !isHidden(c))
+          const sharesRow = siblings.some((sib) => {
+            const sr = getRect(sib)
+            return Math.min(sr.bottom, colR.bottom) - Math.max(sr.top, colR.top) > 4
+          })
+          if (!sharesRow) continue
+
+          const { lines, avgChars } = lineStatsOf(el)
+          const headingSqueezed = isHeading && lines >= 2 && colR.width < rowContentW * 0.6
+          const bodySqueezed = !isHeading && lines >= 3 && avgChars < 24
+          if (!headingSqueezed && !bodySqueezed) continue
+
+          reportedSqueezed.add(el)
+          reportedSqueezed.add(col)
+          const source = sourceOf(el)
+          const msg = headingSqueezed
+            ? `heading ${labelOf(el)} wraps to ${lines} lines in a ${Math.round(colR.width)} px column inside a ${Math.round(rowContentW)} px row`
+            : `text ${labelOf(el)} wraps to ${lines} lines averaging ${Math.round(avgChars)} chars per line in a ${Math.round(colR.width)} px column`
+          out.push({
+            check: 'squeezed-text',
+            ...(source ? { source } : {}),
+            message: msg,
+            fix: 'stack the control below the text, or give the text the full row',
+          })
+        }
+      }
+
+      // ragged-inset: stacked rows in one card/list with differing leading text edges (6 to 48 px) and no visible reason.
+      if (flags['ragged-inset']) {
+        const range = document.createRange()
+        const leadingTextEdge = (row: Element, rtl: boolean): { edge: number; textEl: Element } | null => {
+          const tw = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+          let bestEdge: number | null = null
+          let bestEl: Element | null = null
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (!(tn.textContent ?? '').trim()) continue
+            const pe = tn.parentElement
+            if (!pe || isHidden(pe)) continue
+            range.selectNodeContents(tn)
+            const rects = range.getClientRects()
+            for (let i = 0; i < rects.length; i++) {
+              const rc = rects[i]!
+              if (rc.width <= 1 || rc.height <= 1) continue
+              const edge = rtl ? rc.right : rc.left
+              if (bestEdge === null || (rtl ? edge > bestEdge : edge < bestEdge)) {
+                bestEdge = edge
+                bestEl = pe
+              }
+            }
+          }
+          return bestEdge !== null && bestEl ? { edge: bestEdge, textEl: bestEl } : null
+        }
+
+        const hasLeadingVisual = (row: Element, rowR: DOMRect, edge: number, rtl: boolean): boolean => {
+          const els = row.querySelectorAll('svg, img, input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="switch"], span, div, i')
+          for (const el of els) {
+            if (isHidden(el)) continue
+            const er = getRect(el)
+            const tag = el.tagName.toLowerCase()
+            const isMark =
+              tag === 'svg' ||
+              tag === 'img' ||
+              tag === 'input' ||
+              el.getAttribute('role') === 'checkbox' ||
+              el.getAttribute('role') === 'switch' ||
+              (er.width >= 10 &&
+                er.width <= 48 &&
+                er.height >= 10 &&
+                er.height <= 48 &&
+                (el.textContent ?? '').trim() === '' &&
+                isBox(getStyle(el)))
+            if (!isMark) continue
+            const beforeText = rtl ? er.left >= edge - 2 && er.right <= rowR.right + 2 : er.right <= edge + 2 && er.left >= rowR.left - 2
+            if (beforeText) return true
+          }
+          return false
+        }
+
+        const textDepth = (row: Element, target: Element): number => {
+          let depth = 0
+          let cur: Element | null = target
+          while (cur && cur !== row) {
+            depth += 1
+            cur = cur.parentElement
+          }
+          return depth
+        }
+
+        const reportedRagged = new Set<Element>()
+        for (const parent of containerCandidates) {
+          if (reportedRagged.has(parent)) continue
+          const kids = [...parent.children].filter(
+            (c) => c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && c.tagName !== 'HR' && !isHidden(c),
+          )
+          if (kids.length < 2) continue
+          const rtl = getStyle(parent).direction === 'rtl'
+          let vertical = true
+          const kidRects = kids.map((k) => getRect(k))
+          for (let i = 1; i < kidRects.length; i++) {
+            if (kidRects[i]!.top < kidRects[i - 1]!.bottom - 4) {
+              vertical = false
+              break
+            }
+          }
+          if (!vertical) continue
+
+          const rowInfos: Array<{ row: Element; r: DOMRect; edge: number; textEl: Element; depth: number }> = []
+          for (let i = 0; i < kids.length; i++) {
+            const row = kids[i]!
+            const found = leadingTextEdge(row, rtl)
+            if (!found) continue
+            rowInfos.push({
+              row,
+              r: kidRects[i]!,
+              edge: found.edge,
+              textEl: found.textEl,
+              depth: textDepth(row, found.textEl),
+            })
+          }
+          if (rowInfos.length < 2) continue
+
+          // Baseline is the leading edge that appears most often (rounded to 2px).
+          const counts = new Map<number, { count: number; sample: number }>()
+          for (const info of rowInfos) {
+            const bucket = Math.round(info.edge / 2)
+            const entry = counts.get(bucket) ?? { count: 0, sample: info.edge }
+            entry.count += 1
+            counts.set(bucket, entry)
+          }
+          const baseEntry = [...counts.values()].sort((a, b) => b.count - a.count)[0]!
+          const baseEdge = baseEntry.sample
+          const baseDepth = rowInfos.find((x) => Math.abs(x.edge - baseEdge) <= 3)?.depth ?? 0
+
+          for (const info of rowInfos) {
+            const diff = Math.abs(info.edge - baseEdge)
+            if (diff < 6 || diff > 48) continue
+            if (info.row.hasAttribute('data-level') || info.row.hasAttribute('aria-level')) continue
+            const ts = getStyle(info.textEl)
+            if (Number.parseFloat(ts.textIndent) > 0) continue
+            if (ts.textAlign === 'center' || info.textEl.tagName === 'BUTTON' || info.textEl.closest('button')) continue
+            if (info.depth > baseDepth) continue
+            if (hasLeadingVisual(info.row, info.r, info.edge, rtl)) continue
+            reportedRagged.add(parent)
+            const source = sourceOf(info.textEl) ?? sourceOf(info.row)
+            out.push({
+              check: 'ragged-inset',
+              ...(source ? { source } : {}),
+              message: `row ${labelOf(info.textEl)} starts ${Math.round(diff)} px off the other rows' leading edge with no icon, avatar, checkbox, or indent`,
+              fix: 'align stacked row labels in the same card or list on the same leading edge',
+            })
+            break
+          }
+        }
+      }
+
+      // accent-count
+      if (flags['accent-count']) {
+        let worstHex = ''
+        let worstCount = 0
+        for (const [hex, els] of accentCounts) {
+          if (els.size > 12 && els.size > worstCount) {
+            worstCount = els.size
+            worstHex = hex
+          }
+        }
+        if (worstHex) {
+          out.push({
+            check: 'accent-count',
+            message: `strong color ${worstHex} is used on ${worstCount} elements (limit 12)`,
+            fix: 'reserve strong accent colors for the main action or status cues',
+          })
+        }
+      }
+
+      return out
+    },
+    { flags, isPhone: Boolean(opts.isPhone) },
+  )
+
+/**
+ * Checks for running animations that still move under prefers-reduced-motion: reduce.
+ * Opacity-only fades are allowed. Call after `page.emulateMedia({ reducedMotion: 'reduce' })`.
+ */
+export const runMotionReducedCheck = (world: IsolatedWorld): Promise<RawClutterFinding[]> =>
+  world.run(
+    async () => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      const IGNORED_KEYS = new Set(['offset', 'easing', 'composite', 'computedOffset'])
+      const out: Array<{
+        check: 'motion-reduced'
+        source?: string
+        message: string
+        fix: string
+      }> = []
+      const seen = new Set<Element>()
+      const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
+      const anims = typeof getAnims === 'function' ? getAnims.call(document, { subtree: true }) : []
+    for (const anim of anims) {
+      if (anim.playState === 'finished' || anim.playState === 'paused') continue
+      const effect = anim.effect as KeyframeEffect | null
+      if (!effect || typeof effect.getKeyframes !== 'function') continue
+      const timing = effect.getTiming ? effect.getTiming() : null
+      const duration = typeof timing?.duration === 'number' ? timing.duration : 0
+      const iterations = timing?.iterations ?? 1
+      if (duration <= 0 && iterations !== Infinity) continue
+
+      const keyframes = effect.getKeyframes()
+      const props = new Set<string>()
+      for (const kf of keyframes) {
+        for (const key of Object.keys(kf)) {
+          if (!IGNORED_KEYS.has(key)) props.add(key)
+        }
+      }
+      if (props.size === 0) continue
+      const onlyOpacity = props.size === 1 && props.has('opacity')
+      if (onlyOpacity) continue
+
+      const target = effect.target instanceof Element ? effect.target : null
+      if (target) {
+        if (seen.has(target)) continue
+        seen.add(target)
+      }
+      const stamped = target?.closest('[data-irsim-at]')
+      const source = stamped?.getAttribute('data-irsim-at') || undefined
+      const label = target
+        ? target.getAttribute('aria-label')?.trim()
+          ? `"${target.getAttribute('aria-label')!.trim()}"`
+          : `<${target.tagName.toLowerCase()}>`
+        : 'element'
+      const propList = [...props].filter((p) => p !== 'opacity').join(', ')
+      out.push({
+        check: 'motion-reduced',
+        ...(source ? { source } : {}),
+        message: `${label} still animates ${propList} with prefers-reduced-motion: reduce`,
+        fix: 'add @media (prefers-reduced-motion: reduce) to stop movement or keep only an opacity fade',
+      })
+    }
+      return out
+    },
+    undefined,
+  )

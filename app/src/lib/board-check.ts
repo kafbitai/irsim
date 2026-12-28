@@ -15,6 +15,7 @@ import {
   type PageCheckConfig,
   type PageCheckFinding,
 } from './page-checks'
+import { runMotionReducedCheck } from './page-checks-clutter'
 
 export const READY_TIMEOUT_MS = 15_000
 const SETTLE_MS = 300
@@ -263,6 +264,28 @@ const measurePage = async (
       })
       findings.push(...found.findings)
       notMeasured += found.notMeasuredContrast
+    }
+    if (config.levels['motion-reduced'] !== 'off') {
+      const hasAnims = await page.evaluate(() => {
+        const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
+        return (typeof getAnims === 'function' ? getAnims.call(document, { subtree: true }).length : 0) > 0
+      })
+      if (hasAnims) {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        try {
+          const motion = await runMotionReducedCheck(world)
+          for (const item of motion) {
+            findings.push({
+              ...item,
+              level: 'warning',
+              board: target.name,
+              ...(first ? { theme: first } : {}),
+            })
+          }
+        } finally {
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
+        }
+      }
     }
   }
   try {
