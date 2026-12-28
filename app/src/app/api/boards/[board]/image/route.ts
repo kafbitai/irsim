@@ -18,10 +18,10 @@ export async function GET(
 ): Promise<Response> {
   const name = boardNameOf((await params).board)
   if (!BOARD_NAME.test(name)) return new Response('invalid board name', { status: 400, headers: NO_STORE })
-  if (!boardExists(name)) return new Response(`no board named ${name}`, { status: 404, headers: NO_STORE })
   const placed = (await readCanvasPages())
     .flatMap((page) => page.boards)
     .find((board) => board.name === name)
+  if (!boardExists(placed?.board || name)) return new Response(`no board named ${name}`, { status: 404, headers: NO_STORE })
   try {
     const inspection = await withBrowser((browser) =>
       inspectBoard(browser, selfBase(request), targetOf(name, placed)),

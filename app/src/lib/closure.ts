@@ -26,7 +26,7 @@ export type Closure = {
 }
 
 type FrameConfig = { source: string; props?: Record<string, unknown>; propsKey: string }
-type CanvasIndex = { stamp: string; frames: Map<string, FrameConfig> }
+type CanvasIndex = { stamp: string; frames: Map<string, FrameConfig[]> }
 type Entry = {
   closure: Closure
   stamps: Map<string, string>
@@ -53,7 +53,7 @@ const frameConfigOf = async (dir: string, board: string): Promise<FrameConfig> =
   }
   let index = canvasCache.get(dir)
   if (!index || index.stamp !== stamp) {
-    const frames = new Map<string, FrameConfig>()
+    const frames = new Map<string, FrameConfig[]>()
     try {
       const parsed = JSON.parse(await readFile(file, 'utf8')) as { pages?: unknown }
       if (Array.isArray(parsed?.pages)) {
@@ -67,9 +67,9 @@ const frameConfigOf = async (dir: string, board: string): Promise<FrameConfig> =
                 : entry.name
             const props = isPlainObject(entry.props) ? entry.props : undefined
             const propsKey = props && Object.keys(props).length > 0 ? stableJson(props) : ''
-            if (source !== entry.name || propsKey !== '') {
-              frames.set(entry.name, { source, ...(props ? { props } : {}), propsKey })
-            }
+            const list = frames.get(entry.name) ?? []
+            list.push({ source, ...(props ? { props } : {}), propsKey })
+            frames.set(entry.name, list)
           }
         }
       }
@@ -79,7 +79,13 @@ const frameConfigOf = async (dir: string, board: string): Promise<FrameConfig> =
     index = { stamp, frames }
     canvasCache.set(dir, index)
   }
-  return index.frames.get(board) ?? { source: board, propsKey: '' }
+  const candidates = index.frames.get(board)
+  if (candidates) {
+    for (const candidate of candidates) {
+      if (boardFileName(dir, candidate.source) !== null) return candidate
+    }
+  }
+  return { source: board, propsKey: '' }
 }
 
 const stampOf = async (dir: string, name: string): Promise<string> => {

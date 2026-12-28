@@ -166,4 +166,28 @@ describe('exceptions that match nothing', () => {
     writeRules([{ check: 'text-contrast', board: 'Leads', reason: 'known' }], { 'text-contrast': 'off' })
     expect(unused(await page(0))).toEqual([])
   })
+
+  it('checks a frame that renders another board with fixed props', async () => {
+    writeFileSync(
+      join(design, 'canvas.json'),
+      JSON.stringify({
+        pages: [
+          {
+            id: 'sales',
+            title: 'Sales',
+            boards: [
+              { name: 'Leads' },
+              { name: 'PanelAlt', board: 'Leads', props: { mode: 'alt' }, width: 390, height: 844 },
+            ],
+          },
+        ],
+      }),
+    )
+    const response = await checkBoard(
+      new Request('http://x:1/api/boards/PanelAlt/check', { method: 'POST' }),
+      { params: Promise.resolve({ board: 'PanelAlt' }) },
+    )
+    expect(response.status).toBe(200)
+    expect(calls).toEqual([['PanelAlt']])
+  })
 })

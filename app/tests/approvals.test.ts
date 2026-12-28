@@ -68,7 +68,14 @@ describe('approvals', () => {
       join(design, 'canvas.json'),
       JSON.stringify({
         pages: [
-          { id: 'sales', title: 'Sales', boards: [{ name: 'Leads', title: 'Leads', x: 0, y: 0, width: 10, height: 10 }] },
+          {
+            id: 'sales',
+            title: 'Sales',
+            boards: [
+              { name: 'Leads', title: 'Leads', x: 0, y: 0, width: 10, height: 10 },
+              { name: 'PanelAlt', board: 'Leads', props: { mode: 'alt' }, title: 'Panel alt', x: 20, y: 0, width: 10, height: 10 },
+            ],
+          },
         ],
       }),
     )
@@ -216,5 +223,18 @@ describe('approvals', () => {
 
     await live()
     expect((await claim('s1')).approvals).toEqual([])
+  })
+
+  it('approves a frame that renders another board with fixed props', async () => {
+    await live()
+    const hash = (await closureOf('PanelAlt')).content
+    const created = await POST(
+      new Request('http://x/api/approvals', {
+        method: 'POST',
+        body: JSON.stringify({ page: 'sales', board: 'PanelAlt', sessionId: 's1', hash }),
+      }),
+    )
+    expect(created.status).toBe(201)
+    expect(await created.json()).toMatchObject({ board: 'PanelAlt', status: 'queued' })
   })
 })

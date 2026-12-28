@@ -112,11 +112,11 @@ export async function POST(request: Request): Promise<Response> {
   if (!isText(hash)) return bad('hash must be text')
   if (note !== undefined && typeof note !== 'string') return bad('note must be text')
   if ((note ?? '').length > MAX_NOTE) return bad(`note must be at most ${MAX_NOTE} characters`)
-  if (!boardExists(board)) return Response.json({ error: `no board named ${board}` }, { status: 404 })
-  const known = (await readCanvasPages()).some(
-    (candidate) => candidate.id === page && candidate.boards.some((b) => b.name === board),
-  )
-  if (!known) return Response.json({ error: `board ${board} is not on page ${page}` }, { status: 404 })
+  const placed = (await readCanvasPages())
+    .find((candidate) => candidate.id === page)
+    ?.boards.find((b) => b.name === board)
+  if (!placed) return Response.json({ error: `board ${board} is not on page ${page}` }, { status: 404 })
+  if (!boardExists(placed.board || board)) return Response.json({ error: `no board named ${board}` }, { status: 404 })
   const result = await createApproval({ page, board, sessionId, hash, note: (note ?? '').trim() })
   if (typeof result === 'string') return Response.json({ error: REFUSED[result] }, { status: 409 })
   void wakeForQueued(sessionId)
