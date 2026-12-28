@@ -13,9 +13,9 @@ export async function POST(
 ): Promise<Response> {
   const name = boardNameOf((await params).board)
   if (!BOARD_NAME.test(name)) return Response.json({ error: 'invalid board name' }, { status: 400 })
-  if (!boardExists(name)) return Response.json({ error: `no board named ${name}` }, { status: 404 })
   const placed = (await readCanvasPages())
     .flatMap((page) => page.boards)
     .find((board) => board.name === name)
+  if (!boardExists(placed?.board || name)) return Response.json({ error: `no board named ${name}` }, { status: 404 })
   return checkBoardRoute(request, targetOf(name, placed, designDir()))
 }

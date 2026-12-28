@@ -31,7 +31,16 @@ describe('GET /api/boards/[board]/image', () => {
     writeFileSync(
       join(root, 'design', 'canvas.json'),
       JSON.stringify({
-        pages: [{ id: 'main', title: 'Main', boards: [{ name: 'Leads', width: 640, height: 480 }] }],
+        pages: [
+          {
+            id: 'main',
+            title: 'Main',
+            boards: [
+              { name: 'Leads', width: 640, height: 480 },
+              { name: 'PanelAlt', board: 'Leads', props: { mode: 'alt' }, width: 390, height: 844 },
+            ],
+          },
+        ],
         overrides: { colors: {}, radius: {}, type: {} },
         bindings: {},
       }),
@@ -66,5 +75,15 @@ describe('GET /api/boards/[board]/image', () => {
 
   it('is 404 for a board that does not exist', async () => {
     expect((await fetchImage('Missing')).status).toBe(404)
+  })
+
+  it('returns the PNG of a frame that renders another board with fixed props', async () => {
+    const response = await fetchImage('PanelAlt')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('image/png')
+    expect(inspection.mock.calls[0]?.slice(1)).toEqual([
+      'http://localhost:1234',
+      { name: 'PanelAlt', width: 390, height: 844 },
+    ])
   })
 })

@@ -17,6 +17,20 @@ describe('GET /api/boards/[board]/source', () => {
     writeFileSync(join(root, 'design', 'Leads.html'), '<x-dc><h1>Leads</h1></x-dc>')
     writeFileSync(join(root, 'design', 'Legacy.dc.html'), '<x-dc>legacy</x-dc>')
     writeFileSync(join(root, 'design', 'Notes.html'), '<p>not a board</p>')
+    writeFileSync(
+      join(root, 'design', 'canvas.json'),
+      JSON.stringify({
+        pages: [
+          {
+            id: 'main',
+            title: 'Main',
+            boards: [
+              { name: 'PanelAlt', board: 'Leads', props: { mode: 'alt' }, width: 390, height: 844 },
+            ],
+          },
+        ],
+      }),
+    )
     process.env.IRSIM_DESIGN_DIR = join(root, 'design')
   })
 
@@ -44,5 +58,11 @@ describe('GET /api/boards/[board]/source', () => {
   it('is 400 for a name that cannot be a board', async () => {
     const response = await fetchSource('..%2Fsecret')
     expect(response.status).toBe(400)
+  })
+
+  it('returns the source of the base board for a frame with fixed props', async () => {
+    const response = await fetchSource('PanelAlt')
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('<x-dc><h1>Leads</h1></x-dc>')
   })
 })
