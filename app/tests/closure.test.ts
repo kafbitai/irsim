@@ -129,4 +129,40 @@ describe('closureOf on a copy', () => {
     expect(Object.keys(boards)).toContain('Gone')
     expect(missing).toEqual([])
   })
+
+  it('uses the first valid page entry when two pages share a frame name', async () => {
+    writeFileSync(join(dir, 'Alpha.html'), '<board>alpha</board>')
+    writeFileSync(join(dir, 'Beta.html'), '<board>beta</board>')
+    writeFileSync(
+      join(dir, 'canvas.json'),
+      JSON.stringify({
+        pages: [
+          { id: 'p1', title: 'P1', boards: [{ name: 'Panel', board: 'Missing' }] },
+          { id: 'p2', title: 'P2', boards: [{ name: 'Panel', board: 'Alpha', props: { mode: 'a' } }] },
+          { id: 'p3', title: 'P3', boards: [{ name: 'Panel', board: 'Beta', props: { mode: 'b' } }] },
+        ],
+      }),
+    )
+    const closure = await closureOf('Panel')
+    expect(closure.source).toBe('Alpha')
+    expect(closure.props).toEqual({ mode: 'a' })
+    expect(closure.boards.Panel).toBe('<board>alpha</board>')
+  })
+
+  it('does not let a later page override a direct frame entry on an earlier page', async () => {
+    writeFileSync(join(dir, 'Panel.html'), '<board>direct</board>')
+    writeFileSync(join(dir, 'Beta.html'), '<board>beta</board>')
+    writeFileSync(
+      join(dir, 'canvas.json'),
+      JSON.stringify({
+        pages: [
+          { id: 'p1', title: 'P1', boards: [{ name: 'Panel' }] },
+          { id: 'p2', title: 'P2', boards: [{ name: 'Panel', board: 'Beta' }] },
+        ],
+      }),
+    )
+    const closure = await closureOf('Panel')
+    expect(closure.source).toBe('Panel')
+    expect(closure.boards.Panel).toBe('<board>direct</board>')
+  })
 })
