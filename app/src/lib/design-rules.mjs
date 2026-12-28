@@ -85,6 +85,66 @@ export const CHECK_DEFAULTS = {
     title: 'Worst-case data state',
     description: 'Give each screen with a list a data prop and a frame with "data": "worst".',
   },
+  'crowded-item': {
+    level: 'warning',
+    title: 'Focused cards and rows',
+    description: 'Keep repeated cards at 12 texts or fewer, and on a phone at most half the device height.',
+  },
+  'group-spacing': {
+    level: 'warning',
+    title: 'Space between groups',
+    description: 'Keep the space between groups larger than the largest space inside them.',
+  },
+  'uneven-cards': {
+    level: 'warning',
+    title: 'Even card heights',
+    description: 'Keep cards of the same kind in one row within 4 px of the same height.',
+  },
+  'highlight-padding': {
+    level: 'warning',
+    title: 'Highlight side padding',
+    description: 'Give highlighted phrases at least 3 px of horizontal padding in total.',
+  },
+  'line-end': {
+    level: 'note',
+    title: 'Lines end at boxes',
+    description: 'End drawn connector lines within 6 px of a box instead of in empty space.',
+  },
+  'motion-reduced': {
+    level: 'warning',
+    title: 'Respect reduced motion',
+    description: 'Keep only opacity fades (or stop motion) when prefers-reduced-motion is reduce.',
+  },
+  'device-height': {
+    level: 'warning',
+    title: 'Fit device height',
+    description: 'Keep a phone or tablet frame no taller than its device height (scroll inside instead).',
+  },
+  'crowded-area': {
+    level: 'note',
+    title: 'Crowded screen area',
+    description: 'Keep 400x400 px areas at 40 texts or fewer and 50 boxes or fewer.',
+  },
+  'accent-count': {
+    level: 'note',
+    title: 'Strong color count',
+    description: 'Use one strong accent color on at most 12 elements per screen.',
+  },
+  'squeezed-text': {
+    level: 'warning',
+    title: 'Text not squeezed beside a control',
+    description: 'On narrow screens, stack a wide button or control below a text block instead of squeezing it into a narrow column.',
+  },
+  'ragged-inset': {
+    level: 'note',
+    title: 'Consistent row text edge',
+    description: 'Align stacked row labels in one card or list on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.',
+  },
+  'crushed-bar': {
+    level: 'warning',
+    title: 'Uncongested navigation bars on narrow screens',
+    description: 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped, truncated, overlapping, or tightly squeezed controls.',
+  },
 }
 
 /** The starter rules that apply when a project has no `design/rules.json`. */

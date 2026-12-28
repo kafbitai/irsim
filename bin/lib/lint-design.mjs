@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
 import { clusterProblem } from './clusters.mjs'
 import { lintDesignRules, resolveDesignRules, splitBoard } from './design-rules.mjs'
-import { DEVICE_ERROR, isDevice, isTurn } from './device-frame.mjs'
+import { DEVICE_ERROR, deviceBodyOf, deviceOf, isDevice, isTurn } from './device-frame.mjs'
 import { lintBoardLinks } from './link-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
 
@@ -85,6 +85,48 @@ const lintFrameOverlaps = (file, rects, add) => {
         'board-overlap',
         `boards ${first.name} and ${second.name} cover ${Math.round(width)}x${Math.round(height)} px of each other`,
         "use the page's Arrange, or move one of them, so both frames are visible",
+      )
+    })
+  })
+}
+
+const lintDeviceHeight = (designDir, canvas, add) => {
+  const resolved = resolveDesignRules(designDir)
+  const level = resolved.checks['device-height']?.level ?? 'warning'
+  if (level === 'off') return
+  const exceptions = resolved.exceptions.filter((ex) => ex.check === 'device-height')
+  const isSuppressed = (name, message) =>
+    exceptions.some((ex) => {
+      if (typeof ex.board === 'string' && ex.board !== '' && ex.board !== '*') {
+        if (ex.board !== name && ex.board !== `${name}.html`) return false
+      }
+      if (typeof ex.match === 'string' && ex.match !== '') {
+        if (!message.toLowerCase().includes(ex.match.toLowerCase())) return false
+      }
+      return true
+    })
+  if (!isObject(canvas) || !Array.isArray(canvas.pages)) return
+  canvas.pages.forEach((page, p) => {
+    if (!isObject(page) || !Array.isArray(page.boards)) return
+    page.boards.forEach((board, b) => {
+      if (!isObject(board) || !isText(board.name)) return
+      if (board.device === 'none') return
+      if (!isNumber(board.width) || !isNumber(board.height) || board.width <= 0 || board.height <= 0) return
+      const device = deviceOf(board.device, board.width, board.height)
+      if (device === 'none') return
+      const body = deviceBodyOf(device, board.width, board.height, board.turn)
+      if (!body || body.spec.deck) return
+      const maxHeight = body.turned ? body.spec.width : body.spec.height
+      if (board.height <= maxHeight) return
+      const message = `${board.name} is ${Math.round(board.height)} px tall, taller than its ${device} height (${maxHeight} px)`
+      if (isSuppressed(board.name, message)) return
+      add(
+        level,
+        'canvas.json',
+        `pages[${p}].boards[${b}].height`,
+        'device-height',
+        message,
+        `set height to ${maxHeight} or less and scroll inside the board, or set "device": "none" if it is a part`,
       )
     })
   })
@@ -234,6 +276,7 @@ const lintCanvas = (designDir, boards, frames, add) => {
     })
     lintFrameOverlaps(file, rects, add)
   })
+  lintDeviceHeight(designDir, canvas, add)
   for (const board of boards) {
     if (!referenced.has(board.name)) {
       add('warning', board.file, '', 'board-unlisted', `${board.file} is not listed on any page of canvas.json`, 'run irsim build')

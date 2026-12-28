@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Squeezed Callout AR</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root { --bg:#f6f7f9; --card:#ffffff; --fg:#14181f; --muted:#5c6573; --border:#e1e4ea; --btn:#1f2937; --btn-fg:#ffffff; }
+[data-theme="dark"] { --bg:#0f1115; --card:#171a21; --fg:#eef1f5; --muted:#98a2b3; --border:#2a2f3a; --btn:#e5e7eb; --btn-fg:#111827; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:sans-serif}
+.screen{width:360px;min-height:240px;padding:16px;background:var(--bg);color:var(--fg)}
+.callout{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.copy{flex:1;min-width:0}
+.copy h2{margin:0 0 6px;font-size:15px;line-height:20px;font-weight:600}
+.copy p{margin:0;font-size:13px;line-height:18px;color:var(--muted)}
+.cta{flex-shrink:0;width:186px;min-height:40px;padding:8px 12px;border:0;border-radius:8px;background:var(--btn);color:var(--btn-fg);font-size:13px;line-height:18px;font-weight:500}
+</style>
+</helmet>
+<div class="screen" dir="rtl" lang="ar" data-theme="{{theme}}">
+  <div class="callout">
+    <div class="copy">
+      <h2>حجز موعد مراجعة المخزون</h2>
+      <p>يمكنك اختيار وقت مناسب لفريقك حتى يتم فحص الأدوات وإغلاق الطلب بدون تأخير.</p>
+    </div>
+    <button type="button" class="cta">اختيار الموعد المناسب الآن</button>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":360,"height":240}}'>
+class Component extends BoardLogic { renderVals() { return { theme: this.props.theme } } }
+</script>
+</body>
+</html>

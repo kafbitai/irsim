@@ -2,6 +2,7 @@ import type { Page } from 'playwright-core'
 import { resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type RuleException } from './design-rules.mjs'
 import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
 import { runDataChecks } from './page-checks-data'
+import { runClutterChecks } from './page-checks-clutter'
 
 export const PAGE_CHECK_CODES = [
   'text-contrast',
@@ -15,6 +16,17 @@ export const PAGE_CHECK_CODES = [
   'text-overlap',
   'squashed',
   'broken-value',
+  'crowded-item',
+  'group-spacing',
+  'uneven-cards',
+  'highlight-padding',
+  'line-end',
+  'motion-reduced',
+  'crowded-area',
+  'accent-count',
+  'squeezed-text',
+  'ragged-inset',
+  'crushed-bar',
 ] as const
 
 export type PageCheckCode = (typeof PAGE_CHECK_CODES)[number]
@@ -681,6 +693,26 @@ export const runPageChecks = async (
   }
   if (dataFlags['text-spill'] || dataFlags['text-overlap'] || dataFlags.squashed || dataFlags['broken-value']) {
     findings.push(...(await runDataChecks(world, dataFlags)))
+  }
+
+  const clutterFlags = {
+    'crowded-item': levels['crowded-item'] !== 'off',
+    'group-spacing': levels['group-spacing'] !== 'off',
+    'uneven-cards': levels['uneven-cards'] !== 'off',
+    'highlight-padding': levels['highlight-padding'] !== 'off',
+    'line-end': levels['line-end'] !== 'off',
+    'crowded-area': levels['crowded-area'] !== 'off',
+    'accent-count': levels['accent-count'] !== 'off',
+    'squeezed-text': levels['squeezed-text'] !== 'off',
+    'ragged-inset': levels['ragged-inset'] !== 'off',
+    'crushed-bar': levels['crushed-bar'] !== 'off',
+  }
+  if (Object.values(clutterFlags).some(Boolean)) {
+    findings.push(
+      ...(await runClutterChecks(world, clutterFlags, {
+        isPhone: opts.width !== undefined ? isPhoneSize(opts.width) : false,
+      })),
+    )
   }
 
   return {

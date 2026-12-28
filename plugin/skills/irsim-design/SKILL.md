@@ -1,6 +1,6 @@
 ---
 name: irsim-design
-description: The file formats of an irsim design folder: board files and design/canvas.json. Load it before you create or edit a board file or design/canvas.json, or when a project has a design folder of boards.
+description: "The file formats of an irsim design folder: board files and design/canvas.json. Load it before you create or edit a board file or design/canvas.json, or when a project has a design folder of boards."
 ---
 
 # irsim design files
@@ -67,6 +67,10 @@ class Component extends BoardLogic {
 - A wrapper `.html` file (`<import>` with fixed props) still works for backward compatibility or when a state needs a different `$preview` size or custom markup.
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
+- On a narrow screen, never place a text block beside a wide button in the same row; stack the button below the text at full width.
+- On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars uncongested: use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row so labels do not wrap, truncate, or overlap.
+- Rows in one card start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.
+- A screen used on a phone needs a phone-sized board.
 
 ## Data
 
