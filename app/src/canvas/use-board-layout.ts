@@ -82,6 +82,7 @@ export function useBoardLayout(
   const [placed, setPlaced] = useState<Record<string, LocalRect>>({})
   const [devices, setDevices] = useState<Record<string, Device | null>>({})
   const [turns, setTurns] = useState<Record<string, DeviceTurn | null>>({})
+  const [scrolls, setScrolls] = useState<Record<string, number | null>>({})
   const [live, setLive] = useState<Record<string, Rect> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sectionState, setSectionState] = useState<SectionState>(() =>
@@ -107,6 +108,14 @@ export function useBoardLayout(
       const kept = Object.entries(current).filter(([name, turn]) => {
         const board = served.get(name)
         return !(board && (board.turn ?? null) === turn)
+      })
+      return kept.length === Object.keys(current).length ? current : Object.fromEntries(kept)
+    })
+    setScrolls((current) => {
+      const served = new Map(base.map((board) => [board.name, board]))
+      const kept = Object.entries(current).filter(([name, scroll]) => {
+        const board = served.get(name)
+        return !(board && (board.scroll ?? null) === (scroll === 0 ? null : scroll))
       })
       return kept.length === Object.keys(current).length ? current : Object.fromEntries(kept)
     })
@@ -148,12 +157,21 @@ export function useBoardLayout(
           const rect = local && rectOf(local)
           const hasDevice = board.name in devices
           const hasTurn = board.name in turns
-          if (!rect && !hasDevice && !hasTurn) return board
+          const hasScroll = board.name in scrolls
+          if (!rect && !hasDevice && !hasTurn && !hasScroll) return board
           const width = rect?.width ?? board.width
           const height = rect?.height ?? board.height
           const flag = hasDevice ? (devices[board.name] ?? undefined) : board.deviceFlag
           const turn = hasTurn ? (turns[board.name] ?? undefined) : board.turn
-          const { deviceFlag: _dropped, turn: _droppedTurn, placed: served, ...rest } = board
+          const rawScroll = hasScroll ? (scrolls[board.name] ?? undefined) : board.scroll
+          const scroll = rawScroll && rawScroll > 0 ? Math.round(rawScroll) : undefined
+          const {
+            deviceFlag: _dropped,
+            turn: _droppedTurn,
+            scroll: _droppedScroll,
+            placed: served,
+            ...rest
+          } = board
           const mark = (placed[board.name] ?? { placed: served }).placed
           return {
             ...rest,
@@ -161,12 +179,13 @@ export function useBoardLayout(
             ...(mark ? { placed: mark } : {}),
             ...(flag === undefined ? {} : { deviceFlag: flag }),
             ...(turn === undefined ? {} : { turn }),
+            ...(scroll === undefined ? {} : { scroll }),
             device: deviceOf(flag, width, height),
           }
         }),
         sectionState.sectionOf,
       ),
-    [base, placed, live, devices, turns, sectionState.sectionOf],
+    [base, placed, live, devices, turns, scrolls, sectionState.sectionOf],
   )
   useEffect(() => {
     baseRef.current = base
@@ -192,6 +211,16 @@ export function useBoardLayout(
       for (const item of edit.boards ?? []) {
         if (item.turn === undefined) continue
         next[item.name] = item.turn
+        changed = true
+      }
+      return changed ? next : current
+    })
+    setScrolls((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const item of edit.boards ?? []) {
+        if (item.scroll === undefined) continue
+        next[item.name] = item.scroll === 0 ? null : item.scroll
         changed = true
       }
       return changed ? next : current

@@ -389,9 +389,13 @@ const writeChanges = ({ design, out, base, sources, pageOf, writeOld }) =>
     const frames = {}
 
     const place = (info, frame, path) => ({ ...info, width: frame.width, height: frame.height, frame: path })
+    const scrollParam = (info) =>
+      typeof info?.scroll === 'number' && Number.isFinite(info.scroll) && info.scroll > 0
+        ? `&scroll=${Math.round(info.scroll)}`
+        : ''
     const after = (info) => {
       const frame = newFrames.get(info.name)
-      return frame && { ...place(info, frame, `b/?board=${info.name}`), page: pageOf(info.name) }
+      return frame && { ...place(info, frame, `b/?board=${info.name}${scrollParam(info)}`), page: pageOf(info.name) }
     }
     const before = (info) => {
       const frame = oldFrames.get(info.name)
@@ -399,7 +403,7 @@ const writeChanges = ({ design, out, base, sources, pageOf, writeOld }) =>
       boards.add(frame.from)
       const entry = frameEntry(info.name, frame)
       if (entry) frames[info.name] = entry
-      return place(info, frame, `base/b/?board=${info.name}`)
+      return place(info, frame, `base/b/?board=${info.name}${scrollParam(info)}`)
     }
     const pairs = (list) =>
       list

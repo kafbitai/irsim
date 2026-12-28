@@ -65,10 +65,15 @@ export const themesOf = (name: string, placed?: CanvasBoard, dir?: string): Them
 
 export const targetOf = (name: string, placed?: CanvasBoard, dir?: string): BoardTarget => {
   const themes = themesOf(name, placed, dir)
+  const scroll =
+    typeof placed?.scroll === 'number' && Number.isFinite(placed.scroll) && placed.scroll > 0
+      ? Math.round(placed.scroll)
+      : undefined
   return {
     name,
     width: placed?.width ?? DEFAULT_SIZE.width,
     height: placed?.height ?? DEFAULT_SIZE.height,
+    ...(scroll ? { scroll } : {}),
     ...(themes ? { themes } : {}),
   }
 }

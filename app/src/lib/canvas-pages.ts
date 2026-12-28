@@ -31,6 +31,8 @@ export type CanvasBoard = {
   device?: Device
   /** `"landscape"` when turned sideways. */
   turn?: DeviceTurn
+  /** Default vertical scroll offset in px (whole number >= 0; 0 or omitted means the top). */
+  scroll?: number
   /** The id of a section of the same page. */
   section?: string
   /** The group an arrange puts the board in, in place of the one its name gives. */

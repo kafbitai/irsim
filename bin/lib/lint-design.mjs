@@ -264,6 +264,9 @@ const lintCanvas = (designDir, boards, frames, add) => {
       if (board.turn !== undefined && !isTurn(board.turn)) {
         add('error', file, `${spot}.turn`, 'board-turn', 'turn must be "landscape" when set', 'set turn to "landscape" or remove the turn field')
       }
+      if (board.scroll !== undefined && (!isNumber(board.scroll) || board.scroll < 0)) {
+        add('error', file, `${spot}.scroll`, 'board-scroll', 'scroll must be a non-negative number', 'set scroll to 0 or a positive number of pixels, or remove the scroll field')
+      }
       if (board.section !== undefined && !sectionIds.has(board.section)) {
         add('error', file, `${spot}.section`, 'section-missing', `section ${JSON.stringify(board.section)} is not in the sections of page ${page.id}`, 'add the section to the page or remove the board section')
       }

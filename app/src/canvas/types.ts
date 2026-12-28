@@ -49,6 +49,7 @@ export type ManifestBoard = CanvasBoard & {
   device?: Device
   deviceFlag?: Device
   turn?: DeviceTurn
+  scroll?: number
   fileSize?: { width: number; height: number }
   /** True for a variant whose render hash still equals `baseHash`. */
   unchanged?: boolean | undefined

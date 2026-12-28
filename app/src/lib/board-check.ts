@@ -39,6 +39,8 @@ export type BoardTarget = {
   name: string
   width: number
   height: number
+  /** Default vertical scroll position in px, applied before capturing the screenshot. */
+  scroll?: number
   /** The themes a check measures, the one of the screenshot first. Without it the board renders in its default. */
   themes?: Theme[]
 }
@@ -406,7 +408,11 @@ const inspectPage = async (
   page.on('response', onResponse)
   try {
     const theme = pageChecks && target.themes?.[0]
-    const address = `${base}/b/${target.name}${theme ? `?theme=${theme}` : ''}`
+    const query = new URLSearchParams()
+    if (theme) query.set('theme', theme)
+    if (target.scroll && target.scroll > 0) query.set('scroll', String(Math.round(target.scroll)))
+    const qs = query.toString()
+    const address = `${base}/b/${target.name}${qs ? `?${qs}` : ''}`
     const load = async (): Promise<boolean> => {
       await page.goto(address, { waitUntil: 'load' })
       return page

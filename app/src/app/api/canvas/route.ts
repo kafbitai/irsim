@@ -48,6 +48,13 @@ const editOf = (body: Record<string, unknown>): CanvasEdit | string => {
       if (item.turn !== undefined && item.turn !== null && !isTurn(item.turn)) {
         return 'board turn must be landscape or null'
       }
+      if (
+        item.scroll !== undefined &&
+        item.scroll !== null &&
+        (typeof item.scroll !== 'number' || !Number.isFinite(item.scroll) || item.scroll < 0)
+      ) {
+        return 'board scroll must be a non-negative number or null'
+      }
     }
   }
   if (body.sections !== undefined && !isRecord(body.sections)) return 'sections must be an object'
