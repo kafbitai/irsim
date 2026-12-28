@@ -435,6 +435,42 @@ describe('clutter, spacing, defects and motion page checks', () => {
     expect(filterLines(sw.warnings, ['squeezed-text'])).toEqual([])
   }, 30_000)
 
+  it('reports squeezed-text for vertically centered flex and grid callouts at 360 px in Arabic and English', async () => {
+    const callout = (dir: 'rtl' | 'ltr', layout: 'flex-center' | 'grid' | 'stacked') => {
+      const heading = dir === 'rtl' ? 'حجز موعد مراجعة المخزون' : 'Schedule your locker review'
+      const body =
+        dir === 'rtl'
+          ? 'يمكنك اختيار وقت مناسب لفريقك حتى يتم فحص الأدوات وإغلاق الطلب بدون تأخير.'
+          : 'Choose a time window for your team to inspect equipment and confirm every item.'
+      const btn = dir === 'rtl' ? 'اختيار الموعد المناسب الآن' : 'Pick an available slot'
+      const layoutCss =
+        layout === 'flex-center'
+          ? `.row{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px;border:1px solid #e1e4ea;border-radius:10px;background:#fff}.copy{flex:1;min-width:0}.cta{flex-shrink:0;width:190px;min-height:44px}`
+          : layout === 'grid'
+            ? `.row{display:grid;grid-template-columns:minmax(0,1fr) 190px;align-items:center;gap:12px;padding:14px;border:1px solid #e1e4ea;border-radius:10px;background:#fff}.copy{min-width:0}.cta{min-height:44px}`
+            : `.row{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid #e1e4ea;border-radius:10px;background:#fff}.copy{min-width:0}.cta{width:100%;min-height:44px}`
+      return wrapBoard(
+        `<div class="row"><div class="copy"><h2 style="margin:0 0 6px;font-size:15px;line-height:20px">${heading}</h2><p style="margin:0;font-size:13px;line-height:18px">${body}</p></div><button type="button" class="cta" style="padding:8px 10px;border:0;border-radius:8px;background:#1f2937;color:#fff;font-size:13px;line-height:18px">${btn}</button></div>`,
+        { width: 360, height: 240, dir, lang: dir === 'rtl' ? 'ar' : 'en', css: layoutCss },
+      )
+    }
+
+    boards.set('SqueezedFlexCenterAr', callout('rtl', 'flex-center'))
+    boards.set('SqueezedFlexCenterEn', callout('ltr', 'flex-center'))
+    boards.set('SqueezedGridAr', callout('rtl', 'grid'))
+    boards.set('SqueezedGridEn', callout('ltr', 'grid'))
+    boards.set('StackedAr', callout('rtl', 'stacked'))
+
+    for (const name of ['SqueezedFlexCenterAr', 'SqueezedFlexCenterEn', 'SqueezedGridAr', 'SqueezedGridEn']) {
+      const res = await check(name, 360, 240, ['light'])
+      const hits = filterLines(res.warnings, ['squeezed-text'])
+      expect(hits.length, `${name} should report squeezed-text`).toBeGreaterThanOrEqual(2)
+    }
+
+    const stackedAr = await check('StackedAr', 360, 240, ['light'])
+    expect(filterLines(stackedAr.warnings, ['squeezed-text'])).toEqual([])
+  }, 30_000)
+
   it('reports ragged-inset when a row label is shifted without a leading visual and stays quiet with icons', async () => {
     const ragged = await check('RaggedCardList', 360, 220)
     const raggedNotes = filterLines(ragged.notes, ['ragged-inset'])

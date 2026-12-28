@@ -61,6 +61,8 @@ export const runClutterChecks = (
       const hiddenCache = new Map<Element, boolean>()
       const scaledCache = new Map<Element, boolean>()
       const chartCache = new Map<Element, boolean>()
+      const boxCache = new Map<Element, boolean>()
+      const bgCache = new Map<Element | null, string>()
 
       const getStyle = (el: Element): CSSStyleDeclaration => {
         let s = styleCache.get(el)
@@ -119,6 +121,15 @@ export const runClutterChecks = (
 
       const isBox = (s: CSSStyleDeclaration): boolean =>
         !isTransparent(s.backgroundColor) || hasBorder(s) || hasRadius(s)
+
+      const isElBox = (el: Element): boolean => {
+        let cached = boxCache.get(el)
+        if (cached === undefined) {
+          cached = isBox(getStyle(el))
+          boxCache.set(el, cached)
+        }
+        return cached
+      }
 
       const isHidden = (el: Element): boolean => {
         let cached = hiddenCache.get(el)
@@ -185,13 +196,13 @@ export const runClutterChecks = (
       }
 
       const effectiveBg = (el: Element | null): string => {
-        let cur = el
-        while (cur && cur !== document.documentElement) {
-          const bg = getStyle(cur).backgroundColor
-          if (!isTransparent(bg)) return bg
-          cur = cur.parentElement
-        }
-        return 'rgb(255, 255, 255)'
+        if (!el || el === document.documentElement) return 'rgb(255, 255, 255)'
+        const cached = bgCache.get(el)
+        if (cached !== undefined) return cached
+        const bg = getStyle(el).backgroundColor
+        const resolved = !isTransparent(bg) ? bg : effectiveBg(el.parentElement)
+        bgCache.set(el, resolved)
+        return resolved
       }
 
       const sameBg = (a: string, b: string): boolean => {
@@ -283,7 +294,7 @@ export const runClutterChecks = (
           textElMeta.set(el, { fontSize: s.fontSize, fontWeight: s.fontWeight })
         }
 
-        const boxed = isBox(s)
+        const boxed = isElBox(el)
         if (boxed && !isPageRoot) {
           if (r.width >= 20 && r.height >= 20) {
             boxRects.push({ el, r })
@@ -397,8 +408,24 @@ export const runClutterChecks = (
           if (a.tagName !== b.tagName) return false
           const ca = classTokens(a)
           const cb = classTokens(b)
-          if (ca.length === 0 && cb.length === 0) return true
-          return ca.some((c) => cb.includes(c))
+          if (ca.length > 0 && cb.length > 0) return ca.some((c) => cb.includes(c))
+          const ra = a.getAttribute('role')
+          const rb = b.getAttribute('role')
+          return Boolean(ra && ra === rb)
+        }
+        const POPOVER_ROLES = new Set(['menu', 'menubar', 'listbox', 'dialog', 'alertdialog', 'tablist', 'toolbar'])
+        const isListContainer = (el: Element): boolean => {
+          const tag = el.tagName.toLowerCase()
+          if (tag === 'ul' || tag === 'ol') return el.children.length >= 3
+          if (el.querySelectorAll('[role="menuitem"], [role="option"], :scope > li').length >= 3) return true
+          let divided = 0
+          for (let i = 0; i < el.children.length; i++) {
+            const cs = getStyle(el.children[i]!)
+            if (Number.parseFloat(cs.borderTopWidth) > 0 || Number.parseFloat(cs.borderBottomWidth) > 0) {
+              divided += 1
+            }
+          }
+          return divided >= 3
         }
         const reportedCrowded = new Set<Element>()
         const reportedUneven = new Set<Element>()
@@ -419,7 +446,11 @@ export const runClutterChecks = (
           const ps = getStyle(parent)
           const boxedChildren = children.filter((c) => {
             const r = getRect(c)
-            return r.width >= 80 && r.height >= 40 && isBox(getStyle(c))
+            if (r.width < 80 || r.height < 40 || !isElBox(c)) return false
+            const role = c.getAttribute('role') ?? ''
+            if (POPOVER_ROLES.has(role)) return false
+            if (isListContainer(c)) return false
+            return true
           })
 
           // crowded-item
@@ -546,6 +577,12 @@ export const runClutterChecks = (
             })
             if (groups.length < 2) continue
             if (groups.length !== children.length) continue
+            const isHeadingGroup = groups.some((g) => Boolean(g.querySelector(':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > [role="heading"]')))
+            const hasListOrGridSibling = groups.some((g) => {
+              const t = g.tagName.toLowerCase()
+              return t === 'ul' || t === 'ol' || getStyle(g).display === 'grid'
+            })
+            if (isHeadingGroup && hasListOrGridSibling) continue
 
             const groupRects = groups.map((g) => getRect(g))
             let vertical = true
@@ -718,7 +755,7 @@ export const runClutterChecks = (
             col = row
             row = row.parentElement
           }
-          if (!foundRow || reportedSqueezed.has(col)) continue
+          if (!foundRow) continue
           const colR = getRect(col)
           if (colR.width <= 0) continue
           const rowS = getStyle(foundRow)
@@ -740,7 +777,6 @@ export const runClutterChecks = (
           if (!headingSqueezed && !bodySqueezed) continue
 
           reportedSqueezed.add(el)
-          reportedSqueezed.add(col)
           const source = sourceOf(el)
           const msg = headingSqueezed
             ? `heading ${labelOf(el)} wraps to ${lines} lines in a ${Math.round(colR.width)} px column inside a ${Math.round(rowContentW)} px row`
@@ -754,77 +790,114 @@ export const runClutterChecks = (
         }
       }
 
-      // ragged-inset: stacked rows in one card/list with differing leading text edges (6 to 48 px) and no visible reason.
+      // ragged-inset: stacked plain-text sibling rows with the same tag and structure in one card/list
+      // whose leading text edges differ by 6 to 48 px without a visible reason.
       if (flags['ragged-inset']) {
+        const SKIP_CONTAINER_SEL =
+          'nav, [role="navigation"], [role="menu"], [role="menubar"], [role="tablist"], [role="tree"], table, thead, tbody, tfoot, tr, [role="table"], [role="grid"], [role="rowgroup"]'
+        const CONTROL_OR_MEDIA_SEL =
+          'svg, img, input, select, textarea, button, [role="checkbox"], [role="radio"], [role="switch"], [role="button"], [role="img"]'
         const range = document.createRange()
-        const leadingTextEdge = (row: Element, rtl: boolean): { edge: number; textEl: Element } | null => {
-          const tw = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
-          let bestEdge: number | null = null
-          let bestEl: Element | null = null
-          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
-            if (!(tn.textContent ?? '').trim()) continue
-            const pe = tn.parentElement
-            if (!pe || isHidden(pe)) continue
-            range.selectNodeContents(tn)
-            const rects = range.getClientRects()
-            for (let i = 0; i < rects.length; i++) {
-              const rc = rects[i]!
-              if (rc.width <= 1 || rc.height <= 1) continue
-              const edge = rtl ? rc.right : rc.left
-              if (bestEdge === null || (rtl ? edge > bestEdge : edge < bestEdge)) {
-                bestEdge = edge
-                bestEl = pe
-              }
-            }
-          }
-          return bestEdge !== null && bestEl ? { edge: bestEdge, textEl: bestEl } : null
+
+        const isVisibleCardOrList = (el: Element): boolean => {
+          const tag = el.tagName.toLowerCase()
+          if (tag === 'ul' || tag === 'ol' || el.getAttribute('role') === 'list') return true
+          if (!isElBox(el)) return false
+          const r = getRect(el)
+          return !(r.width >= frameW * 0.9 && r.height >= frameH * 0.9)
         }
 
-        const hasLeadingVisual = (row: Element, rowR: DOMRect, edge: number, rtl: boolean): boolean => {
-          const els = row.querySelectorAll('svg, img, input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="switch"], span, div, i')
-          for (const el of els) {
-            if (isHidden(el)) continue
-            const er = getRect(el)
-            const tag = el.tagName.toLowerCase()
-            const isMark =
-              tag === 'svg' ||
-              tag === 'img' ||
-              tag === 'input' ||
-              el.getAttribute('role') === 'checkbox' ||
-              el.getAttribute('role') === 'switch' ||
-              (er.width >= 10 &&
-                er.width <= 48 &&
-                er.height >= 10 &&
-                er.height <= 48 &&
-                (el.textContent ?? '').trim() === '' &&
-                isBox(getStyle(el)))
-            if (!isMark) continue
-            const beforeText = rtl ? er.left >= edge - 2 && er.right <= rowR.right + 2 : er.right <= edge + 2 && er.left >= rowR.left - 2
-            if (beforeText) return true
-          }
+        const isAlignedEndOrCenter = (el: Element, rtl: boolean): boolean => {
+          const s = getStyle(el)
+          const align = s.textAlign
+          if (align === 'center' || align === 'end') return true
+          if (rtl ? align === 'left' : align === 'right') return true
+          const jc = s.justifyContent
+          if (jc === 'center' || jc === 'flex-end' || jc === 'end' || jc === 'right') return true
           return false
         }
 
-        const textDepth = (row: Element, target: Element): number => {
-          let depth = 0
-          let cur: Element | null = target
-          while (cur && cur !== row) {
-            depth += 1
-            cur = cur.parentElement
+        const rowStructureSig = (row: Element): string => {
+          const boxMark = isElBox(row) ? 'B' : 'P'
+          const kids = [...row.children].filter((c) => c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !isHidden(c))
+          if (kids.length === 0) return `${row.tagName}:${boxMark}`
+          return `${row.tagName}:${boxMark}>${kids.map((c) => c.tagName).join('+')}`
+        }
+
+        const plainLeadingText = (row: Element, rtl: boolean): { edge: number; textEl: Element } | null => {
+          if (row.hasAttribute('data-level') || row.hasAttribute('aria-level')) return null
+          const rowRole = row.getAttribute('role')
+          if (rowRole === 'treeitem' || rowRole === 'menuitem' || rowRole === 'option' || rowRole === 'alert' || rowRole === 'status') return null
+          if (isAlignedEndOrCenter(row, rtl)) return null
+
+          // Find the first visible text node or visible leading non-text element in DOM order.
+          const tw = document.createTreeWalker(row, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+          let firstText: Text | null = null
+          for (let node = tw.nextNode(); node; node = tw.nextNode()) {
+            if (node.nodeType === 1) {
+              const el = node as Element
+              if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || isHidden(el)) {
+                // Skip hidden subtree by ignoring its children in text check below.
+                continue
+              }
+              if (el.matches(CONTROL_OR_MEDIA_SEL)) {
+                // A control, icon, or image before text means the inset is explained.
+                return null
+              }
+              const er = getRect(el)
+              if (
+                er.width >= 8 &&
+                er.width <= 48 &&
+                er.height >= 8 &&
+                er.height <= 48 &&
+                (el.textContent ?? '').trim() === '' &&
+                isElBox(el)
+              ) {
+                return null
+              }
+              continue
+            }
+            const raw = (node.textContent ?? '').trim()
+            if (!raw) continue
+            const pe = node.parentElement
+            if (!pe || isHidden(pe)) continue
+            if (pe.closest(CONTROL_OR_MEDIA_SEL)) return null
+            if (isAlignedEndOrCenter(pe, rtl)) return null
+            if (Number.parseFloat(getStyle(pe).textIndent) > 0) return null
+            firstText = node as Text
+            break
           }
-          return depth
+          if (!firstText || !firstText.parentElement) return null
+          range.selectNodeContents(firstText)
+          const rects = range.getClientRects()
+          let bestEdge: number | null = null
+          for (let i = 0; i < rects.length; i++) {
+            const rc = rects[i]!
+            if (rc.width <= 1 || rc.height <= 1) continue
+            const edge = rtl ? rc.right : rc.left
+            if (bestEdge === null || (rtl ? edge > bestEdge : edge < bestEdge)) {
+              bestEdge = edge
+            }
+          }
+          if (bestEdge === null) return null
+          return { edge: bestEdge, textEl: firstText.parentElement }
         }
 
         const reportedRagged = new Set<Element>()
         for (const parent of containerCandidates) {
           if (reportedRagged.has(parent)) continue
+          if (parent === document.body || parent.matches(SKIP_CONTAINER_SEL) || parent.closest(SKIP_CONTAINER_SEL)) continue
+          if (!isVisibleCardOrList(parent)) continue
+
           const kids = [...parent.children].filter(
             (c) => c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && c.tagName !== 'HR' && !isHidden(c),
           )
           if (kids.length < 2) continue
-          const rtl = getStyle(parent).direction === 'rtl'
-          let vertical = true
+
+          // Group true siblings by tag + direct-child structure signature.
+          const bySig = new Map<string, Array<{ row: Element; r: DOMRect }>>()
           const kidRects = kids.map((k) => getRect(k))
+          let vertical = true
           for (let i = 1; i < kidRects.length; i++) {
             if (kidRects[i]!.top < kidRects[i - 1]!.bottom - 4) {
               vertical = false
@@ -833,51 +906,51 @@ export const runClutterChecks = (
           }
           if (!vertical) continue
 
-          const rowInfos: Array<{ row: Element; r: DOMRect; edge: number; textEl: Element; depth: number }> = []
           for (let i = 0; i < kids.length; i++) {
             const row = kids[i]!
-            const found = leadingTextEdge(row, rtl)
-            if (!found) continue
-            rowInfos.push({
-              row,
-              r: kidRects[i]!,
-              edge: found.edge,
-              textEl: found.textEl,
-              depth: textDepth(row, found.textEl),
-            })
+            const sig = rowStructureSig(row)
+            const list = bySig.get(sig) ?? []
+            list.push({ row, r: kidRects[i]! })
+            bySig.set(sig, list)
           }
-          if (rowInfos.length < 2) continue
 
-          // Baseline is the leading edge that appears most often (rounded to 2px).
-          const counts = new Map<number, { count: number; sample: number }>()
-          for (const info of rowInfos) {
-            const bucket = Math.round(info.edge / 2)
-            const entry = counts.get(bucket) ?? { count: 0, sample: info.edge }
-            entry.count += 1
-            counts.set(bucket, entry)
-          }
-          const baseEntry = [...counts.values()].sort((a, b) => b.count - a.count)[0]!
-          const baseEdge = baseEntry.sample
-          const baseDepth = rowInfos.find((x) => Math.abs(x.edge - baseEdge) <= 3)?.depth ?? 0
+          const rtl = getStyle(parent).direction === 'rtl'
+          for (const group of bySig.values()) {
+            if (group.length < 2 || reportedRagged.has(parent)) continue
+            const rowInfos: Array<{ row: Element; rowEdge: number; edge: number; textEl: Element }> = []
+            for (const { row, r } of group) {
+              const found = plainLeadingText(row, rtl)
+              if (found) {
+                rowInfos.push({ row, rowEdge: rtl ? r.right : r.left, edge: found.edge, textEl: found.textEl })
+              }
+            }
+            if (rowInfos.length < 2) continue
 
-          for (const info of rowInfos) {
-            const diff = Math.abs(info.edge - baseEdge)
-            if (diff < 6 || diff > 48) continue
-            if (info.row.hasAttribute('data-level') || info.row.hasAttribute('aria-level')) continue
-            const ts = getStyle(info.textEl)
-            if (Number.parseFloat(ts.textIndent) > 0) continue
-            if (ts.textAlign === 'center' || info.textEl.tagName === 'BUTTON' || info.textEl.closest('button')) continue
-            if (info.depth > baseDepth) continue
-            if (hasLeadingVisual(info.row, info.r, info.edge, rtl)) continue
-            reportedRagged.add(parent)
-            const source = sourceOf(info.textEl) ?? sourceOf(info.row)
-            out.push({
-              check: 'ragged-inset',
-              ...(source ? { source } : {}),
-              message: `row ${labelOf(info.textEl)} starts ${Math.round(diff)} px off the other rows' leading edge with no icon, avatar, checkbox, or indent`,
-              fix: 'align stacked row labels in the same card or list on the same leading edge',
-            })
-            break
+            const counts = new Map<number, { count: number; sample: number; rowEdge: number }>()
+            for (const info of rowInfos) {
+              const bucket = Math.round(info.edge / 2)
+              const entry = counts.get(bucket) ?? { count: 0, sample: info.edge, rowEdge: info.rowEdge }
+              entry.count += 1
+              counts.set(bucket, entry)
+            }
+            const base = [...counts.values()].sort((a, b) => b.count - a.count)[0]!
+            const baseEdge = base.sample
+
+            for (const info of rowInfos) {
+              const diff = Math.abs(info.edge - baseEdge)
+              if (diff < 6 || diff > 48) continue
+              // Skip tree indentation where the row box itself is shifted (margin-left / margin-inline-start).
+              if (Math.abs(info.rowEdge - base.rowEdge) > 2) continue
+              reportedRagged.add(parent)
+              const source = sourceOf(info.textEl) ?? sourceOf(info.row)
+              out.push({
+                check: 'ragged-inset',
+                ...(source ? { source } : {}),
+                message: `row ${labelOf(info.textEl)} starts ${Math.round(diff)} px off the other rows' leading edge with no icon, avatar, checkbox, or indent`,
+                fix: 'align stacked row labels in the same card or list on the same leading edge',
+              })
+              break
+            }
           }
         }
       }
