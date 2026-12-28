@@ -126,3 +126,30 @@ describe('harness skill copies', () => {
     }
   }
 })
+
+describe('shipped SKILL.md frontmatter', () => {
+  const findSkillFiles = (dir: URL, prefix = ''): string[] => {
+    const out: string[] = []
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+      if (entry.isDirectory()) out.push(...findSkillFiles(new URL(`${entry.name}/`, dir), rel))
+      else if (entry.name === 'SKILL.md') out.push(rel)
+    }
+    return out.sort()
+  }
+
+  it('parses valid YAML frontmatter with name and description in every shipped skill', () => {
+    const pluginRoot = new URL('../../plugin/', import.meta.url)
+    const files = findSkillFiles(pluginRoot)
+    expect(files.length).toBeGreaterThan(0)
+    const yaml = (globalThis as unknown as { Bun: { YAML: { parse: (s: string) => unknown } } }).Bun.YAML
+    for (const rel of files) {
+      const text = readFileSync(new URL(rel, pluginRoot), 'utf8')
+      const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)
+      expect(match, `${rel} is missing YAML frontmatter`).not.toBeNull()
+      const parsed = yaml.parse(match![1]!) as Record<string, unknown>
+      expect(typeof parsed.name, `${rel} name`).toBe('string')
+      expect(typeof parsed.description, `${rel} description`).toBe('string')
+    }
+  })
+})
