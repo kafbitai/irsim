@@ -24,6 +24,7 @@ export type PlacedBoard = Rect & {
   device?: Device
   deviceFlag?: Device
   turn?: DeviceTurn
+  scroll?: number
   fileSize?: { width: number; height: number }
   section?: string | undefined
   unchanged?: boolean | undefined

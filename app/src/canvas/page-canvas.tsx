@@ -26,6 +26,18 @@ import { useCommentMode } from './comments/use-comment-mode'
 import { useComments } from './comments/use-comments'
 import { useEvents } from './comments/use-events'
 import { Frame } from './frame'
+import {
+  getDeviceScroll,
+  hasDeviceScroll,
+  hasSeenHint,
+  markHintSeen,
+  SCROLL_HINT_KEY,
+  setDeviceScroll,
+  TOUCH_HINT_KEY,
+} from './device-scroll'
+import type { DeviceScrollTarget } from './use-gestures'
+import { postToFrame, fromFrame } from './board-frame'
+import { deviceBodyOf } from '../lib/device-frame'
 import { GlobalSearch } from './global-search'
 import { editsOf, type Move } from './frame-edit'
 import { EmptyPage } from './empty-page'
@@ -262,6 +274,9 @@ export function PageCanvas({
     if (double) return dispatch({ type: 'interact', name })
     dispatch(additive ? { type: 'toggle', name } : { type: 'select', name })
   }, [])
+  const deviceScrollRef = useRef<DeviceScrollTarget | null>(null)
+  const [fullPageBoard, setFullPageBoard] = useState<string | null>(null)
+  const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
   const {
     camera,
     view,
@@ -278,6 +293,7 @@ export function PageCanvas({
     hand: tool === 'hand',
     marquee: tool === 'move',
     marqueeRef,
+    deviceScrollRef,
     onCommit: mounts.update,
     onTap,
     onMarquee,
@@ -386,9 +402,77 @@ export function PageCanvas({
     (id: string) => {
       setActiveComment(id)
       openRightDrawer('comments')
+      const comment = comments.comments.find((candidate) => candidate.id === id)
+      if (!comment) return
+      const frame = boards.find((board) => board.name === comment.board)
+      if (!frame || !deviceBodyOf(frame.device, frame.width, frame.height, frame.turn)) return
+      const iframe = document.querySelector<HTMLIFrameElement>(
+        `[data-board="${CSS.escape(frame.name)}"] iframe`,
+      )
+      postToFrame(iframe?.contentWindow, {
+        type: 'scroll-to',
+        rect: comment.rect,
+        scroll: comment.view ? { x: comment.view.scrollX, y: comment.view.scrollY } : undefined,
+      })
     },
-    [openRightDrawer],
+    [openRightDrawer, comments.comments, boards],
   )
+  const onFullPage = useCallback((name: string, open: boolean) => {
+    setFullPageBoard(open ? name : null)
+  }, [])
+  const onJumpComment = useCallback((name: string, targetY: number) => {
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      `[data-board="${CSS.escape(name)}"] iframe`,
+    )
+    postToFrame(iframe?.contentWindow, {
+      type: 'scroll-to',
+      scroll: { x: 0, y: Math.max(0, targetY - 120) },
+    })
+  }, [])
+  const commentPinYsByBoard = useMemo(() => {
+    const map = new Map<string, number[]>()
+    for (const comment of comments.comments) {
+      if (comment.status === 'resolved') continue
+      const frame = boards.find((board) => board.name === comment.board)
+      if (!frame) continue
+      const rect = placedRect(frame, comment)
+      let list = map.get(comment.board)
+      if (!list) {
+        list = []
+        map.set(comment.board, list)
+      }
+      list.push(rect.y)
+    }
+    return map
+  }, [comments.comments, boards])
+  // Receive scroll-state messages from frames without calling setState in PageCanvas.
+  useEffect(() => {
+    const onScrollMessage = (event: MessageEvent) => {
+      if (!fromFrame(event)) return
+      const data = event.data as {
+        type?: unknown
+        board?: unknown
+        details?: { top?: unknown; length?: unknown; screen?: unknown }
+      } | null
+      if (data?.type !== 'scroll-state' || typeof data.board !== 'string' || !data.details) return
+      const { top, length, screen } = data.details
+      if (
+        typeof top !== 'number' ||
+        typeof length !== 'number' ||
+        typeof screen !== 'number'
+      ) {
+        return
+      }
+      const board = latest.current.boards.find((candidate) => candidate.name === data.board)
+      if (!board) return
+      setDeviceScroll(board.name, board.hash, { top, length, screen })
+      if (deviceScrollRef.current && deviceScrollRef.current.board === board.name) {
+        deviceScrollRef.current.isLong = hasDeviceScroll({ top, length, screen })
+      }
+    }
+    window.addEventListener('message', onScrollMessage)
+    return () => window.removeEventListener('message', onScrollMessage)
+  }, [])
 
   const select = useCallback((name: string) => dispatch({ type: 'select', name }), [])
   const selectBoards = useCallback(
@@ -639,6 +723,22 @@ export function PageCanvas({
     },
     [editSections],
   )
+  const setBoardScroll = useCallback(
+    (name: string, scroll: number | null) => {
+      const board = latestEdit.current.boards.find((candidate) => candidate.name === name)
+      if (!board) return
+      const current = board.scroll && board.scroll > 0 ? Math.round(board.scroll) : null
+      const next = scroll && scroll > 0 ? Math.round(scroll) : null
+      if (current === next) return
+      const title = board.title || name
+      editSections(
+        `open scroll of ${title}`,
+        { boards: [{ name, scroll: current }] },
+        { boards: [{ name, scroll: next }] },
+      )
+    },
+    [editSections],
+  )
   const setBoardDevice = useCallback(
     (name: string, device: Device, turn?: DeviceTurn) => {
       const board = latestEdit.current.boards.find((candidate) => candidate.name === name)
@@ -850,6 +950,13 @@ export function PageCanvas({
         if (only) dispatch({ type: 'interact' })
       },
       escape: () => {
+        if (fullPageBoard) {
+          setFullPageBoard(null)
+          return
+        }
+        if (deviceHint) {
+          setDeviceHint(null)
+        }
         if (commenting) {
           changeTool('move')
           return
@@ -1238,6 +1345,40 @@ export function PageCanvas({
     openSectionMenu(id, point, true),
   )
 
+  // Keep gesture wheel/touch routing ref synced and close full page if selection leaves it.
+  useEffect(() => {
+    const board = only ? boards.find((candidate) => candidate.name === only) : undefined
+    const hasDevice = Boolean(
+      board && deviceBodyOf(board.device, board.width, board.height, board.turn),
+    )
+    const state = board ? getDeviceScroll(board.name, board.hash) : undefined
+    const isLong = hasDevice && hasDeviceScroll(state)
+    deviceScrollRef.current = board
+      ? {
+          board: board.name,
+          selectedCount: selection.names.length,
+          hasDevice,
+          isLong,
+          commenting,
+          fullPage: fullPageBoard === board.name,
+        }
+      : null
+    if (fullPageBoard && fullPageBoard !== only) setFullPageBoard(null)
+    if (isLong && !commenting && !fullPageBoard) {
+      if (layoutMode === 'phone') {
+        if (!hasSeenHint(TOUCH_HINT_KEY)) {
+          markHintSeen(TOUCH_HINT_KEY)
+          setDeviceHint('touch')
+        }
+      } else if (!hasSeenHint(SCROLL_HINT_KEY)) {
+        markHintSeen(SCROLL_HINT_KEY)
+        setDeviceHint('desktop')
+      }
+    } else if (!isLong && deviceHint) {
+      setDeviceHint(null)
+    }
+  }, [only, boards, selection.names.length, commenting, fullPageBoard, layoutMode, deviceHint])
+  const emptyPins = useMemo<number[]>(() => [], [])
   return (
     <div className="flex h-screen flex-col">
       <TopBar
@@ -1372,6 +1513,10 @@ export function PageCanvas({
                 interacting={selection.interacting && only === board.name}
                 commenting={commenting}
                 selected={selectedSet.has(board.name)}
+                fullPage={fullPageBoard === board.name}
+                onFullPage={onFullPage}
+                commentPinYs={commentPinYsByBoard.get(board.name) ?? emptyPins}
+                onJumpComment={onJumpComment}
                 reload={reloads.counters[board.name] ?? 0}
                 approval={approvals.stateOf(board.name)}
                 thumbRev={thumbs.revs[board.name] ?? 0}
@@ -1392,6 +1537,7 @@ export function PageCanvas({
             numbers={numbers}
             activeId={activeComment}
             onOpen={openThread}
+            fullPageBoard={fullPageBoard}
           />
         </div>
         <Overlay
@@ -1441,6 +1587,24 @@ export function PageCanvas({
             title={selectedBoard?.title || playingOnCanvas}
             onExit={() => stopPlay(playingOnCanvas)}
           />
+        ) : null}
+        {deviceHint === 'desktop' ? (
+          <div
+            role="status"
+            className="pointer-events-auto absolute bottom-20 left-1/2 z-40 w-[230px] -translate-x-1/2 rounded-[10px] border border-border bg-card px-3 py-2.5 text-xs leading-[17px] shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+          >
+            <div className="font-semibold text-foreground">Scroll moves the page</div>
+            <div className="mt-0.5 text-muted-foreground">
+              Press Esc or click the canvas to move the canvas again.
+            </div>
+          </div>
+        ) : deviceHint === 'touch' ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-x-4 bottom-[84px] z-40 rounded-xl border border-border bg-card px-3.5 py-2.5 text-center text-[13px] leading-[18px] text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+          >
+            One finger scrolls the board, two move the canvas.
+          </div>
         ) : null}
         {(() => {
           const toast: typeof notice = edit.error ? { message: edit.error, tone: 'error' } : notice
@@ -1571,6 +1735,9 @@ export function PageCanvas({
                 pageId={manifest.id}
                 pages={pages}
                 placed={onPage}
+                fullPage={fullPageBoard === inspectorBoard.name}
+                onFullPage={onFullPage}
+                onSetScroll={setBoardScroll}
                 onFocusBoard={focusBoard}
                 onDevice={setBoardDevice}
                 onError={setNotice}
