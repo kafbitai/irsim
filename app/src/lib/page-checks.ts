@@ -3,6 +3,7 @@ import { resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type Rul
 import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
 import { runDataChecks } from './page-checks-data'
 import { runClutterChecks } from './page-checks-clutter'
+import { runPhoneChecks } from './page-checks-phone'
 
 export const PAGE_CHECK_CODES = [
   'text-contrast',
@@ -27,6 +28,11 @@ export const PAGE_CHECK_CODES = [
   'squeezed-text',
   'ragged-inset',
   'crushed-bar',
+  'sideways-scroll',
+  'wrapped-label',
+  'covered-content',
+  'tight-targets',
+  'tiny-text',
 ] as const
 
 export type PageCheckCode = (typeof PAGE_CHECK_CODES)[number]
@@ -711,6 +717,21 @@ export const runPageChecks = async (
     findings.push(
       ...(await runClutterChecks(world, clutterFlags, {
         isPhone: opts.width !== undefined ? isPhoneSize(opts.width) : false,
+      })),
+    )
+  }
+
+  const phoneFlags = {
+    'sideways-scroll': levels['sideways-scroll'] !== 'off',
+    'wrapped-label': levels['wrapped-label'] !== 'off',
+    'covered-content': levels['covered-content'] !== 'off',
+    'tight-targets': levels['tight-targets'] !== 'off',
+    'tiny-text': levels['tiny-text'] !== 'off',
+  }
+  if (Object.values(phoneFlags).some(Boolean) && (opts.width === undefined || opts.width <= 430)) {
+    findings.push(
+      ...(await runPhoneChecks(world, phoneFlags, {
+        crushedBarEnabled: levels['crushed-bar'] !== 'off',
       })),
     )
   }

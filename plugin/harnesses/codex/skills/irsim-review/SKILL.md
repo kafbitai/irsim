@@ -33,6 +33,7 @@ Write one line each: who uses the screen, what they came to do, the one main act
 - Cards side by side end at the same height, and their action buttons sit on one line.
 - On a narrow screen, a text block never shares a row with a wide button (creating wrapped lines beside empty space); lower the grade when it does, even from a picture alone.
 - On a narrow screen (430 px or less), a top bar, tab bar, bottom navigation, or toolbar must not wrap, truncate, overlap, or crowd labeled controls; lower the grade when it does, even from a picture alone.
+- On a phone (430 px or less), check for sideways page scroll, wrapped 1 to 3 word badges/chips/pills/tabs/buttons, fixed or sticky bars covering text or controls at the start or end of scroll, small controls (< 44 px) packed closer than 8 px (outside segmented controls or joined button groups), and readable text under 12 px.
 - Rows of one card or list start on the same leading edge unless an icon, avatar, checkbox, or indent explains the inset; lower the grade for a ragged inset, even from a picture alone.
 - Every control that can be clicked looks clickable in the picture, without hovering over it.
 

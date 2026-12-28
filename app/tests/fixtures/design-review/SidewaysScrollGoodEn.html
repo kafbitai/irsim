@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Sideways Scroll Good EN</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root { --bg:#f6f7f9; --card:#ffffff; --fg:#14181f; --border:#e1e4ea; }
+[data-theme="dark"] { --bg:#0f1115; --card:#171a21; --fg:#eef1f5; --border:#2a2f3a; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px sans-serif}
+.screen{width:360px;min-height:200px;padding:16px;background:var(--bg);color:var(--fg)}
+.scroller{width:100%;overflow-x:auto}
+.strip{width:460px;display:flex;gap:8px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:8px}
+.cell{width:140px;flex-shrink:0;padding:8px;border:1px solid var(--border);border-radius:6px}
+</style>
+</helmet>
+<div class="screen" dir="ltr" lang="en" data-theme="{{theme}}">
+  <div class="scroller">
+    <div class="strip">
+      <div class="cell">Column One</div>
+      <div class="cell">Column Two</div>
+      <div class="cell">Column Three</div>
+    </div>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":360,"height":200}}'>
+class Component extends BoardLogic { renderVals() { return { theme: this.props.theme } } }
+</script>
+</body>
+</html>

@@ -1,0 +1,554 @@
+import type { IsolatedWorld } from './isolated-world'
+
+export const PHONE_CHECK_CODES = [
+  'sideways-scroll',
+  'wrapped-label',
+  'covered-content',
+  'tight-targets',
+  'tiny-text',
+] as const
+
+export type PhoneCheckCode = (typeof PHONE_CHECK_CODES)[number]
+
+export type RawPhoneFinding = {
+  check: PhoneCheckCode
+  source?: string
+  message: string
+  fix: string
+}
+
+export type PhoneCheckFlags = Record<PhoneCheckCode, boolean>
+
+/**
+ * Runs phone-only layout and legibility checks on boards 430 px wide or less
+ * in one isolated-world DOM walk. Performs no DOM writes.
+ */
+export const runPhoneChecks = (
+  world: IsolatedWorld,
+  flags: PhoneCheckFlags,
+  opts: { crushedBarEnabled?: boolean } = {},
+): Promise<RawPhoneFinding[]> =>
+  world.run(
+    ({ flags, crushedBarEnabled }) => {
+      const frameW = document.documentElement.clientWidth || window.innerWidth
+      const frameH = document.documentElement.clientHeight || window.innerHeight
+      if (frameW > 430) return []
+
+      const out: Array<{
+        check: 'sideways-scroll' | 'wrapped-label' | 'covered-content' | 'tight-targets' | 'tiny-text'
+        source?: string
+        message: string
+        fix: string
+      }> = []
+
+      const styleCache = new Map<Element, CSSStyleDeclaration>()
+      const rectCache = new Map<Element, DOMRect>()
+      const hiddenCache = new Map<Element, boolean>()
+      const coveredCache = new Map<Element, boolean>()
+
+      const getStyle = (el: Element): CSSStyleDeclaration => {
+        let s = styleCache.get(el)
+        if (!s) {
+          s = getComputedStyle(el)
+          styleCache.set(el, s)
+        }
+        return s
+      }
+
+      const getRect = (el: Element): DOMRect => {
+        let r = rectCache.get(el)
+        if (!r) {
+          r = el.getBoundingClientRect()
+          rectCache.set(el, r)
+        }
+        return r
+      }
+
+      const isCovered = (el: Element): boolean => {
+        const cached = coveredCache.get(el)
+        if (cached !== undefined) return cached
+        const rect = getRect(el)
+        let covered = false
+        if (rect.width <= 0 || rect.height <= 0) {
+          covered = true
+        } else {
+          const cx = rect.left + rect.width / 2
+          const cy = rect.top + rect.height / 2
+          if (cx >= 0 && cy >= 0 && cx <= frameW && cy <= frameH) {
+            const hit = document.elementFromPoint(cx, cy)
+            if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) {
+              covered = true
+            }
+          }
+        }
+        coveredCache.set(el, covered)
+        return covered
+      }
+
+      const isHidden = (el: Element): boolean => {
+        const cached = hiddenCache.get(el)
+        if (cached !== undefined) return cached
+        const s = getStyle(el)
+        let hidden = s.display === 'none' || s.visibility === 'hidden' || Number.parseFloat(s.opacity) <= 0.01
+        if (!hidden) {
+          const r = getRect(el)
+          if (r.width <= 0 || r.height <= 0) hidden = true
+          else if (r.width <= 1 && r.height <= 1) hidden = true
+          else if (s.clip === 'rect(0px, 0px, 0px, 0px)') hidden = true
+          else if (s.clipPath && s.clipPath.includes('inset(50%')) hidden = true
+        }
+        if (!hidden && el.parentElement && el.parentElement !== document.documentElement) {
+          hidden = isHidden(el.parentElement)
+        }
+        hiddenCache.set(el, hidden)
+        return hidden
+      }
+
+      const isInScaledDown = (el: Element): boolean => {
+        let cur: Element | null = el
+        while (cur && cur !== document.documentElement) {
+          const t = getStyle(cur).transform
+          if (t && t !== 'none') {
+            const m = /matrix\(([^)]+)\)/.exec(t)
+            if (m) {
+              const vals = m[1]!.split(',').map((v) => Number.parseFloat(v.trim()))
+              if (vals.length >= 4 && (Math.abs(vals[0]!) < 0.85 || Math.abs(vals[3]!) < 0.85)) {
+                return true
+              }
+            }
+          }
+          cur = cur.parentElement
+        }
+        return false
+      }
+
+      const sourceOf = (el: Element | null): string | undefined => {
+        const stamped = el?.closest('[data-irsim-at]')
+        return stamped?.getAttribute('data-irsim-at') || undefined
+      }
+
+      const labelOf = (el: Element | null): string => {
+        if (!el) return 'element'
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+        if (text) return `"${text.length > 36 ? `${text.slice(0, 35)}…` : text}"`
+        const aria = el.getAttribute('aria-label')?.trim()
+        if (aria) return `"${aria}"`
+        return `<${el.tagName.toLowerCase()}>`
+      }
+
+      const hasClippingAncestorX = (el: Element): boolean => {
+        let cur = el.parentElement
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          const ox = getStyle(cur).overflowX
+          if (ox === 'hidden' || ox === 'clip' || ox === 'auto' || ox === 'scroll') return true
+          cur = cur.parentElement
+        }
+        return false
+      }
+
+      const BAR_SEL = 'nav, header, [role="navigation"], [role="tablist"], [role="toolbar"]'
+      const BAR_CTRL_SEL = 'a[href], button, [role="tab"], [role="button"], [role="link"]'
+      const range = document.createRange()
+
+      const countLinesOf = (el: Element): { lines: number; wordBroken: boolean } => {
+        const tops: number[] = []
+        let wordBroken = false
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+          const raw = tn.textContent ?? ''
+          if (!raw.trim()) continue
+          const pe = tn.parentElement
+          if (!pe || isHidden(pe) || pe.closest('[aria-hidden="true"]')) continue
+          range.selectNodeContents(tn)
+          const rects = range.getClientRects()
+          for (let i = 0; i < rects.length; i++) {
+            const rc = rects[i]!
+            if (rc.width <= 1 || rc.height <= 1) continue
+            const midY = rc.top + rc.height / 2
+            if (!tops.some((y) => Math.abs(y - midY) <= Math.max(4, rc.height * 0.45))) {
+              tops.push(midY)
+            }
+          }
+          // Detect line breaks inside a single word.
+          const wordRe = /\S+/g
+          let match: RegExpExecArray | null
+          while ((match = wordRe.exec(raw)) !== null) {
+            if (match[0].length < 2) continue
+            range.setStart(tn, match.index)
+            range.setEnd(tn, match.index + match[0].length)
+            const wRects = range.getClientRects()
+            if (wRects.length >= 2) {
+              const wTops: number[] = []
+              for (let i = 0; i < wRects.length; i++) {
+                const rc = wRects[i]!
+                if (rc.width <= 1 || rc.height <= 1) continue
+                const midY = rc.top + rc.height / 2
+                if (!wTops.some((y) => Math.abs(y - midY) <= Math.max(4, rc.height * 0.45))) {
+                  wTops.push(midY)
+                }
+              }
+              if (wTops.length >= 2) {
+                wordBroken = true
+                break
+              }
+            }
+          }
+        }
+        return { lines: tops.length, wordBroken }
+      }
+
+      // Single DOM traversal for shared fixed/sticky and sideways-overflow candidates.
+      const needAllEls = flags['sideways-scroll'] || flags['covered-content'] || (flags['wrapped-label'] && crushedBarEnabled)
+      const allEls = needAllEls ? document.body.querySelectorAll('*') : null
+      const fixedOrSticky: Element[] = []
+      if (allEls && (flags['covered-content'] || (flags['wrapped-label'] && crushedBarEnabled))) {
+        for (const el of allEls) {
+          const pos = getStyle(el).position
+          if (pos === 'fixed' || pos === 'sticky') fixedOrSticky.push(el)
+        }
+      }
+
+      // 1. sideways-scroll: page scrolls horizontally beyond the board width.
+      if (flags['sideways-scroll'] && allEls) {
+        const docScrollW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+        let overflow = Math.round(docScrollW - frameW)
+        let culprit: Element | null = null
+        let worstOver = 0
+        for (const el of allEls) {
+          const r = getRect(el)
+          const over = Math.max(r.right - frameW, -r.left)
+          if (over <= 2) continue
+          if (isHidden(el) || hasClippingAncestorX(el)) continue
+          // Prefer the widest overflowing element, breaking ties in favor of a more specific child.
+          if (over >= worstOver - 1) {
+            worstOver = over
+            culprit = el
+          }
+        }
+        if (overflow <= 2 && worstOver > 2) {
+          // Chromium can leave documentElement.scrollWidth equal to the viewport in LTR even when an unclipped box overflows.
+          overflow = Math.round(worstOver)
+        }
+        if (overflow > 2 && (culprit || docScrollW > frameW + 2)) {
+          const source = sourceOf(culprit)
+          const detail = culprit ? ` at ${labelOf(culprit)}` : ''
+          out.push({
+            check: 'sideways-scroll',
+            ...(source ? { source } : {}),
+            message: `page scrolls sideways by ${overflow} px (wider than ${Math.round(frameW)} px)${detail}`,
+            fix: 'constrain content to 100% width, shrink fixed widths, or wrap wide strips in an overflow-x: auto scroller',
+          })
+        }
+      }
+
+      // Collect bars that crushed-bar covers so wrapped-label does not double-report them.
+      const crushedBarControls = new Set<Element>()
+      if (flags['wrapped-label'] && crushedBarEnabled) {
+        const bars = new Set<Element>(document.body.querySelectorAll(BAR_SEL))
+        for (const el of fixedOrSticky) {
+          const r = getRect(el)
+          if (r.width < frameW * 0.85) continue
+          if (el.querySelectorAll(BAR_CTRL_SEL).length >= 3) bars.add(el)
+        }
+        for (const bar of bars) {
+          if (isHidden(bar) || isInScaledDown(bar)) continue
+          const ctrls = [...bar.querySelectorAll(BAR_CTRL_SEL)].filter((c) => {
+            if (isHidden(c)) return false
+            const parentCtrl = c.parentElement?.closest(BAR_CTRL_SEL)
+            return !parentCtrl || !bar.contains(parentCtrl)
+          })
+          if (ctrls.length < 2) continue
+          for (const c of ctrls) crushedBarControls.add(c)
+        }
+      }
+
+      // 2. wrapped-label: badge, chip, pill, tab or button label (1-3 words) wraps or breaks inside a word.
+      if (flags['wrapped-label']) {
+        const LABEL_CLASS_RE = /\b(?:badge|chip|pill|tag|status-?pill|tab)\b/i
+        const CTRL_CANDIDATE_SEL = 'button, [role="button"], [role="tab"], [role="status"], summary, a[role="button"]'
+        const candidates = new Set<Element>(document.body.querySelectorAll(CTRL_CANDIDATE_SEL))
+        for (const el of document.body.querySelectorAll('span, div, a, label')) {
+          if (LABEL_CLASS_RE.test(typeof el.className === 'string' ? el.className : '')) {
+            candidates.add(el)
+          }
+        }
+
+        const reportedWrapped = new Set<Element>()
+        for (const el of candidates) {
+          if (isHidden(el) || isInScaledDown(el)) continue
+          if (el.closest('svg, [aria-hidden="true"]')) continue
+          if (crushedBarControls.has(el)) continue
+          // Skip if an ancestor candidate is already the same control (e.g. span inside button).
+          let dup = false
+          for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+            if (candidates.has(p) && (p.matches(CTRL_CANDIDATE_SEL) || reportedWrapped.has(p))) {
+              dup = true
+              break
+            }
+          }
+          if (dup) continue
+
+          const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if (!text) continue
+          const words = text.split(/\s+/).filter(Boolean)
+          if (words.length < 1 || words.length > 3) continue
+
+          // Skip card-like buttons with multiple distinct block children or tall containers.
+          const r = getRect(el)
+          if (r.height > 88) continue
+          const childBlocks = [...el.children].filter((c) => {
+            const d = getStyle(c).display
+            return !isHidden(c) && (d === 'block' || d === 'flex' || d === 'grid')
+          })
+          if (childBlocks.length >= 2) continue
+
+          // Skip plain link/span tags unless styled like a pill/badge/chip/tab or interactive control.
+          const isControl = el.matches(CTRL_CANDIDATE_SEL)
+          if (!isControl) {
+            const s = getStyle(el)
+            const hasBox =
+              s.backgroundColor !== 'transparent' &&
+              s.backgroundColor !== 'rgba(0, 0, 0, 0)'
+            const hasBorder =
+              (Number.parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') ||
+              (Number.parseFloat(s.borderLeftWidth) > 0 && s.borderLeftStyle !== 'none')
+            if (!hasBox && !hasBorder) continue
+          }
+
+          const { lines, wordBroken } = countLinesOf(el)
+          if (lines < 2 && !wordBroken) continue
+
+          reportedWrapped.add(el)
+          const source = sourceOf(el)
+          const kind = el.matches('[role="tab"]')
+            ? 'tab'
+            : el.matches('button, [role="button"], a[role="button"], summary')
+              ? 'button'
+              : 'label'
+          const reason = wordBroken
+            ? 'breaks inside a word'
+            : `wraps onto ${lines} lines`
+          out.push({
+            check: 'wrapped-label',
+            ...(source ? { source } : {}),
+            message: `${kind} ${labelOf(el)} ${reason} at ${Math.round(frameW)} px`,
+            fix: 'shorten the label, add white-space: nowrap, widen the control, or stack it on its own row',
+          })
+        }
+      }
+
+      // 3. covered-content: fixed or sticky bar covers text or a control that cannot be scrolled clear.
+      if (flags['covered-content']) {
+        const scrollerOf = (el: Element): Element | null => {
+          let cur = el.parentElement
+          while (cur && cur !== document.body && cur !== document.documentElement) {
+            const oy = getStyle(cur).overflowY
+            if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight + 1) {
+              return cur
+            }
+            cur = cur.parentElement
+          }
+          return document.scrollingElement || document.documentElement
+        }
+
+        const CONTENT_CTRL_SEL =
+          'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="link"], [role="tab"]'
+
+        const bars: Array<{ el: Element; pos: 'top' | 'bottom'; rect: DOMRect; scroller: Element | null }> = []
+        for (const el of fixedOrSticky) {
+          if (isHidden(el) || isInScaledDown(el)) continue
+          const s = getStyle(el)
+          const r = getRect(el)
+          if (r.height < 24 || r.width < frameW * 0.5) continue
+          const nearTop = r.top <= 16 && r.bottom <= frameH * 0.45
+          const nearBottom = r.bottom >= frameH - 16 && r.top >= frameH * 0.55
+          if (!nearTop && !nearBottom) continue
+          // Sticky bars inside an overflow scroller cover that scroller; fixed bars cover the document scroller.
+          const scroller =
+            s.position === 'sticky' ? scrollerOf(el) : (document.scrollingElement || document.documentElement)
+          bars.push({ el, pos: nearTop ? 'top' : 'bottom', rect: r, scroller })
+        }
+
+        for (const bar of bars) {
+          const scroller = bar.scroller
+          if (!scroller) continue
+          const isDoc = scroller === document.documentElement || scroller === document.body
+          const currentScroll = isDoc ? window.scrollY : scroller.scrollTop
+          const maxScroll = Math.max(
+            0,
+            isDoc
+              ? Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - frameH
+              : scroller.scrollHeight - scroller.clientHeight,
+          )
+          const scrollerTop = isDoc ? 0 : getRect(scroller).top
+          const scrollerBottom = isDoc ? frameH : getRect(scroller).bottom
+
+          const scope = isDoc ? document.body : scroller
+          const candidates = new Set<Element>()
+          for (const c of scope.querySelectorAll(CONTENT_CTRL_SEL)) candidates.add(c)
+          const tw = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (!tn.textContent || !/[\p{L}\p{N}]/u.test(tn.textContent)) continue
+            const pe = tn.parentElement
+            if (pe) candidates.add(pe)
+          }
+
+          let worstEl: Element | null = null
+          let worstHidden = 0
+          for (const target of candidates) {
+            if (bar.el.contains(target) || target.contains(bar.el)) continue
+            if (bars.some((other) => other.el.contains(target))) continue
+            if (isHidden(target) || isInScaledDown(target)) continue
+            if (target.closest('[aria-hidden="true"]')) continue
+            const r = getRect(target)
+            if (r.width <= 1 || r.height <= 1) continue
+            // Must overlap horizontally with the bar.
+            const ox = Math.min(r.right, bar.rect.right) - Math.max(r.left, bar.rect.left)
+            if (ox <= 4) continue
+
+            if (bar.pos === 'top') {
+              // At scrollTop = 0, element shifts down by currentScroll.
+              const elTopAtStart = r.top + currentScroll
+              const elBottomAtStart = r.bottom + currentScroll
+              if (elBottomAtStart <= Math.max(scrollerTop, bar.rect.top) + 2) continue
+              const hidden = Math.min(elBottomAtStart, bar.rect.bottom) - Math.max(elTopAtStart, bar.rect.top)
+              if (hidden > 4 && elTopAtStart < bar.rect.bottom - 2 && hidden > worstHidden) {
+                worstHidden = hidden
+                worstEl = target
+              }
+            } else {
+              // At scrollTop = maxScroll, element shifts up by (maxScroll - currentScroll).
+              const delta = maxScroll - currentScroll
+              const elTopAtEnd = r.top - delta
+              const elBottomAtEnd = r.bottom - delta
+              if (elTopAtEnd >= Math.min(scrollerBottom, bar.rect.bottom) - 2) continue
+              const hidden = Math.min(elBottomAtEnd, bar.rect.bottom) - Math.max(elTopAtEnd, bar.rect.top)
+              if (hidden > 4 && elBottomAtEnd > bar.rect.top + 2 && hidden > worstHidden) {
+                worstHidden = hidden
+                worstEl = target
+              }
+            }
+          }
+
+          if (worstEl) {
+            const source = sourceOf(worstEl) ?? sourceOf(bar.el)
+            const edge = bar.pos === 'top' ? 'start' : 'end'
+            const which = bar.pos === 'top' ? 'first' : 'last'
+            const padProp = bar.pos === 'top' ? 'padding-top' : 'padding-bottom'
+            out.push({
+              check: 'covered-content',
+              ...(source ? { source } : {}),
+              message: `${bar.pos} bar covers ${labelOf(worstEl)} (${Math.round(worstHidden)} px hidden) even at the ${edge} of the scroller`,
+              fix: `add ${padProp} (at least ${Math.ceil(bar.rect.height)} px) to the scrollable content so the ${which} item clears the bar`,
+            })
+          }
+        }
+      }
+
+      // 4. tight-targets: two controls closer than 8 px where one is smaller than 44 px.
+      if (flags['tight-targets']) {
+        const TARGET_SEL =
+          'button:not([disabled]), a[href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"]'
+        const GROUP_CLASS_RE = /\b(?:segmented|btn-group|button-group|joined|toggle-group|pill-group|input-group|btn-toolbar)\b/i
+
+        const targets = [...document.body.querySelectorAll(TARGET_SEL)].filter((el) => {
+          if (isHidden(el) || isInScaledDown(el)) return false
+          if (el.closest('[aria-hidden="true"]')) return false
+          if (el.matches('input[type="checkbox"], input[type="radio"]') && el.closest('label')) return false
+          return true
+        })
+
+        const isGroupedPair = (a: Element, b: Element): boolean => {
+          let cur: Element | null = a.parentElement
+          for (let depth = 0; depth < 2 && cur && cur !== document.body; depth++, cur = cur.parentElement) {
+            if (!cur.contains(b)) continue
+            const role = cur.getAttribute('role')
+            if (role === 'group' || role === 'radiogroup' || role === 'tablist') return true
+            if (cur.hasAttribute('data-segmented') || cur.hasAttribute('data-joined')) return true
+            if (GROUP_CLASS_RE.test(typeof cur.className === 'string' ? cur.className : '')) return true
+            // Visually joined controls touching with 0-1 px gap and flat inner corners.
+            const ra = getRect(a)
+            const rb = getRect(b)
+            const dx = Math.max(0, rb.left - ra.right, ra.left - rb.right)
+            const dy = Math.max(0, rb.top - ra.bottom, ra.top - rb.bottom)
+            const gap = Math.hypot(dx, dy)
+            if (gap <= 1.5) {
+              const sa = getStyle(a)
+              const sb = getStyle(b)
+              const leftEl = ra.left <= rb.left ? sa : sb
+              const rightEl = ra.left <= rb.left ? sb : sa
+              if (
+                Number.parseFloat(leftEl.borderTopRightRadius) === 0 &&
+                Number.parseFloat(leftEl.borderBottomRightRadius) === 0 &&
+                Number.parseFloat(rightEl.borderTopLeftRadius) === 0 &&
+                Number.parseFloat(rightEl.borderBottomLeftRadius) === 0
+              ) {
+                return true
+              }
+            }
+          }
+          return false
+        }
+
+        const reportedPairs = new Set<string>()
+        for (let i = 0; i < targets.length; i++) {
+          const a = targets[i]!
+          const ra = getRect(a)
+          for (let j = i + 1; j < targets.length; j++) {
+            const b = targets[j]!
+            if (a.contains(b) || b.contains(a)) continue
+            const rb = getRect(b)
+            const dx = Math.max(0, rb.left - ra.right, ra.left - rb.right)
+            if (dx >= 7.5) continue
+            const dy = Math.max(0, rb.top - ra.bottom, ra.top - rb.bottom)
+            if (dy >= 7.5) continue
+            const gap = Math.hypot(dx, dy)
+            if (gap >= 7.5) continue
+            const oneSmall = ra.width < 44 || ra.height < 44 || rb.width < 44 || rb.height < 44
+            if (!oneSmall) continue
+            if (isGroupedPair(a, b)) continue
+            if (isCovered(a) || isCovered(b)) continue
+            const pairKey = `${i}:${j}`
+            if (reportedPairs.has(pairKey)) continue
+            reportedPairs.add(pairKey)
+            const small = ra.width * ra.height <= rb.width * rb.height ? ra : rb
+            const source = sourceOf(a) ?? sourceOf(b)
+            out.push({
+              check: 'tight-targets',
+              ...(source ? { source } : {}),
+              message: `controls ${labelOf(a)} and ${labelOf(b)} are ${Math.round(gap)} px apart and one is ${Math.round(small.width)}x${Math.round(small.height)} px (under 44 px)`,
+              fix: 'add at least 8 px gap between adjacent controls, or enlarge both targets to at least 44x44 px',
+            })
+          }
+        }
+      }
+
+      // 5. tiny-text: readable text rendered under 12 px on a phone.
+      if (flags['tiny-text']) {
+        const seenTiny = new Set<Element>()
+        const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+          const raw = tn.textContent ?? ''
+          if (!/[\p{L}\p{N}]/u.test(raw)) continue
+          const el = tn.parentElement
+          if (!el || seenTiny.has(el)) continue
+          const fs = Number.parseFloat(getStyle(el).fontSize)
+          if (!Number.isFinite(fs) || fs >= 11.9) continue
+          if (el.closest('svg, script, style, noscript, [aria-hidden="true"]')) continue
+          if (isHidden(el) || isInScaledDown(el)) continue
+          seenTiny.add(el)
+          const source = sourceOf(el)
+          const sizeLabel = Number.isInteger(Math.round(fs * 10) / 10) ? Math.round(fs) : fs.toFixed(1)
+          out.push({
+            check: 'tiny-text',
+            ...(source ? { source } : {}),
+            message: `text ${labelOf(el)} is ${sizeLabel} px (under 12 px)`,
+            fix: 'raise font-size to at least 12 px so it stays legible on a phone',
+          })
+        }
+      }
+
+      return out
+    },
+    { flags, crushedBarEnabled: Boolean(opts.crushedBarEnabled) },
+  )

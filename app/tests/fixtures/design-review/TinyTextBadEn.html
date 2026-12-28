@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Tiny Text Bad EN</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root { --bg:#f6f7f9; --card:#ffffff; --fg:#14181f; --muted:#566070; --border:#e1e4ea; }
+[data-theme="dark"] { --bg:#0f1115; --card:#171a21; --fg:#eef1f5; --muted:#9aa3b2; --border:#2a2f3a; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px sans-serif}
+.screen{width:360px;min-height:200px;padding:16px;background:var(--bg);color:var(--fg)}
+.card{padding:12px;background:var(--card);border:1px solid var(--border);border-radius:8px}
+.meta{margin-top:4px;font-size:10px;line-height:14px;color:var(--muted)}
+</style>
+</helmet>
+<div class="screen" dir="ltr" lang="en" data-theme="{{theme}}">
+  <div class="card">
+    <div>Item summary</div>
+    <div class="meta">Updated two hours ago</div>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":360,"height":200}}'>
+class Component extends BoardLogic { renderVals() { return { theme: this.props.theme } } }
+</script>
+</body>
+</html>
