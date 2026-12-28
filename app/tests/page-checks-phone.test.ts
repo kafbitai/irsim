@@ -206,6 +206,37 @@ describe('phone page checks', () => {
     const topRes = await check('CoveredTopBad', 360, 240, ['light'])
     expect(filterLines(topRes.warnings, 'covered-content').length).toBe(1)
     expect(filterLines(topRes.warnings, 'covered-content')[0]).toContain('padding-top')
+
+    const shellRows = Array.from(
+      { length: 8 },
+      (_, i) => `<div style="height:52px;padding:14px 16px">Row ${i + 1}</div>`,
+    ).join('')
+    boards.set(
+      'CoveredShellFixedBad',
+      wrapBoard(
+        `<div style="height:240px;display:flex;flex-direction:column">` +
+          `<main style="flex:1;overflow-y:auto">${shellRows}</main>` +
+          `<div style="position:fixed;left:0;right:0;bottom:0;height:56px;background:#fff">Bar</div>` +
+          `</div>`,
+        { width: 360, height: 240 },
+      ),
+    )
+    const shellBad = await check('CoveredShellFixedBad', 360, 240, ['light'])
+    expect(filterLines(shellBad.warnings, 'covered-content').length).toBe(1)
+    expect(filterLines(shellBad.warnings, 'covered-content')[0]).toContain('Row 8')
+
+    boards.set(
+      'CoveredShellFixedGood',
+      wrapBoard(
+        `<div style="height:240px;display:flex;flex-direction:column">` +
+          `<main style="flex:1;overflow-y:auto;padding-bottom:64px">${shellRows}</main>` +
+          `<div style="position:fixed;left:0;right:0;bottom:0;height:56px;background:#fff">Bar</div>` +
+          `</div>`,
+        { width: 360, height: 240 },
+      ),
+    )
+    const shellGood = await check('CoveredShellFixedGood', 360, 240, ['light'])
+    expect(filterLines(shellGood.warnings, 'covered-content')).toEqual([])
   }, 30_000)
 
   it('reports tight-targets on close small controls and ignores segmented groups and spaced pairs', async () => {
@@ -219,6 +250,22 @@ describe('phone page checks', () => {
       const res = await check(name, 360, 200)
       expect(filterLines(res.warnings, 'tight-targets'), name).toEqual([])
     }
+
+    boards.set(
+      'TightTargetsGroup',
+      wrapBoard(
+        `<div style="display:flex;gap:4px;padding:16px">` +
+          `<button type="button" style="width:36px;height:36px">A</button>` +
+          `<button type="button" style="width:36px;height:36px">B</button>` +
+          `<button type="button" style="width:36px;height:36px">C</button>` +
+          `</div>`,
+        { width: 360, height: 200 },
+      ),
+    )
+    const groupRes = await check('TightTargetsGroup', 360, 200, ['light'])
+    const groupHits = filterLines(groupRes.warnings, 'tight-targets')
+    expect(groupHits.length).toBe(1)
+    expect(groupHits[0]).toContain('group of 3 controls')
 
     boards.set(
       'TightTargetsLarge',
@@ -246,6 +293,22 @@ describe('phone page checks', () => {
       const res = await check(name, 360, 200)
       expect(filterLines(res.notes, 'tiny-text'), name).toEqual([])
     }
+
+    boards.set(
+      'TinyTextGrouped',
+      wrapBoard(
+        `<div style="padding:16px">` +
+          `<span style="font-size:10px">One</span>` +
+          `<span style="font-size:10px">Two</span>` +
+          `<span style="font-size:10px">Three</span>` +
+          `</div>`,
+        { width: 360, height: 200 },
+      ),
+    )
+    const groupedRes = await check('TinyTextGrouped', 360, 200, ['light'])
+    const groupedHits = filterLines(groupedRes.notes, 'tiny-text')
+    expect(groupedHits.length).toBe(1)
+    expect(groupedHits[0]).toContain('3 texts')
   }, 30_000)
 
   it('skips all phone checks on boards wider than 430 px', async () => {

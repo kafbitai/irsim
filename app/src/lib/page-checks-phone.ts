@@ -351,6 +351,32 @@ export const runPhoneChecks = (
           return document.scrollingElement || document.documentElement
         }
 
+        const docScroller = document.scrollingElement || document.documentElement
+        const docMaxScroll = Math.max(0, Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - frameH)
+        const fixedBarScroller = (barEl: Element, barRect: DOMRect): Element => {
+          if (docMaxScroll > 1) return docScroller
+          let best: Element | null = null
+          let bestArea = 0
+          if (allEls) {
+            for (const cand of allEls) {
+              if (cand === barEl || barEl.contains(cand)) continue
+              const oy = getStyle(cand).overflowY
+              if (oy !== 'auto' && oy !== 'scroll') continue
+              if (cand.scrollHeight <= cand.clientHeight + 1) continue
+              if (isHidden(cand) || isInScaledDown(cand)) continue
+              const cr = getRect(cand)
+              const ox = Math.min(cr.right, barRect.right) - Math.max(cr.left, barRect.left)
+              if (ox <= 4) continue
+              const area = cr.width * cr.height
+              if (area > bestArea) {
+                bestArea = area
+                best = cand
+              }
+            }
+          }
+          return best ?? docScroller
+        }
+
         const CONTENT_CTRL_SEL =
           'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="link"], [role="tab"]'
 
@@ -363,9 +389,8 @@ export const runPhoneChecks = (
           const nearTop = r.top <= 16 && r.bottom <= frameH * 0.45
           const nearBottom = r.bottom >= frameH - 16 && r.top >= frameH * 0.55
           if (!nearTop && !nearBottom) continue
-          // Sticky bars inside an overflow scroller cover that scroller; fixed bars cover the document scroller.
-          const scroller =
-            s.position === 'sticky' ? scrollerOf(el) : (document.scrollingElement || document.documentElement)
+          // Sticky bars cover their nearest scrolling ancestor; fixed bars cover the document or, in an app shell, the largest overlapping scroller.
+          const scroller = s.position === 'sticky' ? scrollerOf(el) : fixedBarScroller(el, r)
           bars.push({ el, pos: nearTop ? 'top' : 'bottom', rect: r, scroller })
         }
 
@@ -490,7 +515,7 @@ export const runPhoneChecks = (
           return false
         }
 
-        const reportedPairs = new Set<string>()
+        const tightPairs: Array<{ i: number; j: number; gap: number; small: DOMRect }> = []
         for (let i = 0; i < targets.length; i++) {
           const a = targets[i]!
           const ra = getRect(a)
@@ -508,24 +533,75 @@ export const runPhoneChecks = (
             if (!oneSmall) continue
             if (isGroupedPair(a, b)) continue
             if (isCovered(a) || isCovered(b)) continue
-            const pairKey = `${i}:${j}`
-            if (reportedPairs.has(pairKey)) continue
-            reportedPairs.add(pairKey)
             const small = ra.width * ra.height <= rb.width * rb.height ? ra : rb
+            tightPairs.push({ i, j, gap, small })
+          }
+        }
+
+        if (tightPairs.length > 0) {
+          const parent = new Map<number, number>()
+          const find = (x: number): number => {
+            let root = x
+            while (parent.has(root) && parent.get(root) !== root) root = parent.get(root)!
+            let cur = x
+            while (parent.has(cur) && parent.get(cur) !== root) {
+              const next = parent.get(cur)!
+              parent.set(cur, root)
+              cur = next
+            }
+            return root
+          }
+          const union = (x: number, y: number): void => {
+            const rx = find(x)
+            const ry = find(y)
+            if (rx !== ry) parent.set(ry, rx)
+          }
+          for (const p of tightPairs) {
+            if (!parent.has(p.i)) parent.set(p.i, p.i)
+            if (!parent.has(p.j)) parent.set(p.j, p.j)
+            union(p.i, p.j)
+          }
+
+          const groups = new Map<
+            number,
+            { members: Set<number>; firstA: number; firstB: number; minGap: number; small: DOMRect }
+          >()
+          for (const p of tightPairs) {
+            const root = find(p.i)
+            let g = groups.get(root)
+            if (!g) {
+              g = { members: new Set(), firstA: p.i, firstB: p.j, minGap: p.gap, small: p.small }
+              groups.set(root, g)
+            }
+            g.members.add(p.i)
+            g.members.add(p.j)
+            if (p.gap < g.minGap) g.minGap = p.gap
+            if (p.small.width * p.small.height < g.small.width * g.small.height) g.small = p.small
+          }
+
+          for (const g of groups.values()) {
+            const a = targets[g.firstA]!
+            const b = targets[g.firstB]!
             const source = sourceOf(a) ?? sourceOf(b)
+            const sizeText = `${Math.round(g.small.width)}x${Math.round(g.small.height)} px`
+            const message =
+              g.members.size === 2
+                ? `controls ${labelOf(a)} and ${labelOf(b)} are ${Math.round(g.minGap)} px apart and one is ${sizeText} (under 44 px)`
+                : `group of ${g.members.size} controls (including ${labelOf(a)} and ${labelOf(b)}) has gaps down to ${Math.round(g.minGap)} px and a control is ${sizeText} (under 44 px)`
             out.push({
               check: 'tight-targets',
               ...(source ? { source } : {}),
-              message: `controls ${labelOf(a)} and ${labelOf(b)} are ${Math.round(gap)} px apart and one is ${Math.round(small.width)}x${Math.round(small.height)} px (under 44 px)`,
+              message,
               fix: 'add at least 8 px gap between adjacent controls, or enlarge both targets to at least 44x44 px',
             })
           }
         }
       }
 
-      // 5. tiny-text: readable text rendered under 12 px on a phone.
+      // 5. tiny-text: readable text rendered under 12 px on a phone, grouped by font size per board.
       if (flags['tiny-text']) {
         const seenTiny = new Set<Element>()
+        const bySize = new Map<string, { count: number; firstEl: Element; sample: string; sizeLabel: string }>()
         const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
         for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
           const raw = tn.textContent ?? ''
@@ -537,12 +613,24 @@ export const runPhoneChecks = (
           if (el.closest('svg, script, style, noscript, [aria-hidden="true"]')) continue
           if (isHidden(el) || isInScaledDown(el)) continue
           seenTiny.add(el)
-          const source = sourceOf(el)
-          const sizeLabel = Number.isInteger(Math.round(fs * 10) / 10) ? Math.round(fs) : fs.toFixed(1)
+          const sizeLabel = Number.isInteger(Math.round(fs * 10) / 10) ? String(Math.round(fs)) : fs.toFixed(1)
+          const existing = bySize.get(sizeLabel)
+          if (existing) {
+            existing.count += 1
+          } else {
+            bySize.set(sizeLabel, { count: 1, firstEl: el, sample: labelOf(el), sizeLabel })
+          }
+        }
+        for (const group of bySize.values()) {
+          const source = sourceOf(group.firstEl)
+          const message =
+            group.count === 1
+              ? `text ${group.sample} is ${group.sizeLabel} px (under 12 px)`
+              : `${group.count} texts (including ${group.sample}) are ${group.sizeLabel} px (under 12 px)`
           out.push({
             check: 'tiny-text',
             ...(source ? { source } : {}),
-            message: `text ${labelOf(el)} is ${sizeLabel} px (under 12 px)`,
+            message,
             fix: 'raise font-size to at least 12 px so it stays legible on a phone',
           })
         }
