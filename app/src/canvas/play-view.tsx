@@ -263,6 +263,10 @@ export function PlayView({
   const commentOff = serverDown && !commenting
   const setComment = (on: boolean) => {
     if (on && serverDown) return
+    if (on) {
+      setPinchActive(false)
+      setPinchScale(1)
+    }
     setCommenting(on)
     setSheet(null)
     if (on) setPanelOpen(true)

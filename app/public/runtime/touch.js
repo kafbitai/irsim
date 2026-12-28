@@ -194,8 +194,9 @@ const fireMultiTouch = (target, type, points, active) => {
 const fireTouch = (target, type, x, y, active) =>
   fireMultiTouch(target, type, [{ x, y }], active)
 
-/** @param {Document} doc */
-const hasDirtyTextField = (doc) => {
+/** @param {Document} doc @param {Set<Element>} [dirtyEditables] */
+const hasDirtyTextField = (doc, dirtyEditables) => {
+  if (dirtyEditables && dirtyEditables.size > 0) return true
   for (const el of doc.querySelectorAll('input, textarea')) {
     if (el instanceof HTMLTextAreaElement && el.value !== el.defaultValue) return true
     if (
@@ -358,16 +359,20 @@ const attachTouch = (options) => {
   doc.body.appendChild(shield)
 
   // Pinch overlay elements (stay in top layer at 1x size even when preview content is zoomed).
+  // Wrap the SVG in a div because SVGElement does not implement showPopover().
+  const pinchLineHost = doc.createElement('div')
+  pinchLineHost.setAttribute('aria-hidden', 'true')
+  pinchLineHost.setAttribute('data-irsim-pinch-line', '')
+  pinchLineHost.style.cssText = PINCH_LINE
   const pinchSvg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  pinchSvg.setAttribute('aria-hidden', 'true')
-  pinchSvg.setAttribute('data-irsim-pinch-line', '')
-  pinchSvg.style.cssText = PINCH_LINE
+  pinchSvg.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none'
   const pinchLine = doc.createElementNS('http://www.w3.org/2000/svg', 'line')
   pinchLine.setAttribute('stroke', '#2563eb')
   pinchLine.setAttribute('stroke-width', '2')
   pinchLine.setAttribute('stroke-dasharray', '5 5')
   pinchSvg.appendChild(pinchLine)
-  doc.body.appendChild(pinchSvg)
+  pinchLineHost.appendChild(pinchSvg)
+  doc.body.appendChild(pinchLineHost)
 
   const pt1 = doc.createElement('div')
   pt1.setAttribute('aria-label', 'Touch point 1')
@@ -424,12 +429,12 @@ const attachTouch = (options) => {
 
   const updatePinchVisuals = (show = pinchMode) => {
     if (!show) {
-      pinchSvg.style.display = 'none'
+      pinchLineHost.style.display = 'none'
       pt1.style.display = 'none'
       pt2.style.display = 'none'
       return
     }
-    pinchSvg.style.display = 'block'
+    pinchLineHost.style.display = 'block'
     pinchLine.setAttribute('x1', String(p1.x))
     pinchLine.setAttribute('y1', String(p1.y))
     pinchLine.setAttribute('x2', String(p2.x))
@@ -477,7 +482,7 @@ const attachTouch = (options) => {
   /** @type {HTMLElement[]} */
   const overlayStack = []
   const isOwnOverlay = (/** @type {EventTarget | null} */ el) =>
-    el === shield || el === dot || el === pt1 || el === pt2 || el === pinchSvg || el === pullInd
+    el === shield || el === dot || el === pt1 || el === pt2 || el === pinchLineHost || el === pinchSvg || el === pullInd
   const isOpenOverlay = (/** @type {Element | null} */ el) => {
     if (!(el instanceof HTMLElement) || !el.isConnected || isOwnOverlay(el)) return false
     try {
@@ -511,7 +516,7 @@ const attachTouch = (options) => {
     const host = topmostOverlay() ?? doc.body
     if (shield.parentNode !== host) host.appendChild(shield)
     if (dot.parentNode !== host) host.appendChild(dot)
-    for (const el of [shield, pinchSvg, pt1, pt2, pullInd, dot]) {
+    for (const el of [shield, pinchLineHost, pt1, pt2, pullInd, dot]) {
       if (typeof el.showPopover !== 'function') continue
       try {
         el.setAttribute('popover', 'manual')
@@ -589,6 +594,15 @@ const attachTouch = (options) => {
       return el
     }
     return doc.body || root
+  }
+
+  /** @type {Set<Element>} */
+  const dirtyEditables = new Set()
+  const onEditableInput = (/** @type {Event} */ event) => {
+    const target = event.target
+    if (target instanceof HTMLElement && target.isContentEditable) {
+      dirtyEditables.add(target)
+    }
   }
 
   // Cut a hole in the fixed shield over a focused text field so caret, selection and keyboard work.
@@ -981,7 +995,7 @@ const attachTouch = (options) => {
         atTop: scrollingEl.scrollTop <= 0,
         overscrollY: rootOverscrollY(doc),
         inNestedScroller: Boolean(g.inNested),
-        hasDirtyField: hasDirtyTextField(doc),
+        hasDirtyField: hasDirtyTextField(doc, dirtyEditables),
       })
       g.pullTriggered = pull.triggered
       if (pull.allowed) {
@@ -1059,7 +1073,7 @@ const attachTouch = (options) => {
             atTop: scrollingEl.scrollTop <= 0,
             overscrollY: rootOverscrollY(doc),
             inNestedScroller: Boolean(g.inNested),
-            hasDirtyField: hasDirtyTextField(doc),
+            hasDirtyField: hasDirtyTextField(doc, dirtyEditables),
           })
           if (pull.allowed) {
             g.mode = 'pull'
@@ -1314,6 +1328,7 @@ const attachTouch = (options) => {
   doc.addEventListener('pointermove', onDocPointer, true)
   doc.addEventListener('focusin', onFocusIn, true)
   doc.addEventListener('focusout', onFocusOut, true)
+  doc.addEventListener('input', onEditableInput, true)
   const onWindowScroll = () => {
     updateCutout()
     if (zoomScale > 1) applyZoomTransform(0, false)
@@ -1335,7 +1350,7 @@ const attachTouch = (options) => {
     root.style.transform = ''
     root.style.transformOrigin = ''
     root.style.transition = ''
-    pinchSvg.remove()
+    pinchLineHost.remove()
     pt1.remove()
     pt2.remove()
     pullInd.remove()
@@ -1346,6 +1361,8 @@ const attachTouch = (options) => {
     doc.removeEventListener('pointermove', onDocPointer, true)
     doc.removeEventListener('focusin', onFocusIn, true)
     doc.removeEventListener('focusout', onFocusOut, true)
+    doc.removeEventListener('input', onEditableInput, true)
+    dirtyEditables.clear()
     window.removeEventListener('scroll', onWindowScroll, true)
     window.removeEventListener('resize', updateCutout)
   }
