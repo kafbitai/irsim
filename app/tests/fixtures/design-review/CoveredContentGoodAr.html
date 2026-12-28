@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Covered Content Good AR</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+:root { --bg:#f6f7f9; --card:#ffffff; --fg:#14181f; --border:#e1e4ea; }
+[data-theme="dark"] { --bg:#0f1115; --card:#171a21; --fg:#eef1f5; --border:#2a2f3a; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px sans-serif}
+.screen{width:360px;min-height:240px;background:var(--bg);color:var(--fg)}
+.list{padding:12px 16px 72px}
+.row{height:48px;display:flex;align-items:center;border-bottom:1px solid var(--border)}
+.bar{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;background:var(--card);border-top:1px solid var(--border)}
+</style>
+</helmet>
+<div class="screen" dir="rtl" lang="ar" data-theme="{{theme}}">
+  <div class="list">
+    <div class="row">السجل الأول</div>
+    <div class="row">السجل الثاني</div>
+    <div class="row">السجل الثالث</div>
+    <div class="row">السجل الرابع</div>
+    <div class="row">السجل الخامس</div>
+    <div class="row">السجل السادس</div>
+  </div>
+  <div class="bar">شريط الإجراءات السفلي</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":360,"height":240}}'>
+class Component extends BoardLogic { renderVals() { return { theme: this.props.theme } } }
+</script>
+</body>
+</html>

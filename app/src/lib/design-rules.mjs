@@ -145,6 +145,31 @@ export const CHECK_DEFAULTS = {
     title: 'Uncongested navigation bars on narrow screens',
     description: 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped, truncated, overlapping, or tightly squeezed controls.',
   },
+  'sideways-scroll': {
+    level: 'warning',
+    title: 'No sideways page scroll on phones',
+    description: 'Keep phone boards (430 px or less) from scrolling sideways; use a marked horizontal scroller for wide strips.',
+  },
+  'wrapped-label': {
+    level: 'warning',
+    title: 'Short labels stay on one line on phones',
+    description: 'Keep 1 to 3 word badge, chip, pill, tab, and button labels on one line without breaking inside a word at 430 px or less.',
+  },
+  'covered-content': {
+    level: 'warning',
+    title: 'Fixed bars leave content reachable on phones',
+    description: 'Give scrollable content enough padding so text and controls can scroll out from under fixed or sticky bars at 430 px or less.',
+  },
+  'tight-targets': {
+    level: 'warning',
+    title: 'Spacing between small touch targets on phones',
+    description: 'Keep controls at least 8 px apart on phones when either target is smaller than 44 px, except segmented controls and joined button groups.',
+  },
+  'tiny-text': {
+    level: 'note',
+    title: 'Readable text size on phones',
+    description: 'Keep readable text at least 12 px on phone boards (430 px or less).',
+  },
 }
 
 /** The starter rules that apply when a project has no `design/rules.json`. */
