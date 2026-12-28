@@ -10,6 +10,7 @@ export const CLUTTER_CHECK_CODES = [
   'accent-count',
   'squeezed-text',
   'ragged-inset',
+  'crushed-bar',
 ] as const
 
 export const MOTION_CHECK_CODE = 'motion-reduced' as const
@@ -51,6 +52,7 @@ export const runClutterChecks = (
           | 'accent-count'
           | 'squeezed-text'
           | 'ragged-inset'
+          | 'crushed-bar'
         source?: string
         message: string
         fix: string
@@ -952,6 +954,137 @@ export const runClutterChecks = (
               break
             }
           }
+        }
+      }
+
+      // crushed-bar: crowded or broken navigation bar, tab bar, or toolbar on narrow screens (<= 430 px).
+      if (flags['crushed-bar'] && frameW <= 430) {
+        const BAR_SEL = 'nav, header, [role="navigation"], [role="tablist"], [role="toolbar"]'
+        const CTRL_SEL = 'a[href], button, [role="tab"], [role="button"], [role="link"]'
+        const range = document.createRange()
+
+        const isMarkedScroller = (el: Element): boolean => {
+          const s = getStyle(el)
+          return s.overflowX === 'auto' || s.overflowX === 'scroll'
+        }
+
+        const countLinesOf = (el: Element): number => {
+          const tops: number[] = []
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (!(tn.textContent ?? '').trim()) continue
+            const pe = tn.parentElement
+            if (!pe || isHidden(pe)) continue
+            range.selectNodeContents(tn)
+            const rects = range.getClientRects()
+            for (let i = 0; i < rects.length; i++) {
+              const rc = rects[i]!
+              if (rc.width <= 1 || rc.height <= 1) continue
+              const midY = rc.top + rc.height / 2
+              if (!tops.some((y) => Math.abs(y - midY) <= Math.max(4, rc.height * 0.45))) {
+                tops.push(midY)
+              }
+            }
+          }
+          return tops.length
+        }
+
+        const hasEllipsisCut = (el: Element): boolean => {
+          const nodes = [el, ...el.querySelectorAll('*')]
+          for (const n of nodes) {
+            if (isHidden(n)) continue
+            const s = getStyle(n)
+            if (
+              s.textOverflow === 'ellipsis' &&
+              (s.overflowX === 'hidden' || s.overflowX === 'clip') &&
+              n.scrollWidth > n.clientWidth + 2
+            ) {
+              return true
+            }
+          }
+          return false
+        }
+
+        const bars = new Set<Element>(document.body.querySelectorAll(BAR_SEL))
+        // Also detect fixed/sticky full-width rows with 3+ controls.
+        for (const el of containerCandidates) {
+          const s = getStyle(el)
+          if (s.position !== 'fixed' && s.position !== 'sticky') continue
+          const r = getRect(el)
+          if (r.width < frameW * 0.85) continue
+          if (el.querySelectorAll(CTRL_SEL).length >= 3) bars.add(el)
+        }
+
+        for (const bar of bars) {
+          if (isHidden(bar) || isInScaledDown(bar)) continue
+          // Skip a bar contained inside another bar already being checked if it shares the same controls.
+          const isScroller = isMarkedScroller(bar) || Boolean([...bar.children].some((c) => isMarkedScroller(c)))
+          const ctrls = [...bar.querySelectorAll(CTRL_SEL)].filter((c) => {
+            if (isHidden(c)) return false
+            // Keep only top-level controls directly serving this bar.
+            const parentCtrl = c.parentElement?.closest(CTRL_SEL)
+            return !parentCtrl || !bar.contains(parentCtrl)
+          })
+          if (ctrls.length < 2) continue
+
+          const barR = getRect(bar)
+          const reasons: string[] = []
+          const textCtrls = ctrls.filter((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim().length > 0)
+
+          // 1. Label wraps to 2+ lines or breaks inside a word.
+          const wrapped = textCtrls.some((c) => countLinesOf(c) >= 2)
+          if (wrapped) reasons.push('a label wraps to 2 or more lines')
+
+          // 2. Label cut with ellipsis.
+          const truncated = textCtrls.some((c) => hasEllipsisCut(c))
+          if (truncated) reasons.push('a label is cut with an ellipsis')
+
+          // 3. Items overlap or row wider than bar without a marked horizontal scroller.
+          let overlapped = false
+          const sorted = [...ctrls].sort((a, b) => getRect(a).left - getRect(b).left)
+          for (let i = 1; i < sorted.length; i++) {
+            const prev = getRect(sorted[i - 1]!)
+            const curr = getRect(sorted[i]!)
+            const oy = Math.min(prev.bottom, curr.bottom) - Math.max(prev.top, curr.top)
+            if (oy > 4 && prev.right - curr.left > 2) {
+              overlapped = true
+              break
+            }
+          }
+          if (overlapped) reasons.push('controls overlap')
+          if (!isScroller && bar.scrollWidth > Math.max(bar.clientWidth, barR.width) + 2) {
+            reasons.push('the row overflows horizontally without scrolling')
+          }
+
+          // 4. Two or more adjacent gaps under 8 px between controls with text.
+          if (textCtrls.length >= 3) {
+            const sortedText = [...textCtrls].sort((a, b) => getRect(a).left - getRect(b).left)
+            let tightGaps = 0
+            for (let i = 1; i < sortedText.length; i++) {
+              const prev = getRect(sortedText[i - 1]!)
+              const curr = getRect(sortedText[i]!)
+              const oy = Math.min(prev.bottom, curr.bottom) - Math.max(prev.top, curr.top)
+              if (oy > 4 && curr.left - prev.right < 8) tightGaps += 1
+            }
+            if (tightGaps >= 2) reasons.push(`${tightGaps} adjacent gaps between labeled controls are under 8 px`)
+          }
+
+          // 5. Control narrower than 44 px with its label squeezed.
+          const squeezedCtrl = textCtrls.some((c) => {
+            const cr = getRect(c)
+            if (cr.width >= 44) return false
+            return countLinesOf(c) >= 2 || hasEllipsisCut(c) || c.scrollWidth > c.clientWidth + 2
+          })
+          if (squeezedCtrl) reasons.push('a control is narrower than 44 px with a squeezed label')
+
+          if (reasons.length === 0) continue
+          const source = sourceOf(bar)
+          out.push({
+            check: 'crushed-bar',
+            ...(source ? { source } : {}),
+            message: `navigation bar is crushed at ${Math.round(frameW)} px: ${reasons.join('; ')}`,
+            fix: 'use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row',
+          })
         }
       }
 

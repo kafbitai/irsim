@@ -68,6 +68,7 @@ class Component extends BoardLogic {
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
 - On a narrow screen, never place a text block beside a wide button in the same row; stack the button below the text at full width.
+- On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars uncongested: use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row so labels do not wrap, truncate, or overlap.
 - Rows in one card start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.
 - A screen used on a phone needs a phone-sized board.
 

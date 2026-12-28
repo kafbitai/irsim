@@ -110,6 +110,7 @@ const CLUTTER_AND_MOTION = new Set([
   'accent-count',
   'squeezed-text',
   'ragged-inset',
+  'crushed-bar',
 ])
 
 const codeOf = (line: string): string => line.split(':')[0] ?? ''
@@ -146,6 +147,13 @@ describe('clutter, spacing, defects and motion page checks', () => {
       'SettingsSwitchRow',
       'IconCardList',
       'RaggedCardList',
+      'CrushedTopBarAr',
+      'CrushedTopBarEn',
+      'CrushedTabBarAr',
+      'CrushedTabBarEn',
+      'ShortTabBar',
+      'ScrollingTabBar',
+      'AppBarTitleIcons',
     ]) {
       add(name, readFileSync(join(REVIEW_DIR, `${name}.html`), 'utf8'))
     }
@@ -469,6 +477,22 @@ describe('clutter, spacing, defects and motion page checks', () => {
 
     const stackedAr = await check('StackedAr', 360, 240, ['light'])
     expect(filterLines(stackedAr.warnings, ['squeezed-text'])).toEqual([])
+  }, 30_000)
+
+  it('reports crushed-bar on narrow Arabic and English bars and stays quiet on clean bars', async () => {
+    for (const name of ['CrushedTopBarAr', 'CrushedTopBarEn', 'CrushedTabBarAr', 'CrushedTabBarEn']) {
+      const res = await check(name, 360, 180)
+      const hits = filterLines(res.warnings, ['crushed-bar'])
+      expect(hits.map(codeOf), name).toEqual(['crushed-bar', 'crushed-bar'])
+      expect(hits[0]).toContain('[light]')
+      expect(hits[1]).toContain('[dark]')
+      expect(hits[0]).toContain('More')
+    }
+
+    for (const name of ['ShortTabBar', 'ScrollingTabBar', 'AppBarTitleIcons']) {
+      const res = await check(name, 360, 180)
+      expect(filterLines(res.warnings, ['crushed-bar']), name).toEqual([])
+    }
   }, 30_000)
 
   it('reports ragged-inset when a row label is shifted without a leading visual and stays quiet with icons', async () => {

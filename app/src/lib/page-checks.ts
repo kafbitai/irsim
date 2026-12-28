@@ -26,6 +26,7 @@ export const PAGE_CHECK_CODES = [
   'accent-count',
   'squeezed-text',
   'ragged-inset',
+  'crushed-bar',
 ] as const
 
 export type PageCheckCode = (typeof PAGE_CHECK_CODES)[number]
@@ -704,6 +705,7 @@ export const runPageChecks = async (
     'accent-count': levels['accent-count'] !== 'off',
     'squeezed-text': levels['squeezed-text'] !== 'off',
     'ragged-inset': levels['ragged-inset'] !== 'off',
+    'crushed-bar': levels['crushed-bar'] !== 'off',
   }
   if (Object.values(clutterFlags).some(Boolean)) {
     findings.push(

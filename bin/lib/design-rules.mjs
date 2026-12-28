@@ -140,6 +140,11 @@ export const CHECK_DEFAULTS = {
     title: 'Consistent row text edge',
     description: 'Align stacked row labels in one card or list on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.',
   },
+  'crushed-bar': {
+    level: 'warning',
+    title: 'Uncongested navigation bars on narrow screens',
+    description: 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped, truncated, overlapping, or tightly squeezed controls.',
+  },
 }
 
 /** The starter rules that apply when a project has no `design/rules.json`. */

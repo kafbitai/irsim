@@ -249,9 +249,10 @@ There is no `irsim check` command. From a shell, use `irsim bridge tool --action
 
 A board passes `check` with no error and no warning. Errors are board runtime errors, page errors, console errors and failed requests. The warnings are an empty board, `layout: the content is ... px are cut off`, which means the board renders larger than its frame, and what the page checks find.
 
-The page checks measure the rendered board: `text-contrast`, `disabled-not-marked`, `control-name`, `tap-size`, `focus-visible`, `text-cut`, `font-count`, `text-spill`, `text-overlap`, `squashed`, `broken-value`, `crowded-item`, `group-spacing`, `uneven-cards`, `highlight-padding`, `squeezed-text`, `motion-reduced` (warnings by default), and `line-end`, `crowded-area`, `accent-count`, `ragged-inset` (notes by default).
+The page checks measure the rendered board: `text-contrast`, `disabled-not-marked`, `control-name`, `tap-size`, `focus-visible`, `text-cut`, `font-count`, `text-spill`, `text-overlap`, `squashed`, `broken-value`, `crowded-item`, `group-spacing`, `uneven-cards`, `highlight-padding`, `squeezed-text`, `crushed-bar`, `motion-reduced` (warnings by default), and `line-end`, `crowded-area`, `accent-count`, `ragged-inset` (notes by default).
 
 - On a narrow screen, never put a text block beside a wide button in one row; stack the button below the text at full width.
+- On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars readable without wrapped, truncated, overlapping, or squeezed controls; use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row.
 - Rows inside one card or list start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.
 - Any screen used on a phone needs a phone-sized board.
 
