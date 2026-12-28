@@ -12,7 +12,7 @@ import { measureBoard } from './measure.js'
 import { parseBoard, prepareSource } from './parse.js'
 import { createPicker } from './pick.js'
 import { createContext, mountBoard } from './render.js'
-import { wheelScrolls } from './scroll.js'
+import { pickScroller, scrollStateOf, wheelScrolls } from './scroll.js'
 import { resetPinchZoom, setPinchMode, setTouch, setTouchPost } from './touch.js'
 
 /** @typedef {import('./env.js').Env} Env */
@@ -146,6 +146,11 @@ const start = async () => {
     }
     post('strings', stats)
     post('ready', { problems, closure: Object.keys(boards) })
+    const initialScroll = Number(new URLSearchParams(location.search).get('scroll'))
+    if (Number.isFinite(initialScroll) && initialScroll > 0) {
+      requestAnimationFrame(() => applyScrollSet(initialScroll, true))
+    }
+    if (deviceScrollOn) syncDeviceScroll(true)
   } catch (error) {
     onError(error, 'boot')
     post('error', { problems, message: String(/** @type {Error} */ (error)?.message ?? error) })
@@ -186,27 +191,147 @@ window.addEventListener('message', (event) => {
  */
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
 
+const findScroller = () => {
+  const root = document.scrollingElement
+  const styleOf = (/** @type {any} */ node) => getComputedStyle(node)
+  return pickScroller(
+    root,
+    document.querySelectorAll('div, main, section, article, aside, ul, ol'),
+    window.innerWidth,
+    window.innerHeight,
+    styleOf,
+  )
+}
+
+/**
+ * @param {number} top
+ * @param {boolean} instant
+ */
+const applyScrollSet = (top, instant) => {
+  const scroller = findScroller()
+  if (!scroller) return
+  const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+  const next = Math.max(0, Math.min(max, top))
+  const behavior = instant ? 'auto' : 'smooth'
+  if (scroller === document.scrollingElement) {
+    window.scrollTo({ top: next, behavior })
+  } else {
+    scroller.scrollTo({ top: next, behavior })
+  }
+  scheduleScrollReport()
+}
+
+/** @type {boolean} */
+let deviceScrollOn = false
+/** @type {Element | null} */
+let observedScroller = null
+/** @type {ResizeObserver | null} */
+let scrollResizeObserver = null
+let scrollReportQueued = false
+
+const reportScrollStateNow = () => {
+  if (!deviceScrollOn) return
+  const scroller = findScroller()
+  if (scroller !== observedScroller) {
+    observedScroller?.removeEventListener('scroll', scheduleScrollReport)
+    observedScroller = scroller
+    if (scroller && scroller !== document.scrollingElement) {
+      scroller.addEventListener('scroll', scheduleScrollReport, { passive: true })
+    }
+    if (scrollResizeObserver && scroller && scroller !== document.documentElement) {
+      scrollResizeObserver.observe(scroller)
+      if (scroller.firstElementChild) scrollResizeObserver.observe(scroller.firstElementChild)
+    }
+  }
+  post('scroll-state', scrollStateOf(scroller, window.innerHeight))
+}
+
+const scheduleScrollReport = () => {
+  if (!deviceScrollOn || scrollReportQueued) return
+  scrollReportQueued = true
+  requestAnimationFrame(() => {
+    scrollReportQueued = false
+    reportScrollStateNow()
+  })
+}
+
+/** @param {boolean} on */
+const syncDeviceScroll = (on) => {
+  deviceScrollOn = on
+  if (!on) {
+    window.removeEventListener('scroll', scheduleScrollReport)
+    observedScroller?.removeEventListener('scroll', scheduleScrollReport)
+    observedScroller = null
+    scrollResizeObserver?.disconnect()
+    scrollResizeObserver = null
+    return
+  }
+  window.addEventListener('scroll', scheduleScrollReport, { passive: true })
+  if (typeof ResizeObserver === 'function' && !scrollResizeObserver) {
+    scrollResizeObserver = new ResizeObserver(scheduleScrollReport)
+    scrollResizeObserver.observe(document.documentElement)
+    if (document.body) scrollResizeObserver.observe(document.body)
+  }
+  reportScrollStateNow()
+}
+
+window.addEventListener('message', (event) => {
+  if (event.source !== parent) return
+  const data = event.data
+  if (data?.type === 'device-scroll') {
+    syncDeviceScroll(data.on === true)
+  } else if (data?.type === 'measure-scroll') {
+    const scroller = findScroller()
+    post('scroll-measured', { ...scrollStateOf(scroller, window.innerHeight), step: data.step })
+  } else if (data?.type === 'scroll-set' && isNumber(data.top)) {
+    applyScrollSet(data.top, data.instant !== false)
+  } else if (data?.type === 'scroll-by') {
+    const scroller = findScroller()
+    if (!scroller) return
+    const unit = data.deltaMode === 1 ? 16 : data.deltaMode === 2 ? window.innerHeight : 1
+    const dx = (isNumber(data.deltaX) ? data.deltaX : 0) * unit
+    const dy = (isNumber(data.deltaY) ? data.deltaY : 0) * unit
+    if (scroller === document.scrollingElement) {
+      window.scrollBy({ left: dx, top: dy, behavior: 'auto' })
+    } else {
+      scroller.scrollBy({ left: dx, top: dy, behavior: 'auto' })
+    }
+    scheduleScrollReport()
+  }
+})
+
 window.addEventListener('message', (event) => {
   if (event.source !== parent || event.data?.type !== 'scroll-to') return
   const { rect, scroll } = event.data
+  const scroller = findScroller()
+  const isDoc = !scroller || scroller === document.scrollingElement
   if (rect && [rect.x, rect.y, rect.width, rect.height].every(isNumber)) {
     const centerX = rect.x + rect.width / 2
     const centerY = rect.y + rect.height / 2
+    const curX = isDoc ? window.scrollX : scroller.scrollLeft
+    const curY = isDoc ? window.scrollY : scroller.scrollTop
+    const viewW = isDoc ? window.innerWidth : scroller.clientWidth
+    const viewH = isDoc ? window.innerHeight : scroller.clientHeight
     const visible =
-      centerX >= window.scrollX &&
-      centerX <= window.scrollX + window.innerWidth &&
-      centerY >= window.scrollY &&
-      centerY <= window.scrollY + window.innerHeight
+      centerX >= curX && centerX <= curX + viewW && centerY >= curY && centerY <= curY + viewH
     if (visible) return
-    window.scrollTo({
-      left: Math.max(0, centerX - window.innerWidth / 2),
-      top: Math.max(0, centerY - window.innerHeight / 2),
-      behavior: 'smooth',
-    })
+    const targetLeft = Math.max(0, centerX - viewW / 2)
+    const targetTop = Math.max(0, centerY - viewH / 2)
+    if (isDoc) {
+      window.scrollTo({ left: targetLeft, top: targetTop, behavior: 'smooth' })
+    } else {
+      scroller.scrollTo({ left: targetLeft, top: targetTop, behavior: 'smooth' })
+    }
+    scheduleScrollReport()
     return
   }
   if (scroll && isNumber(scroll.x) && isNumber(scroll.y)) {
-    window.scrollTo({ left: scroll.x, top: scroll.y, behavior: 'smooth' })
+    if (isDoc) {
+      window.scrollTo({ left: scroll.x, top: scroll.y, behavior: 'smooth' })
+    } else {
+      scroller.scrollTo({ left: scroll.x, top: scroll.y, behavior: 'smooth' })
+    }
+    scheduleScrollReport()
   }
 })
 window.addEventListener('keydown', (event) => event.key === 'Escape' && post('escape'))
