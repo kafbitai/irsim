@@ -122,7 +122,7 @@ uses `ready` to stop the loading skeleton and `strings` to fill the coverage pan
 A board is code, and it may come from someone else. The canvas shows it in a frame with `sandbox="allow-scripts"` and without `allow-same-origin`, and `/b/<Board>` answers with a `Content-Security-Policy: sandbox` header, so a board has an origin of its own in a frame, in a tab and in a check.
 
 - A board cannot read the canvas, its storage or the source of other boards, and it cannot call the API. `src/proxy.ts` refuses requests from the origin `null` and from other websites.
-- The canvas and a board talk through messages only. The canvas sends `comment-mode`, `pick-look`, `touch`, `measure`, `scroll-to` and `storage`, and accepts a message only from the window of one of its frames.
+- The canvas and a board talk through messages only. The canvas sends `comment-mode`, `pick-look`, `touch`, `pinch-mode`, `pinch-reset`, `measure`, `scroll-to` and `storage`, and accepts a message only from the window of one of its frames.
 - `design_canvas check` sends `set-theme` with `light` or `dark`. The runtime mounts the board again in that theme and answers `theme-set`.
 - `localStorage` and `sessionStorage` work as before for the board. `runtime/prelude.js` keeps the values, the canvas saves them in one entry that all boards share, and `document.cookie` and storage in a board opened in its own tab last until it closes. There is no IndexedDB.
 - Files of `shared/` can be loaded as modules, fonts and with `fetch`. An SVG file used with `<use href="./shared/icons.svg#name">` does not load, because the browser allows it only from the same origin: put the symbol in the board.
@@ -223,12 +223,23 @@ and turn desktop mouse input into phone-like gestures:
     `prefers-reduced-motion: reduce`, momentum and glow are disabled.
   - Long press (500 ms) dispatches `contextmenu` without a click. Two taps within 300 ms also
     dispatch `dblclick`.
+  - Pinch zoom (via the Pinch button or Alt+drag) places two contact points, dispatches two
+    pointer events (`pointerId: 1` and `2`) and a two-touch `TouchEvent`, respects
+    `preventDefault()` and CSS `touch-action` without `pinch-zoom`, ignores
+    `user-scalable=no`, and scales `document.documentElement` between 100% and 400% around the
+    midpoint while keeping pinch handles unscaled in the top layer. Dragging while zoomed pans.
+  - Pull to refresh drags down at the top of the root scroller, shows the indicator, and posts
+    `pull-refresh` past 80 px to reload only the preview iframe. It is disabled for
+    `overscroll-behavior-y: contain|none`, inside nested scrollers, in comment mode, and when a
+    text field has unsaved edits.
   - Real touch input (`pointerType: "touch"`) drops the shield so native touch goes straight through.
   - Comment mode passes `drag: false` so `pick.js` keeps receiving real pointer and mouse events.
 - **Not simulated:**
   - Media queries `(hover: none)` and `(pointer: coarse)` still report the host desktop browser.
   - `navigator.userAgent` and `devicePixelRatio` are unchanged.
   - Synthetic pointer, touch and mouse events have `isTrusted: false`.
+  - Pinch zoom uses CSS `transform` rather than native browser zoom, so `window.visualViewport.scale`
+    remains `1` and `position: fixed` board elements scale with the document.
 
 ## Limits, deliberately
 

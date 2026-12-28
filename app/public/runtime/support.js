@@ -13,7 +13,7 @@ import { parseBoard, prepareSource } from './parse.js'
 import { createPicker } from './pick.js'
 import { createContext, mountBoard } from './render.js'
 import { wheelScrolls } from './scroll.js'
-import { setTouch } from './touch.js'
+import { resetPinchZoom, setPinchMode, setTouch, setTouchPost } from './touch.js'
 
 /** @typedef {import('./env.js').Env} Env */
 /** @typedef {import('./parse.js').Board} Board */
@@ -154,6 +154,7 @@ const start = async () => {
 
 installCaptureTracking(window)
 installLinks(document, post)
+setTouchPost(post)
 const picker = createPicker(post)
 const forwardInput = createInputForwarding(post)
 let forwarding = false
@@ -167,6 +168,8 @@ window.addEventListener('message', (event) => {
     picker.setOn(on)
   } else if (data?.type === 'pick-look') picker.setLook(data)
   else if (data?.type === 'touch') setTouch(data.on === true, data.drag === true)
+  else if (data?.type === 'pinch-mode') setPinchMode(data.on === true)
+  else if (data?.type === 'pinch-reset') resetPinchZoom()
   else if (data?.type === 'measure') post('measured', measureBoard())
   else if (data?.type === 'set-theme' && (data.theme === 'light' || data.theme === 'dark')) {
     try {

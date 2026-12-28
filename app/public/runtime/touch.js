@@ -2,6 +2,7 @@
 import { hasRoom } from './scroll.js'
 import {
   accumulateScroll,
+  allowsPinchZoom,
   allowsScroll,
   computeVelocity,
   edgeFor,
@@ -11,10 +12,14 @@ import {
   LONG_PRESS_MS,
   lockAxis,
   MIN_VELOCITY,
+  panWithOverflow,
   pastThreshold,
+  pinchZoom,
   pruneSamples,
+  pullRefreshDecision,
   stepMomentum,
   tapActions,
+  zoomTranslate,
 } from './touch-physics.js'
 
 const TEXT_FIELD = 'input, textarea, [contenteditable=""], [contenteditable="true"]'
@@ -118,17 +123,19 @@ const styleOf = (node) => {
  * @param {number} x
  * @param {number} y
  * @param {boolean} pressed
+ * @param {number} [pointerId]
+ * @param {boolean} [isPrimary]
  * @returns {boolean} true if not prevented
  */
-const firePointer = (target, type, x, y, pressed) => {
+const firePointer = (target, type, x, y, pressed, pointerId = 1, isPrimary = true) => {
   if (typeof PointerEvent !== 'function') return true
   const event = new PointerEvent(type, {
     bubbles: true,
     cancelable: type !== 'pointercancel',
     composed: true,
-    pointerId: 1,
+    pointerId,
     pointerType: 'touch',
-    isPrimary: true,
+    isPrimary,
     clientX: x,
     clientY: y,
     screenX: x,
@@ -142,36 +149,119 @@ const firePointer = (target, type, x, y, pressed) => {
 /**
  * @param {Element} target
  * @param {string} type
- * @param {number} x
- * @param {number} y
+ * @param {{ x: number, y: number }[]} points
  * @param {boolean} active
  * @returns {boolean} true if not prevented
  */
-const fireTouch = (target, type, x, y, active) => {
+const fireMultiTouch = (target, type, points, active) => {
   if (typeof Touch !== 'function' || typeof TouchEvent !== 'function') return true
   try {
-    const touch = new Touch({
-      identifier: 1,
-      target,
-      clientX: x,
-      clientY: y,
-      pageX: x + window.scrollX,
-      pageY: y + window.scrollY,
-      screenX: x,
-      screenY: y,
-    })
+    const list = points.map(
+      (pt, i) =>
+        new Touch({
+          identifier: i + 1,
+          target,
+          clientX: pt.x,
+          clientY: pt.y,
+          pageX: pt.x + window.scrollX,
+          pageY: pt.y + window.scrollY,
+          screenX: pt.x,
+          screenY: pt.y,
+        }),
+    )
     const event = new TouchEvent(type, {
       bubbles: true,
       cancelable: type !== 'touchcancel',
       composed: true,
-      touches: active ? [touch] : [],
-      targetTouches: active ? [touch] : [],
-      changedTouches: [touch],
+      touches: active ? list : [],
+      targetTouches: active ? list : [],
+      changedTouches: list,
     })
     return target.dispatchEvent(event)
   } catch {
     return true
   }
+}
+
+/**
+ * @param {Element} target
+ * @param {string} type
+ * @param {number} x
+ * @param {number} y
+ * @param {boolean} active
+ * @returns {boolean} true if not prevented
+ */
+const fireTouch = (target, type, x, y, active) =>
+  fireMultiTouch(target, type, [{ x, y }], active)
+
+/** @param {Document} doc @param {Set<Element>} [dirtyEditables] */
+const hasDirtyTextField = (doc, dirtyEditables) => {
+  if (dirtyEditables) {
+    for (const el of dirtyEditables) {
+      if (el.isConnected) return true
+      dirtyEditables.delete(el)
+    }
+  }
+  for (const el of doc.querySelectorAll('input, textarea')) {
+    if (el instanceof HTMLTextAreaElement && el.value !== el.defaultValue) return true
+    if (
+      el instanceof HTMLInputElement &&
+      !NON_TEXT_INPUT.has(el.type.toLowerCase()) &&
+      el.value !== el.defaultValue
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+/** @param {Element} target @param {Element} root */
+const isInNestedScroller = (target, root) => {
+  for (let el = target.parentElement; el && el !== root; el = el.parentElement) {
+    const ov = getComputedStyle(el).overflowY
+    if ((ov === 'auto' || ov === 'scroll' || ov === 'overlay') && el.scrollHeight > el.clientHeight) {
+      return true
+    }
+  }
+  return false
+}
+
+/** @param {Document} doc */
+const rootOverscrollY = (doc) => {
+  const htmlOv = getComputedStyle(doc.documentElement).overscrollBehaviorY || ''
+  if (htmlOv === 'contain' || htmlOv === 'none') return htmlOv
+  const bodyOv = doc.body ? getComputedStyle(doc.body).overscrollBehaviorY || '' : ''
+  if (bodyOv === 'contain' || bodyOv === 'none') return bodyOv
+  return htmlOv || bodyOv || 'auto'
+}
+
+const PINCH_PT =
+  'position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;width:32px;height:32px;box-sizing:border-box;border:2px solid #ffffff;box-shadow:0 0 0 1.5px #2563eb,0 2px 6px rgba(20,22,26,0.28);border-radius:50%;background:#2563eb;color:#ffffff;font:700 12px/1 system-ui,sans-serif;display:none;place-items:center;transform:translate(-50%,-50%);pointer-events:none;z-index:2147483647'
+
+const PINCH_LINE =
+  'position:fixed;inset:0;width:100vw;height:100vh;margin:0;padding:0;border:0;background:transparent;pointer-events:none;display:none;z-index:2147483646'
+
+const PULL_INDICATOR =
+  'position:fixed;inset:auto;left:50%;top:12px;margin:0;padding:6px 12px;border:1px solid #e4e4e0;border-radius:9999px;background:#ffffff;color:#14161a;font:500 12px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(20,22,26,0.12);transform:translate(-50%,-16px);opacity:0;pointer-events:none;display:none;align-items:center;gap:6px;z-index:2147483647;transition:opacity 120ms ease,transform 160ms ease'
+
+/** @type {(type: string, details?: unknown) => void} */
+let postFn = () => {}
+
+/** @param {(type: string, details?: unknown) => void} fn */
+export const setTouchPost = (fn) => {
+  postFn = fn
+}
+
+/** @type {{ setPinchMode: (on: boolean) => void, resetPinch: () => void } | null} */
+let activeApi = null
+
+/** @param {boolean} on */
+export const setPinchMode = (on) => {
+  activeApi?.setPinchMode(on)
+}
+
+export const resetPinchZoom = () => {
+  activeApi?.resetPinch()
 }
 
 /**
@@ -273,12 +363,131 @@ const attachTouch = (options) => {
   shield.style.cssText = SHIELD
   doc.body.appendChild(shield)
 
+  // Pinch overlay elements (stay in top layer at 1x size even when preview content is zoomed).
+  // Wrap the SVG in a div because SVGElement does not implement showPopover().
+  const pinchLineHost = doc.createElement('div')
+  pinchLineHost.setAttribute('aria-hidden', 'true')
+  pinchLineHost.setAttribute('data-irsim-pinch-line', '')
+  pinchLineHost.style.cssText = PINCH_LINE
+  const pinchSvg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  pinchSvg.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none'
+  const pinchLine = doc.createElementNS('http://www.w3.org/2000/svg', 'line')
+  pinchLine.setAttribute('stroke', '#2563eb')
+  pinchLine.setAttribute('stroke-width', '2')
+  pinchLine.setAttribute('stroke-dasharray', '5 5')
+  pinchSvg.appendChild(pinchLine)
+  pinchLineHost.appendChild(pinchSvg)
+  doc.body.appendChild(pinchLineHost)
+
+  const pt1 = doc.createElement('div')
+  pt1.setAttribute('aria-label', 'Touch point 1')
+  pt1.setAttribute('data-irsim-pinch-point', '1')
+  pt1.style.cssText = PINCH_PT
+  pt1.textContent = '1'
+  doc.body.appendChild(pt1)
+
+  const pt2 = doc.createElement('div')
+  pt2.setAttribute('aria-label', 'Touch point 2')
+  pt2.setAttribute('data-irsim-pinch-point', '2')
+  pt2.style.cssText = PINCH_PT
+  pt2.textContent = '2'
+  doc.body.appendChild(pt2)
+
+  const pullInd = doc.createElement('div')
+  pullInd.setAttribute('role', 'status')
+  pullInd.setAttribute('data-irsim-pull-indicator', '')
+  pullInd.style.cssText = PULL_INDICATOR
+  pullInd.textContent = 'Pull to refresh'
+  doc.body.appendChild(pullInd)
+
+  let pinchMode = false
+  let zoomScale = 1
+  let panX = 0
+  let panY = 0
+  let p1 = { x: 130, y: 440 }
+  let p2 = { x: 260, y: 310 }
+
+  const applyZoomTransform = (pullOffset = 0, spring = false) => {
+    if (zoomScale <= 1 && pullOffset === 0) {
+      root.style.transform = ''
+      root.style.transformOrigin = ''
+      root.style.transition = spring ? 'transform 180ms ease-out' : ''
+      if (spring) setTimeout(() => { if (zoomScale <= 1) root.style.transition = '' }, 200)
+      return
+    }
+    root.style.transition = spring ? 'transform 180ms ease-out' : ''
+    root.style.transformOrigin = '0 0'
+    const parts = []
+    if (pullOffset !== 0) parts.push(`translateY(${pullOffset}px)`)
+    if (zoomScale > 1) {
+      const { tx, ty } = zoomTranslate({
+        panX,
+        panY,
+        scale: zoomScale,
+        scrollX: window.scrollX,
+        scrollY: window.scrollY,
+      })
+      parts.push(`translate3d(${tx}px, ${ty}px, 0) scale(${zoomScale})`)
+    }
+    root.style.transform = parts.join(' ')
+  }
+
+  const updatePinchVisuals = (show = pinchMode) => {
+    if (!show) {
+      pinchLineHost.style.display = 'none'
+      pt1.style.display = 'none'
+      pt2.style.display = 'none'
+      return
+    }
+    pinchLineHost.style.display = 'block'
+    pinchLine.setAttribute('x1', String(p1.x))
+    pinchLine.setAttribute('y1', String(p1.y))
+    pinchLine.setAttribute('x2', String(p2.x))
+    pinchLine.setAttribute('y2', String(p2.y))
+    pt1.style.display = 'grid'
+    pt1.style.left = `${p1.x}px`
+    pt1.style.top = `${p1.y}px`
+    pt2.style.display = 'grid'
+    pt2.style.left = `${p2.x}px`
+    pt2.style.top = `${p2.y}px`
+  }
+
+  const emitPinchState = () => {
+    postFn('pinch-state', { active: pinchMode, scale: zoomScale })
+  }
+
+  const setLocalPinchMode = (/** @type {boolean} */ on) => {
+    pinchMode = on
+    if (on) {
+      const w = window.innerWidth
+      const h = window.innerHeight
+      p1 = { x: Math.round(w * 0.34), y: Math.round(h * 0.56) }
+      p2 = { x: Math.round(w * 0.66), y: Math.round(h * 0.38) }
+    }
+    updatePinchVisuals(on)
+    emitPinchState()
+  }
+
+  const resetLocalPinch = () => {
+    zoomScale = 1
+    panX = 0
+    panY = 0
+    applyZoomTransform(0, false)
+    emitPinchState()
+  }
+
+  activeApi = {
+    setPinchMode: setLocalPinchMode,
+    resetPinch: resetLocalPinch,
+  }
+
   // Track open popovers and modal dialogs so shield and dot live inside the topmost one.
   // Top-layer popover promotion keeps them immune to transform, overflow and contain clipping,
   // while DOM placement keeps real presses inside the overlay (no premature light-dismiss or inert).
   /** @type {HTMLElement[]} */
   const overlayStack = []
-  const isOwnOverlay = (/** @type {EventTarget | null} */ el) => el === shield || el === dot
+  const isOwnOverlay = (/** @type {EventTarget | null} */ el) =>
+    el === shield || el === dot || el === pt1 || el === pt2 || el === pinchLineHost || el === pinchSvg || el === pullInd
   const isOpenOverlay = (/** @type {Element | null} */ el) => {
     if (!(el instanceof HTMLElement) || !el.isConnected || isOwnOverlay(el)) return false
     try {
@@ -312,7 +521,7 @@ const attachTouch = (options) => {
     const host = topmostOverlay() ?? doc.body
     if (shield.parentNode !== host) host.appendChild(shield)
     if (dot.parentNode !== host) host.appendChild(dot)
-    for (const el of [shield, dot]) {
+    for (const el of [shield, pinchLineHost, pt1, pt2, pullInd, dot]) {
       if (typeof el.showPopover !== 'function') continue
       try {
         el.setAttribute('popover', 'manual')
@@ -386,10 +595,19 @@ const attachTouch = (options) => {
   const targetAt = (x, y) => {
     const stack = doc.elementsFromPoint(x, y)
     for (const el of stack) {
-      if (el === shield || el === dot || glowSet.has(el)) continue
+      if (isOwnOverlay(el) || glowSet.has(el)) continue
       return el
     }
     return doc.body || root
+  }
+
+  /** @type {Set<Element>} */
+  const dirtyEditables = new Set()
+  const onEditableInput = (/** @type {Event} */ event) => {
+    const target = event.target
+    if (target instanceof HTMLElement && target.isContentEditable) {
+      dirtyEditables.add(target)
+    }
   }
 
   // Cut a hole in the fixed shield over a focused text field so caret, selection and keyboard work.
@@ -507,13 +725,22 @@ const attachTouch = (options) => {
    *   target: Element,
    *   pointerDownPrevented: boolean,
    *   touchStartPrevented: boolean,
-   *   mode: 'pending' | 'scroll' | 'board',
+   *   mode: 'pending' | 'scroll' | 'board' | 'pinch' | 'pan' | 'pull',
    *   axis: 'x' | 'y' | null,
    *   scroller: Element | null,
    *   samples: import('./touch-physics.js').VelocitySample[],
    *   longPressed: boolean,
    *   stoppedMomentum: boolean,
    *   isRange: boolean,
+   *   pinchHandle?: 1 | 2 | 'alt',
+   *   pinchBoardHandled?: boolean,
+   *   pinchStartDist?: number,
+   *   pinchStartScale?: number,
+   *   pinchStartPan?: { x: number, y: number },
+   *   pinchStartMid?: { x: number, y: number },
+   *   pinchCenter?: { x: number, y: number },
+   *   pullTriggered?: boolean,
+   *   inNested?: boolean,
    * }} Gesture
    */
   /** @type {Gesture | null} */
@@ -589,8 +816,60 @@ const attachTouch = (options) => {
       return
     }
 
+    // Check pinch handle drag (in pinch mode) or Alt+drag pinch anywhere.
+    /** @type {1 | 2 | 'alt' | null} */
+    let pinchHandle = null
+    if (pinchMode) {
+      const d1 = Math.hypot(event.clientX - p1.x, event.clientY - p1.y)
+      const d2 = Math.hypot(event.clientX - p2.x, event.clientY - p2.y)
+      if (d1 <= 26) pinchHandle = 1
+      else if (d2 <= 26) pinchHandle = 2
+    }
+    if (!pinchHandle && event.altKey) {
+      pinchHandle = 'alt'
+      const cx = Math.round(window.innerWidth / 2)
+      const cy = Math.round(window.innerHeight / 2)
+      p1 = { x: event.clientX, y: event.clientY }
+      p2 = { x: cx * 2 - event.clientX, y: cy * 2 - event.clientY }
+      updatePinchVisuals(true)
+    }
+
+    if (pinchHandle) {
+      const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }
+      const pinchTarget = targetAt(mid.x, mid.y)
+      firePointer(pinchTarget, 'pointerdown', p1.x, p1.y, true, 1, true)
+      firePointer(pinchTarget, 'pointerdown', p2.x, p2.y, true, 2, false)
+      const tMultiOk = fireMultiTouch(pinchTarget, 'touchstart', [p1, p2], true)
+      const canZoom = tMultiOk && allowsPinchZoom(touchActionsOf(pinchTarget))
+      gesture = {
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        target: pinchTarget,
+        pointerDownPrevented: false,
+        touchStartPrevented: !tMultiOk,
+        mode: 'pinch',
+        axis: null,
+        scroller: null,
+        samples: [],
+        longPressed: false,
+        stoppedMomentum,
+        isRange: false,
+        pinchHandle,
+        pinchBoardHandled: !canZoom,
+        pinchStartDist: Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        pinchStartScale: zoomScale,
+        pinchStartPan: { x: panX, y: panY },
+        pinchStartMid: mid,
+        pinchCenter: mid,
+      }
+      return
+    }
+
     const pOk = firePointer(target, 'pointerdown', event.clientX, event.clientY, true)
     const tOk = fireTouch(target, 'touchstart', event.clientX, event.clientY, true)
+    const scrollingEl = doc.scrollingElement || root
 
     gesture = {
       startX: event.clientX,
@@ -607,6 +886,7 @@ const attachTouch = (options) => {
       longPressed: false,
       stoppedMomentum,
       isRange: false,
+      inNested: isInNestedScroller(target, scrollingEl),
     }
 
     clearLongPress()
@@ -644,9 +924,98 @@ const attachTouch = (options) => {
       return
     }
 
+    if (g.mode === 'pinch') {
+      if (g.pinchHandle === 1) {
+        p1 = { x: event.clientX, y: event.clientY }
+      } else if (g.pinchHandle === 2) {
+        p2 = { x: event.clientX, y: event.clientY }
+      } else if (g.pinchHandle === 'alt' && g.pinchCenter) {
+        p1 = { x: event.clientX, y: event.clientY }
+        p2 = { x: g.pinchCenter.x * 2 - event.clientX, y: g.pinchCenter.y * 2 - event.clientY }
+      }
+      updatePinchVisuals(true)
+      firePointer(g.target, 'pointermove', p1.x, p1.y, true, 1, true)
+      firePointer(g.target, 'pointermove', p2.x, p2.y, true, 2, false)
+      const tMultiMoveOk = fireMultiTouch(g.target, 'touchmove', [p1, p2], true)
+      if (!tMultiMoveOk) g.pinchBoardHandled = true
+      if (!g.pinchBoardHandled && g.pinchStartDist && g.pinchStartScale && g.pinchStartPan && g.pinchStartMid) {
+        const curDist = Math.hypot(p2.x - p1.x, p2.y - p1.y)
+        const curMid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }
+        const res = pinchZoom({
+          startDist: g.pinchStartDist,
+          currentDist: curDist,
+          startScale: g.pinchStartScale,
+          startPan: g.pinchStartPan,
+          startMid: g.pinchStartMid,
+          currentMid: curMid,
+          width: window.innerWidth,
+          height: window.innerHeight,
+        })
+        zoomScale = res.scale
+        panX = res.panX
+        panY = res.panY
+        applyZoomTransform(0, false)
+        emitPinchState()
+      }
+      return
+    }
+
+    if (g.mode === 'pan') {
+      const dx = event.clientX - g.lastX
+      const dy = event.clientY - g.lastY
+      g.lastX = event.clientX
+      g.lastY = event.clientY
+      const next = panWithOverflow({
+        panX,
+        panY,
+        dx,
+        dy,
+        scale: zoomScale,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      })
+      panX = next.panX
+      panY = next.panY
+      const scrollingEl = doc.scrollingElement || root
+      if (next.scrollY !== 0) {
+        const sy = findScroller(g.target, scrollingEl, 'y', next.scrollY, (node) => styleOf(/** @type {Element} */ (node)))
+        if (sy) /** @type {Element} */ (sy).scrollBy({ top: next.scrollY, behavior: 'instant' })
+      }
+      if (next.scrollX !== 0) {
+        const sx = findScroller(g.target, scrollingEl, 'x', next.scrollX, (node) => styleOf(/** @type {Element} */ (node)))
+        if (sx) /** @type {Element} */ (sx).scrollBy({ left: next.scrollX, behavior: 'instant' })
+      }
+      applyZoomTransform(0, false)
+      return
+    }
+
     const now = performance.now()
     const totalDx = event.clientX - g.startX
     const totalDy = event.clientY - g.startY
+
+    if (g.mode === 'pull') {
+      const scrollingEl = doc.scrollingElement || root
+      const pull = pullRefreshDecision({
+        dy: totalDy,
+        atTop: scrollingEl.scrollTop <= 0,
+        overscrollY: rootOverscrollY(doc),
+        inNestedScroller: Boolean(g.inNested),
+        hasDirtyField: hasDirtyTextField(doc, dirtyEditables),
+      })
+      g.pullTriggered = pull.triggered
+      if (pull.allowed) {
+        pullInd.style.display = 'inline-flex'
+        pullInd.style.opacity = '1'
+        pullInd.style.transform = `translate(-50%, ${Math.max(0, pull.pull - 24)}px)`
+        pullInd.textContent = pull.triggered ? 'Release to refresh' : 'Pull to refresh'
+        applyZoomTransform(pull.pull, false)
+      } else {
+        pullInd.style.opacity = '0'
+        pullInd.style.display = 'none'
+        applyZoomTransform(0, false)
+      }
+      return
+    }
 
     if (g.mode === 'pending') {
       if (!pastThreshold(totalDx, totalDy)) return
@@ -675,6 +1044,55 @@ const attachTouch = (options) => {
         }
 
         const scrollingEl = doc.scrollingElement || root
+        if (zoomScale > 1) {
+          g.mode = 'pan'
+          g.lastX = event.clientX
+          g.lastY = event.clientY
+          firePointer(g.target, 'pointercancel', event.clientX, event.clientY, false)
+          fireTouch(g.target, 'touchcancel', event.clientX, event.clientY, false)
+          const next = panWithOverflow({
+            panX,
+            panY,
+            dx: totalDx,
+            dy: totalDy,
+            scale: zoomScale,
+            width: window.innerWidth,
+            height: window.innerHeight,
+          })
+          panX = next.panX
+          panY = next.panY
+          if (next.scrollY !== 0) {
+            const sy = findScroller(g.target, scrollingEl, 'y', next.scrollY, (node) => styleOf(/** @type {Element} */ (node)))
+            if (sy) /** @type {Element} */ (sy).scrollBy({ top: next.scrollY, behavior: 'instant' })
+          }
+          if (next.scrollX !== 0) {
+            const sx = findScroller(g.target, scrollingEl, 'x', next.scrollX, (node) => styleOf(/** @type {Element} */ (node)))
+            if (sx) /** @type {Element} */ (sx).scrollBy({ left: next.scrollX, behavior: 'instant' })
+          }
+          applyZoomTransform(0, false)
+          return
+        }
+        if (axis === 'y' && totalDy > 0) {
+          const pull = pullRefreshDecision({
+            dy: totalDy,
+            atTop: scrollingEl.scrollTop <= 0,
+            overscrollY: rootOverscrollY(doc),
+            inNestedScroller: Boolean(g.inNested),
+            hasDirtyField: hasDirtyTextField(doc, dirtyEditables),
+          })
+          if (pull.allowed) {
+            g.mode = 'pull'
+            g.pullTriggered = pull.triggered
+            firePointer(g.target, 'pointercancel', event.clientX, event.clientY, false)
+            fireTouch(g.target, 'touchcancel', event.clientX, event.clientY, false)
+            pullInd.style.display = 'inline-flex'
+            pullInd.style.opacity = '1'
+            pullInd.style.transform = `translate(-50%, ${Math.max(0, pull.pull - 24)}px)`
+            pullInd.textContent = pull.triggered ? 'Release to refresh' : 'Pull to refresh'
+            applyZoomTransform(pull.pull, false)
+            return
+          }
+        }
         const found = findScroller(
           g.target,
           scrollingEl,
@@ -761,6 +1179,24 @@ const attachTouch = (options) => {
       return
     }
 
+    if (g.mode === 'pinch') {
+      firePointer(g.target, 'pointerup', p1.x, p1.y, false, 1, true)
+      firePointer(g.target, 'pointerup', p2.x, p2.y, false, 2, false)
+      fireMultiTouch(g.target, 'touchend', [p1, p2], false)
+      if (g.pinchHandle === 'alt' && !pinchMode) updatePinchVisuals(false)
+      return
+    }
+
+    if (g.mode === 'pan') return
+
+    if (g.mode === 'pull') {
+      pullInd.style.opacity = '0'
+      pullInd.style.display = 'none'
+      applyZoomTransform(0, true)
+      if (g.pullTriggered) postFn('pull-refresh')
+      return
+    }
+
     const now = performance.now()
     if (g.mode === 'scroll' && g.axis) {
       if (g.scroller) {
@@ -822,12 +1258,27 @@ const attachTouch = (options) => {
 
     const currentTap = { t: now, x: event.clientX, y: event.clientY }
     const double = isDoubleTap(lastTap, currentTap)
-    fireMouse(g.target, 'click', event.clientX, event.clientY, double ? 2 : 1)
-    if (double) {
-      fireMouse(g.target, 'dblclick', event.clientX, event.clientY, 2)
-      lastTap = null
+    const tapTarget = g.target
+    const tapX = event.clientX
+    const tapY = event.clientY
+    const dispatchClick = () => {
+      fireMouse(tapTarget, 'click', tapX, tapY, double ? 2 : 1)
+      if (double) {
+        fireMouse(tapTarget, 'dblclick', tapX, tapY, 2)
+      }
+    }
+    if (double) lastTap = null
+    else lastTap = currentTap
+
+    // Opening a popover="auto" synchronously inside pointerup lets the browser light-dismiss it
+    // immediately because the real pointerdown hit the shield outside the popover. Deferring the
+    // synthetic click past pointerup avoids that while keeping focus and showPicker synchronous.
+    const opensPopover =
+      tapTarget.closest('button[popovertarget], input[popovertarget]') !== null
+    if (opensPopover) {
+      setTimeout(dispatchClick, 0)
     } else {
-      lastTap = currentTap
+      dispatchClick()
     }
   }
 
@@ -882,7 +1333,12 @@ const attachTouch = (options) => {
   doc.addEventListener('pointermove', onDocPointer, true)
   doc.addEventListener('focusin', onFocusIn, true)
   doc.addEventListener('focusout', onFocusOut, true)
-  window.addEventListener('scroll', updateCutout, true)
+  doc.addEventListener('input', onEditableInput, true)
+  const onWindowScroll = () => {
+    updateCutout()
+    if (zoomScale > 1) applyZoomTransform(0, false)
+  }
+  window.addEventListener('scroll', onWindowScroll, true)
   window.addEventListener('resize', updateCutout)
 
   return () => {
@@ -895,6 +1351,14 @@ const attachTouch = (options) => {
     shield.removeEventListener('wheel', onShieldWheel)
     doc.removeEventListener('toggle', onToggle, true)
     dialogObserver.disconnect()
+    activeApi = null
+    root.style.transform = ''
+    root.style.transformOrigin = ''
+    root.style.transition = ''
+    pinchLineHost.remove()
+    pt1.remove()
+    pt2.remove()
+    pullInd.remove()
     shield.remove()
     style.remove()
     dot.remove()
@@ -902,7 +1366,9 @@ const attachTouch = (options) => {
     doc.removeEventListener('pointermove', onDocPointer, true)
     doc.removeEventListener('focusin', onFocusIn, true)
     doc.removeEventListener('focusout', onFocusOut, true)
-    window.removeEventListener('scroll', updateCutout, true)
+    doc.removeEventListener('input', onEditableInput, true)
+    dirtyEditables.clear()
+    window.removeEventListener('scroll', onWindowScroll, true)
     window.removeEventListener('resize', updateCutout)
   }
 }
