@@ -229,6 +229,35 @@ export const clampPan = ({ panX, panY, scale, width, height }) => {
 }
 
 /**
+ * Converts viewport-space pan into the document-space translate needed when
+ * `transform-origin: 0 0` is applied to `document.documentElement` while scrolled.
+ * @param {{ panX: number, panY: number, scale: number, scrollX: number, scrollY: number }} state
+ * @returns {{ tx: number, ty: number }}
+ */
+export const zoomTranslate = ({ panX, panY, scale, scrollX, scrollY }) => ({
+  tx: panX - (scale - 1) * scrollX,
+  ty: panY - (scale - 1) * scrollY,
+})
+
+/**
+ * Splits a pan step into the clamped viewport pan and the leftover scroll delta
+ * to pass through to a scroller once the pan limit is reached.
+ * @param {{ panX: number, panY: number, dx: number, dy: number, scale: number, width: number, height: number }} state
+ * @returns {{ panX: number, panY: number, scrollX: number, scrollY: number }}
+ */
+export const panWithOverflow = ({ panX, panY, dx, dy, scale, width, height }) => {
+  const nextX = panX + dx
+  const nextY = panY + dy
+  const clamped = clampPan({ panX: nextX, panY: nextY, scale, width, height })
+  return {
+    panX: clamped.panX,
+    panY: clamped.panY,
+    scrollX: clamped.panX - nextX,
+    scrollY: clamped.panY - nextY,
+  }
+}
+
+/**
  * Computes next pinch scale and pan anchored around the midpoint of the two touch points.
  * @param {{
  *   startDist: number,

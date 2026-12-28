@@ -4,7 +4,6 @@ import {
   accumulateScroll,
   allowsPinchZoom,
   allowsScroll,
-  clampPan,
   computeVelocity,
   edgeFor,
   findScroller,
@@ -13,12 +12,14 @@ import {
   LONG_PRESS_MS,
   lockAxis,
   MIN_VELOCITY,
+  panWithOverflow,
   pastThreshold,
   pinchZoom,
   pruneSamples,
   pullRefreshDecision,
   stepMomentum,
   tapActions,
+  zoomTranslate,
 } from './touch-physics.js'
 
 const TEXT_FIELD = 'input, textarea, [contenteditable=""], [contenteditable="true"]'
@@ -409,7 +410,14 @@ const attachTouch = (options) => {
     const parts = []
     if (pullOffset !== 0) parts.push(`translateY(${pullOffset}px)`)
     if (zoomScale > 1) {
-      parts.push(`translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`)
+      const { tx, ty } = zoomTranslate({
+        panX,
+        panY,
+        scale: zoomScale,
+        scrollX: window.scrollX,
+        scrollY: window.scrollY,
+      })
+      parts.push(`translate3d(${tx}px, ${ty}px, 0) scale(${zoomScale})`)
     }
     root.style.transform = parts.join(' ')
   }
@@ -840,27 +848,6 @@ const attachTouch = (options) => {
       return
     }
 
-    // One-finger drag while zoomed pans the zoomed preview.
-    if (zoomScale > 1 && !pinchMode) {
-      gesture = {
-        startX: event.clientX,
-        startY: event.clientY,
-        lastX: event.clientX,
-        lastY: event.clientY,
-        target,
-        pointerDownPrevented: false,
-        touchStartPrevented: false,
-        mode: 'pan',
-        axis: null,
-        scroller: null,
-        samples: [],
-        longPressed: false,
-        stoppedMomentum,
-        isRange: false,
-      }
-      return
-    }
-
     const pOk = firePointer(target, 'pointerdown', event.clientX, event.clientY, true)
     const tOk = fireTouch(target, 'touchstart', event.clientX, event.clientY, true)
     const scrollingEl = doc.scrollingElement || root
@@ -959,15 +946,26 @@ const attachTouch = (options) => {
       const dy = event.clientY - g.lastY
       g.lastX = event.clientX
       g.lastY = event.clientY
-      const clamped = clampPan({
-        panX: panX + dx,
-        panY: panY + dy,
+      const next = panWithOverflow({
+        panX,
+        panY,
+        dx,
+        dy,
         scale: zoomScale,
         width: window.innerWidth,
         height: window.innerHeight,
       })
-      panX = clamped.panX
-      panY = clamped.panY
+      panX = next.panX
+      panY = next.panY
+      const scrollingEl = doc.scrollingElement || root
+      if (next.scrollY !== 0) {
+        const sy = findScroller(g.target, scrollingEl, 'y', next.scrollY, (node) => styleOf(/** @type {Element} */ (node)))
+        if (sy) /** @type {Element} */ (sy).scrollBy({ top: next.scrollY, behavior: 'instant' })
+      }
+      if (next.scrollX !== 0) {
+        const sx = findScroller(g.target, scrollingEl, 'x', next.scrollX, (node) => styleOf(/** @type {Element} */ (node)))
+        if (sx) /** @type {Element} */ (sx).scrollBy({ left: next.scrollX, behavior: 'instant' })
+      }
       applyZoomTransform(0, false)
       return
     }
@@ -1027,6 +1025,34 @@ const attachTouch = (options) => {
         }
 
         const scrollingEl = doc.scrollingElement || root
+        if (zoomScale > 1) {
+          g.mode = 'pan'
+          g.lastX = event.clientX
+          g.lastY = event.clientY
+          firePointer(g.target, 'pointercancel', event.clientX, event.clientY, false)
+          fireTouch(g.target, 'touchcancel', event.clientX, event.clientY, false)
+          const next = panWithOverflow({
+            panX,
+            panY,
+            dx: totalDx,
+            dy: totalDy,
+            scale: zoomScale,
+            width: window.innerWidth,
+            height: window.innerHeight,
+          })
+          panX = next.panX
+          panY = next.panY
+          if (next.scrollY !== 0) {
+            const sy = findScroller(g.target, scrollingEl, 'y', next.scrollY, (node) => styleOf(/** @type {Element} */ (node)))
+            if (sy) /** @type {Element} */ (sy).scrollBy({ top: next.scrollY, behavior: 'instant' })
+          }
+          if (next.scrollX !== 0) {
+            const sx = findScroller(g.target, scrollingEl, 'x', next.scrollX, (node) => styleOf(/** @type {Element} */ (node)))
+            if (sx) /** @type {Element} */ (sx).scrollBy({ left: next.scrollX, behavior: 'instant' })
+          }
+          applyZoomTransform(0, false)
+          return
+        }
         if (axis === 'y' && totalDy > 0) {
           const pull = pullRefreshDecision({
             dy: totalDy,
@@ -1288,7 +1314,11 @@ const attachTouch = (options) => {
   doc.addEventListener('pointermove', onDocPointer, true)
   doc.addEventListener('focusin', onFocusIn, true)
   doc.addEventListener('focusout', onFocusOut, true)
-  window.addEventListener('scroll', updateCutout, true)
+  const onWindowScroll = () => {
+    updateCutout()
+    if (zoomScale > 1) applyZoomTransform(0, false)
+  }
+  window.addEventListener('scroll', onWindowScroll, true)
   window.addEventListener('resize', updateCutout)
 
   return () => {
@@ -1316,7 +1346,7 @@ const attachTouch = (options) => {
     doc.removeEventListener('pointermove', onDocPointer, true)
     doc.removeEventListener('focusin', onFocusIn, true)
     doc.removeEventListener('focusout', onFocusOut, true)
-    window.removeEventListener('scroll', updateCutout, true)
+    window.removeEventListener('scroll', onWindowScroll, true)
     window.removeEventListener('resize', updateCutout)
   }
 }

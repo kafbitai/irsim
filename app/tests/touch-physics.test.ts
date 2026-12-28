@@ -17,6 +17,7 @@ import {
   MIN_VELOCITY,
   MIN_ZOOM,
   MOVE_THRESHOLD,
+  panWithOverflow,
   pastThreshold,
   pinchZoom,
   pruneSamples,
@@ -24,6 +25,7 @@ import {
   pullRefreshDecision,
   stepMomentum,
   tapActions,
+  zoomTranslate,
 } from '../public/runtime/touch-physics.js'
 
 type Box = {
@@ -211,6 +213,47 @@ describe('touch-physics', () => {
 
     expect(clampPan({ panX: 50, panY: 50, scale: 1, width: 390, height: 844 })).toEqual({ panX: 0, panY: 0 })
     expect(clampPan({ panX: 20, panY: -9999, scale: 2, width: 390, height: 844 })).toEqual({ panX: 0, panY: -844 })
+  })
+
+  it('converts viewport pan to document translate when scrolled', () => {
+    const { tx, ty } = zoomTranslate({
+      panX: 195 * (1 - 2.73),
+      panY: 350 * (1 - 2.73),
+      scale: 2.73,
+      scrollX: 0,
+      scrollY: 1000,
+    })
+    const docYAfter = ty + 2.73 * (230 + 1000)
+    const screenYAfter = docYAfter - 1000
+    const screenXAfter = tx + 2.73 * 100
+    expect(screenXAfter).toBeCloseTo(-64.35, 1)
+    expect(screenYAfter).toBeCloseTo(22.4, 1)
+  })
+
+  it('passes leftover pan delta through to scroll when hitting pan limit', () => {
+    const hitBottom = panWithOverflow({
+      panX: 0,
+      panY: -700,
+      dx: 0,
+      dy: -50,
+      scale: 2,
+      width: 390,
+      height: 700,
+    })
+    expect(hitBottom.panY).toBe(-700)
+    expect(hitBottom.scrollY).toBe(50)
+
+    const hitTop = panWithOverflow({
+      panX: 0,
+      panY: 0,
+      dx: 0,
+      dy: 30,
+      scale: 2,
+      width: 390,
+      height: 700,
+    })
+    expect(hitTop.panY).toBe(0)
+    expect(hitTop.scrollY).toBe(-30)
   })
 
   it('checks CSS touch-action for pinch-zoom support', () => {
