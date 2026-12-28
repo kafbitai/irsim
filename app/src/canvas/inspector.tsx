@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -14,6 +14,13 @@ import {
 import { type Device, type DeviceTurn, deviceOf } from '../lib/device-frame'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CopyIcon, Play } from '../ui/icons'
 import { DevicePicker } from './device-picker'
+import {
+  getDeviceScroll,
+  hasDeviceScroll,
+  subscribeDeviceLength,
+  subscribeDeviceScroll,
+  thumbMetrics,
+} from './device-scroll'
 import { SECTION_TONES } from './section-colors'
 import { canNest, sharedSection } from './sections'
 import type { CanvasSection, ManifestBoard, PageSummary } from './types'
@@ -364,12 +371,15 @@ function ImportsList({
   )
 }
 
-/** The selected board: approval box, frame size and device, collapsible details, variants and a link to play it full screen. */
+/** The selected board: approval box, frame size and device, page length, default open scroll, collapsible details, variants and a link to play it full screen. */
 export function Inspector({
   board,
   pageId,
   pages,
   placed,
+  fullPage = false,
+  onFullPage,
+  onSetScroll,
   onFocusBoard,
   onDevice,
   onError,
@@ -379,6 +389,9 @@ export function Inspector({
   pageId: string
   pages: PageSummary[]
   placed: ReadonlySet<string>
+  fullPage?: boolean
+  onFullPage?: (name: string, open: boolean) => void
+  onSetScroll?: (name: string, scroll: number | null) => void
   onFocusBoard: (name: string) => void
   onDevice: (name: string, device: Device, turn?: DeviceTurn) => void
   onError: (message: string) => void
@@ -387,9 +400,33 @@ export function Inspector({
 }) {
   const [copied, setCopied] = useState(false)
   const [details, setDetails] = useState(false)
+  const [, bumpScroll] = useState(0)
   const path = `design/${board.file ?? `${board.name}.html`}`
   const imports = board.closure.filter((name) => name !== board.name)
   const ownerOf = (name: string) => pages.find((page) => page.boards.includes(name))?.id
+  const device = deviceOf(board.deviceFlag, board.width, board.height)
+  // Re-renders only the Inspector when the selected board scrolls or reports its length.
+  useEffect(() => {
+    const offLength = subscribeDeviceLength(board.name, () => bumpScroll((n) => n + 1))
+    const offScroll = subscribeDeviceScroll(board.name, () => bumpScroll((n) => n + 1))
+    return () => {
+      offLength()
+      offScroll()
+    }
+  }, [board.name])
+  const scrollState = getDeviceScroll(board.name, board.hash)
+  const isLong = hasDeviceScroll(scrollState)
+  const savedScroll = board.scroll && board.scroll > 0 ? Math.round(board.scroll) : 0
+  const currentScroll = scrollState ? Math.round(scrollState.top) : savedScroll
+  const lengthText =
+    device !== 'none' && scrollState
+      ? isLong
+        ? thumbMetrics(scrollState.top, scrollState.length, scrollState.screen, 100).restLabel
+        : 'Fits the screen'
+      : ''
+  const showScrollRow = Boolean(onSetScroll) && (isLong || savedScroll > 0)
+  const canSaveScroll = currentScroll !== savedScroll && currentScroll > 0
+  const canResetScroll = savedScroll > 0
 
   const copy = () => {
     void copyPlainText(path)
@@ -404,12 +441,59 @@ export function Inspector({
     <div className="flex flex-col gap-4">
       {children}
       <DevicePicker
-        device={deviceOf(board.deviceFlag, board.width, board.height)}
+        device={device}
         turn={board.turn}
         width={board.width}
         height={board.height}
-        onPick={(device, turn) => onDevice(board.name, device, turn)}
+        onPick={(next, turn) => onDevice(board.name, next, turn)}
       />
+      {lengthText ? (
+        <section aria-label="Page length" className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">Page length</span>
+            <span className="text-sm tabular-nums">{lengthText}</span>
+          </div>
+          {isLong && onFullPage ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onFullPage(board.name, !fullPage)}
+            >
+              {fullPage ? 'Back to device' : 'Show full page'}
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
+      {showScrollRow ? (
+        <section aria-label="Opens at" className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">Opens at</span>
+            <span className="text-sm tabular-nums">
+              {savedScroll > 0 ? `${savedScroll} px` : 'Top'}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canSaveScroll ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onSetScroll?.(board.name, currentScroll)}
+              >
+                Open here
+              </Button>
+            ) : null}
+            {canResetScroll ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onSetScroll?.(board.name, null)}
+              >
+                Reset
+              </Button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
       <section aria-label="Details" className="flex flex-col gap-3">
         <button
           type="button"

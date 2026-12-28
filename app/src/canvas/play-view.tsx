@@ -293,6 +293,17 @@ export function PlayView({
     return () => window.removeEventListener('message', onMessage)
   }, [frameKey])
 
+  useEffect(() => {
+    if (!ready || pending.current !== null) return
+    if (board.scroll && board.scroll > 0) {
+      postToFrame(frameRef.current?.contentWindow, {
+        type: 'scroll-set',
+        top: board.scroll,
+        instant: true,
+      })
+    }
+  }, [ready, board.scroll])
+
   // Syncs the frame's scroll position, an external system: the comment the view opened for is shown once.
   useEffect(() => {
     if (!ready || pending.current === null) return

@@ -5636,6 +5636,33 @@
           "width": 390,
           "height": 844,
           "section": "devices-parts"
+        },
+        {
+          "name": "CanvasDeviceInspectorOpenHere",
+          "title": "Inspector: Open here",
+          "x": 7808,
+          "y": 1028,
+          "width": 288,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceInspectorScrollSaved",
+          "title": "Inspector: saved scroll position",
+          "x": 6108,
+          "y": 1928,
+          "width": 288,
+          "height": 820,
+          "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceInspectorScrollMoved",
+          "title": "Inspector: saved scroll, scrolled away",
+          "x": 6476,
+          "y": 1928,
+          "width": 288,
+          "height": 820,
+          "section": "devices-scroll"
         }
       ]
     }

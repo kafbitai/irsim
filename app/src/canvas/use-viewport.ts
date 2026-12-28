@@ -3,7 +3,7 @@
 import { type RefObject, useCallback } from 'react'
 import type { Layout, Rect, Size, View } from './geometry'
 import { useCamera } from './use-camera'
-import { useGestures } from './use-gestures'
+import { type DeviceScrollTarget, useGestures } from './use-gestures'
 
 type Options = {
   layout: Layout
@@ -13,6 +13,7 @@ type Options = {
   hand: boolean
   marquee: boolean
   marqueeRef: RefObject<HTMLDivElement | null>
+  deviceScrollRef?: RefObject<DeviceScrollTarget | null> | undefined
   onCommit: (view: View, size: Size) => void
   onTap: (board: string | null, double: boolean, additive: boolean) => void
   onMarquee: (rect: Rect | null, additive: boolean, start: boolean) => void
@@ -30,6 +31,7 @@ export function useViewport({
   hand,
   marquee,
   marqueeRef,
+  deviceScrollRef,
   onCommit,
   onTap,
   onMarquee,
@@ -52,6 +54,7 @@ export function useViewport({
     hand,
     marquee,
     marqueeRef,
+    deviceScrollRef,
     onTap,
     onMarquee,
   })

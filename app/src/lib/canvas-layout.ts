@@ -83,6 +83,7 @@ export type BoardEdit = {
   section?: string | null
   device?: Device | null
   turn?: DeviceTurn | null
+  scroll?: number | null
   /** The mark to store: `"hand"`, or `null` for a computed position. Without it, an edit that changes x or y stores `"hand"`. */
   placed?: 'hand' | null
   /**
@@ -435,6 +436,15 @@ export function applyEdit(canvas: CanvasFile, page: string, given: CanvasEdit): 
           return { error: `turn of ${board.name} must be landscape or null`, status: 400 }
         }
         next = { ...next, turn: item.turn }
+      }
+      if (item.scroll === null || item.scroll === 0) {
+        const { scroll: _dropped, ...rest } = next
+        next = rest as CanvasBoardEntry
+      } else if (item.scroll !== undefined) {
+        if (typeof item.scroll !== 'number' || !Number.isFinite(item.scroll) || item.scroll < 0) {
+          return { error: `scroll of ${board.name} must be a non-negative number or null`, status: 400 }
+        }
+        next = { ...next, scroll: Math.round(item.scroll) }
       }
     }
     if (typeof next.section === 'string' && removed.has(next.section)) {

@@ -148,6 +148,9 @@ export const buildCanvas = (designDir, recordFile = null) => {
         height: size.height,
         ...(isDevice(kept?.device) ? { device: kept.device } : {}),
         ...(isTurn(kept?.turn) ? { turn: kept.turn } : {}),
+        ...(typeof kept?.scroll === 'number' && Number.isFinite(kept.scroll) && kept.scroll > 0
+          ? { scroll: Math.round(kept.scroll) }
+          : {}),
         ...(kept?.placed === 'hand' ? { placed: 'hand' } : {}),
         ...(typeof kept?.interactive === 'boolean' ? { interactive: kept.interactive } : {}),
         ...(typeof kept?.expand === 'string' ? { expand: kept.expand } : {}),

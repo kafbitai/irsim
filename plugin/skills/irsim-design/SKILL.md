@@ -130,6 +130,7 @@ Board entry:
 | `interactive` | boolean | no | Overrides the guess whether the board is a prototype. |
 | `expand` | string | no | `"fill"` makes it a web page in full screen play. |
 | `device` | string | no | `"phone"`, `"tablet"` or `"none"`. Draws a device body outside the board size; guessed from size when omitted. |
+| `scroll` | number | no | Default vertical scroll position in px (whole number >= 0; `0` or omitted means the top). Applies to the canvas, Play, thumbnails, pictures and export. |
 | `variantOf`, `variantLabel` | string | no | Names the base board and the variant's label. Set when generating variants of a board so they are comparable in irsim. |
 | `baseHash` | string | no | Written by the canvas. Do not write it. |
 

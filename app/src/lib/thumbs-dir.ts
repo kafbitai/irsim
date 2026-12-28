@@ -18,8 +18,13 @@ export const thumbsDir = (): string => {
   return join(cacheRoot(), 'thumbs')
 }
 
-/** The render hash alone ignores the size the board is rendered at, so the key adds it. */
-export const thumbKey = (render: string, size: { width: number; height: number }): string =>
-  `${render}-${size.width}x${size.height}`
+/** The render hash alone ignores the size and scroll position the board is rendered at, so the key adds them. */
+export const thumbKey = (
+  render: string,
+  size: { width: number; height: number; scroll?: number },
+): string => {
+  const scroll = typeof size.scroll === 'number' && size.scroll > 0 ? `-s${Math.round(size.scroll)}` : ''
+  return `${render}-${size.width}x${size.height}${scroll}`
+}
 
 export const thumbFile = (key: string): string => `${key}.webp`

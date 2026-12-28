@@ -24,6 +24,7 @@ export type PlacedBoard = Rect & {
   device?: Device
   deviceFlag?: Device
   turn?: DeviceTurn
+  scroll?: number
   fileSize?: { width: number; height: number }
   section?: string | undefined
   unchanged?: boolean | undefined
@@ -63,7 +64,7 @@ export function layoutOf(boards: PlacedBoard[], sections: CanvasSection[] = []):
 /** Positions come from the manifest, already page-local. */
 export function buildPageLayout(manifest: PageManifest): Layout {
   return layoutOf(
-    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, turn, fileSize, section, unchanged, placed }) => ({
+    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, turn, scroll, fileSize, section, unchanged, placed }) => ({
       name,
       title,
       hash,
@@ -76,6 +77,7 @@ export function buildPageLayout(manifest: PageManifest): Layout {
       ...(device === undefined ? {} : { device }),
       ...(deviceFlag === undefined ? {} : { deviceFlag }),
       ...(turn === undefined ? {} : { turn }),
+      ...(scroll === undefined ? {} : { scroll }),
       ...(fileSize === undefined ? {} : { fileSize }),
       ...(section === undefined ? {} : { section }),
       ...(unchanged === undefined ? {} : { unchanged }),

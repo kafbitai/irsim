@@ -1,13 +1,24 @@
 'use client'
 
 import { type PointerEvent, type RefObject, useCallback, useRef } from 'react'
+import { postToFrame } from './board-frame'
 import type { Camera } from './camera'
+import { wheelRoute } from './device-scroll'
 import { type Rect, zoomAt } from './geometry'
 import { paintMarquee, rectBetween } from './marquee'
 import { type WheelInput, wheelView } from './wheel'
 
 const DRAG_THRESHOLD = 3
 const DOUBLE_TAP_MS = 350
+
+export type DeviceScrollTarget = {
+  board: string
+  selectedCount: number
+  hasDevice: boolean
+  isLong: boolean
+  commenting: boolean
+  fullPage: boolean
+}
 
 type Drag = {
   sx: number
@@ -18,10 +29,12 @@ type Drag = {
   py: number
   vx: number
   vy: number
+  lastX: number
+  lastY: number
   moved: boolean
   board: string | null
   cluster: HTMLElement | null
-  mode: 'pan' | 'marquee'
+  mode: 'pan' | 'marquee' | 'device-scroll'
   tappable: boolean
   additive: boolean
 }
@@ -32,6 +45,7 @@ type Options = {
   /** True in the Move tool: a left-button mouse drag draws the selection rectangle instead of panning. */
   marquee: boolean
   marqueeRef: RefObject<HTMLDivElement | null>
+  deviceScrollRef?: RefObject<DeviceScrollTarget | null> | undefined
   onTap: (board: string | null, double: boolean, additive: boolean) => void
   /** `rect` is in world units, `null` when the drag ends. `start` is true on the first call of a drag. */
   onMarquee: (rect: Rect | null, additive: boolean, start: boolean) => void
@@ -47,7 +61,15 @@ const boardOf = (target: EventTarget) =>
  * through the `Camera`; a pointer or wheel input ends a running animation. When panning with the
  * Hand tool or Space, a tap does nothing and a drag may start on a frame label.
  */
-export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarquee }: Options) {
+export function useGestures({
+  camera,
+  hand,
+  marquee,
+  marqueeRef,
+  deviceScrollRef,
+  onTap,
+  onMarquee,
+}: Options) {
   const drag = useRef<Drag | null>(null)
   const space = useRef(false)
   const dragged = useRef(false)
@@ -105,6 +127,32 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       if (!element) return
       const onWheel = (event: WheelEvent) => {
         event.preventDefault()
+        const target = deviceScrollRef?.current ?? null
+        const hitBoard = boardOf(event.target ?? document.body)
+        const route = wheelRoute({
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          space: space.current,
+          hand,
+          commenting: target?.commenting ?? false,
+          fullPage: target?.fullPage ?? false,
+          selectedCount: target?.selectedCount ?? 0,
+          hasDevice: target?.hasDevice ?? false,
+          isLong: target?.isLong ?? false,
+          insideDevice: Boolean(target?.board && hitBoard === target.board),
+        })
+        if (route === 'scroll' && target?.board) {
+          const frame = element.querySelector<HTMLIFrameElement>(
+            `[data-board="${CSS.escape(target.board)}"] iframe`,
+          )
+          postToFrame(frame?.contentWindow, {
+            type: 'scroll-by',
+            deltaX: event.deltaX,
+            deltaY: event.deltaY,
+            deltaMode: event.deltaMode,
+          })
+          return
+        }
         const rect = element.getBoundingClientRect()
         camera.move(
           wheelView(camera.view, event, event.clientX - rect.left, event.clientY - rect.top),
@@ -156,7 +204,7 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
         window.removeEventListener('message', onFrameWheel)
       }
     },
-    [camera, marqueeRef, onMarquee],
+    [camera, deviceScrollRef, hand, marqueeRef, onMarquee],
   )
 
   const touches = useRef(new Map<number, { x: number; y: number }>())
@@ -175,8 +223,23 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       }
     }
     if (event.button !== 0 && event.button !== 1) return
-    const onLabel = (event.target as HTMLElement).closest('[data-frame-title], [data-cluster-name], [data-pin]')
+    const onLabel = (event.target as HTMLElement).closest(
+      '[data-frame-title], [data-cluster-name], [data-pin], [data-device-foot], [data-device-rail], [data-full-page-bar]',
+    )
     if (onLabel && !hand && event.button === 0) return
+    const hitBoard = boardOf(event.target)
+    const target = deviceScrollRef?.current ?? null
+    const touchScrollDevice =
+      event.pointerType === 'touch' &&
+      touches.current.size === 1 &&
+      !space.current &&
+      target !== null &&
+      !target.commenting &&
+      !target.fullPage &&
+      target.selectedCount === 1 &&
+      target.hasDevice &&
+      target.isLong &&
+      hitBoard === target.board
     const panning =
       hand || !marquee || space.current || event.button === 1 || event.pointerType === 'touch'
     dragged.current = false
@@ -194,10 +257,12 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       py: event.clientY,
       vx: x,
       vy: y,
+      lastX: event.clientX,
+      lastY: event.clientY,
       moved: false,
-      board: boardOf(event.target),
+      board: hitBoard,
       cluster: (event.target as HTMLElement).closest<HTMLElement>('[data-cluster-name]'),
-      mode: panning ? 'pan' : 'marquee',
+      mode: touchScrollDevice ? 'device-scroll' : panning ? 'pan' : 'marquee',
       // A phone starts in the Hand tool, and a tap is the only way there to see the name of a board.
       tappable: event.button === 0 && !space.current && (!hand || event.pointerType === 'touch'),
       additive: event.shiftKey,
@@ -235,7 +300,23 @@ export function useGestures({ camera, hand, marquee, marqueeRef, onTap, onMarque
       current.moved = true
       window.getSelection()?.removeAllRanges()
       if (current.mode === 'marquee') camera.setBlocked(true)
-      else syncMode(true)
+      else if (current.mode === 'pan') syncMode(true)
+    }
+    if (current.mode === 'device-scroll' && current.board) {
+      const stepX = event.clientX - current.lastX
+      const stepY = event.clientY - current.lastY
+      current.lastX = event.clientX
+      current.lastY = event.clientY
+      const frame = viewportBox.current?.querySelector<HTMLIFrameElement>(
+        `[data-board="${CSS.escape(current.board)}"] iframe`,
+      )
+      postToFrame(frame?.contentWindow, {
+        type: 'scroll-by',
+        deltaX: -stepX,
+        deltaY: -stepY,
+        deltaMode: 0,
+      })
+      return
     }
     if (current.mode === 'marquee') {
       current.px = event.clientX

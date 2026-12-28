@@ -174,6 +174,8 @@ Checks the board files and `canvas.json`. Each line is `<severity> <file> <path>
 | `section-parent-missing` | error | `parent` is not a section of the page | Use an existing id or remove `parent` |
 | `section-cycle` | error | A section is its own ancestor | Remove one parent link |
 | `section-depth` | error | Sections nest more than 3 levels | Flatten the sections |
+| `board-turn` | error | `turn` on a board entry in `canvas.json` is not `"landscape"` | Set `turn` to `"landscape"` or remove it |
+| `board-scroll` | error | `scroll` on a board entry in `canvas.json` is negative or not a finite number | Set `scroll` to `0` or a positive whole number of pixels, or remove it |
 | `device-height` | warning | A phone or tablet frame is taller than its device height (frames with `device: "none"` are left out) | Set `height` to the device height or less and scroll inside the board, or set `"device": "none"` if it is a part |
 | `worst-data-missing` | note | A screen (at least 320x240, outside design system and components sections) has an `sc-for` list and no frame with `"data": "worst"` (grouped into one line when more than five) | Add a `data` prop (`demo`, `worst`, `empty`) and a frame with `"props": {"data": "worst"}` |
 

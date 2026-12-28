@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Inspector: device</title>
-<!-- Proposed, no app code yet. It is CanvasInspector with a Devices section in place of the Size and Device rows (canvas/inspector.tsx). Prop devices: one, two, many (six, and a long board name), none (no device), nothing (no frame selected), fixed (the content does not fit the second device). Prop hover: remove shows the remove button of a row with its label. Prop length: the page length row (long: 13 screens; short: the page fits the screen; open: the full page is open). Prop picker: draws the picker beside the panel. Prop touch: 44 px rows on a phone. -->
+<!-- Source: app/src/canvas/inspector.tsx, app/src/canvas/device-scroll.ts, app/src/canvas/page-canvas.tsx. It is CanvasInspector with a Devices section in place of the Size and Device rows (canvas/inspector.tsx). Prop devices: one, two, many (six, and a long board name), none (no device), nothing (no frame selected), fixed (the content does not fit the second device). Prop hover: remove shows the remove button of a row with its label. Prop length: the page length row (long: 13 screens; short: the page fits the screen; open: the full page is open). Prop scroll: the default open position row (top: at the top with nothing saved; scrolled: scrolled down with Open here ready; saved: saved at 900 px with Reset to top; saved-moved: saved at 900 px and currently scrolled elsewhere, with both Open here and Reset). Prop picker: draws the picker beside the panel. Prop touch: 44 px rows on a phone. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -58,6 +58,15 @@ body{margin:0}
 <sc-if value="{{canOpen}}"><button type="button" class="ci-btn">{{lengthButton}}</button></sc-if>
 </section>
 </sc-if>
+<sc-if value="{{scrollRow}}">
+<section aria-label="Opens at" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;"><span style="font-size: 12px; color: var(--muted-foreground);">Opens at</span><span style="font-variant-numeric: tabular-nums;">{{scrollText}}</span></div>
+<div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+<sc-if value="{{canSaveScroll}}"><button type="button" class="ci-btn">Open here</button></sc-if>
+<sc-if value="{{canResetScroll}}"><button type="button" class="ci-quiet" style="height: var(--ci-btn, 34px);">Reset</button></sc-if>
+</div>
+</section>
+</sc-if>
 <section aria-label="Details"><button type="button" aria-expanded="false" class="ci-quiet" style="height: 32px; margin: 0 -8px; font-size: 14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>Details</button></section>
 <button type="button" class="ci-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>Play</button>
 </sc-if>
@@ -66,20 +75,21 @@ body{margin:0}
 </aside>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"devices":{"editor":"enum","default":"one","options":["one","two","many","none","nothing","fixed"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"length":{"editor":"enum","default":"page","options":["page","long","short","open"]},"picker":{"editor":"enum","default":"none","options":["none","change","add"]},"hover":{"editor":"enum","default":"none","options":["none","remove"]},"touch":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":288,"height":820}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"devices":{"editor":"enum","default":"one","options":["one","two","many","none","nothing","fixed"]},"turn":{"editor":"enum","default":"portrait","options":["portrait","landscape"]},"length":{"editor":"enum","default":"page","options":["page","long","short","open"]},"scroll":{"editor":"enum","default":"top","options":["top","scrolled","saved","saved-moved"]},"picker":{"editor":"enum","default":"none","options":["none","change","add"]},"hover":{"editor":"enum","default":"none","options":["none","remove"]},"touch":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":288,"height":820}}'>
 const DEVICES = {
   phoneSmall: ['Small phone', 375, 667], phone: ['Phone', 390, 844], phoneLarge: ['Large phone', 430, 932], android: ['Android phone', 412, 915],
   foldClosed: ['Fold, closed', 344, 882], foldOpen: ['Fold, open', 690, 829], tablet: ['Tablet', 820, 1180], laptop: ['Laptop', 1440, 900],
 }
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, devices, turn, length, picker, hover, touch } = this.props
+    const { theme, devices, turn, length, scroll, picker, hover, touch } = this.props
     const none = devices === 'none'
     const many = devices === 'many'
     const ids = { one: ['phone'], two: ['phone', 'tablet'], fixed: ['phone', 'tablet'], many: ['phone', 'phoneSmall', 'foldClosed', 'foldOpen', 'tablet', 'laptop'], none: ['none'] }[devices] || ['phone']
     const open = picker !== 'none'
     const big = touch === 'yes'
     const lengths = { page: '4 screens', long: '13 screens', short: 'Fits the screen', open: '4 screens' }
+    const scrollTexts = { top: 'Top', scrolled: 'Top', saved: '900 px', 'saved-moved': '900 px' }
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       theme,
@@ -124,6 +134,10 @@ class Component extends BoardLogic {
       addText: 'Add a device',
       lengthText: none ? '' : lengths[length] || lengths.page,
       canOpen: length !== 'short',
+      scrollRow: scroll !== 'top' && length !== 'short',
+      scrollText: scrollTexts[scroll] || 'Top',
+      canSaveScroll: scroll === 'scrolled' || scroll === 'saved-moved',
+      canResetScroll: scroll === 'saved' || scroll === 'saved-moved',
     }
   }
 }
