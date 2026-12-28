@@ -196,7 +196,12 @@ const fireTouch = (target, type, x, y, active) =>
 
 /** @param {Document} doc @param {Set<Element>} [dirtyEditables] */
 const hasDirtyTextField = (doc, dirtyEditables) => {
-  if (dirtyEditables && dirtyEditables.size > 0) return true
+  if (dirtyEditables) {
+    for (const el of dirtyEditables) {
+      if (el.isConnected) return true
+      dirtyEditables.delete(el)
+    }
+  }
   for (const el of doc.querySelectorAll('input, textarea')) {
     if (el instanceof HTMLTextAreaElement && el.value !== el.defaultValue) return true
     if (
