@@ -247,12 +247,12 @@ export const Frame = memo(function Frame({
     (state: DeviceScrollState) => {
       const rail = railRef.current
       const thumb = thumbRef.current
-      const trackHeight = rail?.clientHeight || board.height
-      const metrics = thumbMetrics(state.top, state.length, state.screen, trackHeight)
+      const metrics = thumbMetrics(state.top, state.length, state.screen, board.height)
       if (rail) rail.setAttribute('aria-valuenow', String(metrics.percent))
       if (thumb) {
-        thumb.style.top = `${metrics.thumbY}px`
-        thumb.style.height = `${metrics.thumbHeight}px`
+        const safeTrack = Math.max(1, board.height)
+        thumb.style.top = `${(metrics.thumbY / safeTrack) * 100}%`
+        thumb.style.height = `${(metrics.thumbHeight / safeTrack) * 100}%`
       }
       if (footLabelRef.current) {
         if (commenting) footLabelRef.current.textContent = ''
@@ -674,22 +674,33 @@ export const Frame = memo(function Frame({
             className="device-full pointer-events-auto absolute top-0 z-[6] w-4 origin-top-left cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
             style={{
               left: railLeft,
-              height: 'calc(var(--k, 1) * 100%)',
-              transform: 'scale(var(--inv, 1))',
+              height: '100%',
+              transform: 'scaleX(var(--inv, 1))',
             }}
           >
             <div
-              className="absolute inset-y-0 rounded-full bg-border-strong"
-              style={{ left: 5, width: selected ? 6 : 4 }}
-            />
-            <div
-              ref={thumbRef}
-              className={`absolute rounded-full ${selected ? 'bg-ring' : 'bg-muted-foreground'}`}
+              className="absolute inset-y-0 bg-border-strong"
               style={{
                 left: 5,
                 width: selected ? 6 : 4,
-                top: initMetrics?.thumbY ?? 0,
-                height: initMetrics?.thumbHeight ?? 28,
+                borderRadius: selected
+                  ? '3px / calc(3px * var(--inv, 1))'
+                  : '2px / calc(2px * var(--inv, 1))',
+              }}
+            />
+            <div
+              ref={thumbRef}
+              className={`absolute ${selected ? 'bg-ring' : 'bg-muted-foreground'}`}
+              style={{
+                left: 5,
+                width: selected ? 6 : 4,
+                borderRadius: selected
+                  ? '3px / calc(3px * var(--inv, 1))'
+                  : '2px / calc(2px * var(--inv, 1))',
+                top: initMetrics ? `${(initMetrics.thumbY / Math.max(1, board.height)) * 100}%` : '0%',
+                height: initMetrics
+                  ? `${(initMetrics.thumbHeight / Math.max(1, board.height)) * 100}%`
+                  : `${(Math.min(board.height, 28) / Math.max(1, board.height)) * 100}%`,
               }}
             />
           </div>

@@ -113,6 +113,28 @@ test('thumbMetrics computes thumb height, position and screen labels', () => {
   assert.equal(end.activeLabel, 'Screen 4 of 4')
 })
 
+test('thumbMetrics percentages stay contained within 0..100% of board height', () => {
+  const boardHeight = 844
+  for (const [top, length] of [
+    [0, 1688],
+    [422, 1688],
+    [844, 1688],
+    [0, 16880],
+    [16036, 16880],
+    [99999, 1688],
+  ] as const) {
+    const m = thumbMetrics(top, length, boardHeight, boardHeight)
+    const topPct = (m.thumbY / boardHeight) * 100
+    const heightPct = (m.thumbHeight / boardHeight) * 100
+    assert.ok(topPct >= 0, `expected topPct >= 0, got ${topPct}`)
+    assert.ok(heightPct > 0 && heightPct <= 100, `expected 0 < heightPct <= 100, got ${heightPct}`)
+    assert.ok(
+      topPct + heightPct <= 100.001,
+      `expected topPct + heightPct <= 100, got ${topPct + heightPct}`,
+    )
+  }
+})
+
 test('fullPageStep stops for 100vh growth and caps at 20 screens', () => {
   const step0 = fullPageStep(844, 3000, 844, 0)
   assert.deepEqual(step0, { height: 3000, done: false, capped: false })
