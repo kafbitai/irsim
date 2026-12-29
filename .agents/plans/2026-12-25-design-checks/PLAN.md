@@ -67,7 +67,7 @@ Sizes count changed lines without sample boards: S is under 200, M is 200 to 800
 ### 3. The review step: skill `irsim-review` (M)
 
 - Goal: before an agent reports, it looks at the picture and finds what a script cannot.
-- Work: a third skill, loaded by `irsim-design` before drawing and by `irsim-workflow` at the check step. One page holds the rules and the review. `landing-page.md` and `rtl.md` are read only when the board needs them. The rules are in "What the review asks" below.
+- Work: a third skill, loaded by `irsim-design` before drawing and by `irsim-workflow` at the check step. One page holds the rules and the review. `landing-page.md` and `rtl.md` are read only when the board needs them. The text for the first one is ready in [LANDING-PAGE.md](LANDING-PAGE.md): 27 rules, and a short list for the built page. The rules are in "What the review asks" below.
 - Files: `plugin/skills/irsim-review/`, `scripts/sync-skills.sh` (it copies single files today and must copy a folder), the connectors in `plugin/harnesses/`, `plugin/hooks/register.ts`, `bin/lib/bridge.mjs`, `templates/agents-block.md`, `docs/setup.md`. `anti-slop-ui` and `a11y-wcag-aa` leave the Suggested list in `app/src/lib/design-system.ts`.
 - Test: four sample boards in `app/tests/fixtures/design-review/`, each with a list of its planted problems.
 
@@ -114,7 +114,7 @@ A new agent gets only the pictures, the board source for `MotionPanel`, and the 
 ### 6. Right to left (S)
 
 - Goal: an Arabic board mirrors correctly.
-- Work: `rtl-side` in lint (a left or right margin, padding or text alignment that does not mirror) and `rtl-text` in the page check (letter spacing on Arabic text, text aligned to the left, no `dir` or `lang`). Both run only on right-to-left boards. Icons and mixed text are in `rtl.md` of the review.
+- Work: `rtl-side` in lint (a left or right margin, padding or text alignment that does not mirror) and `rtl-text` in the page check (letter spacing on Arabic text, text aligned to the left, no `dir` or `lang`). Both run only on right-to-left boards. Icons and mixed text are in `rtl.md` of the review: arrows mirror and media controls do not, phone numbers and codes keep their order inside an Arabic sentence, and one screen has one kind of digits and one clock format.
 - Files: `design-rules.mjs` twice, `app/src/lib/page-checks-data.ts`, `plugin/skills/irsim-review/rtl.md`.
 - Test: `ArabicMistakes` gets one planted mistake for each check. A centered element with `left: 50%`, a map and code stay quiet.
 
@@ -157,6 +157,11 @@ Before drawing, one line each: who uses the screen, what they came to do, the on
 **Data and states**
 - Look at the board with the worst data, and at empty, loading, error and no permission.
 - A changed number or label does not move what is beside it.
+
+**Forms**
+- Help and the expected format stay visible while a person types. A placeholder shows an example at most.
+- Required or optional is clear before sending. An error is next to its field and says how to correct it.
+- Sending, sent and failed are drawn.
 
 **Copy**
 - A button says what it does. An error says what happened and how to fix it. One name for each thing.
