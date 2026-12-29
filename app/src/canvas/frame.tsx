@@ -11,6 +11,7 @@ import { CLUSTER_NAME_ROOM } from './clusters'
 import { applyScreenColor, DeviceBody } from './device-body'
 import {
   type DeviceScrollState,
+  deviceThumbStyle,
   fullPageStep,
   furtherDownCount,
   getDeviceScroll,
@@ -250,9 +251,9 @@ export const Frame = memo(function Frame({
       const metrics = thumbMetrics(state.top, state.length, state.screen, board.height)
       if (rail) rail.setAttribute('aria-valuenow', String(metrics.percent))
       if (thumb) {
-        const safeTrack = Math.max(1, board.height)
-        thumb.style.top = `${(metrics.thumbY / safeTrack) * 100}%`
-        thumb.style.height = `${(metrics.thumbHeight / safeTrack) * 100}%`
+        const style = deviceThumbStyle(state.top, state.length, state.screen)
+        thumb.style.top = style.top
+        thumb.style.height = style.height
       }
       if (footLabelRef.current) {
         if (commenting) footLabelRef.current.textContent = ''
@@ -307,12 +308,13 @@ export const Frame = memo(function Frame({
       const track = Math.max(1, rect.height)
       const span = Math.max(0, current.length - current.screen)
       if (event.target === thumbRef.current) {
+        const thumbHeight = thumbRef.current.getBoundingClientRect().height
         dragScroll.current = {
           pointerId: event.pointerId,
           startY: event.clientY,
           startTop: current.top,
           span,
-          track,
+          track: Math.max(1, rect.height - thumbHeight),
         }
         rail.setPointerCapture(event.pointerId)
       } else {
@@ -436,6 +438,16 @@ export const Frame = memo(function Frame({
   const initMetrics = scrollState
     ? thumbMetrics(scrollState.top, scrollState.length, scrollState.screen, board.height)
     : null
+  const initThumbStyle = scrollState
+    ? deviceThumbStyle(scrollState.top, scrollState.length, scrollState.screen)
+    : null
+  const barStyle = {
+    left: 5,
+    width: selected ? 6 : 4,
+    borderRadius: selected
+      ? '3px / calc(3px * var(--inv, 1))'
+      : '2px / calc(2px * var(--inv, 1))',
+  }
   const initDown =
     scrollState && commenting
       ? furtherDownCount(commentPinYs, scrollState.top, scrollState.screen)
@@ -654,7 +666,7 @@ export const Frame = memo(function Frame({
           ) : null}
         </div>
       </DeviceBody>
-      {hasDevice && isLong && !fullPage ? (
+      {hasDevice && isLong && initMetrics && initThumbStyle && !fullPage ? (
         <>
           <div
             ref={railRef}
@@ -663,7 +675,7 @@ export const Frame = memo(function Frame({
             aria-orientation="vertical"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={initMetrics?.percent ?? 0}
+            aria-valuenow={initMetrics.percent}
             tabIndex={0}
             data-device-rail=""
             onKeyDown={onRailKeyDown}
@@ -671,36 +683,31 @@ export const Frame = memo(function Frame({
             onPointerMove={onRailPointerMove}
             onPointerUp={onRailPointerUp}
             onPointerCancel={onRailPointerUp}
-            className="device-full pointer-events-auto absolute top-0 z-[6] w-4 origin-top-left cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
+            className="device-full group pointer-events-auto absolute top-0 z-[6] w-4 origin-top-left cursor-pointer focus-visible:outline-none"
             style={{
               left: railLeft,
               height: '100%',
               transform: 'scaleX(var(--inv, 1))',
             }}
           >
-            <div
-              className="absolute inset-y-0 bg-border-strong"
-              style={{
-                left: 5,
-                width: selected ? 6 : 4,
-                borderRadius: selected
-                  ? '3px / calc(3px * var(--inv, 1))'
-                  : '2px / calc(2px * var(--inv, 1))',
-              }}
-            />
+            <div className="absolute inset-y-0 bg-border-strong" style={barStyle} />
             <div
               ref={thumbRef}
               className={`absolute ${selected ? 'bg-ring' : 'bg-muted-foreground'}`}
               style={{
-                left: 5,
-                width: selected ? 6 : 4,
-                borderRadius: selected
-                  ? '3px / calc(3px * var(--inv, 1))'
-                  : '2px / calc(2px * var(--inv, 1))',
-                top: initMetrics ? `${(initMetrics.thumbY / Math.max(1, board.height)) * 100}%` : '0%',
-                height: initMetrics
-                  ? `${(initMetrics.thumbHeight / Math.max(1, board.height)) * 100}%`
-                  : `${(Math.min(board.height, 28) / Math.max(1, board.height)) * 100}%`,
+                ...barStyle,
+                top: initThumbStyle.top,
+                height: initThumbStyle.height,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 hidden border-solid border-ring group-focus-visible:block"
+              style={{
+                borderLeftWidth: 2,
+                borderRightWidth: 2,
+                borderTopWidth: 'calc(2px * var(--inv, 1))',
+                borderBottomWidth: 'calc(2px * var(--inv, 1))',
               }}
             />
           </div>

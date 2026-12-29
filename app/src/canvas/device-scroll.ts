@@ -107,6 +107,32 @@ export const thumbMetrics = (
   }
 }
 
+const formatCssNumber = (value: number): string =>
+  value.toFixed(4).replace(/(?:\.0+|(\.\d*?[1-9])0+)$/, '$1')
+
+/**
+ * Returns scale-safe CSS `height` and `top` expressions for the device scrollbar thumb.
+ * Enforces `MIN_THUMB_PX` in screen pixels via `--inv` when zoomed out while clamping to `100%`
+ * of the rail height so the thumb stays strictly inside the rail at all zoom levels.
+ */
+export const deviceThumbStyle = (
+  top: number,
+  length: number,
+  screen: number,
+): { height: string; top: string } => {
+  const safeScreen = Number.isFinite(screen) && screen > 0 ? screen : 0
+  const safeLength = Number.isFinite(length) && length > 0 ? length : 0
+  const safeTop = Number.isFinite(top) ? top : 0
+  const maxScroll = Math.max(0, safeLength - safeScreen)
+  const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, safeTop / maxScroll)) : 0
+  const screenPct = safeLength > 0 ? Math.min(100, Math.max(0, (safeScreen / safeLength) * 100)) : 100
+  const height = `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), ${formatCssNumber(screenPct)}%))`
+  return {
+    height,
+    top: `calc(${formatCssNumber(ratio)} * (100% - ${height}))`,
+  }
+}
+
 export type FullPageStepResult = {
   height: number
   done: boolean
