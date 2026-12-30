@@ -1,15 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { type Council, CRITERIA, type Criterion, MAX_CRITERIA, MAX_ROUNDS, MAX_SEATS, MIN_CRITERIA, type SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
+import type { ResolvedDesignRules } from '../../lib/design-rules.mjs'
+import { type CheckGroupId, DEFAULT_COUNCIL_RULE_GROUPS, groupOfCheck, RULE_GROUP_META } from '../../lib/rule-groups'
 import { cn } from '../../ui'
-import { ChevronDown, Plus, X } from '../../ui/icons'
+import { Check, ChevronDown, Plus, X } from '../../ui/icons'
 import { AGENT_NAMES } from '../../lib/agents'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../ui'
 import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
+import { useApi } from '../use-api'
 import { postCouncil } from './api'
 import { mostRuns } from './climb-model'
 import { agentNames, firstSeats, plural } from './model'
@@ -65,6 +68,32 @@ export function CouncilSetup({
   const [decided, setDecided] = useState(last?.decided.join('\n') ?? '')
   const [mode, setMode] = useState(firstMode)
   const [rounds, setRounds] = useState(last?.climb?.budget ?? MAX_ROUNDS)
+  const rulesApi = useApi<ResolvedDesignRules>(localUrl('/rules'))
+  const [includeRules, setIncludeRules] = useState(() => (last?.projectRules ? last.projectRules.groups.length > 0 : false))
+  const [ruleGroups, setRuleGroups] = useState<CheckGroupId[]>(() => last?.projectRules?.groups ?? [...DEFAULT_COUNCIL_RULE_GROUPS])
+  const rulesData = rulesApi.status === 'ready' ? rulesApi.data : null
+  const groupStats = useMemo(() => {
+    const counts: Record<CheckGroupId, { total: number; active: number }> = {
+      lint: { total: 0, active: 0 },
+      rendered: { total: 0, active: 0 },
+      phone: { total: 0, active: 0 },
+      rtl: { total: 0, active: 0 },
+    }
+    const overriddenErrors: string[] = []
+    if (rulesData) {
+      for (const [code, entry] of Object.entries(rulesData.checks)) {
+        const group = groupOfCheck(code)
+        counts[group].total += 1
+        if (entry.level !== 'off') counts[group].active += 1
+        if (entry.level === 'error') overriddenErrors.push(code)
+      }
+    }
+    const totalChecks = rulesData ? Object.keys(rulesData.checks).length : 0
+    const selectedActive = ruleGroups.reduce((sum, id) => sum + counts[id].active, 0)
+    return { counts, totalChecks, selectedActive, overriddenErrors }
+  }, [ruleGroups, rulesData])
+  const toggleRuleGroup = (id: CheckGroupId) =>
+    setRuleGroups((current) => (current.includes(id) ? current.filter((one) => one !== id) : [...current, id]))
   const { sessions, loaded, sessionId, pick } = useSession()
   const session = sessions.find(({ id }) => id === sessionId)
   const climb = mode === 'climb'
@@ -89,6 +118,7 @@ export function CouncilSetup({
         seats: seats.map(({ value }) => value),
         criteria: criteria.map(({ value }) => value),
         decided: decided.split('\n').filter((line) => line.trim()),
+        ...(includeRules && ruleGroups.length > 0 ? { ruleGroups } : {}),
         ...(climb ? { climb: { sessionId, rounds } } : {}),
       })
       onStarted()
@@ -214,6 +244,101 @@ export function CouncilSetup({
               <Plus aria-hidden="true" className="size-4" />
               Add a criterion
             </Action>
+          </section>
+          <section className={SECTION} aria-label="Project rules">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className={TITLE}>Project rules</h2>
+              <span className={NOTE}>
+                {rulesData
+                  ? `${plural(groupStats.totalChecks, 'check')} in design/rules.json · ${plural(rulesData.exceptions.length, 'exception')}`
+                  : 'Loading design/rules.json…'}
+              </span>
+            </div>
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeRules}
+                  aria-label="Include project rules as judging criteria"
+                  onClick={() => setIncludeRules((on) => !on)}
+                  className={cn(
+                    'inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    includeRules ? 'justify-end bg-primary' : 'bg-input',
+                  )}
+                >
+                  <span className="size-5 rounded-full bg-card" />
+                </button>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[13px] font-semibold">Include project rules as judging criteria</span>
+                  <span className={NOTE}>
+                    {includeRules
+                      ? `Judges score against the ${plural(groupStats.selectedActive, 'active check')} from your project rules alongside the criteria above.`
+                      : 'Turn on to include active checks and exceptions from design/rules.json.'}
+                  </span>
+                </span>
+              </div>
+              {includeRules ? (
+                <div className="grid grid-cols-2 gap-2 max-lg:grid-cols-1" role="group" aria-label="Rule groups to include">
+                  {RULE_GROUP_META.map((group) => {
+                    const checked = ruleGroups.includes(group.id)
+                    const count = rulesData ? groupStats.counts[group.id].total : 0
+                    return (
+                      <label
+                        key={group.id}
+                        className="flex min-h-9 cursor-pointer items-start gap-2 rounded-[9px] border border-border bg-card px-2.5 py-2 text-xs leading-[17px] hover:bg-accent/40"
+                      >
+                        <span className="relative mt-0.5 inline-grid size-4 shrink-0 place-items-center">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleRuleGroup(group.id)}
+                            className="peer absolute inset-0 m-0 size-4 cursor-pointer appearance-none rounded-[4px] border-[1.5px] border-input bg-card checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          />
+                          <Check
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                            className="pointer-events-none relative hidden size-2.5 text-primary-foreground peer-checked:block"
+                          />
+                        </span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="font-semibold text-foreground">
+                            {group.label}{' '}
+                            <span className="font-normal text-muted-foreground tabular-nums">({count})</span>
+                          </span>
+                          <span className="text-[11px] leading-[15px] text-muted-foreground">{group.note}</span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {groupStats.overriddenErrors.length > 0 ? (
+                    <>
+                      Overridden errors:
+                      {groupStats.overriddenErrors.map((code) => (
+                        <span
+                          key={code}
+                          className="inline-flex items-center rounded-[5px] border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] leading-[15px] text-foreground"
+                        >
+                          {code}
+                        </span>
+                      ))}
+                    </>
+                  ) : (
+                    <span>No checks overridden to error</span>
+                  )}
+                </span>
+                <Link
+                  href="/design-system?tab=rules"
+                  className="inline-flex min-h-6 items-center text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Manage rules
+                </Link>
+              </div>
+            </div>
           </section>
           <section className={SECTION}>
             <h2 className={TITLE}>Already decided</h2>

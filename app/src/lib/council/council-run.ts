@@ -258,7 +258,7 @@ const afterRestart = (council: Council): Council => {
 /** The council as it is now: the live state of this process, or the file corrected for a restart. */
 export const councilNow = async (id: string, base?: string): Promise<Council | null> => (await open(id, base))?.council ?? null
 
-export type NewCouncil = Pick<Council, 'page' | 'board' | 'title' | 'criteria' | 'decided'> & {
+export type NewCouncil = Pick<Council, 'page' | 'board' | 'title' | 'criteria' | 'decided' | 'projectRules'> & {
   seats: SeatSetup[]
   size: { width: number; height: number }
   /** Set for a full climb: who makes the changes, and the most rounds to try. */

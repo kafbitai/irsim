@@ -1,9 +1,33 @@
 import type { AgentId } from '../agents'
+import type { CheckGroupId } from '../rule-groups'
 import type { Effort } from './judge-agent'
 import type { Verdict } from './verdict'
 
 export type Criterion = { name: string; text: string }
 export type SeatSetup = { agent: AgentId; model?: string; effort?: Effort }
+
+/** Snapshot of project rules selected when a council starts, so they cannot drift mid-run. */
+export type CouncilRuleCheck = {
+  code: string
+  level: string
+  title: string
+  description: string
+  min?: number
+}
+
+export type CouncilRuleException = {
+  check: string
+  board?: string
+  match?: string
+  reason?: string
+}
+
+export type CouncilRules = {
+  groups: CheckGroupId[]
+  summary: string
+  checks: CouncilRuleCheck[]
+  exceptions: CouncilRuleException[]
+}
 
 /** What a seat chose between the last kept version and the new one, without knowing which is which. */
 export type Pick = { choice: 'new' | 'kept' | 'same'; reason: string }
@@ -96,6 +120,8 @@ export type Council = {
   problem?: string
   /** Set on a full climb. A review has none. */
   climb?: Climb
+  /** Optional snapshot of active project rules and exceptions chosen at setup. */
+  projectRules?: CouncilRules
 }
 
 export const MIN_CRITERIA = 3
