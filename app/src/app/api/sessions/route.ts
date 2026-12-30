@@ -2,11 +2,13 @@ import { agentOf } from '../../../lib/agents'
 import { bad, isText, readBody } from '../../../lib/comments-input'
 import { sessionInfo } from '../../../lib/session-info'
 import { listSessions, upsertSession } from '../../../lib/comments-store'
+import { reconcileResetWakes } from '../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export async function GET(): Promise<Response> {
+  void reconcileResetWakes()
   const sessions = await listSessions()
   return Response.json(
     await Promise.all(sessions.map(async (session) => ({ ...session, ...(await sessionInfo(session)) }))),

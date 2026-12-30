@@ -148,7 +148,7 @@ type StoredSession = Omit<Session, 'limit' | 'tried'> & {
 /** How long an idle Codex stays listed. Its SessionEnd hook takes it off when it closes. */
 const IDLE_CODEX_TTL_MS = 24 * 60 * 60 * 1000
 /** After this a wake that no claim followed counts as lost. */
-const WAKE_TTL_MS = 10 * 60 * 1000
+export const WAKE_TTL_MS = 10 * 60 * 1000
 
 /**
  * Codex sends no heartbeat between turns, so it stays listed without one, and a comment can wake it.

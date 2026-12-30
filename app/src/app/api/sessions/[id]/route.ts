@@ -10,5 +10,7 @@ export async function DELETE(
 ): Promise<Response> {
   const { id } = await params
   cancelResetWake(id)
-  return Response.json({ ok: await removeSession(id) })
+  const ok = await removeSession(id)
+  cancelResetWake(id)
+  return Response.json({ ok })
 }

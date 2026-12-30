@@ -9,6 +9,10 @@ vi.mock('node:child_process', () => ({
   execFile: (...args: unknown[]) => execFileMock(...args),
 }))
 
+import { POST as claimRoute } from '../src/app/api/comments/claim/route'
+import { POST as replyRoute } from '../src/app/api/comments/[id]/reply/route'
+import { POST as retryRoute } from '../src/app/api/sessions/[id]/retry/route'
+import { DELETE as deleteSessionRoute } from '../src/app/api/sessions/[id]/route'
 import {
   claim,
   createComment,
@@ -17,6 +21,7 @@ import {
   removeSession,
   reportTurn,
   sendDrafts,
+  startWake,
   upsertSession,
 } from '../src/lib/comments-store'
 import { RESET_GRACE_MS } from '../src/lib/session-limit'
@@ -24,6 +29,8 @@ import {
   WAKE_PROMPT,
   cancelResetWake,
   clearAllResetWakes,
+  reconcileResetWakes,
+  resetReconcileFlagForTests,
   syncResetWake,
   wakeForQueued,
 } from '../src/lib/wake-codex'
@@ -105,6 +112,7 @@ describe('automatic Codex wake when usage limit resets', () => {
 
   afterEach(() => {
     clearAllResetWakes()
+    resetReconcileFlagForTests()
     setSpy.mockRestore()
     clearSpy.mockRestore()
     nowSpy.mockRestore()
@@ -277,5 +285,124 @@ describe('automatic Codex wake when usage limit resets', () => {
     expect(execFileMock).toHaveBeenCalledTimes(1)
     await syncResetWake(CODEX)
     expect(execFileMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not arm a zombie timer when cancelResetWake races with an in-flight syncResetWake', async () => {
+    const resetsAt = new Date(BASE + 5 * MINUTE).toISOString()
+    await queueComment()
+    await reportTurn(CODEX, { limited: { resetsAt } }, nowMs)
+
+    // Start syncResetWake and immediately cancel before its file reads complete.
+    const syncing = syncResetWake(CODEX)
+    cancelResetWake(CODEX)
+    await syncing
+
+    await advance(5 * MINUTE + RESET_GRACE_MS + MINUTE)
+    expect(execFileMock).not.toHaveBeenCalled()
+  })
+
+  it('reconciles persisted limited Codex sessions once per process on restart recovery', async () => {
+    resetReconcileFlagForTests()
+    const resetsAt = new Date(BASE + 4 * MINUTE).toISOString()
+    await queueComment()
+    await reportTurn(CODEX, { limited: { resetsAt } }, nowMs)
+
+    await reconcileResetWakes()
+    // Calling a second time is a no-op because the one-time guard is already set.
+    clearAllResetWakes()
+    await reconcileResetWakes()
+    expect(timers.filter((t) => !t.cleared)).toHaveLength(0)
+
+    // Reset guard to verify the first call actually arms the timer and wakes on reset.
+    resetReconcileFlagForTests()
+    await reconcileResetWakes()
+    await advance(4 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('prevents duplicate wakes across wakeForQueued and manual retry, and clears wakeError on success', async () => {
+    failCodex('codex: temporary error')
+    const resetsAt = new Date(BASE + 2 * MINUTE).toISOString()
+    await queueComment()
+    await reportTurn(CODEX, { limited: { resetsAt } }, nowMs)
+    await syncResetWake(CODEX)
+    await advance(2 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).toHaveBeenCalledTimes(1)
+    expect((await getWakeError(CODEX))?.message).toBe('codex: temporary error')
+
+    // Manual retry while a wake is already recorded within WAKE_TTL_MS must not send a duplicate.
+    await reportTurn(CODEX, { replied: true }, nowMs)
+    expect(await startWake(CODEX, nowMs)).toBe(true)
+    await reportTurn(CODEX, { limited: { resetsAt: new Date(nowMs + 5 * MINUTE).toISOString() } }, nowMs)
+    const beforeCalls = execFileMock.mock.calls.length
+    const dupRes = await retryRoute(new Request('http://x/api', { method: 'POST' }), {
+      params: Promise.resolve({ id: CODEX }),
+    })
+    expect(dupRes.status).toBe(200)
+    expect(execFileMock).toHaveBeenCalledTimes(beforeCalls)
+
+    // Once wokenAt expires, manual retry succeeds and clears wakeError.
+    succeedCodex()
+    nowMs += 11 * MINUTE
+    await upsertSession({ id: CODEX, label: 'app', cwd: '/work', agent: 'codex' }, nowMs)
+    await reportTurn(CODEX, { limited: { resetsAt: new Date(nowMs + 5 * MINUTE).toISOString() } }, nowMs)
+    const okRes = await retryRoute(new Request('http://x/api', { method: 'POST' }), {
+      params: Promise.resolve({ id: CODEX }),
+    })
+    expect(okRes.status).toBe(200)
+    expect(execFileMock).toHaveBeenCalledTimes(beforeCalls + 1)
+    expect(await getWakeError(CODEX)).toBeUndefined()
+  })
+
+  it('cancels pending reset timers on claim, retry, DELETE /api/sessions/[id], and agent reply routes', async () => {
+    const arm = async () => {
+      const id = await queueComment()
+      await reportTurn(CODEX, { limited: { resetsAt: new Date(nowMs + 3 * MINUTE).toISOString() } }, nowMs)
+      await syncResetWake(CODEX)
+      return id
+    }
+
+    // 1. claim route
+    await arm()
+    await reportTurn(CODEX, { replied: true }, nowMs)
+    await claimRoute(
+      new Request('http://x/api', { method: 'POST', body: JSON.stringify({ sessionId: CODEX }) }),
+    )
+    await advance(3 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).not.toHaveBeenCalled()
+
+    // 2. agent reply route
+    const commentId = await arm()
+    const replyRes = await replyRoute(
+      new Request('http://x/api', {
+        method: 'POST',
+        body: JSON.stringify({ author: 'claude', body: 'Done', session: CODEX }),
+      }),
+      { params: Promise.resolve({ id: commentId }) },
+    )
+    expect(replyRes.status).toBe(200)
+    await advance(3 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).not.toHaveBeenCalled()
+
+    // 3. DELETE /api/sessions/[id] route
+    await arm()
+    const delRes = await deleteSessionRoute(new Request('http://x/api', { method: 'DELETE' }), {
+      params: Promise.resolve({ id: CODEX }),
+    })
+    expect(delRes.status).toBe(200)
+    await advance(3 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).not.toHaveBeenCalled()
+
+    // 4. retry route cancels the pending reset timer
+    await upsertSession({ id: CODEX, label: 'app', cwd: '/work', agent: 'codex' }, nowMs)
+    await arm()
+    const retryRes = await retryRoute(new Request('http://x/api', { method: 'POST' }), {
+      params: Promise.resolve({ id: CODEX }),
+    })
+    expect(retryRes.status).toBe(200)
+    const afterRetry = execFileMock.mock.calls.length
+    expect(afterRetry).toBe(1)
+    await advance(3 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).toHaveBeenCalledTimes(afterRetry)
   })
 })
