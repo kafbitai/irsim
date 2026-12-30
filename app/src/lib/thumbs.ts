@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import type { Browser } from 'playwright-core'
 import sharp from 'sharp'
-import { NO_CHROMIUM, inspectBoard, withBrowser, type BoardTarget } from './board-check'
+import { NO_CHROMIUM, createTab, inspectBoard, withBrowser, type BoardTab, type BoardTarget } from './board-check'
 import { readCanvasPages } from './canvas-pages'
 import { targetOf } from './check-route'
 import { closureOf } from './closure'
@@ -21,6 +21,8 @@ type Queue = {
   boards: Map<string, Set<string>>
   running: number
   failed: Map<string, string>
+  tabs: BoardTab[]
+  tabBrowser?: Browser | undefined
   noChromium?: string | undefined
 }
 
@@ -33,8 +35,10 @@ const queue = (): Queue => {
     boards: new Map(),
     running: 0,
     failed: new Map(),
+    tabs: [],
   }
   holder.__irsimThumbQueue.boards ??= new Map()
+  holder.__irsimThumbQueue.tabs ??= []
   return holder.__irsimThumbQueue
 }
 
@@ -47,8 +51,11 @@ export const renderThumb = async (
   base: string,
   target: BoardTarget,
   out: string,
+  tab?: BoardTab,
 ): Promise<void> => {
-  const inspection = await inspectBoard(browser, base, target)
+  const inspection = tab
+    ? await tab.inspect(base, target)
+    : await inspectBoard(browser, base, target)
   if (inspection.fatal) throw new Error(inspection.fatal)
   if (!inspection.png) throw new Error('no screenshot')
   const temporary = `${out}.${process.pid}.${Math.random().toString(36).slice(2)}`
@@ -75,7 +82,21 @@ const run = async (state: Queue, job: Job): Promise<void> => {
     const out = join(dir, thumbFile(job.key))
     if (!(await exists(out))) {
       await mkdir(dir, { recursive: true })
-      await withBrowser((browser) => renderThumb(browser, job.base, job.target, out))
+      await withBrowser(async (browser) => {
+        if (state.tabBrowser !== browser) {
+          closeIdleTabs(state)
+          state.tabBrowser = browser
+        }
+        const tab = state.tabs.pop() ?? createTab(browser)
+        try {
+          await renderThumb(browser, job.base, job.target, out, tab)
+          if (state.tabBrowser === browser && browser.isConnected()) state.tabs.push(tab)
+          else await tab.close().catch(() => undefined)
+        } catch (error) {
+          await tab.close().catch(() => undefined)
+          throw error
+        }
+      })
     }
     for (const board of waiting()) {
       await recordThumb(board, job.key).catch(() => {})
@@ -89,10 +110,19 @@ const run = async (state: Queue, job: Job): Promise<void> => {
   }
 }
 
+const closeIdleTabs = (state: Queue): void => {
+  const idle = state.tabs.splice(0)
+  state.tabBrowser = undefined
+  for (const tab of idle) void tab.close().catch(() => undefined)
+}
+
 const pump = (state: Queue): void => {
   while (state.running < CONCURRENCY) {
     const job = state.waiting.shift()
-    if (!job) return
+    if (!job) {
+      if (state.running === 0) closeIdleTabs(state)
+      return
+    }
     state.running += 1
     void run(state, job).finally(() => {
       state.running -= 1

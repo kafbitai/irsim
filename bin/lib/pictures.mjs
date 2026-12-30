@@ -261,19 +261,23 @@ export const makePictures = async ({ outDir, frames, cacheDir = pictureCacheDir(
           tab = undefined
           taken = 0
         }
-        for (let frame = waiting.shift(); frame; frame = waiting.shift()) {
-          try {
-            tab ??= await openTab(browser, server.url)
-            const files = await tab.picture(`${frame.folder}/${keys.get(frame)}.htm`, frame)
-            for (const [size, file] of filesOf(frame)) writeWhole(file, files[size])
-            use(frame)
-          } catch (error) {
-            failed.push({ name: frame.side === 'before' ? `the old ${frame.name}` : frame.name, message: error.message.split('\n')[0] })
-            // What is left of a board that failed must not reach the next one.
-            await leaveTab()
+        try {
+          for (let frame = waiting.shift(); frame; frame = waiting.shift()) {
+            try {
+              tab ??= await openTab(browser, server.url)
+              const files = await tab.picture(`${frame.folder}/${keys.get(frame)}.htm`, frame)
+              for (const [size, file] of filesOf(frame)) writeWhole(file, files[size])
+              use(frame)
+            } catch (error) {
+              failed.push({ name: frame.side === 'before' ? `the old ${frame.name}` : frame.name, message: error.message.split('\n')[0] })
+              // What is left of a board that failed must not reach the next one.
+              await leaveTab()
+            }
+            taken += 1
+            if (taken >= BOARDS_PER_TAB) await leaveTab()
           }
-          taken += 1
-          if (taken >= BOARDS_PER_TAB) await leaveTab()
+        } finally {
+          await leaveTab()
         }
       }
       await Promise.all(Array.from({ length: atOnce }, worker))

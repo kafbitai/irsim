@@ -92,12 +92,16 @@ addEventListener('message', async ({ source, data }) => {
   window.irsimSettled = true
   if (data.type === 'error') return irsimDone(String(data.details?.message || 'board error'))
   const pause = (ms) => new Promise((done) => setTimeout(done, ms))
+  let timedOut = false
   const loaded = [document.fonts.ready, ...[...document.images].map((image) => image.decode().catch(() => {}))]
-  await Promise.race([Promise.all(loaded), pause(2000)])
-  await pause(300)
+  await Promise.race([Promise.all(loaded), pause(2000).then(() => { timedOut = true })])
   for (const animation of document.getAnimations()) {
     // One that never ends, such as a spinner, throws. It stays at its start, so each run gives the same picture.
     try { animation.finish() } catch { animation.pause(); animation.currentTime = 0 }
+  }
+  if (!timedOut) {
+    const pending = [...document.images].some((image) => !image.complete) || [...document.fonts].some((font) => font.status === 'loading')
+    if (pending) await pause(300)
   }
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
   irsimDone('')
