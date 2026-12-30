@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Council setup: full climb</title>
-<!-- Source: canvas/council/council-setup.tsx. Props mode, menu, state and size. -->
+<!-- Source: canvas/council/council-setup.tsx. Props mode, menu, state, size and rules. Prop rules: off (default) or on (shows the project rules section from design/rules.json). -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -41,6 +41,19 @@ body{margin:0}
 .su-mode{display:flex;flex-direction:column;gap:4px;flex:1;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:transparent;text-align:left}
 .su-mode[aria-pressed="true"]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
 .su-crit{display:flex;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;line-height:20px}
+.su-rules-card{display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.su-rules-top{display:flex;align-items:center;gap:12px}
+.su-sw{display:inline-flex;align-items:center;flex-shrink:0;width:36px;height:20px;padding:2px;border:0;border-radius:999px;background:var(--input)}
+.su-sw i{width:16px;height:16px;border-radius:50%;background:var(--card)}
+.su-sw[aria-checked="true"]{justify-content:flex-end;background:var(--primary)}
+.su-rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.su-phone .su-rgrid{grid-template-columns:minmax(0,1fr)}
+.su-rgrp{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--card);font-size:12px;line-height:17px}
+.su-rchk{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:16px;height:16px;margin-top:1px;border:1.5px solid var(--input);border-radius:4px;background:var(--card);color:transparent}
+.su-rchk.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.su-rfoot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted-foreground)}
+.su-rlink{color:var(--foreground);text-decoration:underline;text-underline-offset:2px}
+.su-code{display:inline-flex;align-items:center;padding:1px 5px;border:1px solid var(--border);border-radius:5px;background:var(--card);color:var(--foreground);font-family:ui-monospace,monospace;font-size:11px;line-height:15px}
 .su-menu{position:absolute;left:50px;top:42px;z-index:10;display:flex;flex-direction:column;width:340px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--popover);box-shadow:0 14px 36px rgba(20,22,26,0.14)}
 .su-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:4px 8px;border:0;border-radius:8px;background:transparent;text-align:left}
 .su-opt[aria-selected="true"]{background:var(--accent)}
@@ -83,6 +96,22 @@ body{margin:0}
 <sc-for list="{{criteria}}" as="c"><div class="su-critrow"><input class="su-field" style="font-weight:600" aria-label="Name of criterion {{c.n}}" value="{{c.label}}"><input class="su-field su-text" aria-label="What criterion {{c.n}} means" value="{{c.text}}"><button type="button" class="su-icon" aria-label="Remove criterion {{c.n}}" disabled="{{few}}" style="opacity:0.4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></sc-for>
 <button type="button" class="su-btn" style="align-self:flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add a criterion</button>
 </section>
+<sc-if value="{{showRules}}"><section class="su-sec" aria-label="Project rules">
+<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 class="su-h">Project rules</h2><span class="su-m">33 checks in design/rules.json · 19 exceptions</span></div>
+<div class="su-rules-card">
+<div class="su-rules-top">
+<button type="button" role="switch" aria-checked="true" aria-label="Include project rules as judging criteria" class="su-sw"><i></i></button>
+<span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span style="font-size:13px;font-weight:600">Include project rules as judging criteria</span><span class="su-m">Judges score against the 31 active checks from your project rules alongside the criteria above.</span></span>
+</div>
+<div class="su-rgrid" role="group" aria-label="Rule groups to include">
+<sc-for list="{{ruleGroups}}" as="rg"><label class="su-rgrp"><span role="checkbox" tabindex="0" aria-checked="{{rg.on}}" aria-label="{{rg.label}}" class="su-rchk {{rg.cls}}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;color:var(--foreground)">{{rg.label}} <span style="font-weight:400;color:var(--muted-foreground)">({{rg.count}})</span></span><span class="su-m" style="font-size:11px;line-height:15px">{{rg.note}}</span></span></label></sc-for>
+</div>
+<div class="su-rfoot">
+<span>Overridden errors: <span class="su-code">board-raw-value</span> <span class="su-code">board-theme</span></span>
+<a class="su-rlink" href="CanvasDesignSystemRules.html">Manage rules</a>
+</div>
+</div>
+</section></sc-if>
 <section class="su-sec"><h2 class="su-h">Already decided</h2><p class="su-m">Judges take no points off for these.</p><input class="su-field" aria-label="Already decided" placeholder="For example: The sidebar stays on the left." value="The sidebar stays on the left."></section>
 <div style="display:flex;flex-wrap:wrap;gap:20px"><section class="su-sec" style="flex:1;min-width:220px"><h2 class="su-h">What the judges see</h2><p class="su-m">Up to 4 images: 1440 px and 390 px, light and dark. The images go to the model provider of each seat.</p></section>
 </div>
@@ -95,7 +124,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked","same"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked","same"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"rules":{"editor":"enum","default":"off","options":["off","on"]},"$preview":{"width":1440,"height":900}}'>
 const AGENTS = {
   codex: { label: 'Codex', model: 'Model set in Codex', effort: 'High', note: 'Installed' },
   opencode: { label: 'OpenCode', model: 'Model set in OpenCode', effort: 'Set by the model', noEffort: true, note: 'Installed. Effort is part of the model name' },
@@ -153,6 +182,13 @@ class Component extends BoardLogic {
         { n: 1, label: 'Clarity', text: 'The purpose is clear and each control says what it does.' },
         { n: 2, label: 'Layout', text: 'Spacing and alignment are even, and nothing is cut off.' },
         { n: 3, label: 'Trust', text: 'A person can see what a control will change and what happened after.' },
+      ],
+      showRules: this.props.rules === 'on',
+      ruleGroups: [
+        { label: 'Lint checks', count: '2', note: 'Tokens, light and dark theme', on: 'true', cls: 'on' },
+        { label: 'Rendered page checks', count: '23', note: 'Contrast, focus, accessible names, tap targets, spacing', on: 'true', cls: 'on' },
+        { label: 'Phone checks', count: '6', note: 'Nav bars, sideways scroll, wrapped labels, touch targets', on: 'true', cls: 'on' },
+        { label: 'RTL checks', count: '2', note: 'Logical sides, direction, alignment, Arabic letter spacing', on: 'false', cls: '' },
       ],
       cost: blocked ? 'No judge runs yet' : climb ? `At most ${count * 10} judge runs and 4 build turns` : `${count} judge runs`,
       costText: blocked ? 'Add a seat to start' : climb ? `${count * 2} for the baseline, then ${count * 2} each round. Retries are extra` : 'One for each seat, from the plan of its agent',
