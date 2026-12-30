@@ -170,6 +170,16 @@ export const CHECK_DEFAULTS = {
     title: 'Readable text size on phones',
     description: 'Keep readable text at least 12 px on phone boards (430 px or less).',
   },
+  'rtl-side': {
+    level: 'warning',
+    title: 'Logical sides in RTL',
+    description: 'Use logical CSS properties and classes (inline-start/end, ms-/me-, ps-/pe-, text-start/end) on right-to-left boards.',
+  },
+  'rtl-text': {
+    level: 'warning',
+    title: 'RTL text and direction',
+    description: 'On right-to-left boards, avoid positive letter-spacing on Arabic text, avoid left-aligned Arabic text, and set dir="rtl" and lang="ar".',
+  },
 }
 
 /** The starter rules that apply when a project has no `design/rules.json`. */
@@ -224,7 +234,7 @@ export const STARTER_RULES = [
   },
 ]
 
-const BOARD_CODES = new Set(Object.values(RULE_CHECKS))
+const BOARD_CODES = new Set([...Object.values(RULE_CHECKS), 'rtl-side'])
 const RULE_ID_FOR_CODE = new Map(Object.entries(RULE_CHECKS).map(([id, code]) => [code, id]))
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 const severityToLevel = (severity) =>
@@ -252,6 +262,47 @@ const PLAIN = new Set(['#ffffff', '#000000'])
 /** A white or black mark up to this size, such as a resize handle, keeps its color in both themes. */
 const MARK = 16
 const MAX_LISTED = 4
+const RTL_LANG = /^(?:ar|he|fa|ur)(?:-[a-z0-9-]+)?$/i
+const RTL_CHAR = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g
+const RTL_WORD = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]{2,}/g
+const LATIN_CHAR = /[A-Za-z]/g
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
+const RTL_QUIET_SELECTOR = /\[dir\s*=\s*["']?ltr["']?\]|:dir\(\s*ltr\s*\)|\[data-rtl-keep|\[role\s*=\s*["']?img["']?\]|(?:^|[\s>+~,(])(?:code|pre|svg)(?=$|[\s>+~,.#[:)])|\.map(?=$|[\s>+~,.#[:)])|\.ltr(?=$|[\s>+~,.#[:)])/i
+const RTL_LOGICAL_CSS = {
+  'margin-left': 'margin-inline-start',
+  'margin-right': 'margin-inline-end',
+  'padding-left': 'padding-inline-start',
+  'padding-right': 'padding-inline-end',
+  'border-left': 'border-inline-start',
+  'border-left-width': 'border-inline-start-width',
+  'border-left-color': 'border-inline-start-color',
+  'border-left-style': 'border-inline-start-style',
+  'border-right': 'border-inline-end',
+  'border-right-width': 'border-inline-end-width',
+  'border-right-color': 'border-inline-end-color',
+  'border-right-style': 'border-inline-end-style',
+  left: 'inset-inline-start',
+  right: 'inset-inline-end',
+}
+const RTL_PAIR = {
+  'margin-left': 'margin-right',
+  'margin-right': 'margin-left',
+  'padding-left': 'padding-right',
+  'padding-right': 'padding-left',
+  'border-left': 'border-right',
+  'border-right': 'border-left',
+  'border-left-width': 'border-right-width',
+  'border-right-width': 'border-left-width',
+  'border-left-color': 'border-right-color',
+  'border-right-color': 'border-left-color',
+  'border-left-style': 'border-right-style',
+  'border-right-style': 'border-left-style',
+  left: 'right',
+  right: 'left',
+}
+const TW_SIDE = /^(-?)(ml|mr|pl|pr)-(\d+(?:\.\d+)?|px|auto|\[[^\]]+\])$/
+const TW_LOGICAL = { ml: 'ms', mr: 'me', pl: 'ps', pr: 'pe' }
+const TW_OPPOSITE = { ml: 'mr', mr: 'ml', pl: 'pr', pr: 'pl' }
 
 /** One spelling per color, so `#FFF`, `white` and `#ffffff` are equal. */
 const colorKey = (color) => {
@@ -342,6 +393,7 @@ const readBoard = ({ name, file, source, props }) => {
   return {
     name,
     file,
+    clean,
     script,
     markup,
     rules,
@@ -430,6 +482,133 @@ const rawValues = (board, values) => {
 
 export const listed = (items) =>
   items.length > MAX_LISTED ? `${items.slice(0, MAX_LISTED).join(', ')} and ${items.length - MAX_LISTED} more` : items.join(', ')
+
+const normValue = (value) => value.replace(/\s*!important$/i, '').replace(/\s+/g, ' ').trim().toLowerCase()
+const isZeroLength = (value) => /^0(?:px|rem|em|%)?$/.test(value)
+
+const isRtlBoard = (clean, markup) => {
+  const htmlTag = /<html\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/i.exec(clean)?.[1] ?? ''
+  if (/^rtl$/i.test(attribute(htmlTag, 'dir') ?? '')) return true
+  if (RTL_LANG.test(attribute(htmlTag, 'lang') ?? '')) return true
+  const boardMatch = /<(?:board|x-dc)\b[^>]*>([\s\S]*)/i.exec(markup)
+  if (boardMatch) {
+    const firstTag = /<([a-z][a-z0-9-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/i.exec(boardMatch[1])
+    if (firstTag) {
+      if (/^rtl$/i.test(attribute(firstTag[2], 'dir') ?? '')) return true
+      if (RTL_LANG.test(attribute(firstTag[2], 'lang') ?? '')) return true
+    }
+  }
+  const visibleText = markup
+    .replace(SVG, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\{\{[^}]*\}\}/g, ' ')
+  const rtlCount = (visibleText.match(RTL_CHAR) ?? []).length
+  const rtlWords = (visibleText.match(RTL_WORD) ?? []).length
+  const latinCount = (visibleText.match(LATIN_CHAR) ?? []).length
+  return rtlCount >= 12 && rtlWords >= 3 && rtlCount >= latinCount
+}
+
+const isQuietAttrs = (tag, attrs) => {
+  if (tag === 'code' || tag === 'pre' || tag === 'svg') return true
+  if (/^ltr$/i.test(attribute(attrs, 'dir') ?? '')) return true
+  if (/(?:^|\s)data-rtl-keep(?:\s|=|$)/i.test(attrs)) return true
+  if (/^img$/i.test(attribute(attrs, 'role') ?? '')) return true
+  const cls = attribute(attrs, 'class') ?? attribute(attrs, 'className') ?? ''
+  if (/(?:^|\s)(?:map|leaflet-container)(?:\s|$)/i.test(cls)) return true
+  return false
+}
+
+const scanRtlDeclarations = (body, hits) => {
+  const decls = declarationsOf(body)
+  const map = new Map()
+  for (const [prop, raw] of decls) map.set(prop, normValue(raw))
+  for (const [prop, raw] of decls) {
+    const val = normValue(raw)
+    if (prop === 'text-align' && (val === 'left' || val === 'right')) {
+      const fix = val === 'left' ? 'text-align: start' : 'text-align: end'
+      hits.add(`text-align: ${val} (use ${fix})`)
+      continue
+    }
+    const logical = RTL_LOGICAL_CSS[prop]
+    if (!logical) continue
+    if (prop === 'left' || prop === 'right') {
+      if (val === 'auto' || val === '50%') continue
+    } else if (prop.startsWith('border-')) {
+      if (val === 'none' || isZeroLength(val)) continue
+    } else if (isZeroLength(val)) {
+      continue
+    }
+    const pair = RTL_PAIR[prop]
+    if (pair && map.has(pair) && map.get(pair) === val) continue
+    hits.add(`${prop}: ${val} (use ${logical})`)
+  }
+}
+
+const scanRtlClasses = (rawClass, hits) => {
+  const tokens = rawClass
+    .replace(/\{\{[^}]*\}\}/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+  const tokenSet = new Set(tokens)
+  for (const token of tokens) {
+    const colon = token.lastIndexOf(':')
+    const prefix = colon >= 0 ? token.slice(0, colon + 1) : ''
+    const base = colon >= 0 ? token.slice(colon + 1) : token
+    if (base === 'text-left' || base === 'text-right') {
+      hits.add(`${token} (use ${prefix}${base === 'text-left' ? 'text-start' : 'text-end'})`)
+      continue
+    }
+    const m = TW_SIDE.exec(base)
+    if (!m) continue
+    const [, sign, side, rest] = m
+    const opposite = `${prefix}${sign}${TW_OPPOSITE[side]}-${rest}`
+    if (tokenSet.has(opposite)) continue
+    hits.add(`${token} (use ${prefix}${sign}${TW_LOGICAL[side]}-${rest})`)
+  }
+}
+
+/** Finds physical left/right CSS properties and Tailwind classes in an RTL board. */
+const rtlSideProblems = (board) => {
+  if (!isRtlBoard(board.clean, board.markup)) return []
+  const hits = new Set()
+  for (const { selector, body } of board.rules) {
+    if (RTL_QUIET_SELECTOR.test(selector)) continue
+    scanRtlDeclarations(body, hits)
+  }
+  const TAG = /<\/?([a-z][a-z0-9-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi
+  const stack = []
+  let quietDepth = 0
+  for (const match of board.markup.matchAll(TAG)) {
+    const full = match[0]
+    const tag = match[1].toLowerCase()
+    const attrs = match[2]
+    const selfClosing = match[3] === '/' || VOID_TAGS.has(tag)
+    if (full.startsWith('</')) {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].tag === tag) {
+          const popped = stack.splice(i)
+          for (const item of popped) {
+            if (item.quiet) quietDepth--
+          }
+          break
+        }
+      }
+      continue
+    }
+    const quiet = isQuietAttrs(tag, attrs)
+    if (quietDepth === 0 && !quiet) {
+      const styleVal = attribute(attrs, 'style')
+      if (styleVal) scanRtlDeclarations(styleVal, hits)
+      const classVal = attribute(attrs, 'class') ?? attribute(attrs, 'className')
+      if (classVal) scanRtlClasses(classVal, hits)
+    }
+    if (!selfClosing) {
+      stack.push({ tag, quiet })
+      if (quiet) quietDepth++
+    }
+  }
+  return [...hits]
+}
 
 /** Why the board does not follow the theme, one text per cause. */
 const themeProblems = (board, { byName, shared, sharedThemed, themedTokens }) => {
@@ -703,6 +882,7 @@ export const lintDesignRules = (designDir, boards, add) => {
   const resolved = resolveDesignRules(designDir)
   const rawLevel = resolved.checks['board-raw-value']?.level ?? 'off'
   const themeLevel = resolved.checks['board-theme']?.level ?? 'off'
+  const rtlSideLevel = resolved.checks['rtl-side']?.level ?? 'off'
   const activeExceptions = resolved.exceptions.map((ex, index) => ({ ex, index, used: false }))
 
   for (const { ex, index } of activeExceptions) {
@@ -730,11 +910,25 @@ export const lintDesignRules = (designDir, boards, add) => {
     if (!suppressed) add(level, board.file, '', code, message, fix)
   }
 
-  if (rawLevel !== 'off' || themeLevel !== 'off') {
+  if (rawLevel !== 'off' || themeLevel !== 'off' || rtlSideLevel !== 'off') {
     const read = boards.map(readBoard)
     const sharedRules = cssRules(sharedCss(join(designDir, 'shared')))
     const shared = tokensOf(sharedRules)
     const sources = [shared, ...read.map((board) => board.tokens)]
+
+    if (rtlSideLevel !== 'off') {
+      for (const board of read) {
+        const problems = rtlSideProblems(board)
+        if (problems.length === 0) continue
+        report(
+          rtlSideLevel,
+          board,
+          'rtl-side',
+          `${board.file} uses physical left/right styles on an RTL board: ${listed(problems)}`,
+          'use logical CSS properties (margin-inline-start/end, padding-inline-start/end, inset-inline-start/end, text-align: start/end) or logical Tailwind classes (ms-, me-, ps-, pe-, text-start/end), or mark non-mirroring regions with dir="ltr" or data-rtl-keep',
+        )
+      }
+    }
 
     if (rawLevel !== 'off') {
       const values = valuesOf(sources)

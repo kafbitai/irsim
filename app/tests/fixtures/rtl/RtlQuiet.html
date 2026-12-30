@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>RTL quiet cases</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      body { margin: 0; background: #ffffff; color: #14161a; font-family: sans-serif; }
+      .page { padding-inline: 24px; padding-block: 24px; position: relative; min-height: 240px; }
+      .centered { position: relative; left: 50%; transform: translateX(-50%); width: 200px; text-align: center; }
+      .symmetric-inset { position: relative; left: 0; right: 0; }
+      .symmetric-box {
+        margin-left: 12px;
+        margin-right: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        border-left: 1px solid #d1d5db;
+        border-right: 1px solid #d1d5db;
+      }
+      .logical-box {
+        margin-inline-start: 16px;
+        padding-inline-end: 12px;
+        text-align: start;
+      }
+      [dir="ltr"] .ltr-only { text-align: left; margin-left: 8px; }
+      .map { left: 10px; text-align: left; }
+    </style>
+    <main class="page">
+      <div class="centered">عنوان في المنتصف</div>
+      <div class="symmetric-inset symmetric-box logical-box">
+        <p>يمكنك التواصل معنا عبر الرقم <span dir="ltr" style="text-align:left; letter-spacing:1px;">+966 50 123 4567</span>.</p>
+        <code style="text-align:left; letter-spacing:1px;">ORDER-12345</code>
+        <pre style="margin-left:8px;">GET /api/v1/orders</pre>
+        <div role="img" aria-label="خريطة" style="left:12px; text-align:left;">خريطة</div>
+        <div class="map" style="margin-left:8px;">مخطط</div>
+        <div data-rtl-keep style="padding-left:8px; text-align:left;">محتوى محفوظ</div>
+        <svg width="24" height="24" style="margin-left:4px;"><circle cx="12" cy="12" r="10" fill="#2563eb" /></svg>
+      </div>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"$preview":{"width":640,"height":480}}'></script>
+</body>
+</html>

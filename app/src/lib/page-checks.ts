@@ -4,6 +4,7 @@ import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
 import { runDataChecks } from './page-checks-data'
 import { runClutterChecks } from './page-checks-clutter'
 import { runPhoneChecks } from './page-checks-phone'
+import { runRtlChecks } from './page-checks-rtl'
 
 export const PAGE_CHECK_CODES = [
   'text-contrast',
@@ -33,6 +34,7 @@ export const PAGE_CHECK_CODES = [
   'covered-content',
   'tight-targets',
   'tiny-text',
+  'rtl-text',
 ] as const
 
 export type PageCheckCode = (typeof PAGE_CHECK_CODES)[number]
@@ -734,6 +736,10 @@ export const runPageChecks = async (
         crushedBarEnabled: levels['crushed-bar'] !== 'off',
       })),
     )
+  }
+
+  if (levels['rtl-text'] !== 'off') {
+    findings.push(...(await runRtlChecks(world, { 'rtl-text': true })))
   }
 
   return {

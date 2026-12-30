@@ -139,6 +139,7 @@ Checks the board files and `canvas.json`. Each line is `<severity> <file> <path>
 | `board-import-missing` | error | The board imports a board that has no file | Create the file or remove the import |
 | `board-preview` | warning | `$preview.width` or `$preview.height` is missing, so 1440x900 is used | Add `$preview` to `data-props` |
 | `board-root-lang` | warning | `.irsim.json` sets `boardLanguage` to `en` and `<html>` lacks `lang="en" dir="ltr"` | Write `<html lang="en" dir="ltr">` |
+| `rtl-side` | warning | An RTL board uses physical left/right CSS (`margin-left`/`right`, `padding-left`/`right`, asymmetric `border-left*`/`right*`, `left`/`right`, `text-align: left`/`right`) or Tailwind classes (`ml-*`, `mr-*`, `pl-*`, `pr-*`, `text-left`, `text-right`), outside `dir="ltr"`, `<code>`, `<pre>`, `role="img"`, `<svg>`, `.map`, and `data-rtl-keep` | Use logical CSS properties (`inline-start`/`end`, `text-align: start`/`end`) or logical Tailwind classes (`ms-*`, `me-*`, `ps-*`, `pe-*`, `text-start`/`end`) |
 | `board-legacy-name` | warning | The file is named `Name.dc.html` | `irsim lint --fix` |
 | `board-both-forms` | warning | `Name.html` and `Name.dc.html` both exist | Delete `Name.dc.html` |
 | `board-legacy-format` | warning | The board uses `dc-import`, `x-dc`, `text/x-dc`, `data-dc-script` or `DCLogic` | `irsim lint --fix`. For a script tag that `--fix` keeps, write `type="text/x-board"` by hand and approve the board again |
@@ -251,12 +252,13 @@ There is no `irsim check` command. From a shell, use `irsim bridge tool --action
 
 A board passes `check` with no error and no warning. Errors are board runtime errors, page errors, console errors and failed requests. The warnings are an empty board, `layout: the content is ... px are cut off`, which means the board renders larger than its frame, and what the page checks find.
 
-The page checks measure the rendered board: `text-contrast`, `disabled-not-marked`, `control-name`, `tap-size`, `focus-visible`, `text-cut`, `font-count`, `text-spill`, `text-overlap`, `squashed`, `broken-value`, `crowded-item`, `group-spacing`, `uneven-cards`, `highlight-padding`, `squeezed-text`, `crushed-bar`, `sideways-scroll`, `wrapped-label`, `covered-content`, `tight-targets`, `motion-reduced` (warnings by default), and `line-end`, `crowded-area`, `accent-count`, `ragged-inset`, `tiny-text` (notes by default).
+The page checks measure the rendered board: `text-contrast`, `disabled-not-marked`, `control-name`, `tap-size`, `focus-visible`, `text-cut`, `font-count`, `text-spill`, `text-overlap`, `squashed`, `broken-value`, `crowded-item`, `group-spacing`, `uneven-cards`, `highlight-padding`, `squeezed-text`, `crushed-bar`, `sideways-scroll`, `wrapped-label`, `covered-content`, `tight-targets`, `motion-reduced`, `rtl-text` (warnings by default), and `line-end`, `crowded-area`, `accent-count`, `ragged-inset`, `tiny-text` (notes by default).
 
 - On a narrow screen, never put a text block beside a wide button in one row; stack the button below the text at full width.
 - On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars readable without wrapped, truncated, overlapping, or squeezed controls; use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row.
 - On a phone (430 px or less), avoid sideways page scroll (use a marked horizontal scroller for wide strips), keep 1 to 3 word badges/chips/pills/tabs/buttons on one line, pad scrollable content past fixed or sticky bars, separate small controls (< 44 px) by at least 8 px (except segmented controls and joined button groups), and keep readable text at least 12 px.
 - Rows inside one card or list start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.
+- On right-to-left boards, `rtl-side` (lint warning) and `rtl-text` (page check warning) flag physical left/right styles and classes, positive `letter-spacing` on Arabic text, `text-align: left` on Arabic text blocks, and missing `dir="rtl"` or `lang="ar"`. Both skip `dir="ltr"`, `<code>`, `<pre>`, `role="img"`, `<svg>`, `.map`, and `data-rtl-keep`, plus centered `left: 50%` and symmetric pairs.
 - Any screen used on a phone needs a phone-sized board.
 
 - `checks` in `design/rules.json` sets the level of each one, `warning` by default, and `exceptions` leaves out a finding with a reason.
