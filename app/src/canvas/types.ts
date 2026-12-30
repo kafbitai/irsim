@@ -36,7 +36,7 @@ export type CanvasSection = {
  */
 export type ManifestBoard = CanvasBoard & {
   /** The board a state frame renders, when that is another one. */
-  board?: string
+  board?: string | undefined
   /** The group an arrange puts the board in, in place of the one its name gives. */
   cluster?: string
   /** The file in the design folder, `Name.html` or the legacy `Name.dc.html`. */

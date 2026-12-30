@@ -298,7 +298,7 @@ export function PageCanvas({
   const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
   const [convertCandidates, setConvertCandidates] = useState<ConvertCandidate[]>([])
   const { sessionId } = useSession()
-  const convertProjectKey = manifest.id
+  const convertProjectKey = 'default'
   useEffect(() => {
     if (hasSeenConvertPrompt(convertProjectKey)) return
     const found = findTallDeviceBoards(manifest.boards)

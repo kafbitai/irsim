@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { buildPageLayout } from '../src/canvas/geometry'
+import type { PageManifest } from '../src/canvas/types'
 import {
   deviceLinkRole,
   isFixedWidthOnWiderDevice,
@@ -62,5 +64,34 @@ describe('device-group helpers', () => {
       cx: 530,
       source: 'ShopHome',
     })
+  })
+
+  it('preserves the shared board field through buildPageLayout', () => {
+    const manifest: PageManifest = {
+      id: 'shop',
+      title: 'Shop',
+      sections: [],
+      boards: [
+        { name: 'ShopHome', title: 'Shop home', x: 0, y: 0, width: 390, height: 844, hash: 'a', deviceFlag: 'phone' },
+        {
+          name: 'ShopHomeTablet',
+          board: 'ShopHome',
+          title: 'Shop home',
+          x: 470,
+          y: 0,
+          width: 820,
+          height: 1180,
+          hash: 'a',
+          deviceFlag: 'tablet',
+        },
+      ],
+    }
+    const layout = buildPageLayout(manifest)
+    expect(siblingDevicesOf(layout.boards, layout.boards[0]!).map((b) => b.name)).toEqual([
+      'ShopHome',
+      'ShopHomeTablet',
+    ])
+    expect(deviceLinkRole(layout.boards, layout.boards[0]!)).toBe('yes')
+    expect(deviceLinkRole(layout.boards, layout.boards[1]!)).toBe('other')
   })
 })

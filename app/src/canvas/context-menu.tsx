@@ -175,6 +175,7 @@ export function ContextMenu({
                                 onClick={(event) => {
                                   event.stopPropagation()
                                   onSelect(child.saveId!, sessionId)
+                                  onClose()
                                 }}
                                 className="me-1 grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                               >

@@ -5777,11 +5777,7 @@
         },
         {
           "name": "CanvasDeviceConvertDark",
-          "board": "CanvasDeviceConvert",
-          "props": {
-            "theme": "dark"
-          },
-          "title": "Convert tall device boards: dark",
+          "title": "Convert tall device boards, dark",
           "x": 640,
           "y": 10868,
           "width": 560,

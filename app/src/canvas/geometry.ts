@@ -16,6 +16,7 @@ export type Rect = { x: number; y: number; width: number; height: number }
 
 export type PlacedBoard = Rect & {
   name: string
+  board?: string | undefined
   file?: string | undefined
   title: string
   hash: string
@@ -64,8 +65,9 @@ export function layoutOf(boards: PlacedBoard[], sections: CanvasSection[] = []):
 /** Positions come from the manifest, already page-local. */
 export function buildPageLayout(manifest: PageManifest): Layout {
   return layoutOf(
-    manifest.boards.map(({ name, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, turn, scroll, fileSize, section, unchanged, placed }) => ({
+    manifest.boards.map(({ name, board, title, x, y, width, height, hash, interactive, fill, device, deviceFlag, turn, scroll, fileSize, section, unchanged, placed }) => ({
       name,
+      ...(board === undefined ? {} : { board }),
       title,
       hash,
       interactive,
