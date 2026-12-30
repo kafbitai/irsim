@@ -1,5 +1,6 @@
 import { isAgentId } from '../agents'
 import { isRecord, isText } from '../comments-input'
+import { VALID_CHECK_GROUP_IDS, type CheckGroupId } from '../rule-groups'
 import { MAX_CRITERIA, MAX_SEATS, MIN_CRITERIA, type Criterion, type SeatSetup } from './council-types'
 import { EFFORTS, type Effort } from './judge-agent'
 import { judgeAgent } from './judge-agents'
@@ -42,3 +43,16 @@ export const parseDecided = (value: unknown): string[] | string =>
     : Array.isArray(value) && value.length <= MAX_DECIDED && value.every((item) => isText(item) && item.length <= MAX_TEXT)
       ? value.map((item: string) => item.trim())
       : `decided must hold up to ${MAX_DECIDED} short texts`
+
+export const parseRuleGroups = (value: unknown): CheckGroupId[] | string => {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return 'ruleGroups must be a list of group names'
+  const out: CheckGroupId[] = []
+  for (const item of value) {
+    if (typeof item !== 'string' || !VALID_CHECK_GROUP_IDS.has(item as CheckGroupId)) {
+      return 'ruleGroups must hold only lint, rendered, phone, or rtl'
+    }
+    if (!out.includes(item as CheckGroupId)) out.push(item as CheckGroupId)
+  }
+  return out
+}

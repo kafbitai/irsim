@@ -2,10 +2,13 @@ import { readCanvasPages } from '../../../lib/canvas-pages'
 import { selfBase, targetOf } from '../../../lib/check-route'
 import { listSessions } from '../../../lib/comments-store'
 import { bad, isText, readBody } from '../../../lib/comments-input'
-import { parseCriteria, parseDecided, parseSeats } from '../../../lib/council/council-input'
+import { parseCriteria, parseDecided, parseRuleGroups, parseSeats } from '../../../lib/council/council-input'
 import { councilNow, startCouncil } from '../../../lib/council/council-run'
-import { MAX_ROUNDS } from '../../../lib/council/council-types'
+import { type CouncilRules, MAX_ROUNDS } from '../../../lib/council/council-types'
 import { latestCouncil } from '../../../lib/council/council-store'
+import { designDir } from '../../../lib/design-dir'
+import { CHECK_DEFAULTS, resolveDesignRules } from '../../../lib/design-rules.mjs'
+import { groupOfCheck } from '../../../lib/rule-groups'
 import { sessionInfo } from '../../../lib/session-info'
 import { startedFromCanvas } from '../../../lib/local-request'
 
@@ -37,6 +40,36 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof criteria === 'string') return bad(criteria)
   const decided = parseDecided(body.decided)
   if (typeof decided === 'string') return bad(decided)
+  const ruleGroups = parseRuleGroups(body.ruleGroups)
+  if (typeof ruleGroups === 'string') return bad(ruleGroups)
+  const projectRules: CouncilRules | undefined = (() => {
+    if (ruleGroups.length === 0) return undefined
+    const selected = new Set(ruleGroups)
+    const resolved = resolveDesignRules(designDir())
+    const checks = Object.entries(resolved.checks)
+      .filter(([code, entry]) => Object.hasOwn(CHECK_DEFAULTS, code) && entry.level !== 'off' && selected.has(groupOfCheck(code)))
+      .map(([code, entry]) => ({
+        code,
+        level: entry.level,
+        title: entry.title,
+        description: entry.description,
+        ...(typeof entry.min === 'number' && Number.isFinite(entry.min) ? { min: entry.min } : {}),
+      }))
+    const activeCodes = new Set(checks.map((one) => one.code))
+    const exceptions = resolved.exceptions
+      .filter(
+        (ex) =>
+          activeCodes.has(ex.check) &&
+          (!ex.board || ex.board === '*' || ex.board === board || ex.board === `${board}.html`),
+      )
+      .map((ex) => ({
+        check: ex.check,
+        ...(typeof ex.board === 'string' ? { board: ex.board } : {}),
+        ...(typeof ex.match === 'string' ? { match: ex.match } : {}),
+        ...(typeof ex.reason === 'string' ? { reason: ex.reason } : {}),
+      }))
+    return { groups: ruleGroups, summary: resolved.summary, checks, exceptions }
+  })()
   const wanted = body.climb as { sessionId?: unknown; rounds?: unknown } | null | undefined
   const session = wanted ? (await listSessions()).find((one) => one.id === wanted.sessionId) : undefined
   const rounds = Number(wanted?.rounds)
@@ -52,6 +85,7 @@ export async function POST(request: Request): Promise<Response> {
     seats,
     criteria,
     decided,
+    ...(projectRules ? { projectRules } : {}),
     size: { width, height },
     ...(session ? { climb: { builder: { sessionId: session.id, title: (await sessionInfo(session)).title ?? session.title ?? session.label, agent: session.agent ?? 'claude-code' }, rounds } } : {}),
   })

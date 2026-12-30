@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
+import type { ResolvedRulesWithDefaults } from '../../lib/rules-file'
+import type { RuleException } from '../../lib/design-rules.mjs'
 import type {
   ComponentEntry,
   ComponentsOverview,
@@ -29,7 +31,7 @@ import { NewComponentDialog } from './new-component-dialog'
 import { Btn, LoadError, Loading, type Message, MessageBar } from './parts'
 import { ReadSkillDialog } from './read-skill-dialog'
 import { RuleDialog } from './rule-dialog'
-import { type RulesData, RulesTab } from './rules-tab'
+import { type CheckPatch, type NewException, type RulesData, RulesTab } from './rules-tab'
 import { SectionsDialog } from './sections-dialog'
 import { type SkillRef, type SkillsData, SkillsTab } from './skills-tab'
 import { call, reasonOf, type Resource, useResource } from './use-resource'
@@ -73,13 +75,30 @@ function Loaded<T>({
 
 export function DesignSystemPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const initialTab = searchParams.get('tab')
   const session = useSession()
   const components = useResource<ComponentsOverview>(localUrl('/design-system/components'))
   const duplicates = useResource<DuplicatesOverview>(localUrl('/design-system/duplicates'))
   const rules = useResource<RulesData>(localUrl('/design-system/rules'))
+  const resolvedRules = useResource<ResolvedRulesWithDefaults>(localUrl('/rules'))
   const skills = useResource<SkillsData>(localUrl('/design-system/skills'))
 
-  const [tab, setTab] = useState<TabId>('components')
+  const [tab, setTab] = useState<TabId>(
+    TABS.some((one) => one.id === initialTab) ? (initialTab as TabId) : 'components',
+  )
+  useEffect(() => {
+    if (initialTab && TABS.some((one) => one.id === initialTab)) {
+      setTab(initialTab as TabId)
+    }
+  }, [initialTab])
+  const [pendingRuleWrites, setPendingRuleWrites] = useState(0)
+  const [rulesSaveError, setRulesSaveError] = useState(false)
+  const rulesSaveState: 'saved' | 'saving' | 'error' = rulesSaveError
+    ? 'error'
+    : pendingRuleWrites > 0
+      ? 'saving'
+      : 'saved'
   const [open, setOpen] = useState<Open | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
@@ -93,6 +112,7 @@ export function DesignSystemPage() {
   const { refresh: refreshComponents } = components
   const { refresh: refreshDuplicates } = duplicates
   const { refresh: refreshRules } = rules
+  const { refresh: refreshResolvedRules } = resolvedRules
   useEffect(() => {
     let timer = 0
     let revision: string | null = null
@@ -102,6 +122,7 @@ export function DesignSystemPage() {
         refreshComponents()
         refreshDuplicates()
         refreshRules()
+        refreshResolvedRules()
       }, REFRESH_MS)
     }
     const stop = openEventStream((source) => {
@@ -117,7 +138,7 @@ export function DesignSystemPage() {
       window.clearTimeout(timer)
       stop()
     }
-  }, [refreshComponents, refreshDuplicates, refreshRules])
+  }, [refreshComponents, refreshDuplicates, refreshRules, refreshResolvedRules])
 
   const attempt = async (work: () => Promise<void>) => {
     try {
@@ -178,12 +199,56 @@ export function DesignSystemPage() {
       })
     })
 
+  const runRuleWrite = async (work: () => Promise<void>) => {
+    setPendingRuleWrites((count) => count + 1)
+    setRulesSaveError(false)
+    try {
+      await work()
+    } catch (error) {
+      setRulesSaveError(true)
+      throw error
+    } finally {
+      setPendingRuleWrites((count) => Math.max(0, count - 1))
+    }
+  }
   const toggleRule = (rule: DesignRule) =>
-    attempt(async () =>
-      rules.set(
-        await call<RulesData>(localUrl('/design-system/rules'), 'PATCH', { id: rule.id, enabled: !rule.enabled }),
-      ),
+    attempt(() =>
+      runRuleWrite(async () => {
+        rules.set(
+          await call<RulesData>(localUrl('/design-system/rules'), 'PATCH', { id: rule.id, enabled: !rule.enabled }),
+        )
+        refreshResolvedRules()
+      }),
     )
+  const updateCheck = (patch: CheckPatch) =>
+    attempt(() =>
+      runRuleWrite(async () => {
+        resolvedRules.set(await call<ResolvedRulesWithDefaults>(localUrl('/rules'), 'PATCH', patch))
+        refreshRules()
+      }),
+    )
+  const addException = (entry: NewException) =>
+    runRuleWrite(async () => {
+      resolvedRules.set(await call<ResolvedRulesWithDefaults>(localUrl('/rules'), 'POST', entry))
+      setMessage({ text: `Exception added for ${entry.check}` })
+    })
+  const removeException = async (index: number, exception: RuleException) => {
+    await attempt(() =>
+      runRuleWrite(async () => {
+        const params: Record<string, string> = {
+          exceptionIndex: String(index),
+          check: exception.check,
+          board: typeof exception.board === 'string' ? exception.board : '*',
+          match: typeof exception.match === 'string' ? exception.match : '',
+          reason: typeof exception.reason === 'string' ? exception.reason : '',
+        }
+        resolvedRules.set(
+          await call<ResolvedRulesWithDefaults>(localUrl('/rules', params), 'DELETE'),
+        )
+        setMessage({ text: 'Exception removed' })
+      }),
+    )
+  }
   const deleteRule = (rule: DesignRule) =>
     attempt(async () => {
       const data = await call<RulesData & { rule: DesignRule; index: number }>(
@@ -191,19 +256,21 @@ export function DesignSystemPage() {
         'DELETE',
       )
       rules.set(data)
+      refreshResolvedRules()
       close()
       setMessage({
         text: `Rule “${data.rule.title}” deleted`,
         undo: () =>
-          void attempt(async () =>
+          void attempt(async () => {
             rules.set(
               await call<RulesData>(localUrl('/design-system/rules'), 'POST', {
                 action: 'restore',
                 rule: data.rule,
                 index: data.index,
               }),
-            ),
-          ),
+            )
+            refreshResolvedRules()
+          }),
       })
     })
 
@@ -248,7 +315,7 @@ export function DesignSystemPage() {
   const counts: Record<TabId, number | undefined> = {
     components: components.data?.components.length,
     duplicates: duplicates.data?.duplicates.length,
-    rules: rules.data?.rules.length,
+    rules: resolvedRules.data ? Object.keys(resolvedRules.data.checks).length : rules.data?.rules.length,
     skills: skills.data?.installed.length,
   }
   const show = (id: TabId) => {
@@ -382,21 +449,31 @@ export function DesignSystemPage() {
           {tab === 'rules' ? (
             <Loaded what="rules" resource={rules}>
               {(data) => (
-                <RulesTab
-                  data={data}
-                  duplicates={repeated}
-                  onToggle={(rule) => void toggleRule(rule)}
-                  onEdit={(rule) => setOpen({ kind: 'rule', rule })}
-                  onNew={() => setOpen({ kind: 'rule', rule: null })}
-                  onAddStarters={() =>
-                    void attempt(async () =>
-                      rules.set(
-                        await call<RulesData>(localUrl('/design-system/rules'), 'POST', { action: 'add-starters' }),
-                      ),
-                    )
-                  }
-                  onReviewDuplicates={review}
-                />
+                <Loaded what="checks" resource={resolvedRules}>
+                  {(resolved) => (
+                    <RulesTab
+                      data={data}
+                      resolved={resolved}
+                      duplicates={repeated}
+                      saveState={rulesSaveState}
+                      onToggle={(rule) => void toggleRule(rule)}
+                      onEdit={(rule) => setOpen({ kind: 'rule', rule })}
+                      onNew={() => setOpen({ kind: 'rule', rule: null })}
+                      onAddStarters={() =>
+                        void attempt(async () => {
+                          rules.set(
+                            await call<RulesData>(localUrl('/design-system/rules'), 'POST', { action: 'add-starters' }),
+                          )
+                          refreshResolvedRules()
+                        })
+                      }
+                      onReviewDuplicates={review}
+                      onUpdateCheck={(patch) => void updateCheck(patch)}
+                      onAddException={addException}
+                      onRemoveException={removeException}
+                    />
+                  )}
+                </Loaded>
               )}
             </Loaded>
           ) : null}
@@ -442,6 +519,7 @@ export function DesignSystemPage() {
           onClose={close}
           onSaved={(data) => {
             rules.set(data)
+            refreshResolvedRules()
             close()
           }}
           onDelete={(rule) => void deleteRule(rule)}
