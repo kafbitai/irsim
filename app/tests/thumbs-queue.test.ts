@@ -92,7 +92,7 @@ describe('thumb queue', () => {
     const designPath = join(root, 'design')
     thumbsPath = join(root, 'thumbs')
     mkdirSync(designPath)
-    for (const name of ['Once', 'Broken', 'Gone', 'Racing', 'ReuseA', 'ReuseB', 'ReconnectA', 'ReconnectB']) {
+    for (const name of ['Once', 'Broken', 'Gone', 'Racing', 'HoldQueue', 'ReuseA', 'ReuseB', 'ReconnectA', 'ReconnectB', 'ReconnectC']) {
       writeFileSync(join(designPath, `${name}.dc.html`), `<x-dc>${name}</x-dc>`)
     }
     writeFileSync(
@@ -180,36 +180,44 @@ describe('thumb queue', () => {
 
   it('reuses a tab across sequential jobs, closes it on drain, and drops stale tabs on browser reconnect', async () => {
     const startCount = createdTabs.length
-    let releaseA = () => {}
-    let releaseB = () => {}
-    // Hold A so B enters waiting queue before A finishes, ensuring the same worker reuses the tab sequentially.
-    outcomes.set('ReuseA', { hold: new Promise<void>((resolve) => (releaseA = resolve)) })
-    outcomes.set('ReuseB', { hold: new Promise<void>((resolve) => (releaseB = resolve)) })
+    // 1. Sequential reuse: hold a blocker job so the queue stays active and does not drain between ReuseA and ReuseB.
+    let releaseBlocker = () => {}
+    outcomes.set('HoldQueue', { hold: new Promise<void>((resolve) => (releaseBlocker = resolve)) })
+    const doneBlocker = done('HoldQueue')
+    expect(await enqueueThumb('HoldQueue', 'http://localhost:1')).toBe('queued')
+
     const doneA = done('ReuseA')
-    const doneB = done('ReuseB')
     expect(await enqueueThumb('ReuseA', 'http://localhost:1')).toBe('queued')
-    expect(await enqueueThumb('ReuseB', 'http://localhost:1')).toBe('queued')
-    releaseA()
     await doneA
-    releaseB()
+
+    const doneB = done('ReuseB')
+    expect(await enqueueThumb('ReuseB', 'http://localhost:1')).toBe('queued')
     await doneB
-    await new Promise((resolve) => setTimeout(resolve, 20))
+
     const batch1 = createdTabs.slice(startCount)
-    expect(batch1.length).toBeGreaterThanOrEqual(1)
+    const reusedTab = batch1.find((tab) => tab.inspects.includes('ReuseA') && tab.inspects.includes('ReuseB'))
+    expect(reusedTab).toBeDefined()
+    expect(reusedTab?.closed).toBe(false)
+
+    // Releasing the blocker drains the queue and closes all idle pooled tabs.
+    releaseBlocker()
+    await doneBlocker
+    await new Promise((resolve) => setTimeout(resolve, 20))
     expect(batch1.every((tab) => tab.closed)).toBe(true)
 
-    // Now test sequential reuse while keeping a third job from draining the queue before the next runs,
-    // and test reconnect invalidation when the Browser object changes.
+    // 2. Reconnect invalidation: stale browser1 tab is closed BEFORE the queue drains when browser2 replaces it.
     const beforeReconnect = createdTabs.length
-    let releaseHold = () => {}
-    outcomes.set('ReconnectA', { hold: new Promise<void>((resolve) => (releaseHold = resolve)) })
+    let releaseA = () => {}
+    let releaseB = () => {}
+    outcomes.set('ReconnectA', { hold: new Promise<void>((resolve) => (releaseA = resolve)) })
+    outcomes.set('ReconnectB', { hold: new Promise<void>((resolve) => (releaseB = resolve)) })
     const doneRA = done('ReconnectA')
     expect(await enqueueThumb('ReconnectA', 'http://localhost:1')).toBe('queued')
-    // Wait a tick so ReconnectA acquires its tab, then swap currentBrowser to simulate Chromium crash/reconnect.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const staleTab = createdTabs[beforeReconnect]!
     expect(staleTab).toBeDefined()
     expect(staleTab.browser).toBe(currentBrowser)
+
     currentBrowser = {
       id: 2,
       connected: true,
@@ -219,12 +227,24 @@ describe('thumb queue', () => {
     }
     const doneRB = done('ReconnectB')
     expect(await enqueueThumb('ReconnectB', 'http://localhost:1')).toBe('queued')
-    await doneRB
-    releaseHold()
-    await doneRA
     await new Promise((resolve) => setTimeout(resolve, 20))
 
+    // Finish ReconnectA while ReconnectB is still held so the queue has NOT drained.
+    releaseA()
+    await doneRA
+    await new Promise((resolve) => setTimeout(resolve, 20))
     expect(staleTab.closed).toBe(true)
+
+    // A subsequent job must not run on the stale browser1 tab.
+    const doneRC = done('ReconnectC')
+    expect(await enqueueThumb('ReconnectC', 'http://localhost:1')).toBe('queued')
+    await doneRC
+    expect(staleTab.inspects).not.toContain('ReconnectC')
+
+    // Drain the queue and confirm all browser2 tabs close cleanly.
+    releaseB()
+    await doneRB
+    await new Promise((resolve) => setTimeout(resolve, 20))
     const afterReconnect = createdTabs.slice(beforeReconnect + 1)
     expect(afterReconnect.length).toBeGreaterThanOrEqual(1)
     expect(afterReconnect.every((tab) => tab.browser === currentBrowser && tab.closed)).toBe(true)
