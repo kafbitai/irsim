@@ -133,7 +133,7 @@
           "id": "inspector-selection",
           "title": "Selection",
           "parent": "inspector",
-          "x": 27922,
+          "x": 31318,
           "y": 64,
           "width": 128,
           "height": 1253
@@ -785,7 +785,7 @@
         {
           "name": "CanvasSidebar",
           "title": "Canvas sidebar",
-          "x": 25172,
+          "x": 25540,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -798,7 +798,8 @@
           "y": 1365,
           "width": 288,
           "height": 820,
-          "section": "sidebar-and-pages-sidebar"
+          "section": "sidebar-and-pages-sidebar",
+          "cluster": "Sections"
         },
         {
           "name": "CanvasSidebarSectionsCollapsed",
@@ -807,31 +808,34 @@
           "y": 1365,
           "width": 288,
           "height": 820,
-          "section": "sidebar-and-pages-sidebar"
+          "section": "sidebar-and-pages-sidebar",
+          "cluster": "Sections"
         },
         {
           "name": "CanvasSidebarGroups",
           "title": "Canvas sidebar: groups",
-          "x": 25540,
+          "x": 21512,
           "y": 1365,
           "width": 288,
           "height": 820,
-          "section": "sidebar-and-pages-sidebar"
+          "section": "sidebar-and-pages-sidebar",
+          "cluster": "Groups"
         },
         {
           "name": "CanvasSidebarGroupMenu",
           "title": "Canvas sidebar: group menu",
-          "x": 25908,
+          "x": 21880,
           "y": 1365,
           "width": 288,
           "height": 820,
-          "section": "sidebar-and-pages-sidebar"
+          "section": "sidebar-and-pages-sidebar",
+          "cluster": "Groups"
         },
         {
           "name": "CanvasPages",
           "title": "Canvas pages",
-          "x": 19620,
-          "y": 3857,
+          "x": 27192,
+          "y": 176,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -839,8 +843,8 @@
         {
           "name": "CanvasPagesGroups",
           "title": "Canvas pages: groups",
-          "x": 20660,
-          "y": 3857,
+          "x": 28232,
+          "y": 176,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -848,8 +852,8 @@
         {
           "name": "CanvasPagesDrag",
           "title": "Canvas pages: dragging a page",
-          "x": 21700,
-          "y": 3857,
+          "x": 29272,
+          "y": 176,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -857,8 +861,8 @@
         {
           "name": "CanvasPagesGroupMenu",
           "title": "Canvas pages: group menu",
-          "x": 19620,
-          "y": 4697,
+          "x": 27192,
+          "y": 1016,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -866,7 +870,7 @@
         {
           "name": "CanvasInspector",
           "title": "Canvas inspector",
-          "x": 27986,
+          "x": 31382,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -875,7 +879,7 @@
         {
           "name": "CanvasInspectorMulti",
           "title": "Canvas inspector: several boards",
-          "x": 28354,
+          "x": 31750,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -884,7 +888,7 @@
         {
           "name": "CanvasInspectorMultiShared",
           "title": "Canvas inspector: several boards in one section",
-          "x": 28722,
+          "x": 32118,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -893,7 +897,7 @@
         {
           "name": "CanvasInspectorImports",
           "title": "Inspector: ten imports, first three shown",
-          "x": 29090,
+          "x": 32486,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -902,7 +906,7 @@
         {
           "name": "CanvasInspectorImportsExpanded",
           "title": "Inspector: ten imports, all shown",
-          "x": 29458,
+          "x": 32854,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -911,7 +915,7 @@
         {
           "name": "CanvasInspectorVariant",
           "title": "Canvas inspector: variant board",
-          "x": 32426,
+          "x": 35822,
           "y": 176,
           "width": 288,
           "height": 960,
@@ -1433,8 +1437,8 @@
         {
           "name": "CanvasPagesPageMenu",
           "title": "Canvas pages: page menu",
-          "x": 20660,
-          "y": 4697,
+          "x": 28232,
+          "y": 1016,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -1442,8 +1446,8 @@
         {
           "name": "CanvasPagesRenaming",
           "title": "Canvas pages: renaming",
-          "x": 21700,
-          "y": 4697,
+          "x": 29272,
+          "y": 1016,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -1451,8 +1455,8 @@
         {
           "name": "CanvasPagesIconPicker",
           "title": "Canvas pages: icon picker",
-          "x": 19620,
-          "y": 5537,
+          "x": 27192,
+          "y": 1856,
           "width": 960,
           "height": 760,
           "section": "sidebar-and-pages-page-index"
@@ -1460,8 +1464,8 @@
         {
           "name": "CanvasPagesEmpty",
           "title": "Canvas pages: empty, prompt",
-          "x": 20660,
-          "y": 5537,
+          "x": 28232,
+          "y": 1856,
           "width": 960,
           "height": 560,
           "section": "sidebar-and-pages-page-index"
@@ -1469,8 +1473,8 @@
         {
           "name": "CanvasPagesEmptyDraft",
           "title": "Canvas pages: empty, prompt typed",
-          "x": 21700,
-          "y": 5537,
+          "x": 29272,
+          "y": 1856,
           "width": 960,
           "height": 560,
           "section": "sidebar-and-pages-page-index"
@@ -1478,8 +1482,8 @@
         {
           "name": "CanvasPagesEmptyNoSession",
           "title": "Canvas pages: empty, no agent session",
-          "x": 19620,
-          "y": 6377,
+          "x": 27192,
+          "y": 2696,
           "width": 960,
           "height": 560,
           "section": "sidebar-and-pages-page-index"
@@ -1487,7 +1491,7 @@
         {
           "name": "CanvasSidebarPageMenu",
           "title": "Canvas sidebar: page menu",
-          "x": 26276,
+          "x": 25908,
           "y": 1365,
           "width": 560,
           "height": 820,
@@ -1496,7 +1500,7 @@
         {
           "name": "CanvasSidebarFrameMenu",
           "title": "Canvas sidebar: frame menu",
-          "x": 20872,
+          "x": 22764,
           "y": 1365,
           "width": 560,
           "height": 820,
@@ -1505,16 +1509,17 @@
         {
           "name": "CanvasSidebarSectionMenu",
           "title": "Canvas sidebar: section menu",
-          "x": 22396,
+          "x": 20356,
           "y": 1365,
           "width": 560,
           "height": 820,
-          "section": "sidebar-and-pages-sidebar"
+          "section": "sidebar-and-pages-sidebar",
+          "cluster": "Sections"
         },
         {
           "name": "CanvasSidebarIconPicker",
           "title": "Canvas sidebar: icon picker",
-          "x": 25172,
+          "x": 25540,
           "y": 2265,
           "width": 560,
           "height": 820,
@@ -1649,7 +1654,7 @@
         {
           "name": "CanvasInspectorMultiMenu",
           "title": "Canvas inspector: several boards in one section, Section menu open",
-          "x": 27986,
+          "x": 31382,
           "y": 2265,
           "width": 288,
           "height": 900,
@@ -1658,7 +1663,7 @@
         {
           "name": "CanvasArrange",
           "title": "Canvas arrange dialog",
-          "x": 30342,
+          "x": 33738,
           "y": 1365,
           "width": 640,
           "height": 480,
@@ -1667,7 +1672,7 @@
         {
           "name": "CanvasArrangeGrid",
           "title": "Canvas arrange dialog: grid",
-          "x": 31062,
+          "x": 34458,
           "y": 1365,
           "width": 640,
           "height": 480,
@@ -1676,7 +1681,7 @@
         {
           "name": "CanvasArrangeWrap",
           "title": "Canvas arrange dialog: wrap",
-          "x": 30342,
+          "x": 33738,
           "y": 1925,
           "width": 640,
           "height": 480,
@@ -1694,7 +1699,7 @@
         {
           "name": "CanvasSidebarChanged",
           "title": "Canvas sidebar: changed boards",
-          "x": 23920,
+          "x": 24288,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -1703,7 +1708,7 @@
         {
           "name": "CanvasSidebarChangedNone",
           "title": "Canvas sidebar: no changed boards",
-          "x": 24288,
+          "x": 24656,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -1721,7 +1726,7 @@
         {
           "name": "CanvasInspectorNone",
           "title": "Canvas inspector: nothing selected",
-          "x": 28354,
+          "x": 31750,
           "y": 2265,
           "width": 288,
           "height": 820,
@@ -1748,7 +1753,7 @@
         {
           "name": "CanvasSidebarHoverFrame",
           "title": "Canvas sidebar: focus button on a hovered frame",
-          "x": 21512,
+          "x": 23404,
           "y": 1365,
           "width": 288,
           "height": 820,
@@ -1757,11 +1762,12 @@
         {
           "name": "CanvasSidebarHoverSection",
           "title": "Canvas sidebar: focus button on a hovered section",
-          "x": 23036,
-          "y": 1365,
+          "x": 19620,
+          "y": 2265,
           "width": 288,
           "height": 820,
-          "section": "sidebar-and-pages-sidebar"
+          "section": "sidebar-and-pages-sidebar",
+          "cluster": "Sections"
         },
         {
           "name": "CanvasCommentFormNarrow",
@@ -1995,7 +2001,8 @@
           "y": 24034,
           "width": 1280,
           "height": 840,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Duplicates"
         },
         {
           "name": "CanvasDesignSystemDuplicatesNoSelection",
@@ -2004,7 +2011,8 @@
           "y": 24034,
           "width": 1280,
           "height": 1027,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Duplicates"
         },
         {
           "name": "CanvasDesignSystemDuplicatesIgnored",
@@ -2013,7 +2021,8 @@
           "y": 25141,
           "width": 1280,
           "height": 1178,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Duplicates"
         },
         {
           "name": "CanvasDesignSystemDuplicatesNoSession",
@@ -2022,7 +2031,8 @@
           "y": 25141,
           "width": 1280,
           "height": 1021,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Duplicates"
         },
         {
           "name": "CanvasDesignSystemDuplicatesSent",
@@ -2031,7 +2041,8 @@
           "y": 26399,
           "width": 1280,
           "height": 1021,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Duplicates"
         },
         {
           "name": "CanvasDesignSystemRulesEmpty",
@@ -2040,22 +2051,24 @@
           "y": 24034,
           "width": 1280,
           "height": 840,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Rules"
         },
         {
           "name": "CanvasDesignSystemRuleDeleted",
           "title": "Design system: rule deleted",
-          "x": 608,
-          "y": 25874,
+          "x": -2628,
+          "y": 24954,
           "width": 1280,
           "height": 1000,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Rules"
         },
         {
           "name": "CanvasDesignSystemSkillRemoved",
           "title": "Design system: skill removed",
-          "x": -752,
-          "y": 27158,
+          "x": 608,
+          "y": 25874,
           "width": 1280,
           "height": 1000,
           "section": "design-system-states"
@@ -2451,10 +2464,11 @@
           "name": "CanvasDesignSystemRulesBoards",
           "title": "Design system: boards that break a rule",
           "x": -2628,
-          "y": 24954,
+          "y": 26034,
           "width": 1280,
           "height": 1080,
-          "section": "design-system-states"
+          "section": "design-system-states",
+          "cluster": "Rules"
         },
         {
           "name": "CanvasDesignSystemRulesBoardsDark",
@@ -2959,8 +2973,8 @@
         {
           "name": "CanvasLoadError",
           "title": "a page that cannot load",
-          "x": 23384,
-          "y": 3857,
+          "x": 19620,
+          "y": 4028,
           "width": 1440,
           "height": 900,
           "section": "sidebar-and-pages-load-error"
@@ -2968,8 +2982,8 @@
         {
           "name": "CanvasLoadErrorDark",
           "title": "a page that cannot load, dark",
-          "x": 23384,
-          "y": 4837,
+          "x": 19620,
+          "y": 5008,
           "width": 1440,
           "height": 900,
           "section": "sidebar-and-pages-load-error"
@@ -2977,8 +2991,8 @@
         {
           "name": "CanvasLoadErrorPhone",
           "title": "a page that cannot load, phone",
-          "x": 24904,
-          "y": 4837,
+          "x": 21140,
+          "y": 5008,
           "width": 390,
           "height": 844,
           "section": "sidebar-and-pages-load-error"
@@ -2986,8 +3000,8 @@
         {
           "name": "CanvasLoadErrorOther",
           "title": "a page that cannot load, no reason known",
-          "x": 23384,
-          "y": 5817,
+          "x": 19620,
+          "y": 5988,
           "width": 1440,
           "height": 900,
           "section": "sidebar-and-pages-load-error"
@@ -3463,7 +3477,7 @@
         {
           "name": "CanvasInspectorChanged",
           "title": "Inspector: a board changed since its approval",
-          "x": 32794,
+          "x": 36190,
           "y": 176,
           "width": 288,
           "height": 900,
@@ -5447,7 +5461,8 @@
           "y": 4538,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicesTwo",
@@ -5456,7 +5471,8 @@
           "y": 4538,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicesTwoDark",
@@ -5465,7 +5481,8 @@
           "y": 4538,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicesRemoving",
@@ -5474,7 +5491,8 @@
           "y": 5566,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicesRemoved",
@@ -5483,7 +5501,8 @@
           "y": 5566,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicesFixed",
@@ -5492,7 +5511,8 @@
           "y": 5566,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicesMany",
@@ -5501,7 +5521,8 @@
           "y": 6594,
           "width": 1440,
           "height": 948,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Devices"
         },
         {
           "name": "CanvasDevicePickerAdd",
@@ -5510,7 +5531,8 @@
           "y": 4538,
           "width": 400,
           "height": 532,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Device Controls"
         },
         {
           "name": "CanvasDeviceInspectorTwo",
@@ -5519,7 +5541,8 @@
           "y": 4538,
           "width": 288,
           "height": 820,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Device Controls"
         },
         {
           "name": "CanvasDeviceInspectorMany",
@@ -5528,7 +5551,8 @@
           "y": 4538,
           "width": 288,
           "height": 820,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Device Controls"
         },
         {
           "name": "CanvasDeviceInspectorFixed",
@@ -5537,7 +5561,8 @@
           "y": 5438,
           "width": 288,
           "height": 820,
-          "section": "devices-several"
+          "section": "devices-several",
+          "cluster": "Device Controls"
         },
         {
           "name": "CanvasDeviceCopyMenu",
