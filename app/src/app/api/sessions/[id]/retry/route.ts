@@ -1,5 +1,5 @@
-import { listSessions, reportTurn } from '../../../../../lib/comments-store'
-import { wakeCodex } from '../../../../../lib/wake-codex'
+import { clearWakeError, forgetWake, listSessions, reportTurn, startWake } from '../../../../../lib/comments-store'
+import { cancelResetWake, runWakeCodex } from '../../../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -13,8 +13,18 @@ export async function POST(
   const session = (await listSessions()).find((one) => one.id === id)
   if (!session) return Response.json({ error: 'not_found' }, { status: 404 })
   if (!session.limit) return Response.json({ ok: true })
+  cancelResetWake(id)
   // Before the wake, whose prompt makes Codex claim the comments.
   await reportTurn(id, { tried: 'agent' })
-  if (session.agent === 'codex' && !(await wakeCodex(id))) await reportTurn(id, { tried: 'prompt' })
+  if (session.agent === 'codex') {
+    if (!(await startWake(id))) return Response.json({ ok: true })
+    const result = await runWakeCodex(id)
+    if (result.ok) {
+      await clearWakeError(id)
+    } else {
+      await forgetWake(id, { at: new Date().toISOString(), message: result.error })
+      await reportTurn(id, { tried: 'prompt' })
+    }
+  }
   return Response.json({ ok: true })
 }
