@@ -208,20 +208,52 @@ const readProblems = async (page: Page): Promise<string[]> => {
 const firstLine = (error: unknown): string =>
   (error instanceof Error ? error.message.split('\n')[0] : String(error)) || 'check failed'
 
-/** Runs in the page: the images are decoded and two frames are painted, or the time is over. */
-const painted = (imagesTimeout: number): Promise<void> =>
-  new Promise<void>((resolve) => {
-    const images = Promise.all(
-      [...document.images].map((image) => image.decode().catch(() => undefined)),
-    )
-    const frames = new Promise<void>((done) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => done())),
-    )
-    const cap = new Promise<void>((done) => setTimeout(done, imagesTimeout))
-    void Promise.race([Promise.all([images, frames]), cap]).then(() => resolve())
-  })
+/**
+ * Runs in the page: waits for fonts and images to load, waits briefly (up to `settleTimeout`) only if media is
+ * still pending or a finite animation is running, then waits two animation frames so layout and paint settle.
+ */
+export const painted = async (options: { imagesTimeout: number; settleTimeout: number }): Promise<void> => {
+  const { imagesTimeout, settleTimeout } = options
+  const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
+  let timedOut = false
+  const resources: Promise<unknown>[] = [
+    ...(document.fonts?.ready ? [document.fonts.ready.catch(() => undefined)] : []),
+    ...[...document.images].map((image) => image.decode().catch(() => undefined)),
+  ]
+  if (resources.length > 0) {
+    await Promise.race([
+      Promise.all(resources),
+      pause(imagesTimeout).then(() => {
+        timedOut = true
+      }),
+    ])
+  }
+  if (!timedOut && settleTimeout > 0) {
+    const pendingMedia =
+      [...document.images].some((image) => !image.complete) ||
+      (document.fonts ? [...document.fonts].some((font) => font.status === 'loading') : false)
+    const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
+    const finiteRunning =
+      typeof getAnims === 'function'
+        ? getAnims
+            .call(document, { subtree: true })
+            .filter((animation) => {
+              if (animation.playState !== 'running') return false
+              const timing = animation.effect?.getComputedTiming?.()
+              return timing ? timing.iterations !== Number.POSITIVE_INFINITY : false
+            })
+            .map((animation) => animation.finished.catch(() => undefined))
+        : []
+    if (pendingMedia) {
+      await pause(settleTimeout)
+    } else if (finiteRunning.length > 0) {
+      await Promise.race([Promise.all(finiteRunning), pause(settleTimeout)])
+    }
+  }
+  await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+}
 
-const switchTheme = async (page: Page, world: IsolatedWorld, theme: Theme): Promise<void> => {
+const switchTheme = async (_page: Page, world: IsolatedWorld, theme: Theme): Promise<void> => {
   await world.run(
     (next) =>
       new Promise<void>((resolve) => {
@@ -235,8 +267,7 @@ const switchTheme = async (page: Page, world: IsolatedWorld, theme: Theme): Prom
       }),
     theme,
   )
-  await world.run(painted, IMAGES_TIMEOUT_MS)
-  await page.waitForTimeout(SETTLE_MS)
+  await world.run(painted, { imagesTimeout: IMAGES_TIMEOUT_MS, settleTimeout: SETTLE_MS })
 }
 
 /**
@@ -439,11 +470,13 @@ const inspectPage = async (
       signals.problems = await readProblems(page)
       return snapshot(signals)
     }
-    await page.evaluate(painted, IMAGES_TIMEOUT_MS)
+    await page.evaluate(painted, {
+      imagesTimeout: IMAGES_TIMEOUT_MS,
+      settleTimeout: still === undefined ? SETTLE_MS : 0,
+    })
     const opening = pageChecks && openCheckWorld(page, pageChecks)
     // `measurePage` reports the failure; without this Node stops at a rejection nobody waits for yet.
     opening?.catch(() => undefined)
-    await page.waitForTimeout(SETTLE_MS)
     const state = await page.evaluate(() => {
       // Anything that paints: text, media, a background, a border or a shadow.
       const paints = [...document.body.querySelectorAll('*')].some((element) => {
@@ -503,9 +536,18 @@ const inspectPage = async (
   }
 }
 
-/** Ends the requests and the timers of a board, and its storage, which is in the name of the window. */
+/** Ends the requests and the timers of a board, and clears its storage, cookies and window name. */
 const emptied = async (page: Page): Promise<boolean> => {
   try {
+    await page.evaluate(() => {
+      try {
+        localStorage.clear()
+        sessionStorage.clear()
+      } catch {
+        // Storage can be blocked on non-http origins.
+      }
+    }).catch(() => undefined)
+    await page.context().clearCookies().catch(() => undefined)
     await page.goto('about:blank')
     await page.evaluate(() => {
       window.name = ''
@@ -516,30 +558,39 @@ const emptied = async (page: Page): Promise<boolean> => {
   }
 }
 
+export type BoardTab = {
+  close: () => Promise<void>
+  inspect: (
+    base: string,
+    target: BoardTarget,
+    pageChecks?: PageCheckConfig,
+  ) => Promise<Inspection>
+}
+
 /**
  * One page that shows board after board, because a new page costs more than a board. The page is thrown away
  * after a board that did not finish or opened a window, so no board can reach the check of the next one.
  */
-const createTab = (browser: Browser) => {
+export const createTab = (browser: Browser, still?: Still): BoardTab => {
   let page: Page | undefined
   const drop = async (): Promise<void> => {
     const old = page
     page = undefined
-    await old?.context().close()
+    await old?.context().close().catch(() => undefined)
   }
   return {
     close: drop,
     inspect: async (
       base: string,
       target: BoardTarget,
-      pageChecks: PageCheckConfig | undefined,
+      pageChecks?: PageCheckConfig,
     ): Promise<Inspection> => {
       const size = { width: target.width, height: target.height }
       let reusable = false
       try {
         if (page) await page.setViewportSize(size)
-        else page = await (await openContext(browser, size)).newPage()
-        const inspection = await inspectPage(page, base, target, undefined, pageChecks)
+        else page = await (await openContext(browser, size, still)).newPage()
+        const inspection = await inspectPage(page, base, target, still, pageChecks)
         reusable =
           !inspection.fatal &&
           !inspection.pageChecksStopped &&

@@ -1,7 +1,7 @@
 import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Browser } from 'playwright-core'
-import { launchChromium } from '../src/lib/board-check'
+import { createTab, launchChromium, type BoardTab } from '../src/lib/board-check'
 import { readCanvasPages } from '../src/lib/canvas-pages'
 import { projectRoot } from '../src/lib/design-dir'
 import { canvasPort } from '../src/lib/port'
@@ -60,35 +60,42 @@ const main = async (): Promise<void> => {
   const queue = [...targets]
   let launching: Promise<Browser> | undefined
   const worker = async (): Promise<void> => {
-    for (;;) {
-      const target = queue.shift()
-      if (!target) return
-      const started = performance.now()
-      const done = (status: Result['status'], error?: string) =>
-        results.push({
-          board: target.name,
-          status,
-          ms: Math.round(performance.now() - started),
-          ...(error ? { error } : {}),
-        })
-      try {
-        const { key } = await thumbKeyOf(target.name)
-        const file = thumbFile(key)
-        const out = join(dir, file)
-        if (!force && (await exists(out))) {
-          const now = new Date()
-          await utimes(out, now, now)
-          await recordThumbIfMissing(target.name, key)
-          done('skip')
-          continue
+    let tab: BoardTab | undefined
+    try {
+      for (;;) {
+        const target = queue.shift()
+        if (!target) return
+        const started = performance.now()
+        const done = (status: Result['status'], error?: string) =>
+          results.push({
+            board: target.name,
+            status,
+            ms: Math.round(performance.now() - started),
+            ...(error ? { error } : {}),
+          })
+        try {
+          const { key } = await thumbKeyOf(target.name)
+          const file = thumbFile(key)
+          const out = join(dir, file)
+          if (!force && (await exists(out))) {
+            const now = new Date()
+            await utimes(out, now, now)
+            await recordThumbIfMissing(target.name, key)
+            done('skip')
+            continue
+          }
+          launching ??= launchChromium()
+          const browser = await launching
+          tab ??= createTab(browser)
+          await renderThumb(browser, base, target, out, tab)
+          await recordThumb(target.name, key)
+          done('new')
+        } catch (error) {
+          done('fail', error instanceof Error ? error.message.split('\n')[0] : String(error))
         }
-        launching ??= launchChromium()
-        await renderThumb(await launching, base, target, out)
-        await recordThumb(target.name, key)
-        done('new')
-      } catch (error) {
-        done('fail', error instanceof Error ? error.message.split('\n')[0] : String(error))
       }
+    } finally {
+      await tab?.close()
     }
   }
   const started = performance.now()

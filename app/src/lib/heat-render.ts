@@ -1,8 +1,8 @@
-import type { Browser, Page } from 'playwright-core'
+import type { Page } from 'playwright-core'
 import sharp from 'sharp'
 import { type Drawn, nameAreas } from './area-names'
 import { isVersionRef } from './approved-versions'
-import { inspectBoard, withBrowser } from './board-check'
+import { createTab, withBrowser, type BoardTab } from './board-check'
 import { closureOf } from './closure'
 import { designDir } from './design-dir'
 import { type HeatMap, heatMap, type Pixels } from './heat-map'
@@ -24,18 +24,13 @@ export const heatSideOf = (src: string | null, width: number, height: number): H
 
 const contentOf = async ({ board, at }: HeatSide): Promise<string> => (at === null ? (await closureOf(board)).render : at)
 
-const render = async (browser: Browser, base: string, side: HeatSide, which: 'old' | 'new', theme: string, now: number): Promise<{ pixels: Pixels; drawn: Drawn[] }> => {
+const render = async (tab: BoardTab, base: string, side: HeatSide, which: 'old' | 'new', theme: string): Promise<{ pixels: Pixels; drawn: Drawn[] }> => {
   const { board, at, width, height } = side
   const path = `${at === null ? '' : `at/${at}/`}${board}?theme=${theme}`
-  let drawn: Drawn[] = []
-  const read = async (page: Page) => {
-    // Without the elements the areas have no names, which is no reason to lose the picture.
-    drawn = await readDrawn(page).catch(() => [])
-  }
-  const { png, fatal } = await inspectBoard(browser, base, { name: path, width, height }, { at: now, read })
+  const { png, fatal } = await tab.inspect(base, { name: path, width, height })
   if (!png) throw new Error(`The ${which} version did not render: ${fatal ?? 'no picture'}`)
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  return { pixels: { data, width: info.width, height: info.height }, drawn }
+  return { pixels: { data, width: info.width, height: info.height }, drawn: [] }
 }
 
 const KEPT = 500
@@ -57,10 +52,26 @@ export const heatOf = async (base: string, before: HeatSide, after: HeatSide, th
     const heat = await withBrowser(async (browser) => {
       // Both versions see the same clock, so a board that shows the time does not look changed.
       const now = Date.now()
-      const old = await render(browser, base, before, 'old', theme, now)
-      const current = await render(browser, base, after, 'new', theme, now)
-      const map = heatMap(old.pixels, current.pixels)
-      return { ...map, areas: nameAreas(map.areas, old.drawn, current.drawn) }
+      let currentDrawn: Drawn[] = []
+      const tab = createTab(browser, {
+        at: now,
+        read: async (page: Page) => {
+          // Without the elements the areas have no names, which is no reason to lose the picture.
+          currentDrawn = await readDrawn(page).catch(() => [])
+        },
+      })
+      try {
+        currentDrawn = []
+        const old = await render(tab, base, before, 'old', theme)
+        const oldDrawn = currentDrawn
+        currentDrawn = []
+        const current = await render(tab, base, after, 'new', theme)
+        const newDrawn = currentDrawn
+        const map = heatMap(old.pixels, current.pixels)
+        return { ...map, areas: nameAreas(map.areas, oldDrawn, newDrawn) }
+      } finally {
+        await tab.close()
+      }
     })
     // A save during the render would store the new picture under the old content.
     if ((await keyOf()) === key) done.set(key, heat)

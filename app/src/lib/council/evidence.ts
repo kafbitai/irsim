@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { inspectBoard, withBrowser } from '../board-check'
+import { createTab, withBrowser } from '../board-check'
 
 const PHONE = { width: 390, height: 844 }
 const THEMES = ['light', 'dark'] as const
@@ -20,19 +20,24 @@ export const captureBoard = async (
   await mkdir(dir, { recursive: true })
   const sizes = board.width > PHONE.width ? [{ width: board.width, height: board.height }, PHONE] : [{ width: board.width, height: board.height }]
   return withBrowser(async (browser) => {
+    const tab = createTab(browser, { at })
     const seen = new Set<string>()
     const files: string[] = []
-    for (const size of sizes) {
-      for (const theme of THEMES) {
-        const { fatal, png } = await inspectBoard(browser, base, { name: `${board.name}?theme=${theme}`, ...size }, { at })
-        if (fatal || !png) throw new Error(fatal ?? 'The board gave no picture.')
-        const hash = createHash('sha256').update(png).digest('hex')
-        if (seen.has(hash)) continue
-        seen.add(hash)
-        const file = `${theme}-${size.width}.png`
-        await writeFile(join(dir, file), png)
-        files.push(file)
+    try {
+      for (const size of sizes) {
+        for (const theme of THEMES) {
+          const { fatal, png } = await tab.inspect(base, { name: `${board.name}?theme=${theme}`, ...size })
+          if (fatal || !png) throw new Error(fatal ?? 'The board gave no picture.')
+          const hash = createHash('sha256').update(png).digest('hex')
+          if (seen.has(hash)) continue
+          seen.add(hash)
+          const file = `${theme}-${size.width}.png`
+          await writeFile(join(dir, file), png)
+          files.push(file)
+        }
       }
+    } finally {
+      await tab.close()
     }
     return files
   })
