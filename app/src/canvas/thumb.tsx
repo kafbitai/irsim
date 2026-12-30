@@ -70,7 +70,7 @@ function Pending({
 
 const DETAIL = '[@container_(width<200px)]:hidden [@container_(height<140px)]:hidden'
 
-function Failed({
+export function Failed({
   name,
   reason,
   width,
@@ -90,7 +90,7 @@ function Failed({
   return (
     <div
       title={reason}
-      className="flex size-full flex-col items-center justify-center gap-0 overflow-hidden p-0 text-center text-xs text-muted-foreground [@container_(width>=48px)_and_(height>=48px)]:p-1.5 [@container_(width>=80px)_and_(height>=50px)]:gap-1 [@container_(width>=280px)_and_(height>=220px)]:gap-2 [@container_(width>=280px)_and_(height>=220px)]:p-4"
+      className="flex size-full flex-col items-center justify-center gap-1 overflow-hidden p-1.5 text-center text-xs text-muted-foreground [@container_(width<48px)]:p-0 [@container_(height<48px)]:p-0 [@container_(width<80px)]:gap-0 [@container_(height<50px)]:gap-0 [@container_(width>=280px)_and_(height>=220px)]:gap-2 [@container_(width>=280px)_and_(height>=220px)]:p-4"
     >
       <span className="max-w-full shrink-0 truncate text-[13px] font-medium [@container_(width<80px)]:hidden [@container_(height<50px)]:hidden [@container_(width>=200px)_and_(height>=140px)_and_(height<170px)]:hidden">
         {name}
