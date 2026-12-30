@@ -28,6 +28,7 @@ import {
 } from '../lib/device-group'
 import { LinkIcon } from '../ui/icons'
 import { fetchBoard, useBoardSource } from './use-board-source'
+import { localUrl } from './project'
 import { CommentLayer } from './comments/comment-layer'
 import { Composer } from './comments/composer'
 import { ContextMenu } from './context-menu'
@@ -1234,7 +1235,7 @@ export function PageCanvas({
   const addSiblingDevice = useCallback(
     (originName: string, device: Device, turn: DeviceTurn | undefined) => {
       if (device === 'none') return
-      fetch('/api/canvas/devices', {
+      fetch(localUrl('/canvas/devices'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ page: manifest.id, board: originName, device, turn: turn ?? null }),
@@ -1259,7 +1260,7 @@ export function PageCanvas({
         ? (deviceSpec(deviceOf(target.deviceFlag, target.width, target.height))?.label.toLowerCase() ??
           target.title)
         : targetName
-      fetch('/api/canvas/devices', {
+      fetch(localUrl('/canvas/devices'), {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ page: manifest.id, board: targetName }),

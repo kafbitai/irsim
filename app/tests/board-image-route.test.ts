@@ -14,8 +14,8 @@ vi.mock('../src/lib/board-check', () => ({
 
 const { GET } = await import('../src/app/api/boards/[board]/image/route')
 
-const fetchImage = (board: string) =>
-  GET(new Request(`http://x:1234/api/boards/${board}/image`), { params: Promise.resolve({ board }) })
+const fetchImage = (board: string, query = '') =>
+  GET(new Request(`http://x:1234/api/boards/${board}/image${query}`), { params: Promise.resolve({ board }) })
 
 describe('GET /api/boards/[board]/image', () => {
   let root: string
@@ -78,7 +78,7 @@ describe('GET /api/boards/[board]/image', () => {
   })
 
   it('returns the PNG of a frame that renders another board with fixed props', async () => {
-    const response = await fetchImage('PanelAlt')
+    const response = await fetchImage('PanelAlt', '?mode=screen')
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('image/png')
     expect(inspection.mock.calls[0]?.slice(1)).toEqual([
