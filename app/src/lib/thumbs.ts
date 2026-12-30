@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import type { Browser } from 'playwright-core'
 import sharp from 'sharp'
-import { NO_CHROMIUM, inspectBoard, withBrowser, type BoardTab, type BoardTarget } from './board-check'
+import { NO_CHROMIUM, createTab, inspectBoard, withBrowser, type BoardTab, type BoardTarget } from './board-check'
 import { readCanvasPages } from './canvas-pages'
 import { targetOf } from './check-route'
 import { closureOf } from './closure'
@@ -22,6 +22,7 @@ type Queue = {
   running: number
   failed: Map<string, string>
   tabs: BoardTab[]
+  tabBrowser?: Browser | undefined
   noChromium?: string | undefined
 }
 
@@ -82,12 +83,17 @@ const run = async (state: Queue, job: Job): Promise<void> => {
     if (!(await exists(out))) {
       await mkdir(dir, { recursive: true })
       await withBrowser(async (browser) => {
-        const tab = state.tabs.pop()
+        if (state.tabBrowser !== browser) {
+          closeIdleTabs(state)
+          state.tabBrowser = browser
+        }
+        const tab = state.tabs.pop() ?? createTab(browser)
         try {
           await renderThumb(browser, job.base, job.target, out, tab)
-          if (tab) state.tabs.push(tab)
+          if (state.tabBrowser === browser && browser.isConnected()) state.tabs.push(tab)
+          else await tab.close().catch(() => undefined)
         } catch (error) {
-          await tab?.close().catch(() => undefined)
+          await tab.close().catch(() => undefined)
           throw error
         }
       })
@@ -106,6 +112,7 @@ const run = async (state: Queue, job: Job): Promise<void> => {
 
 const closeIdleTabs = (state: Queue): void => {
   const idle = state.tabs.splice(0)
+  state.tabBrowser = undefined
   for (const tab of idle) void tab.close().catch(() => undefined)
 }
 

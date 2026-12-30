@@ -216,10 +216,17 @@ export const painted = async (options: { imagesTimeout: number; settleTimeout: n
   const { imagesTimeout, settleTimeout } = options
   const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
   let timedOut = false
-  const resources: Promise<unknown>[] = [
-    ...(document.fonts?.ready ? [document.fonts.ready.catch(() => undefined)] : []),
-    ...[...document.images].map((image) => image.decode().catch(() => undefined)),
-  ]
+  const resources: Promise<unknown>[] = []
+  try {
+    if (document.fonts?.ready) resources.push(document.fonts.ready.catch(() => undefined))
+  } catch {
+    // A board may tamper with document.fonts.
+  }
+  try {
+    for (const image of document.images) resources.push(image.decode().catch(() => undefined))
+  } catch {
+    // A board may tamper with document.images.
+  }
   if (resources.length > 0) {
     await Promise.race([
       Promise.all(resources),
@@ -229,28 +236,49 @@ export const painted = async (options: { imagesTimeout: number; settleTimeout: n
     ])
   }
   if (!timedOut && settleTimeout > 0) {
-    const pendingMedia =
-      [...document.images].some((image) => !image.complete) ||
-      (document.fonts ? [...document.fonts].some((font) => font.status === 'loading') : false)
-    const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
-    const finiteRunning =
-      typeof getAnims === 'function'
-        ? getAnims
-            .call(document, { subtree: true })
-            .filter((animation) => {
-              if (animation.playState !== 'running') return false
-              const timing = animation.effect?.getComputedTiming?.()
-              return timing ? timing.iterations !== Number.POSITIVE_INFINITY : false
-            })
-            .map((animation) => animation.finished.catch(() => undefined))
-        : []
+    let pendingMedia = false
+    try {
+      pendingMedia = [...document.images].some((image) => !image.complete)
+    } catch {
+      pendingMedia = false
+    }
+    if (!pendingMedia) {
+      try {
+        pendingMedia = document.fonts ? [...document.fonts].some((font) => font.status === 'loading') : false
+      } catch {
+        pendingMedia = false
+      }
+    }
+    let finiteRunning: Promise<unknown>[] = []
+    try {
+      const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
+      if (typeof getAnims === 'function') {
+        finiteRunning = getAnims
+          .call(document, { subtree: true })
+          .filter((animation) => {
+            if (animation.playState !== 'running') return false
+            const timing = animation.effect?.getComputedTiming?.()
+            return timing ? timing.iterations !== Number.POSITIVE_INFINITY : false
+          })
+          .map((animation) => animation.finished.catch(() => undefined))
+      }
+    } catch {
+      finiteRunning = []
+    }
     if (pendingMedia) {
       await pause(settleTimeout)
     } else if (finiteRunning.length > 0) {
       await Promise.race([Promise.all(finiteRunning), pause(settleTimeout)])
     }
   }
-  await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+  const frames = new Promise<void>((done) => {
+    try {
+      requestAnimationFrame(() => requestAnimationFrame(() => done()))
+    } catch {
+      done()
+    }
+  })
+  await Promise.race([frames, pause(Math.max(settleTimeout, 500))])
 }
 
 const switchTheme = async (_page: Page, world: IsolatedWorld, theme: Theme): Promise<void> => {
@@ -544,11 +572,11 @@ const emptied = async (page: Page): Promise<boolean> => {
         localStorage.clear()
         sessionStorage.clear()
       } catch {
-        // Storage can be blocked on non-http origins.
+        // Storage is blocked on opaque origins (e.g. sandboxed frames).
       }
-    }).catch(() => undefined)
-    await page.context().clearCookies().catch(() => undefined)
-    await page.goto('about:blank')
+    })
+    await page.context().clearCookies()
+    await page.goto('about:blank', { timeout: 5_000 })
     await page.evaluate(() => {
       window.name = ''
     })
@@ -590,8 +618,17 @@ export const createTab = (browser: Browser, still?: Still): BoardTab => {
       try {
         if (page) await page.setViewportSize(size)
         else page = await (await openContext(browser, size, still)).newPage()
+        const requestedPath = new URL(`${base}/b/${target.name}`).pathname
         const inspection = await inspectPage(page, base, target, still, pageChecks)
+        const stayedOnBoard = (() => {
+          try {
+            return new URL(page.url()).pathname === requestedPath
+          } catch {
+            return false
+          }
+        })()
         reusable =
+          stayedOnBoard &&
           !inspection.fatal &&
           !inspection.pageChecksStopped &&
           (await emptied(page)) &&

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { BOARD_POLICY } from '../src/lib/board-access'
-import { createTab, painted, withBrowser } from '../src/lib/board-check'
+import { createTab, inspectBoard, painted, withBrowser } from '../src/lib/board-check'
 import { findBrowser } from '../src/lib/browser-path'
 import { frameDocument } from '../src/lib/frame-document'
 
@@ -39,10 +39,11 @@ const serve = async (sources: Record<string, string>) => {
       res.end('not found')
       return
     }
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': BOARD_POLICY,
-    })
+    const isPlain = name.startsWith('Plain')
+    const headers: Record<string, string> = { 'Content-Type': 'text/html; charset=utf-8' }
+    if (!isPlain) headers['Content-Security-Policy'] = BOARD_POLICY
+    if (name === 'PlainSet') headers['Set-Cookie'] = 'leaked=yes; Path=/'
+    res.writeHead(200, headers)
     res.end(
       frameDocument(
         name,
@@ -70,30 +71,69 @@ describe.skipIf(!findBrowser())('createTab reuse, isolation, recovery, and condi
       First: boardHtml(
         '<div>First</div>',
         `class Component extends BoardLogic {
-          connected() {
+          renderVals() {
             window.name = 'leaked-name'
-            try { localStorage.setItem('leaked', 'yes'); sessionStorage.setItem('leaked', 'yes') } catch {}
-            document.cookie = 'leaked=yes; path=/'
+            return {}
           }
-          renderVals() { return {} }
         }`,
       ),
-      CheckLeak: boardHtml(
+      CheckName: boardHtml(
         '<div>Check</div>',
         `class Component extends BoardLogic {
-          connected() {
-            let ls = null, ss = null
-            try { ls = localStorage.getItem('leaked'); ss = sessionStorage.getItem('leaked') } catch {}
-            if (window.name || ls || ss || document.cookie.includes('leaked=yes')) {
-              throw new Error('state leaked across boards')
-            }
+          renderVals() {
+            if (window.name) throw new Error('window.name leaked: ' + window.name)
+            return {}
           }
-          renderVals() { return {} }
+        }`,
+      ),
+      PlainSet: boardHtml(
+        '<div>Set</div>',
+        `class Component extends BoardLogic {
+          renderVals() {
+            window.name = 'leaked-name'
+            localStorage.setItem('leaked', 'yes')
+            sessionStorage.setItem('leaked', 'yes')
+            document.cookie = 'clientLeaked=yes; path=/'
+            return {}
+          }
+        }`,
+      ),
+      PlainCheck: boardHtml(
+        '<div>Check</div>',
+        `class Component extends BoardLogic {
+          renderVals() {
+            const leaked = []
+            if (window.name) leaked.push('window.name=' + window.name)
+            if (localStorage.getItem('leaked')) leaked.push('localStorage')
+            if (sessionStorage.getItem('leaked')) leaked.push('sessionStorage')
+            if (document.cookie.includes('leaked=yes')) leaked.push('setCookie')
+            if (document.cookie.includes('clientLeaked=yes')) leaked.push('clientCookie')
+            if (leaked.length > 0) throw new Error('state leaked: ' + leaked.join(', '))
+            return {}
+          }
         }`,
       ),
       Broken: boardHtml(
         '<div>Broken</div>',
         `throw new Error('intentional board failure')`,
+      ),
+      NavEscape: boardHtml(
+        '<div>Escape</div>',
+        `class Component extends BoardLogic {
+          renderVals() {
+            history.replaceState(null, '', '/b/OtherPlace')
+            return {}
+          }
+        }`,
+      ),
+      HungRaf: boardHtml(
+        '<div>HungRaf</div>',
+        `class Component extends BoardLogic {
+          renderVals() {
+            window.requestAnimationFrame = () => 0
+            return {}
+          }
+        }`,
       ),
       Clean: boardHtml('<div>Clean</div>'),
     })
@@ -103,22 +143,22 @@ describe.skipIf(!findBrowser())('createTab reuse, isolation, recovery, and condi
     await server?.close()
   })
 
-  it('reuses a single context across healthy boards and clears storage, cookies, and window.name', async () => {
+  it('reuses a single context across sandboxed boards and clears window.name', async () => {
     await withBrowser(async (browser) => {
       const before = browser.contexts().length
       const tab = createTab(browser)
       try {
         const first = await tab.inspect(server.base, { name: 'First', width: 320, height: 160 })
         expect(first.fatal).toBeUndefined()
+        expect(first.problems).toEqual([])
         expect(first.png).toBeDefined()
         const afterFirst = browser.contexts().length
         expect(afterFirst).toBe(before + 1)
 
-        const second = await tab.inspect(server.base, { name: 'CheckLeak', width: 400, height: 240 })
+        const second = await tab.inspect(server.base, { name: 'CheckName', width: 400, height: 240 })
         expect(second.fatal).toBeUndefined()
         expect(second.problems).toEqual([])
         expect(second.png).toBeDefined()
-        // Same context was reused instead of creating a new one.
         expect(browser.contexts().length).toBe(afterFirst)
       } finally {
         await tab.close()
@@ -127,14 +167,39 @@ describe.skipIf(!findBrowser())('createTab reuse, isolation, recovery, and condi
     })
   })
 
-  it('disposes the poisoned tab after a fatal board error and recovers cleanly for the next board', async () => {
+  it('clears localStorage, sessionStorage, cookies, and window.name between non-sandboxed boards', async () => {
+    await withBrowser(async (browser) => {
+      const before = browser.contexts().length
+      const tab = createTab(browser)
+      try {
+        const first = await tab.inspect(server.base, { name: 'PlainSet', width: 320, height: 160 })
+        expect(first.fatal).toBeUndefined()
+        expect(first.problems).toEqual([])
+        expect(browser.contexts().length).toBe(before + 1)
+
+        const second = await tab.inspect(server.base, { name: 'PlainCheck', width: 320, height: 160 })
+        expect(second.fatal).toBeUndefined()
+        expect(second.problems).toEqual([])
+        expect(browser.contexts().length).toBe(before + 1)
+      } finally {
+        await tab.close()
+      }
+      expect(browser.contexts().length).toBe(before)
+    })
+  })
+
+  it('disposes the poisoned tab after a fatal board error or pathname change', async () => {
     await withBrowser(async (browser) => {
       const before = browser.contexts().length
       const tab = createTab(browser)
       try {
         const broken = await tab.inspect(server.base, { name: 'Broken', width: 320, height: 160 })
         expect(broken.fatal).toContain('intentional board failure')
-        // Poisoned context was disposed immediately.
+        expect(browser.contexts().length).toBe(before)
+
+        const escaped = await tab.inspect(server.base, { name: 'NavEscape', width: 320, height: 160 })
+        expect(escaped.fatal).toBeUndefined()
+        // Disposes even without pageChecks because pathname changed.
         expect(browser.contexts().length).toBe(before)
 
         const clean = await tab.inspect(server.base, { name: 'Clean', width: 320, height: 160 })
@@ -148,24 +213,38 @@ describe.skipIf(!findBrowser())('createTab reuse, isolation, recovery, and condi
     })
   })
 
-  it('does not sleep 300 ms on a static board and waits briefly for a running finite animation', async () => {
+  it('does not hang when a board overrides requestAnimationFrame', async () => {
+    await withBrowser(async (browser) => {
+      const started = performance.now()
+      const result = await inspectBoard(browser, server.base, { name: 'HungRaf', width: 320, height: 160 })
+      const elapsed = performance.now() - started
+      expect(result.fatal).toBeUndefined()
+      expect(result.png).toBeDefined()
+      expect(elapsed).toBeLessThan(5_000)
+    })
+  })
+
+  it('does not sleep settleTimeout on a static board and waits for a running finite animation', async () => {
     await withBrowser(async (browser) => {
       const context = await browser.newContext({ viewport: { width: 320, height: 160 } })
       try {
         const page = await context.newPage()
         await page.setContent('<div id="box">static</div>')
         const staticStart = performance.now()
-        await page.evaluate(painted, { imagesTimeout: 2000, settleTimeout: 300 })
+        await page.evaluate(painted, { imagesTimeout: 2000, settleTimeout: 1500 })
         const staticMs = performance.now() - staticStart
-        expect(staticMs).toBeLessThan(200)
+        expect(staticMs).toBeLessThan(500)
 
         await page.setContent(
-          '<style>@keyframes fade{from{opacity:0}to{opacity:1}}#a{animation:fade 180ms linear forwards}</style><div id="a">anim</div>',
+          '<style>@keyframes fade{from{opacity:0}to{opacity:1}}</style><div id="a" style="opacity:0">anim</div>',
         )
-        const animStart = performance.now()
-        await page.evaluate(painted, { imagesTimeout: 2000, settleTimeout: 300 })
-        const animMs = performance.now() - animStart
-        expect(animMs).toBeGreaterThanOrEqual(80)
+        await page.evaluate(() => {
+          const el = document.getElementById('a')!
+          el.style.animation = 'fade 120ms linear forwards'
+        })
+        await page.evaluate(painted, { imagesTimeout: 2000, settleTimeout: 1500 })
+        const opacity = await page.evaluate(() => getComputedStyle(document.getElementById('a')!).opacity)
+        expect(opacity).toBe('1')
       } finally {
         await context.close()
       }

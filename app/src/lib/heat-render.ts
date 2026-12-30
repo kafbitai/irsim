@@ -24,13 +24,13 @@ export const heatSideOf = (src: string | null, width: number, height: number): H
 
 const contentOf = async ({ board, at }: HeatSide): Promise<string> => (at === null ? (await closureOf(board)).render : at)
 
-const render = async (tab: BoardTab, base: string, side: HeatSide, which: 'old' | 'new', theme: string): Promise<{ pixels: Pixels; drawn: Drawn[] }> => {
+const render = async (tab: BoardTab, base: string, side: HeatSide, which: 'old' | 'new', theme: string): Promise<Pixels> => {
   const { board, at, width, height } = side
   const path = `${at === null ? '' : `at/${at}/`}${board}?theme=${theme}`
   const { png, fatal } = await tab.inspect(base, { name: path, width, height })
   if (!png) throw new Error(`The ${which} version did not render: ${fatal ?? 'no picture'}`)
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  return { pixels: { data, width: info.width, height: info.height }, drawn: [] }
+  return { data, width: info.width, height: info.height }
 }
 
 const KEPT = 500
@@ -67,7 +67,7 @@ export const heatOf = async (base: string, before: HeatSide, after: HeatSide, th
         currentDrawn = []
         const current = await render(tab, base, after, 'new', theme)
         const newDrawn = currentDrawn
-        const map = heatMap(old.pixels, current.pixels)
+        const map = heatMap(old, current)
         return { ...map, areas: nameAreas(map.areas, oldDrawn, newDrawn) }
       } finally {
         await tab.close()
