@@ -186,11 +186,11 @@ describe('renderFullPage', () => {
     expect(result.png).toBeUndefined()
   })
 
-  it('expands an inner scroller and resizes the viewport to the measured height', async () => {
-    const { browser, viewportCalls } = makeFakeBrowser({ scrollHeight: 2400, isInner: true })
+  it('expands an inner scroller and resizes the viewport including non-scrolling chrome height', async () => {
+    const { browser, viewportCalls } = makeFakeBrowser({ scrollHeight: 2336, isInner: true })
     const result = await renderFullPage(browser, 'http://localhost:1234', 'Home', 390, 844)
     expect(result.png).toBeDefined()
-    expect(viewportCalls).toEqual([{ width: 390, height: 2400 }])
+    expect(viewportCalls).toEqual([{ width: 390, height: 2336 }])
   })
 
   it('rejects pages taller than 5 screens with status 400', async () => {

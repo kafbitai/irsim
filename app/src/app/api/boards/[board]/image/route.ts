@@ -178,10 +178,12 @@ export const renderFullPage = async (
         }
         target = best ?? root
       }
-      const scrollHeight = target
-        ? Math.max(target.scrollHeight, window.innerHeight)
-        : Math.max(document.documentElement?.scrollHeight ?? 0, document.body?.scrollHeight ?? 0)
       const isInner = Boolean(target && target !== root)
+      const scrollHeight = target
+        ? isInner
+          ? window.innerHeight + Math.max(0, target.scrollHeight - target.clientHeight)
+          : Math.max(target.scrollHeight, window.innerHeight)
+        : Math.max(document.documentElement?.scrollHeight ?? 0, document.body?.scrollHeight ?? 0)
       if (isInner && target) {
         ;(target as HTMLElement).setAttribute('data-irsim-full-scroller', '1')
       }
