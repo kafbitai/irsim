@@ -219,6 +219,31 @@ describe('compareDesigns', () => {
     expect(summary(result)).toEqual({ ...nothing, unchanged: ['Home'] })
   })
 
+  it('does not report a tall tablet board converted to device size', () => {
+    const html = board('orders')
+    const result = compared(
+      {
+        'Orders.html': html,
+        'canvas.json': JSON.stringify({
+          pages: [{ id: 'p', title: 'P', boards: [{ name: 'Orders', width: 820, height: 1920 }] }],
+        }),
+      },
+      {
+        'Orders.html': html,
+        'canvas.json': JSON.stringify({
+          pages: [
+            {
+              id: 'p',
+              title: 'P',
+              boards: [{ name: 'Orders', width: 820, height: 1180, device: 'tablet' }],
+            },
+          ],
+        }),
+      },
+    )
+    expect(summary(result)).toEqual({ ...nothing, unchanged: ['Orders'] })
+  })
+
   it('still reports a frame change when converting to a different device or changing source', () => {
     const result = compared(
       {

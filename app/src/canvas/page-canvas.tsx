@@ -20,7 +20,7 @@ import {
 import { deviceCopyNote, fullPageCopyState, type ImageCopyMode } from '../lib/device-image'
 import {
   deviceLinkRole,
-  isFixedWidthOnWiderDevice,
+  fixedWidthWarningOf,
   siblingDevicesOf,
   siblingLinkSegments,
   sourceBoardOf,
@@ -47,11 +47,13 @@ import { useSession } from './comments/use-session'
 import { useEvents } from './comments/use-events'
 import { Frame } from './frame'
 import {
+  getDeviceContentWidth,
   getDeviceScroll,
   hasDeviceScroll,
   hasSeenHint,
   markHintSeen,
   SCROLL_HINT_KEY,
+  setDeviceContentWidth,
   setDeviceScroll,
   TOUCH_HINT_KEY,
 } from './device-scroll'
@@ -298,8 +300,9 @@ export function PageCanvas({
   const [fullPageBoard, setFullPageBoard] = useState<string | null>(null)
   const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
   const [convertCandidates, setConvertCandidates] = useState<ConvertCandidate[]>([])
+  const [, setContentWidthRev] = useState(0)
   const { sessionId } = useSession()
-  const convertProjectKey = 'default'
+  const convertProjectKey = `${manifest.projectKey ?? 'local'}:${manifest.id}`
   useEffect(() => {
     if (hasSeenConvertPrompt(convertProjectKey)) return
     const found = findTallDeviceBoards(manifest.boards)
@@ -484,10 +487,10 @@ export function PageCanvas({
       const data = event.data as {
         type?: unknown
         board?: unknown
-        details?: { top?: unknown; length?: unknown; screen?: unknown }
+        details?: { top?: unknown; length?: unknown; screen?: unknown; contentWidth?: unknown }
       } | null
       if (data?.type !== 'scroll-state' || typeof data.board !== 'string' || !data.details) return
-      const { top, length, screen } = data.details
+      const { top, length, screen, contentWidth } = data.details
       if (
         typeof top !== 'number' ||
         typeof length !== 'number' ||
@@ -498,6 +501,9 @@ export function PageCanvas({
       const board = latest.current.boards.find((candidate) => candidate.name === data.board)
       if (!board) return
       setDeviceScroll(board.name, board.hash, { top, length, screen })
+      if (typeof contentWidth === 'number' && setDeviceContentWidth(board.name, board.hash, contentWidth)) {
+        setContentWidthRev((rev) => rev + 1)
+      }
       const isLong = hasDeviceScroll({ top, length, screen })
       if (deviceScrollRef.current && deviceScrollRef.current.board === board.name) {
         deviceScrollRef.current.isLong = isLong
@@ -1948,17 +1954,12 @@ export function PageCanvas({
                 )
                 const activeSpec = deviceSpec(activeDevice)
                 const narrowSibling = siblings.find((s) => s.width < inspectorBoard.width)
-                const fixedWarning =
-                  activeSpec &&
-                  narrowSibling &&
-                  isFixedWidthOnWiderDevice(narrowSibling.width, inspectorBoard.width) &&
-                  inspectorBoard.fileSize &&
-                  inspectorBoard.fileSize.width < inspectorBoard.width - 120
-                    ? {
-                        contentWidth: inspectorBoard.fileSize.width,
-                        deviceLabel: activeSpec.label,
-                      }
-                    : null
+                const fixedWarning = fixedWidthWarningOf({
+                  measuredWidth: getDeviceContentWidth(inspectorBoard.name, inspectorBoard.hash),
+                  deviceWidth: inspectorBoard.width,
+                  narrowSiblingWidth: narrowSibling?.width,
+                  deviceLabel: activeSpec?.label,
+                })
                 const approveTarget = sourceBoardOf(inspectorBoard)
                 const approveState = approvalStateOf(inspectorBoard.name)
                 return (

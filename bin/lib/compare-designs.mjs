@@ -87,6 +87,8 @@ const frameOf = (entry, name, file, source, page) => {
   }
 }
 
+const TABLET_WIDTHS = [768, 820, 834, 1024]
+
 const isDeviceConversion = (from, to) => {
   const a = from.rawSize
   const b = to.rawSize
@@ -95,7 +97,15 @@ const isDeviceConversion = (from, to) => {
   if (a.device === 'none' || b.device === 'none') return false
   if (typeof a.width !== 'number' || typeof a.height !== 'number') return false
   if (typeof b.width !== 'number' || typeof b.height !== 'number') return false
-  const fromDevice = deviceOf(a.device, a.width, a.height)
+  let fromDevice = deviceOf(a.device, a.width, a.height)
+  if (
+    fromDevice === 'none' &&
+    !a.device &&
+    TABLET_WIDTHS.includes(a.width) &&
+    a.height > (deviceSize('tablet', a.turn)?.height ?? Infinity)
+  ) {
+    fromDevice = 'tablet'
+  }
   if (fromDevice === 'none' || fromDevice === 'laptop') return false
   if (!isDevice(b.device) || b.device !== fromDevice) return false
   const target = deviceSize(fromDevice, b.turn)

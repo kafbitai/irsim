@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
 import { readCanvasPages, withCanvasProblem } from '../../../../lib/canvas-pages'
 import { boardFileName } from '../../../../lib/board-file.mjs'
 import { closureOf } from '../../../../lib/closure'
@@ -23,6 +25,7 @@ const answer = async (pageId: string): Promise<Response> => {
     page.boards.map(async ({
       name,
       board,
+      props,
       title,
       x,
       y,
@@ -67,12 +70,14 @@ const answer = async (pageId: string): Promise<Response> => {
         ...(baseHash !== undefined ? { baseHash } : {}),
         ...(placed === 'hand' ? { placed } : {}),
         ...(board !== undefined ? { board } : {}),
+        ...(props !== undefined ? { props } : {}),
         ...(cluster !== undefined ? { cluster } : {}),
       }
     }),
   )
+  const projectKey = createHash('sha256').update(resolve(designDir())).digest('hex').slice(0, 12)
   return Response.json(
-    { id: page.id, title: page.title, sections, boards },
+    { id: page.id, title: page.title, projectKey, sections, boards },
     { headers: { [REVISION_HEADER]: revision } },
   )
 }

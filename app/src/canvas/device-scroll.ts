@@ -206,10 +206,25 @@ export const markHintSeen = (key: string): void => {
 type ScrollListener = (state: DeviceScrollState) => void
 
 const scrollCache = new Map<string, DeviceScrollState>()
+const contentWidthCache = new Map<string, number>()
 const scrollListeners = new Map<string, Set<ScrollListener>>()
 const lengthListeners = new Map<string, Set<() => void>>()
 
 const cacheKey = (board: string, hash: string) => `${board}\0${hash}`
+
+/** Returns the last measured rendered content width for `(board, hash)` in memory. */
+export const getDeviceContentWidth = (board: string, hash: string): number | undefined =>
+  contentWidthCache.get(cacheKey(board, hash))
+
+/** Updates the cached rendered content width and returns true when the value changed. */
+export const setDeviceContentWidth = (board: string, hash: string, width: number): boolean => {
+  if (!Number.isFinite(width) || width <= 0) return false
+  const key = cacheKey(board, hash)
+  const rounded = Math.round(width)
+  if (contentWidthCache.get(key) === rounded) return false
+  contentWidthCache.set(key, rounded)
+  return true
+}
 
 /** Returns the last known scroll state for `(board, hash)` in memory. */
 export const getDeviceScroll = (board: string, hash: string): DeviceScrollState | undefined =>
