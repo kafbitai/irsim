@@ -5,6 +5,29 @@ export type Seen = { url: string } & (
   | { status: 'failed'; reason: string }
 )
 
+export const THUMB_ICON_PX = 14
+export const THUMB_ICON_MAX_FRACTION = 0.5
+
+const formatCssNumber = (value: number): string =>
+  value.toFixed(4).replace(/(?:\.0+|(\.\d*?[1-9])0+)$/, '$1')
+
+/**
+ * Computes scale-safe inline `width` and `height` for thumbnail placeholder icons
+ * (`LoaderCircle` / `TriangleAlert`) rendered inside `ScreenSized`.
+ * Keeps the normal `14px` screen size at regular zoom levels while clamping to
+ * `50%` of the frame's smaller dimension so icons never overflow or clip at low zoom.
+ */
+export const thumbIconStyle = (
+  width: number,
+  height: number,
+): { width: string; height: string } => {
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 0
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 0
+  const maxScreenSize = Math.min(safeWidth, safeHeight) * THUMB_ICON_MAX_FRACTION
+  const size = `min(${THUMB_ICON_PX}px, calc(var(--k, 1) * ${formatCssNumber(maxScreenSize)}px))`
+  return { width: size, height: size }
+}
+
 export const thumbUrl = (src: string, rev: number, generation: number, attempt: number): string =>
   rev || generation || attempt ? `${src}&r=${rev}.${generation}.${attempt}` : src
 

@@ -4,7 +4,10 @@ import {
   readThumbError,
   retryOnOpen,
   type Seen,
+  THUMB_ICON_MAX_FRACTION,
+  THUMB_ICON_PX,
   thumbFix,
+  thumbIconStyle,
   thumbPrompt,
   thumbUrl,
   thumbView,
@@ -125,5 +128,52 @@ describe('thumbPrompt', () => {
       page: 'my page',
     })
     expect(prompt).not.toContain('How to fix:')
+  })
+})
+
+describe('thumbIconStyle', () => {
+  it('caps icons at THUMB_ICON_PX and scales down proportionally with the smaller frame side', () => {
+    const phone = thumbIconStyle(390, 844)
+    expect(phone.width).toBe(`min(${THUMB_ICON_PX}px, calc(var(--k, 1) * ${390 * THUMB_ICON_MAX_FRACTION}px))`)
+    expect(phone.height).toBe(phone.width)
+
+    const toast = thumbIconStyle(420, 44)
+    expect(toast.width).toBe(`min(${THUMB_ICON_PX}px, calc(var(--k, 1) * ${44 * THUMB_ICON_MAX_FRACTION}px))`)
+    expect(toast.height).toBe(toast.width)
+
+    // Evaluate the CSS formula across zoom levels for desktop, phone, and compact boards.
+    const evalPx = (width: number, height: number, k: number) =>
+      Math.min(THUMB_ICON_PX, k * Math.min(width, height) * THUMB_ICON_MAX_FRACTION)
+
+    for (const [w, h] of [
+      [1280, 800],
+      [390, 844],
+      [380, 40],
+      [120, 80],
+    ] as const) {
+      for (const k of [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2]) {
+        const size = evalPx(w, h, k)
+        expect(size).toBeLessThanOrEqual(THUMB_ICON_PX)
+        expect(size).toBeLessThanOrEqual(k * w * THUMB_ICON_MAX_FRACTION)
+        expect(size).toBeLessThanOrEqual(k * h * THUMB_ICON_MAX_FRACTION)
+      }
+    }
+    expect(evalPx(390, 844, 1)).toBe(THUMB_ICON_PX)
+    expect(evalPx(390, 844, 0.02)).toBeCloseTo(3.9, 5)
+    expect(evalPx(1280, 800, 0.02)).toBeCloseTo(8, 5)
+  })
+
+  it('handles zero, negative, and non-finite dimensions safely', () => {
+    for (const [w, h] of [
+      [0, 100],
+      [-50, 100],
+      [Number.NaN, 100],
+      [100, Number.POSITIVE_INFINITY],
+    ] as const) {
+      expect(thumbIconStyle(w, h)).toEqual({
+        width: `min(${THUMB_ICON_PX}px, calc(var(--k, 1) * 0px))`,
+        height: `min(${THUMB_ICON_PX}px, calc(var(--k, 1) * 0px))`,
+      })
+    }
   })
 })
