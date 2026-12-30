@@ -11,6 +11,7 @@ import {
   retryOnOpen,
   type Seen,
   thumbFix,
+  thumbIconStyle,
   thumbUrl,
   thumbView,
 } from './thumb-model'
@@ -34,16 +35,30 @@ function ScreenSized({ children }: { children: ReactNode }) {
  * `active` is true once the server has said that the thumbnail is rendering. A lazy image far off
  * screen is not requested, and hundreds of running animations keep the main thread busy.
  */
-function Pending({ name, active }: { name: string; active: boolean }) {
+function Pending({
+  name,
+  active,
+  width,
+  height,
+}: {
+  name: string
+  active: boolean
+  width: number
+  height: number
+}) {
+  const iconStyle = thumbIconStyle(width, height)
   return (
-    <div className="flex size-full flex-col items-center justify-center gap-1.5 p-2 text-center text-[13px] leading-[18px] text-muted-foreground">
-      <span className="max-w-full truncate font-medium">{name}</span>
+    <div className="flex size-full flex-col items-center justify-center gap-0 overflow-hidden p-0 text-center text-[13px] leading-[18px] text-muted-foreground [@container_(width>=48px)_and_(height>=48px)]:p-2 [@container_(width>=80px)_and_(height>=50px)]:gap-1.5">
+      <span className="max-w-full truncate font-medium [@container_(width<80px)]:hidden [@container_(height<50px)]:hidden">
+        {name}
+      </span>
       <span
-        className={`flex items-center gap-1.5 text-xs whitespace-nowrap motion-reduce:animate-none ${active ? 'animate-pulse' : ''}`}
+        className={`flex items-center gap-0 text-xs whitespace-nowrap motion-reduce:animate-none [@container_(width>=160px)_and_(height>=80px)]:gap-1.5 ${active ? 'animate-pulse' : ''}`}
       >
         <LoaderCircle
           aria-hidden="true"
-          className={`size-3.5 motion-reduce:animate-none ${active ? 'animate-spin' : ''}`}
+          style={iconStyle}
+          className={`shrink-0 motion-reduce:animate-none ${active ? 'animate-spin' : ''}`}
         />
         <span className="[@container_(width<160px)]:sr-only [@container_(height<80px)]:sr-only">
           Rendering thumbnail
@@ -55,28 +70,33 @@ function Pending({ name, active }: { name: string; active: boolean }) {
 
 const DETAIL = '[@container_(width<200px)]:hidden [@container_(height<140px)]:hidden'
 
-function Failed({
+export function Failed({
   name,
   reason,
+  width,
+  height,
   onCopy,
   onRetry,
 }: {
   name: string
   reason: string
+  width: number
+  height: number
   onCopy: () => void
   onRetry: () => void
 }) {
   const fix = thumbFix(reason)
+  const iconStyle = thumbIconStyle(width, height)
   return (
     <div
       title={reason}
-      className="flex size-full flex-col items-center justify-center gap-1 overflow-hidden p-1.5 text-center text-xs text-muted-foreground [@container_(width>=280px)_and_(height>=220px)]:gap-2 [@container_(width>=280px)_and_(height>=220px)]:p-4"
+      className="flex size-full flex-col items-center justify-center gap-1 overflow-hidden p-1.5 text-center text-xs text-muted-foreground [@container_(width<48px)]:p-0 [@container_(height<48px)]:p-0 [@container_(width<80px)]:gap-0 [@container_(height<50px)]:gap-0 [@container_(width>=280px)_and_(height>=220px)]:gap-2 [@container_(width>=280px)_and_(height>=220px)]:p-4"
     >
       <span className="max-w-full shrink-0 truncate text-[13px] font-medium [@container_(width<80px)]:hidden [@container_(height<50px)]:hidden [@container_(width>=200px)_and_(height>=140px)_and_(height<170px)]:hidden">
         {name}
       </span>
-      <span className="flex shrink-0 items-center gap-1.5 font-semibold whitespace-nowrap text-destructive">
-        <TriangleAlert aria-hidden="true" className="size-3.5" />
+      <span className="flex shrink-0 items-center gap-0 font-semibold whitespace-nowrap text-destructive [@container_(width>=140px)_and_(height>=60px)]:gap-1.5">
+        <TriangleAlert aria-hidden="true" style={iconStyle} className="shrink-0" />
         <span className="[@container_(width<140px)]:sr-only [@container_(height<60px)]:sr-only">
           Thumbnail failed
         </span>
@@ -220,18 +240,20 @@ export const Thumbnail = memo(function Thumbnail({
       .catch(() => answered({ url, status: 'failed', reason: 'the thumbnail request failed' }))
   }
   return (
-    <div className={`absolute inset-0 ${picture ? 'bg-white' : 'bg-secondary'}`}>
+    <div className={`absolute inset-0 overflow-hidden ${picture ? 'bg-white' : 'bg-secondary'}`}>
       {picture || live ? null : (
         <ScreenSized>
           {reason ? (
             <Failed
               name={name}
               reason={reason}
+              width={width}
+              height={height}
               onCopy={() => onCopyError(name, reason)}
               onRetry={onRetry}
             />
           ) : (
-            <Pending name={name} active={waiting} />
+            <Pending name={name} active={waiting} width={width} height={height} />
           )}
         </ScreenSized>
       )}
