@@ -11,6 +11,7 @@ export const CLUTTER_CHECK_CODES = [
   'squeezed-text',
   'ragged-inset',
   'crushed-bar',
+  'rounded-sticky',
 ] as const
 
 export const MOTION_CHECK_CODE = 'motion-reduced' as const
@@ -53,6 +54,7 @@ export const runClutterChecks = (
           | 'squeezed-text'
           | 'ragged-inset'
           | 'crushed-bar'
+          | 'rounded-sticky'
         source?: string
         message: string
         fix: string
@@ -265,6 +267,7 @@ export const runClutterChecks = (
       const boxRects: Array<{ el: Element; r: DOMRect }> = []
       const areaBoxes: Array<{ r: DOMRect }> = []
       const containerCandidates: Element[] = []
+      const stickyElements: Element[] = []
       const accentCounts = new Map<string, Set<Element>>()
       const lineCandidates: Array<{
         el: Element
@@ -289,6 +292,7 @@ export const runClutterChecks = (
         if (el.children.length >= 2 && !el.closest('svg')) {
           containerCandidates.push(el)
         }
+        if (s.position === 'fixed' || s.position === 'sticky') stickyElements.push(el)
 
         const directText = hasDirectText(el)
         if (directText && tag !== 'svg') {
@@ -1084,6 +1088,51 @@ export const runClutterChecks = (
             ...(source ? { source } : {}),
             message: `navigation bar is crushed at ${Math.round(frameW)} px: ${reasons.join('; ')}`,
             fix: 'use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row',
+          })
+        }
+      }
+
+      // rounded-sticky: a bar with border radius should not stick to the viewport.
+      if (flags['rounded-sticky']) {
+        const CTRL_SEL = 'a[href], button, input, select, textarea, [role="button"], [role="tab"], [role="link"]'
+        const maxRadiusOf = (el: Element): number => {
+          const s = getStyle(el)
+          return Math.max(
+            Number.parseFloat(s.borderTopLeftRadius) || 0,
+            Number.parseFloat(s.borderTopRightRadius) || 0,
+            Number.parseFloat(s.borderBottomRightRadius) || 0,
+            Number.parseFloat(s.borderBottomLeftRadius) || 0,
+          )
+        }
+        const isBarShaped = (el: Element, r: DOMRect): boolean =>
+          r.width >= frameW * 0.5 &&
+          r.height > 0 &&
+          r.width >= r.height * 2 &&
+          el.querySelectorAll(CTRL_SEL).length > 0 &&
+          isElBox(el)
+
+        const reported = new Set<Element>()
+        for (const sticky of stickyElements) {
+          if (isHidden(sticky) || isInScaledDown(sticky)) continue
+          let roundedBar: Element | null = null
+          for (const el of [sticky, ...sticky.querySelectorAll('*')]) {
+            if (isHidden(el) || isInScaledDown(el)) continue
+            if (maxRadiusOf(el) < 6) continue
+            const r = getRect(el)
+            if (!isBarShaped(el, r)) continue
+            roundedBar = el
+            break
+          }
+          if (!roundedBar || reported.has(roundedBar)) continue
+          reported.add(roundedBar)
+          const source = sourceOf(roundedBar) ?? sourceOf(sticky)
+          const shadow = getStyle(roundedBar).boxShadow
+          const hasShadow = Boolean(shadow) && shadow !== 'none'
+          out.push({
+            check: 'rounded-sticky',
+            ...(source ? { source } : {}),
+            message: `rounded bar ${labelOf(roundedBar)} sticks to the viewport${hasShadow ? '' : ' and has no shadow'}; a bar with border radius should not stick`,
+            fix: 'keep the rounded bar in the page flow and give it a shadow, or make a sticky bar full-width and flush with no outer radius',
           })
         }
       }

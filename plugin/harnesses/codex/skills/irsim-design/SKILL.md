@@ -67,6 +67,7 @@ class Component extends BoardLogic {
 - A wrapper `.html` file (`<import>` with fixed props) still works for backward compatibility or when a state needs a different `$preview` size or custom markup.
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
+- A save bar or footer with rounded corners must not stick to the viewport. Keep a rounded bar in the page flow and give it a shadow, or make a sticky bar full-width and flush with no outer radius.
 - On a narrow screen, never place a text block beside a wide button in the same row; stack the button below the text at full width.
 - On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars uncongested: use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row so labels do not wrap, truncate, or overlap.
 - On a phone (430 px or less), keep the page from scrolling sideways (wrap wide strips in an `overflow-x: auto` scroller), keep 1 to 3 word badge, chip, pill, tab, and button labels on one line, give scrollable content padding past fixed or sticky bars, keep at least 8 px between controls when either is under 44 px (except segmented controls and joined button groups), and keep readable text at least 12 px.
