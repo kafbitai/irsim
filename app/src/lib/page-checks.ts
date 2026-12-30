@@ -29,6 +29,7 @@ export const PAGE_CHECK_CODES = [
   'squeezed-text',
   'ragged-inset',
   'crushed-bar',
+  'rounded-sticky',
   'sideways-scroll',
   'wrapped-label',
   'covered-content',
@@ -714,6 +715,7 @@ export const runPageChecks = async (
     'squeezed-text': levels['squeezed-text'] !== 'off',
     'ragged-inset': levels['ragged-inset'] !== 'off',
     'crushed-bar': levels['crushed-bar'] !== 'off',
+    'rounded-sticky': levels['rounded-sticky'] !== 'off',
   }
   if (Object.values(clutterFlags).some(Boolean)) {
     findings.push(

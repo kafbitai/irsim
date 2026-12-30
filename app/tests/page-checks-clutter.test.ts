@@ -111,6 +111,7 @@ const CLUTTER_AND_MOTION = new Set([
   'squeezed-text',
   'ragged-inset',
   'crushed-bar',
+  'rounded-sticky',
 ])
 
 const codeOf = (line: string): string => line.split(':')[0] ?? ''
@@ -492,6 +493,38 @@ describe('clutter, spacing, defects and motion page checks', () => {
     for (const name of ['ShortTabBar', 'ScrollingTabBar', 'AppBarTitleIcons']) {
       const res = await check(name, 360, 180)
       expect(filterLines(res.warnings, ['crushed-bar']), name).toEqual([])
+    }
+  }, 30_000)
+
+  it('reports rounded-sticky on a rounded sticky save bar and stays quiet on flush or non-sticky bars', async () => {
+    const bar = `<div class="bar"><button>Discard changes</button><button>Save</button></div>`
+    add(
+      'RoundedStickyBad',
+      wrapBoard(`<div class="sticky">${bar}</div>`, {
+        css: `.sticky{position:sticky;bottom:0;padding:12px}.bar{display:flex;gap:8px;padding:12px;border:1px solid #ccc;border-radius:16px;background:#fff}`,
+      }),
+    )
+    add(
+      'FlushStickyGood',
+      wrapBoard(bar, {
+        css: `.bar{position:sticky;bottom:0;display:flex;gap:8px;padding:12px;border-top:1px solid #ccc;background:#fff}`,
+      }),
+    )
+    add(
+      'RoundedFloatingGood',
+      wrapBoard(bar, {
+        css: `.bar{display:flex;gap:8px;padding:12px;border:1px solid #ccc;border-radius:16px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.12)}`,
+      }),
+    )
+
+    const bad = await check('RoundedStickyBad', 640, 420, ['light', 'dark'])
+    const hits = filterLines(bad.warnings, ['rounded-sticky'])
+    expect(hits.map(codeOf)).toEqual(['rounded-sticky', 'rounded-sticky'])
+    expect(hits[0]).toContain('no shadow')
+
+    for (const name of ['FlushStickyGood', 'RoundedFloatingGood']) {
+      const res = await check(name, 640, 420, ['light', 'dark'])
+      expect(filterLines(res.warnings, ['rounded-sticky']), name).toEqual([])
     }
   }, 30_000)
 
