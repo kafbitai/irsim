@@ -130,14 +130,19 @@ const newId = (prefix: 'c' | 'b' | 'a' | 'v' | 'p'): string =>
 
 const touched = (ids: string[]): void => emit({ event: 'comments', data: { ids } })
 
+/** Persisted failure from the last automatic Codex wake attempt after a usage limit reset. */
+export type WakeError = { at: string; message: string }
+
 /**
- * A session as stored: `pending` are the comments it took since its last finished turn, and `wokenAt`
- * is when Codex got a wake that no claim has followed yet.
+ * A session as stored: `pending` are the comments it took since its last finished turn, `wokenAt`
+ * is when Codex got a wake that no claim has followed yet, and `wakeError` records the last failed
+ * automatic wake attempt so a later UI change can show it without changing session payloads today.
  */
 type StoredSession = Omit<Session, 'limit' | 'tried'> & {
   limit?: StoredLimit | undefined
   pending?: string[] | undefined
   wokenAt?: string | undefined
+  wakeError?: WakeError | undefined
 }
 
 /** How long an idle Codex stays listed. Its SessionEnd hook takes it off when it closes. */
@@ -160,7 +165,7 @@ export const listSessions = async (now = Date.now()): Promise<Session[]> => {
     comments.filter((comment) => comment.status === 'queued' && comment.sessionId === id).length
   return sessions
     .filter((session) => isLive(session, now))
-    .map(({ pending: _pending, wokenAt: _wokenAt, limit, ...session }): Session => {
+    .map(({ pending: _pending, wokenAt: _wokenAt, wakeError: _wakeError, limit, ...session }): Session => {
       if (!isLimitKnown(limit, now)) return session
       const { tried, ...rest } = limit
       return tried
@@ -176,7 +181,14 @@ const upsert = (
   now: number,
 ): StoredSession[] => {
   const known = sessions.find((session) => session.id === next.id)
-  const entry = { limit: known?.limit, pending: known?.pending, wokenAt: known?.wokenAt, ...next, lastSeen: new Date(now).toISOString() }
+  const entry = {
+    limit: known?.limit,
+    pending: known?.pending,
+    wokenAt: known?.wokenAt,
+    wakeError: known?.wakeError,
+    ...next,
+    lastSeen: new Date(now).toISOString(),
+  }
   return [...sessions.filter((session) => session.id !== next.id), entry]
 }
 
@@ -206,18 +218,21 @@ export const reportTurn = (id: string, report: TurnReport, now = Date.now()): Pr
     const sessions = await readList<StoredSession>('sessions.json')
     const known = sessions.find((session) => session.id === id)
     if (!known) return false
-    let { limit, pending = [] } = known
+    let { limit, pending = [], wakeError } = known
     if (report.limited) {
       const { resetsAt } = report.limited
       limit = { at: new Date(now).toISOString(), ...(resetsAt ? { resetsAt } : {}), comments: pending }
-    } else if (report.replied) limit = undefined
-    else if (report.tried && limit) limit = { ...limit, tried: report.tried }
+      wakeError = undefined
+    } else if (report.replied) {
+      limit = undefined
+      wakeError = undefined
+    } else if (report.tried && limit) limit = { ...limit, tried: report.tried }
     // A harness may also run its stop hook after a turn that hit the limit.
     if (report.finished && !isLimitActive(limit, now)) pending = []
-    if (limit === known.limit && pending.length === (known.pending ?? []).length) return true
+    if (limit === known.limit && pending.length === (known.pending ?? []).length && wakeError === known.wakeError) return true
     await writeList(
       'sessions.json',
-      sessions.map((session) => (session.id === id ? { ...session, limit, pending } : session)),
+      sessions.map((session) => (session.id === id ? { ...session, limit, pending, wakeError } : session)),
     )
     return true
   })
@@ -242,14 +257,63 @@ export const startWake = (id: string, now = Date.now()): Promise<boolean> =>
   })
 
 /** The wake did not reach Codex, so the next comment tries again. */
-export const forgetWake = (id: string): Promise<void> =>
+export const forgetWake = (id: string, wakeError?: WakeError): Promise<void> =>
   enqueue(async () => {
     const sessions = await readList<StoredSession>('sessions.json')
     await writeList(
       'sessions.json',
-      sessions.map((session) => (session.id === id ? { ...session, wokenAt: undefined } : session)),
+      sessions.map((session) =>
+        session.id === id
+          ? { ...session, wokenAt: undefined, ...(wakeError ? { wakeError } : {}) }
+          : session,
+      ),
     )
   })
+
+/** Clears any recorded automatic wake error for a session after a successful wake. */
+export const clearWakeError = (id: string): Promise<void> =>
+  enqueue(async () => {
+    const sessions = await readList<StoredSession>('sessions.json')
+    const known = sessions.find((session) => session.id === id)
+    if (!known?.wakeError) return
+    await writeList(
+      'sessions.json',
+      sessions.map((session) => (session.id === id ? { ...session, wakeError: undefined } : session)),
+    )
+  })
+
+/** Returns the persisted failure from the last automatic wake attempt for a session, if any. */
+export const getWakeError = async (id: string): Promise<WakeError | undefined> => {
+  const sessions = await readList<StoredSession>('sessions.json')
+  return sessions.find((session) => session.id === id)?.wakeError
+}
+
+/** True when the session has any queued comments, prompts, replies, approvals, variants, or page requests. */
+export const hasQueuedWork = async (id: string): Promise<boolean> => {
+  const [comments, approvals, variants, pages] = await Promise.all([
+    readComments(),
+    readList<Approval>('approvals.json'),
+    readList<VariantRequest>('variant-requests.json'),
+    readList<PageRequest>('page-requests.json'),
+  ])
+  return (
+    comments.some((item) => item.status === 'queued' && item.sessionId === id) ||
+    approvals.some((item) => item.status === 'queued' && item.sessionId === id) ||
+    variants.some((item) => item.status === 'queued' && item.sessionId === id) ||
+    pages.some((item) => item.status === 'queued' && item.sessionId === id)
+  )
+}
+
+/** Internal session snapshot used by the Codex reset auto-wake scheduler. */
+export const getSessionForWake = async (
+  id: string,
+  now = Date.now(),
+): Promise<{ agent?: Session['agent']; limit?: StoredLimit | undefined; wokenAt?: string | undefined } | null> => {
+  const sessions = await readList<StoredSession>('sessions.json')
+  const known = sessions.find((session) => session.id === id)
+  if (!known || !isLive(known, now)) return null
+  return { agent: known.agent, limit: known.limit, wokenAt: known.wokenAt }
+}
 
 export const removeSession = (id: string): Promise<boolean> =>
   enqueue(async () => {
@@ -676,7 +740,11 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
   enqueue(async () => {
     const stored = await readList<StoredSession>('sessions.json')
     const known = stored.find((session) => session.id === sessionId)
-    const identity = { ...(known ?? { id: sessionId, label: sessionId, cwd: '' }), wokenAt: undefined }
+    const identity = {
+      ...(known ?? { id: sessionId, label: sessionId, cwd: '' }),
+      wokenAt: undefined,
+      wakeError: undefined,
+    }
     const sessions = upsert(stored, identity, now)
     await writeList('sessions.json', sessions)
     if (isLimitActive(known?.limit, now)) {

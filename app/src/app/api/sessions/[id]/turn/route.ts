@@ -1,5 +1,6 @@
 import { bad, readBody } from '../../../../../lib/comments-input'
 import { reportTurn } from '../../../../../lib/comments-store'
+import { cancelResetWake, syncResetWake } from '../../../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -19,12 +20,15 @@ export async function POST(
   const resetsAt = (limited as { resetsAt?: unknown } | undefined)?.resetsAt
   const time = typeof resetsAt === 'string' ? Date.parse(resetsAt) : Number.NaN
   if (resetsAt !== undefined && Number.isNaN(time)) return bad('resetsAt must be an ISO time')
-  return Response.json({
-    ok: await reportTurn(id, {
-      ...(limited ? { limited: resetsAt === undefined ? {} : { resetsAt: new Date(time).toISOString() } } : {}),
-      replied: replied === true,
-      finished: finished === true,
-      ...(tried === true ? { tried: 'agent' } : {}),
-    }),
+  const ok = await reportTurn(id, {
+    ...(limited ? { limited: resetsAt === undefined ? {} : { resetsAt: new Date(time).toISOString() } } : {}),
+    replied: replied === true,
+    finished: finished === true,
+    ...(tried === true ? { tried: 'agent' } : {}),
   })
+  if (ok) {
+    if (limited) void syncResetWake(id)
+    else if (replied === true || tried === true) cancelResetWake(id)
+  }
+  return Response.json({ ok })
 }
