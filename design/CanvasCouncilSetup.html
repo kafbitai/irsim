@@ -185,10 +185,10 @@ class Component extends BoardLogic {
       ],
       showRules: this.props.rules === 'on',
       ruleGroups: [
-        { label: 'Lint checks', count: '3', note: 'Tokens, light and dark theme, RTL logical sides', on: 'true', cls: 'on' },
-        { label: 'Rendered page checks', count: '22', note: 'Contrast, focus, accessible names, tap targets, spacing', on: 'true', cls: 'on' },
+        { label: 'Lint checks', count: '2', note: 'Tokens, light and dark theme', on: 'true', cls: 'on' },
+        { label: 'Rendered page checks', count: '23', note: 'Contrast, focus, accessible names, tap targets, spacing', on: 'true', cls: 'on' },
         { label: 'Phone checks', count: '6', note: 'Nav bars, sideways scroll, wrapped labels, touch targets', on: 'true', cls: 'on' },
-        { label: 'RTL checks', count: '2', note: 'Direction, alignment, Arabic letter spacing', on: 'false', cls: '' },
+        { label: 'RTL checks', count: '2', note: 'Logical sides, direction, alignment, Arabic letter spacing', on: 'false', cls: '' },
       ],
       cost: blocked ? 'No judge runs yet' : climb ? `At most ${count * 10} judge runs and 4 build turns` : `${count} judge runs`,
       costText: blocked ? 'Add a seat to start' : climb ? `${count * 2} for the baseline, then ${count * 2} each round. Retries are extra` : 'One for each seat, from the plan of its agent',

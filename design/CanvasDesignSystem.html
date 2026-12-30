@@ -324,11 +324,11 @@ body{margin:0}
 <div class="ds-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search checks or rules</span></div>
 <div class="ds-rfilters" role="group" aria-label="Filter by category">
 <button type="button" class="ds-rfilt" aria-pressed="true">All <span class="ds-n">33</span></button>
-<button type="button" class="ds-rfilt" aria-pressed="false">Lint <span class="ds-n">3</span></button>
-<button type="button" class="ds-rfilt" aria-pressed="false">Rendered <span class="ds-n">22</span></button>
+<button type="button" class="ds-rfilt" aria-pressed="false">Lint <span class="ds-n">2</span></button>
+<button type="button" class="ds-rfilt" aria-pressed="false">Rendered <span class="ds-n">23</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">Phone <span class="ds-n">6</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">RTL <span class="ds-n">2</span></button>
-<button type="button" class="ds-rfilt" aria-pressed="false">Agent <span class="ds-n">4</span></button>
+<button type="button" class="ds-rfilt" aria-pressed="false">Agent <span class="ds-n">{{nAgent}}</span></button>
 </div>
 <button type="button" class="ds-rsel" aria-haspopup="listbox" aria-label="Filter by level"><span>Level: All</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
@@ -343,10 +343,10 @@ body{margin:0}
 <div class="ds-rtitle"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><sc-if value="{{r.code}}" hint-placeholder-val="{{false}}"><span class="ds-code-id">{{r.code}}</span></sc-if><sc-if value="{{r.overridden}}" hint-placeholder-val="{{false}}"><span class="ds-rbadge ovr">Overridden</span></sc-if></div>
 <span class="ds-sub" style="font-size: 13px; white-space: normal; margin-top: 2px;">{{r.text}}</span>
 <div class="ds-rmeta">
-<sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="font-size:12px!important;min-height:20px;">{{r.found}}</button></sc-if>
-<sc-if value="{{r.broken}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link ds-more" style="margin-top:0;font-size:12px!important;min-height:20px;" aria-expanded="{{r.expanded}}">{{r.broken}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: {{r.turn}};"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
+<sc-if value="{{r.found}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link" style="font-size:12px!important;min-height:24px;">{{r.found}}</button></sc-if>
+<sc-if value="{{r.broken}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link ds-more" style="margin-top:0;font-size:12px!important;min-height:24px;" aria-expanded="{{r.expanded}}">{{r.broken}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: {{r.turn}};"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
 <sc-if value="{{r.clean}}" hint-placeholder-val="{{false}}"><span class="ds-clean" style="margin-top:0;font-size:12px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg>0 findings</span></sc-if>
-<sc-if value="{{r.excCount}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link ds-more" style="margin-top:0;font-size:12px!important;min-height:20px;" aria-expanded="{{r.excExpanded}}">{{r.excCount}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: {{r.excTurn}};"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
+<sc-if value="{{r.excCount}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-link ds-more" style="margin-top:0;font-size:12px!important;min-height:24px;" aria-expanded="{{r.excExpanded}}">{{r.excCount}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; transform: {{r.excTurn}};"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
 </div>
 <sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><ul class="ds-dl ds-broken" aria-label="Boards that break this rule"><sc-for list="{{r.boards}}" as="b">
 <li><a href="#" class="ds-grow" style="text-decoration: none;">{{b.name}}</a><span class="ds-muted" style="font-size: 12px;">{{b.page}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m9 18 6-6-6-6"/></svg></li>
@@ -662,28 +662,28 @@ class Component extends BoardLogic {
       { match: 'CanvasAppTablet:66', board: '*', reason: 'Known baseline: sample dialog Delete button contrast in the dark theme; fix with a paired UI PR.', added: 'in rules.json' },
     ]
     const ruleGroups = [
-      { title: 'Lint checks', count: '3 checks', items: [
+      { title: 'Lint checks', count: '2 checks', items: [
         chk('board-raw-value', 'Use design tokens only', 'Take every color and radius from the project tokens. Do not write a hex color in a board.', 'Error', { overridden: true, broken: '7 boards break this rule', boards: ['Overview', 'Orders', 'Customers', 'Billing', 'Team'].map((name) => ({ name, page: 'Shop' })) }),
         chk('board-theme', 'Support light and dark', 'Give every board a theme option and pass it to the components it imports.', 'Error', { overridden: true }),
-        chk('rtl-side', 'Logical sides in RTL', 'Use logical CSS properties and classes (inline-start/end, ms-/me-, ps-/pe-, text-start/end) on right-to-left boards.', 'Warning'),
       ] },
-      { title: 'Rendered page checks', count: 'Showing 6 of 22', items: [
+      { title: 'Rendered page checks', count: 'Showing 6 of 23', items: [
         chk('text-contrast', 'Text contrast', 'Keep text contrast at least 4.5:1, or 3:1 for large text, in light and dark.', 'Warning', { excCount: '4 exceptions', excOpen, exceptions: contrastExceptions }),
         chk('disabled-not-marked', 'Disabled controls marked', 'Mark dimmed controls with disabled or aria-disabled so they are not flagged as low contrast.', 'Warning', { excCount: '14 exceptions' }),
         chk('control-name', 'Controls have names', 'Give every button, link, input, select, and image an accessible name or alt text.', 'Warning'),
         chk('tap-size', 'Tap target size', 'Keep interactive targets at least 24 px with enough spacing (or set min: 44 for phone boards).', 'Warning', { limit: '24', limitUnit: 'px' }),
         chk('focus-visible', 'Visible focus indicator', 'Show a visible outline, shadow, border, or background change when a control has keyboard focus.', 'Warning', { excCount: '1 exception' }),
-        chk('crowded-item', 'Focused cards and rows', 'Keep repeated cards at 12 texts or fewer, and on a phone at most half the device height.', 'Warning', { limit: '12', limitUnit: 'texts' }),
+        chk('crowded-item', 'Focused cards and rows', 'Keep repeated cards at 12 texts or fewer, and on a phone at most half the device height.', 'Warning'),
       ] },
       { title: 'Phone checks (430 px or less)', count: '6 checks', items: [
         chk('crushed-bar', 'Uncongested navigation bars', 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped or overlapping controls.', 'Warning'),
         chk('sideways-scroll', 'No sideways page scroll', 'Keep phone boards (430 px or less) from scrolling sideways; use a marked horizontal scroller for wide strips.', 'Warning'),
         chk('wrapped-label', 'Short labels stay on one line', 'Keep 1 to 3 word badge, chip, pill, tab, and button labels on one line at 430 px or less.', 'Warning'),
-        chk('tight-targets', 'Spacing between small touch targets', 'Keep controls at least 8 px apart on phones when either target is smaller than 44 px.', 'Warning', { limit: '8', limitUnit: 'px' }),
-        chk('tiny-text', 'Readable text size on phones', 'Keep readable text at least 12 px on phone boards (430 px or less).', 'Note', { limit: '12', limitUnit: 'px' }),
+        chk('tight-targets', 'Spacing between small touch targets', 'Keep controls at least 8 px apart on phones when either target is smaller than 44 px.', 'Warning'),
+        chk('tiny-text', 'Readable text size on phones', 'Keep readable text at least 12 px on phone boards (430 px or less).', 'Note'),
         chk('covered-content', 'Fixed bars leave content reachable', 'Give scrollable content enough padding so text can scroll out from under fixed bars.', 'Warning'),
       ] },
-      { title: 'RTL checks', count: '1 rendered check', items: [
+      { title: 'RTL checks', count: '2 checks', items: [
+        chk('rtl-side', 'Logical sides in RTL', 'Use logical CSS properties and classes (inline-start/end, ms-/me-, ps-/pe-, text-start/end) on right-to-left boards.', 'Warning'),
         chk('rtl-text', 'RTL text and direction', 'Avoid positive letter-spacing on Arabic text, avoid left-aligned Arabic text, and set dir="rtl" and lang="ar".', 'Warning'),
       ] },
       { title: 'Agent-only rules', count: removed ? '2 rules' : '3 rules', items: [
@@ -697,7 +697,7 @@ class Component extends BoardLogic {
     const bad = form === 'error'
     const blank = form === 'blank'
     const toasts = { copied: 'Import tag copied', 'rule-deleted': 'Rule “Keep surfaces calm” deleted', 'skill-removed': 'Skill “Clean interface basics” removed', ignored: 'Ignored Count “12”' }
-    const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '33', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', removed ? '32' : '33', gone ? '2' : '3']
+    const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '33', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', '33', gone ? '2' : '3']
     return {
       theme: p.theme || 'light',
       themeClass: p.theme === 'dark' ? 'dark' : '',
@@ -722,7 +722,7 @@ class Component extends BoardLogic {
         skill('irsim workflow', 'Change the board first, check it, then write the code.', 'Comes with irsim'),
         ...(gone ? [] : [skill(...basics, true)]),
       ],
-      nIn: gone ? '2' : '3', nSug: gone ? '4' : '3',
+      nIn: gone ? '2' : '3', nSug: gone ? '4' : '3', nAgent: removed ? '2' : '3',
       suggested: [
         ...(gone ? [skill(...basics)] : []),
         skill('Accessible contrast and focus', 'Contrast, focus rings and keyboard use for every control.'),
