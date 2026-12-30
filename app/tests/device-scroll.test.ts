@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { pickScroller, scrollStateOf } from '../public/runtime/scroll.js'
 import { compareDesigns } from '../../bin/lib/compare-designs.mjs'
 import {
   clampScrollTop,
+  deviceThumbStyle,
   fullPageStep,
   furtherDownCount,
   hasDeviceScroll,
   isPinVisible,
   MAX_FULL_SCREENS,
+  MIN_THUMB_PX,
+  setDeviceScroll,
   thumbMetrics,
   wheelRoute,
 } from '../src/canvas/device-scroll'
+import { Frame } from '../src/canvas/frame'
 
 const makeBox = (
   scrollHeight: number,
@@ -111,6 +117,116 @@ test('thumbMetrics computes thumb height, position and screen labels', () => {
   assert.equal(end.currentScreen, 4)
   assert.equal(end.percent, 100)
   assert.equal(end.activeLabel, 'Screen 4 of 4')
+})
+
+test('deviceThumbStyle returns scale-safe CSS height and top expressions', () => {
+  const start = deviceThumbStyle(0, 3376, 844)
+  assert.equal(start.height, `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), 25%))`)
+  assert.equal(start.top, `calc(0 * (100% - ${start.height}))`)
+
+  const mid = deviceThumbStyle(1266, 3376, 844)
+  assert.equal(mid.height, start.height)
+  assert.equal(mid.top, `calc(0.5 * (100% - ${mid.height}))`)
+
+  const end = deviceThumbStyle(2532, 3376, 844)
+  assert.equal(end.top, `calc(1 * (100% - ${end.height}))`)
+
+  const long20 = deviceThumbStyle(844 * 19, 844 * 20, 844)
+  assert.equal(long20.height, `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), 5%))`)
+  assert.equal(long20.top, `calc(1 * (100% - ${long20.height}))`)
+
+  const long30 = deviceThumbStyle(844 * 10, 844 * 30, 844)
+  assert.equal(long30.height, `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), 3.3333%))`)
+  assert.match(long30.top, /^calc\(0\.3448 \* \(100% - min\(100%, max\(calc\(28px \* var\(--inv, 1\)\), 3\.3333%\)\)\)\)$/)
+
+  const zero = deviceThumbStyle(0, 0, 0)
+  assert.equal(zero.height, `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), 100%))`)
+  assert.equal(zero.top, `calc(0 * (100% - ${zero.height}))`)
+
+  const small = deviceThumbStyle(10, 20, 844)
+  assert.equal(small.height, `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), 100%))`)
+  assert.equal(small.top, `calc(0 * (100% - ${small.height}))`)
+
+  const clampedLow = deviceThumbStyle(-500, 1688, 844)
+  assert.equal(clampedLow.top, `calc(0 * (100% - ${clampedLow.height}))`)
+
+  const clampedHigh = deviceThumbStyle(99999, 1688, 844)
+  assert.equal(clampedHigh.top, `calc(1 * (100% - ${clampedHigh.height}))`)
+
+  const nonFinite = deviceThumbStyle(Number.NaN, Number.POSITIVE_INFINITY, 844)
+  assert.equal(nonFinite.height, `min(100%, max(calc(${MIN_THUMB_PX}px * var(--inv, 1)), 100%))`)
+  assert.equal(nonFinite.top, `calc(0 * (100% - ${nonFinite.height}))`)
+})
+
+test('Frame renders scale-safe scrollbar rail, thumb, and symmetric focus ring', () => {
+  const name = 'LongPhoneRegression'
+  const hash = 'reg-hash-1'
+  const screen = 844
+  const length = screen * 30
+  const top = screen * 15
+  setDeviceScroll(name, hash, { top, length, screen })
+
+  const noop = () => {}
+  const html = renderToStaticMarkup(
+    createElement(Frame, {
+      board: {
+        name,
+        title: 'Long Phone',
+        file: `design/${name}.html`,
+        x: 0,
+        y: 0,
+        width: 390,
+        height: screen,
+        hash,
+        device: 'phone',
+        interactive: false,
+      },
+      room: 80,
+      shared: undefined,
+      named: false,
+      mounted: false,
+      hidden: false,
+      report: undefined,
+      interacting: false,
+      commenting: false,
+      selected: true,
+      reload: 0,
+      thumbRev: 0,
+      thumbOpens: 0,
+      onThumbQueued: noop,
+      onCopyThumbError: noop,
+      onSelect: noop,
+      onComment: noop,
+      onPlay: noop,
+      onStop: noop,
+    }),
+  )
+
+  const railTag = html.match(/<div[^>]*data-device-rail=""[^>]*>/)?.[0]
+  assert.ok(railTag, 'expected rendered Frame to contain [data-device-rail]')
+  assert.ok(railTag.includes('height:100%'), `expected height:100% on rail, got ${railTag}`)
+  assert.ok(
+    railTag.includes('transform:scaleX(var(--inv, 1))'),
+    `expected transform:scaleX(var(--inv, 1)) on rail, got ${railTag}`,
+  )
+  assert.ok(!railTag.includes('calc(var(--k, 1) * 100%)'), 'rail must not use calc(var(--k, 1) * 100%)')
+  assert.ok(!railTag.includes('transform:scale(var(--inv, 1))'), 'rail must not use scale(var(--inv, 1))')
+  assert.ok(railTag.includes('focus-visible:outline-none'), 'rail must suppress asymmetric outline')
+
+  const expectedThumb = deviceThumbStyle(top, length, screen)
+  assert.ok(
+    html.includes(`top:${expectedThumb.top}`),
+    `expected thumb top ${expectedThumb.top} in rendered Frame`,
+  )
+  assert.ok(
+    html.includes(`height:${expectedThumb.height}`),
+    `expected thumb height ${expectedThumb.height} in rendered Frame`,
+  )
+  assert.ok(
+    html.includes('border-top-width:calc(2px * var(--inv, 1))') &&
+      html.includes('border-bottom-width:calc(2px * var(--inv, 1))'),
+    'expected symmetric top/bottom focus ring border widths',
+  )
 })
 
 test('fullPageStep stops for 100vh growth and caps at 20 screens', () => {
