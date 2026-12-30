@@ -194,6 +194,80 @@ describe('compareDesigns', () => {
     expect(summary(result)).toEqual({ ...nothing, unchanged: ['Home', 'Card'] })
   })
 
+  it('does not report a tall phone or tablet board converted to device size', () => {
+    const html = board('home')
+    const result = compared(
+      {
+        'Home.html': html,
+        'canvas.json': JSON.stringify({
+          pages: [{ id: 'p', title: 'P', boards: [{ name: 'Home', width: 390, height: 1840 }] }],
+        }),
+      },
+      {
+        'Home.html': html,
+        'canvas.json': JSON.stringify({
+          pages: [
+            {
+              id: 'p',
+              title: 'P',
+              boards: [{ name: 'Home', width: 390, height: 844, device: 'phone' }],
+            },
+          ],
+        }),
+      },
+    )
+    expect(summary(result)).toEqual({ ...nothing, unchanged: ['Home'] })
+  })
+
+  it('does not report a tall tablet board converted to device size', () => {
+    const html = board('orders')
+    const result = compared(
+      {
+        'Orders.html': html,
+        'canvas.json': JSON.stringify({
+          pages: [{ id: 'p', title: 'P', boards: [{ name: 'Orders', width: 820, height: 1920 }] }],
+        }),
+      },
+      {
+        'Orders.html': html,
+        'canvas.json': JSON.stringify({
+          pages: [
+            {
+              id: 'p',
+              title: 'P',
+              boards: [{ name: 'Orders', width: 820, height: 1180, device: 'tablet' }],
+            },
+          ],
+        }),
+      },
+    )
+    expect(summary(result)).toEqual({ ...nothing, unchanged: ['Orders'] })
+  })
+
+  it('still reports a frame change when converting to a different device or changing source', () => {
+    const result = compared(
+      {
+        'Home.html': board('home'),
+        'canvas.json': JSON.stringify({
+          pages: [{ id: 'p', title: 'P', boards: [{ name: 'Home', width: 390, height: 1840 }] }],
+        }),
+      },
+      {
+        'Home.html': board('home'),
+        'canvas.json': JSON.stringify({
+          pages: [
+            {
+              id: 'p',
+              title: 'P',
+              boards: [{ name: 'Home', width: 820, height: 1180, device: 'tablet' }],
+            },
+          ],
+        }),
+      },
+    )
+    expect(summary(result)).toMatchObject({ changed: { Home: [{ kind: 'frame' }] } })
+  })
+
   it('throws on a canvas.json it cannot read', () => {
     const good = { 'Home.html': board('home') }
     expect(() => compared({ ...good, 'canvas.json': '<<<<<<<' }, good)).toThrow('baseline version')

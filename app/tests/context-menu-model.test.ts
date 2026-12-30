@@ -27,7 +27,7 @@ describe('menuGroups', () => {
     expect(ids(groups)).toEqual([['ask-agent', 'variants', 'council'], ['play', 'comment', 'changes'], ['section', 'copy']])
     expect(groups[2]?.[1]?.children?.map((item) => item.label)).toEqual([
       'Copy frame name',
-      'Copy as PNG',
+      'Copy as image',
       'Copy as HTML',
     ])
     expect(groups[2]?.[0]?.children?.map((item) => item.id)).toEqual(['create-section'])
@@ -173,5 +173,53 @@ describe('canvasMenuGroups', () => {
     expect(canvasMenuGroups({ connected: false, sidebarShown: true, hasBoards: true })[1]?.[2]?.children?.[3]?.label).toBe(
       'Hide sidebar',
     )
+  })
+})
+
+describe('menuGroups device copy modes', () => {
+  const base = {
+    names: ['ShopHome'],
+    boards: [{ name: 'ShopHome' }],
+    sections: [],
+    connected: false,
+    wholeSection: null,
+  }
+  const copyOf = (deviceCopy: Parameters<typeof menuGroups>[0]['deviceCopy']) =>
+    menuGroups({ ...base, deviceCopy }).at(-1)?.find((item) => item.id === 'copy')?.children ?? []
+
+  it('offers device, screen, and full page copy when under 5 screens', () => {
+    const items = copyOf({
+      deviceNote: 'With the phone',
+      screenSize: '390 × 844',
+      fullPage: { kind: 'allowed', screens: 4 },
+    })
+    expect(items.map((i) => i.id)).toEqual(['copy-name', 'copy-png', 'copy-screen', 'copy-full', 'copy-html'])
+    expect(items[1]).toMatchObject({ label: 'Copy as image', note: 'With the phone', saveId: 'save-image' })
+    expect(items[2]).toMatchObject({ label: 'Copy screen only', note: '390 × 844', saveId: 'save-screen' })
+    expect(items[3]).toMatchObject({ label: 'Copy full page', note: '4 screens tall', saveId: 'save-full' })
+  })
+
+  it('disables Copy full page when taller than 5 screens', () => {
+    const items = copyOf({
+      deviceNote: 'With the phone',
+      screenSize: '390 × 844',
+      fullPage: { kind: 'too-long', screens: 13, max: 5 },
+    })
+    const full = items.find((i) => i.id === 'copy-full')
+    expect(full).toMatchObject({
+      label: 'Copy full page',
+      note: '13 screens tall. The limit is 5.',
+      disabled: true,
+    })
+    expect(full?.saveId).toBeUndefined()
+  })
+
+  it('omits Copy full page when the board fits one screen', () => {
+    const items = copyOf({
+      deviceNote: 'With the tablet',
+      screenSize: '820 × 1180',
+      fullPage: { kind: 'short' },
+    })
+    expect(items.map((i) => i.id)).toEqual(['copy-name', 'copy-png', 'copy-screen', 'copy-html'])
   })
 })

@@ -15,8 +15,10 @@ import {
   ChevronRight,
   CopyIcon,
   DeleteIcon,
+  Download,
   EditIcon,
   FileCode,
+  FileText,
   GitCompare,
   Image,
   LayoutDashboard,
@@ -30,6 +32,7 @@ import {
   Play,
   Rows3,
   Scan,
+  Smartphone,
   SmilePlus,
   Sparkles,
   Users,
@@ -48,6 +51,11 @@ const ICONS: Record<MenuItemId, React.ReactNode> = {
   copy: <CopyIcon className={ICON} />,
   'copy-name': <CopyIcon className={ICON} />,
   'copy-png': <Image className={ICON} />,
+  'copy-screen': <Scan className={ICON} />,
+  'copy-full': <FileText className={ICON} />,
+  'save-image': <Download className={ICON} />,
+  'save-screen': <Download className={ICON} />,
+  'save-full': <Download className={ICON} />,
   'copy-html': <FileCode className={ICON} />,
   play: <Play className={ICON} />,
   comment: <MessageSquare className={ICON} />,
@@ -123,24 +131,86 @@ export function ContextMenu({
                       lang="en"
                       sideOffset={4}
                       aria-label={item.label}
-                      className={cn(surfaceClass, 'w-60')}
+                      className={cn(surfaceClass, item.id === 'copy' ? 'w-[300px]' : 'w-60')}
                       {...stop}
                     >
-                      {item.children.map((child) => (
-                        <Radix.Item
-                          key={child.id}
-                          disabled={child.disabled}
-                          onSelect={() => onSelect(child.id, sessionId)}
-                          className={cn(itemClass, child.danger && 'text-destructive')}
-                        >
-                          {ICONS[child.id]}
-                          <span className="flex-1">{child.label}</span>
-                          {child.busy ? <Spinner className="ms-auto size-3.5" /> : null}
-                          {child.shortcut ? (
-                            <span className="ms-auto text-xs text-muted-foreground">{child.shortcut}</span>
-                          ) : null}
-                        </Radix.Item>
-                      ))}
+                      {item.children.map((child) => {
+                        const icon =
+                          child.id === 'copy-png' && child.note ? (
+                            <Smartphone className={ICON} />
+                          ) : (
+                            ICONS[child.id]
+                          )
+                        if (child.saveId) {
+                          return (
+                            <div
+                              key={child.id}
+                              className="flex items-center rounded-md hover:bg-accent"
+                            >
+                              <Radix.Item
+                                disabled={child.disabled}
+                                onSelect={() => onSelect(child.id, sessionId)}
+                                className={cn(
+                                  itemClass,
+                                  'flex-1 min-w-0',
+                                  child.note && 'min-h-[50px] py-1.5',
+                                  child.danger && 'text-destructive',
+                                )}
+                              >
+                                {icon}
+                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                  <span className="leading-5">{child.label}</span>
+                                  {child.note ? (
+                                    <span className="text-xs leading-4 font-normal text-muted-foreground">
+                                      {child.note}
+                                    </span>
+                                  ) : null}
+                                </span>
+                                {child.busy ? <Spinner className="ms-auto size-3.5" /> : null}
+                              </Radix.Item>
+                              <button
+                                type="button"
+                                aria-label={child.saveLabel ?? 'Save'}
+                                title={child.saveLabel ?? 'Save'}
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onSelect(child.saveId!, sessionId)
+                                  onClose()
+                                }}
+                                className="me-1 grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                              >
+                                <Download className="size-[15px]" aria-hidden="true" />
+                              </button>
+                            </div>
+                          )
+                        }
+                        return (
+                          <Radix.Item
+                            key={child.id}
+                            disabled={child.disabled}
+                            onSelect={() => onSelect(child.id, sessionId)}
+                            className={cn(
+                              itemClass,
+                              child.note && 'min-h-[50px] py-1.5',
+                              child.danger && 'text-destructive',
+                            )}
+                          >
+                            {icon}
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="leading-5">{child.label}</span>
+                              {child.note ? (
+                                <span className="text-xs leading-4 font-normal text-muted-foreground">
+                                  {child.note}
+                                </span>
+                              ) : null}
+                            </span>
+                            {child.busy ? <Spinner className="ms-auto size-3.5" /> : null}
+                            {child.shortcut ? (
+                              <span className="ms-auto text-xs text-muted-foreground">{child.shortcut}</span>
+                            ) : null}
+                          </Radix.Item>
+                        )
+                      })}
                     </Radix.SubContent>
                   </Radix.Portal>
                 </Radix.Sub>

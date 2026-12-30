@@ -5244,6 +5244,10 @@
         {
           "id": "devices-parts",
           "title": "Parts"
+        },
+        {
+          "id": "devices-convert",
+          "title": "Converting tall boards"
         }
       ],
       "boards": [
@@ -5761,6 +5765,24 @@
           "width": 288,
           "height": 820,
           "section": "devices-scroll"
+        },
+        {
+          "name": "CanvasDeviceConvert",
+          "title": "Convert tall device boards",
+          "x": 0,
+          "y": 10868,
+          "width": 560,
+          "height": 420,
+          "section": "devices-convert"
+        },
+        {
+          "name": "CanvasDeviceConvertDark",
+          "title": "Convert tall device boards, dark",
+          "x": 640,
+          "y": 10868,
+          "width": 560,
+          "height": 420,
+          "section": "devices-convert"
         }
       ]
     }

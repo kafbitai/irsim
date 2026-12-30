@@ -3,6 +3,7 @@
 import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef } from 'react'
 import type { Camera } from './camera'
 import { type Handle, type Move, moveRect, type Place, placeOf, resizeRect } from './frame-edit'
+import { siblingDevicesOf } from '../lib/device-group'
 import type { PlacedBoard, Rect } from './geometry'
 import { readMovePrefs } from './move-prefs'
 import { bindPointerGesture } from './pointer-gesture'
@@ -177,9 +178,16 @@ export function useFrameEdit({
       const board = boards.find((candidate) => candidate.name === name)
       if (!element || !board) return
       const together = selected.includes(board.name) && selected.length > 1
-      const moving = together
+      const initial = together
         ? boards.filter((candidate) => selected.includes(candidate.name))
         : [board]
+      const movingNames = new Set<string>()
+      for (const item of initial) {
+        for (const sibling of siblingDevicesOf(boards, item)) {
+          movingNames.add(sibling.name)
+        }
+      }
+      const moving = boards.filter((candidate) => movingNames.has(candidate.name))
       run({
         element,
         event,

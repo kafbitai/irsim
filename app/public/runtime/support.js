@@ -229,6 +229,23 @@ let observedScroller = null
 let scrollResizeObserver = null
 let scrollReportQueued = false
 
+const measureContentWidth = () => {
+  const root = document.getElementById('dc-root') || document.body
+  if (!root) return undefined
+  let max = 0
+  for (const child of root.children) {
+    const tag = child.tagName
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'META') continue
+    const style = getComputedStyle(child)
+    if (style.display === 'none' || style.visibility === 'hidden') continue
+    if (style.position === 'fixed' || style.position === 'absolute') continue
+    const rect = child.getBoundingClientRect()
+    if (rect.width > max && rect.height > 0) max = rect.width
+  }
+  if (max <= 0) return undefined
+  return Math.round(max)
+}
+
 const reportScrollStateNow = () => {
   if (!deviceScrollOn) return
   const scroller = findScroller()
@@ -243,7 +260,9 @@ const reportScrollStateNow = () => {
       if (scroller.firstElementChild) scrollResizeObserver.observe(scroller.firstElementChild)
     }
   }
-  post('scroll-state', scrollStateOf(scroller, window.innerHeight))
+  const contentWidth = measureContentWidth()
+  const state = scrollStateOf(scroller, window.innerHeight)
+  post('scroll-state', contentWidth !== undefined ? { ...state, contentWidth } : state)
 }
 
 const scheduleScrollReport = () => {

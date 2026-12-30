@@ -3,13 +3,22 @@
 import { useEffect, useState } from 'react'
 import { projectUrl } from './project'
 
-export const fetchBoard = (name: string, kind: 'image' | 'source', signal?: AbortSignal): Promise<Response> =>
-  fetch(projectUrl(kind === 'source' ? 'boards.source' : 'boards.image', { board: name }), signal ? { signal } : {}).then((response) => {
+export const fetchBoard = (
+  name: string,
+  kind: 'image' | 'source',
+  signal?: AbortSignal,
+  query?: Record<string, string>,
+): Promise<Response> => {
+  const base = projectUrl(kind === 'source' ? 'boards.source' : 'boards.image', { board: name })
+  const qs = query ? new URLSearchParams(query).toString() : ''
+  const url = qs ? `${base}${base.includes('?') ? '&' : '?'}${qs}` : base
+  return fetch(url, signal ? { signal } : {}).then((response) => {
     if (response.ok) return response
     return response.text().then((reason) => {
       throw new Error(reason || `the ${kind} of ${name} failed`)
     })
   })
+}
 
 export type BoardSource = { text: string } | { reason: string }
 

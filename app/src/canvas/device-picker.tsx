@@ -9,7 +9,7 @@ import {
   type DeviceTurn,
 } from '../lib/device-frame'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui'
-import { ChevronDown } from '../ui/icons'
+import { ChevronDown, Plus, X } from '../ui/icons'
 import { useLayoutMode } from './use-layout-mode'
 
 const GRID_COLUMNS = 3
@@ -165,13 +165,17 @@ function OrientationToggle({
 }
 
 function PickerPanel({
+  mode = 'change',
   selected,
+  usedDevices,
   initialTurn,
   sheet,
   onPick,
   onClose,
 }: {
+  mode?: 'change' | 'add'
   selected: Device
+  usedDevices?: ReadonlySet<Device>
   initialTurn: DeviceTurn | undefined
   sheet: boolean
   onPick: (device: Device, turn: DeviceTurn | undefined) => void
@@ -180,9 +184,10 @@ function PickerPanel({
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(
     initialTurn === 'landscape' ? 'landscape' : 'portrait',
   )
+  const items = mode === 'add' ? DEVICE_LIST.filter((item) => item.id !== 'none') : DEVICE_LIST
   const selectedIndex = Math.max(
     0,
-    DEVICE_LIST.findIndex((item) => item.id === selected),
+    items.findIndex((item) => (mode === 'add' ? !usedDevices?.has(item.id) : item.id === selected)),
   )
   const [focusedIndex, setFocusedIndex] = useState(selectedIndex)
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -195,14 +200,12 @@ function PickerPanel({
 
   const onGridKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
     let next = -1
-    if (event.key === 'ArrowRight') next = (index + 1) % DEVICE_LIST.length
-    else if (event.key === 'ArrowLeft')
-      next = (index - 1 + DEVICE_LIST.length) % DEVICE_LIST.length
-    else if (event.key === 'ArrowDown')
-      next = Math.min(DEVICE_LIST.length - 1, index + GRID_COLUMNS)
+    if (event.key === 'ArrowRight') next = (index + 1) % items.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + items.length) % items.length
+    else if (event.key === 'ArrowDown') next = Math.min(items.length - 1, index + GRID_COLUMNS)
     else if (event.key === 'ArrowUp') next = Math.max(0, index - GRID_COLUMNS)
     else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = DEVICE_LIST.length - 1
+    else if (event.key === 'End') next = items.length - 1
     else if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
@@ -230,19 +233,21 @@ function PickerPanel({
         <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-border-strong" />
       ) : null}
       <div className="flex items-center justify-between gap-2 px-2 pb-3">
-        <h2 className="m-0 text-sm font-semibold">Device</h2>
+        <h2 className="m-0 text-sm font-semibold">{mode === 'add' ? 'Add a device' : 'Device'}</h2>
         <OrientationToggle orientation={orientation} onChange={setOrientation} large={sheet} />
       </div>
       <div role="radiogroup" aria-label="Devices" className="grid grid-cols-3 gap-1">
-        {DEVICE_LIST.map((item, index) => {
-          const isSelected = item.id === selected
+        {items.map((item, index) => {
+          const isUsed = mode === 'add' && Boolean(usedDevices?.has(item.id))
+          const isSelected = mode === 'change' && item.id === selected
           const spec = 'width' in item ? item : null
           const flips = side && spec !== null && !spec.deck
-          const note = spec
+          const sizeNote = spec
             ? flips
               ? `${spec.height} × ${spec.width}`
               : `${spec.width} × ${spec.height}`
             : 'Its own size'
+          const note = isUsed ? 'On the canvas' : sizeNote
           const turn: DeviceTurn | undefined = flips ? 'landscape' : undefined
           return (
             <button
@@ -253,28 +258,38 @@ function PickerPanel({
               type="button"
               role="radio"
               aria-checked={isSelected}
+              aria-disabled={isUsed || undefined}
               aria-label={`${item.label}, ${note}`}
               tabIndex={index === focusedIndex ? 0 : -1}
               onFocus={() => setFocusedIndex(index)}
               onClick={() => {
+                if (isUsed) return
                 onPick(item.id, turn)
                 onClose()
               }}
               onKeyDown={(event) => onGridKeyDown(index, event)}
-              className={`m-0 flex cursor-pointer flex-col items-center rounded-[10px] border-0 px-1 pt-2.5 pb-[9px] text-center text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
-                isSelected
-                  ? 'bg-secondary outline-2 -outline-offset-2 outline-ring'
-                  : 'bg-transparent hover:bg-secondary/60'
+              className={`m-0 flex flex-col items-center rounded-[10px] border-0 px-1 pt-2.5 pb-[9px] text-center text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+                isUsed
+                  ? 'cursor-default bg-transparent'
+                  : isSelected
+                    ? 'cursor-pointer bg-secondary outline-2 -outline-offset-2 outline-ring'
+                    : 'cursor-pointer bg-transparent hover:bg-secondary/60'
               }`}
             >
-              <span className="flex h-[76px] w-full items-center justify-center">
+              <span
+                className={`flex h-[76px] w-full items-center justify-center ${isUsed ? 'opacity-45' : ''}`}
+              >
                 <DevicePreview
                   device={item.id}
                   turn={turn}
                   scale={item.id === 'laptop' ? 0.055 : 0.061}
                 />
               </span>
-              <span className="mt-2 text-xs leading-4 font-medium">{item.label}</span>
+              <span
+                className={`mt-2 text-xs leading-4 font-medium ${isUsed ? 'opacity-45' : ''}`}
+              >
+                {item.label}
+              </span>
               <span className="text-[11px] leading-[15px] text-muted-foreground tabular-nums">
                 {note}
               </span>
@@ -286,43 +301,45 @@ function PickerPanel({
   )
 }
 
-/**
- * The Device row and picker in the Inspector. Opens as a Popover on desktop/tablet
- * and as a modal bottom sheet (Radix Dialog) on a phone so focus stays trapped, the
- * page behind is inert, Escape closes, and focus returns to the trigger row.
- */
-export function DevicePicker({
-  device,
-  turn,
-  width,
-  height,
-  onPick,
-}: {
+export type DeviceEntry = {
+  name: string
   device: Device
   turn?: DeviceTurn | undefined
   width: number
   height: number
+}
+
+function previewScaleOf(device: Device): number {
+  return device === 'laptop'
+    ? 0.018
+    : device === 'none'
+      ? 0.034
+      : device === 'tablet' || device === 'fold-open'
+        ? 0.028
+        : 0.038
+}
+
+function DeviceRowItem({
+  entry,
+  removable,
+  isPhone,
+  onPick,
+  onRemove,
+}: {
+  entry: DeviceEntry
+  removable: boolean
+  isPhone: boolean
   onPick: (device: Device, turn: DeviceTurn | undefined) => void
+  onRemove?: (() => void) | undefined
 }) {
-  const mode = useLayoutMode()
-  const isPhone = mode === 'phone'
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-
-  const spec = deviceSpec(device)
+  const spec = deviceSpec(entry.device)
   const label = spec ? spec.label : 'No device'
   const sizeText =
-    spec && turn === 'landscape' && !spec.deck
-      ? `${width} × ${height}, landscape`
-      : `${width} × ${height}`
-  const previewScale =
-    device === 'laptop'
-      ? 0.018
-      : device === 'none'
-        ? 0.034
-        : device === 'tablet' || device === 'fold-open'
-          ? 0.028
-          : 0.038
+    spec && entry.turn === 'landscape' && !spec.deck
+      ? `${entry.width} × ${entry.height}, landscape`
+      : `${entry.width} × ${entry.height}`
 
   const trigger = (
     <button
@@ -331,12 +348,10 @@ export function DevicePicker({
       aria-label={`Change the device ${label}`}
       aria-haspopup="dialog"
       aria-expanded={open}
-      className={`m-0 -mx-2 flex min-h-[52px] w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-[10px] border-0 ps-2 pe-1 text-start text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring ${
-        open ? 'bg-secondary' : 'bg-transparent'
-      }`}
+      className="m-0 flex min-h-[52px] min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[10px] border-0 bg-transparent ps-2 pe-1 text-start text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span className="flex h-10 w-[34px] shrink-0 items-center justify-center">
-        <DevicePreview device={device} turn={turn} scale={previewScale} />
+        <DevicePreview device={entry.device} turn={entry.turn} scale={previewScaleOf(entry.device)} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-sm leading-5 font-medium">{label}</span>
@@ -349,8 +364,12 @@ export function DevicePicker({
   )
 
   return (
-    <section aria-label="Device" className="flex flex-col gap-1">
-      <h3 className="m-0 text-xs font-normal text-muted-foreground">Device</h3>
+    <div
+      role="listitem"
+      className={`flex items-center gap-1 rounded-[10px] pe-1 hover:bg-secondary ${
+        open ? 'bg-secondary' : ''
+      }`}
+    >
       {isPhone ? (
         <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
           <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
@@ -367,8 +386,8 @@ export function DevicePicker({
             >
               <DialogPrimitive.Title className="sr-only">Device</DialogPrimitive.Title>
               <PickerPanel
-                selected={device}
-                initialTurn={turn}
+                selected={entry.device}
+                initialTurn={entry.turn}
                 sheet
                 onPick={onPick}
                 onClose={() => setOpen(false)}
@@ -391,8 +410,8 @@ export function DevicePicker({
             }}
           >
             <PickerPanel
-              selected={device}
-              initialTurn={turn}
+              selected={entry.device}
+              initialTurn={entry.turn}
               sheet={false}
               onPick={onPick}
               onClose={() => setOpen(false)}
@@ -400,6 +419,182 @@ export function DevicePicker({
           </PopoverContent>
         </Popover>
       )}
+      {removable && onRemove ? (
+        <button
+          type="button"
+          aria-label={`Remove ${label}`}
+          title={`Remove the ${label.toLowerCase()}. The board stays.`}
+          onClick={onRemove}
+          className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground hover:bg-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring ${
+            isPhone ? 'size-11' : 'size-7'
+          }`}
+        >
+          <X aria-hidden="true" className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * The Device(s) section and picker in the Inspector. Supports one or more side-by-side
+ * device frames sharing the same board file, adding/removing devices, and warning when
+ * fixed-width content does not fill a wider device.
+ */
+export function DevicePicker({
+  device,
+  turn,
+  width,
+  height,
+  entries,
+  usedDevices,
+  fixedWarning,
+  onAskFixWidth,
+  onPick,
+  onPickEntry,
+  onAddDevice,
+  onRemoveDevice,
+}: {
+  device: Device
+  turn?: DeviceTurn | undefined
+  width: number
+  height: number
+  entries?: readonly DeviceEntry[] | undefined
+  usedDevices?: ReadonlySet<Device> | undefined
+  fixedWarning?: { contentWidth: number; deviceLabel: string } | null | undefined
+  onAskFixWidth?: (() => void) | undefined
+  onPick: (device: Device, turn: DeviceTurn | undefined) => void
+  onPickEntry?: ((name: string, device: Device, turn: DeviceTurn | undefined) => void) | undefined
+  onAddDevice?: ((device: Device, turn: DeviceTurn | undefined) => void) | undefined
+  onRemoveDevice?: ((name: string) => void) | undefined
+}) {
+  const mode = useLayoutMode()
+  const isPhone = mode === 'phone'
+  const [addOpen, setAddOpen] = useState(false)
+  const addRef = useRef<HTMLButtonElement>(null)
+
+  const list: readonly DeviceEntry[] =
+    entries && entries.length > 0
+      ? entries
+      : [{ name: '', device, turn, width, height }]
+  const multiple = list.length > 1
+  const canAdd = Boolean(onAddDevice) && device !== 'none'
+  const used = usedDevices ?? new Set(list.map((e) => e.device).filter((d) => d !== 'none'))
+
+  const addButton = (
+    <button
+      ref={addRef}
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={addOpen}
+      className={`m-0 -mx-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 text-[13px] font-medium text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring ${
+        isPhone ? 'h-11' : 'h-[34px]'
+      } ${addOpen ? 'bg-secondary' : 'bg-transparent'}`}
+    >
+      <Plus aria-hidden="true" className="size-4" />
+      Add a device
+    </button>
+  )
+
+  return (
+    <section aria-label="Devices" className="flex flex-col gap-1">
+      <h3 className="m-0 mb-1 text-xs font-normal text-muted-foreground">
+        {multiple ? `Devices (${list.length})` : 'Device'}
+      </h3>
+      <div role="list" className="-mx-2 flex flex-col gap-1">
+        {list.map((entry, idx) => (
+          <DeviceRowItem
+            key={entry.name || `${entry.device}-${idx}`}
+            entry={entry}
+            removable={multiple && Boolean(onRemoveDevice) && Boolean(entry.name)}
+            isPhone={isPhone}
+            onPick={(next, nextTurn) => {
+              if (onPickEntry && entry.name) onPickEntry(entry.name, next, nextTurn)
+              else onPick(next, nextTurn)
+            }}
+            onRemove={
+              onRemoveDevice && entry.name ? () => onRemoveDevice(entry.name) : undefined
+            }
+          />
+        ))}
+      </div>
+      {fixedWarning ? (
+        <div
+          role="status"
+          className="mt-1 flex flex-col items-start gap-2 rounded-[10px] bg-warning px-3 py-2.5 text-[13px] leading-[18px] text-warning-foreground"
+        >
+          <span>
+            This board stays {fixedWarning.contentWidth} px wide, so it does not fill the{' '}
+            {fixedWarning.deviceLabel.toLowerCase()}.
+          </span>
+          {onAskFixWidth ? (
+            <button
+              type="button"
+              onClick={onAskFixWidth}
+              className="m-0 inline-flex h-[30px] cursor-pointer items-center justify-center rounded-[10px] border border-border-strong bg-background px-2.5 text-[13px] font-medium text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              Ask the agent to fix it
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {canAdd ? (
+        <div className="mt-0.5">
+          {isPhone ? (
+            <DialogPrimitive.Root open={addOpen} onOpenChange={setAddOpen}>
+              <DialogPrimitive.Trigger asChild>{addButton}</DialogPrimitive.Trigger>
+              <DialogPrimitive.Portal>
+                <DialogPrimitive.Overlay className="fixed inset-0 z-dialog bg-black/35" />
+                <DialogPrimitive.Content
+                  aria-label="Add a device"
+                  aria-describedby={undefined}
+                  className="fixed inset-x-0 bottom-0 z-dialog max-h-[85dvh] overflow-y-auto outline-none"
+                  onCloseAutoFocus={(event) => {
+                    event.preventDefault()
+                    addRef.current?.focus()
+                  }}
+                >
+                  <DialogPrimitive.Title className="sr-only">Add a device</DialogPrimitive.Title>
+                  <PickerPanel
+                    mode="add"
+                    selected={device}
+                    usedDevices={used}
+                    initialTurn={turn}
+                    sheet
+                    onPick={(next, nextTurn) => onAddDevice?.(next, nextTurn)}
+                    onClose={() => setAddOpen(false)}
+                  />
+                </DialogPrimitive.Content>
+              </DialogPrimitive.Portal>
+            </DialogPrimitive.Root>
+          ) : (
+            <Popover open={addOpen} onOpenChange={setAddOpen}>
+              <PopoverTrigger asChild>{addButton}</PopoverTrigger>
+              <PopoverContent
+                side="left"
+                align="start"
+                sideOffset={12}
+                aria-label="Add a device"
+                className="w-[352px] rounded-[14px] border border-border p-[14px_12px_12px] shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault()
+                  addRef.current?.focus()
+                }}
+              >
+                <PickerPanel
+                  mode="add"
+                  selected={device}
+                  usedDevices={used}
+                  initialTurn={turn}
+                  sheet={false}
+                  onPick={(next, nextTurn) => onAddDevice?.(next, nextTurn)}
+                  onClose={() => setAddOpen(false)}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+      ) : null}
     </section>
   )
 }

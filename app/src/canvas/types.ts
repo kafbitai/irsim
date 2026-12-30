@@ -36,7 +36,9 @@ export type CanvasSection = {
  */
 export type ManifestBoard = CanvasBoard & {
   /** The board a state frame renders, when that is another one. */
-  board?: string
+  board?: string | undefined
+  /** Prop overrides passed to the board component when rendering this frame. */
+  props?: Record<string, unknown> | undefined
   /** The group an arrange puts the board in, in place of the one its name gives. */
   cluster?: string
   /** The file in the design folder, `Name.html` or the legacy `Name.dc.html`. */
@@ -58,6 +60,8 @@ export type ManifestBoard = CanvasBoard & {
 export type PageManifest = {
   id: string
   title: string
+  /** Opaque short hash of the project's resolved design directory. */
+  projectKey?: string | undefined
   icon?: string
   sections: CanvasSection[]
   boards: ManifestBoard[]

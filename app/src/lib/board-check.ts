@@ -18,8 +18,8 @@ import {
 import { runMotionReducedCheck } from './page-checks-clutter'
 
 export const READY_TIMEOUT_MS = 15_000
-const SETTLE_MS = 300
-const IMAGES_TIMEOUT_MS = 2_000
+export const SETTLE_MS = 300
+export const IMAGES_TIMEOUT_MS = 2_000
 const PAGE_CHECKS_TIMEOUT_MS = 20_000
 /** `total` ends a check before the 120 s an agent waits for the answer, so the finished boards reach it. */
 const LIMITS = { board: 45_000, total: 110_000 }
@@ -171,7 +171,7 @@ export const summarize = (
   }
 }
 
-type BootState = {
+export type BootState = {
   __checkDone: boolean
   __checkError?: string
   __checkProblems: string[]
@@ -179,7 +179,7 @@ type BootState = {
 
 const seconds = (ms: number): string => `${ms / 1000} s`
 
-const NOT_READY = `the board was not ready after ${seconds(READY_TIMEOUT_MS)} (does it load ./support.js?)`
+export const NOT_READY = `the board was not ready after ${seconds(READY_TIMEOUT_MS)} (does it load ./support.js?)`
 
 const NETWORK_CHANGED = 'the network of this computer changed while the board loaded, and that cancels its requests'
 
@@ -363,7 +363,7 @@ const measurePage = async (
 
 type Still = { at: number; read?: (page: Page) => Promise<void> }
 
-const openContext = async (
+export const openContext = async (
   browser: Browser,
   viewport: { width: number; height: number },
   still?: Still,
