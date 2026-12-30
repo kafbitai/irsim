@@ -1,7 +1,8 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import type { ResolvedCheck, ResolvedDesignRules, RuleException } from '../../lib/design-rules.mjs'
+import type { ResolvedCheck, RuleException } from '../../lib/design-rules.mjs'
+import type { ResolvedRulesWithDefaults } from '../../lib/rules-file'
 import type { DesignRule, DesignRuleStatus } from '../../lib/design-system'
 import { DUPLICATES_RULE, RULE_LEVELS } from '../../lib/design-system-text'
 import {
@@ -41,18 +42,6 @@ export type NewException = {
 
 type FilterCategory = 'all' | CheckGroupId | 'agent'
 type LevelFilter = 'all' | CheckLevel
-
-/** Default level for every automatic check (matches `CHECK_DEFAULTS` in `design-rules.mjs`). */
-const DEFAULT_LEVEL_OVERRIDES: Partial<Record<string, CheckLevel>> = {
-  'worst-data-missing': 'note',
-  'line-end': 'note',
-  'crowded-area': 'note',
-  'accent-count': 'note',
-  'ragged-inset': 'note',
-  'tiny-text': 'note',
-}
-
-const defaultLevelOf = (code: string): CheckLevel => DEFAULT_LEVEL_OVERRIDES[code] ?? 'warning'
 
 const isRuleLinkedToCheck = (rule: DesignRule): boolean =>
   rule.id === 'use-design-tokens-only' ||
@@ -217,7 +206,7 @@ function ExceptionsPanel({
   items: { exception: RuleException; index: number }[]
   busy: boolean
   onAdd: (entry: NewException) => Promise<void>
-  onRemove: (index: number) => Promise<void>
+  onRemove: (index: number, exception: RuleException) => Promise<void>
 }) {
   const formId = useId()
   const [adding, setAdding] = useState(false)
@@ -285,7 +274,7 @@ function ExceptionsPanel({
                 disabled={busy}
                 aria-label={`Remove exception ${exception.match || exception.reason || index + 1}`}
                 className="h-7 shrink-0 px-2.5 text-xs max-sm:h-9"
-                onClick={() => void onRemove(index)}
+                onClick={() => void onRemove(index, exception)}
               >
                 Remove
               </Btn>
@@ -392,6 +381,7 @@ function ExceptionsPanel({
 function CheckRow({
   code,
   entry,
+  defaultLevel,
   status,
   exceptions,
   busy,
@@ -401,12 +391,13 @@ function CheckRow({
 }: {
   code: string
   entry: ResolvedCheck
+  defaultLevel: CheckLevel
   status?: DesignRuleStatus | undefined
   exceptions: { exception: RuleException; index: number }[]
   busy: boolean
   onPatch: (patch: CheckPatch) => void
   onAddException: (entry: NewException) => Promise<void>
-  onRemoveException: (index: number) => Promise<void>
+  onRemoveException: (index: number, exception: RuleException) => Promise<void>
 }) {
   const [excOpen, setExcOpen] = useState(false)
   const [boardsOpen, setBoardsOpen] = useState(false)
@@ -415,7 +406,6 @@ function CheckRow({
   const isTapSize = code === 'tap-size'
   const tapMin =
     isTapSize && typeof entry.min === 'number' && Number.isFinite(entry.min) ? entry.min : DEFAULT_TAP_MIN
-  const defaultLevel = defaultLevelOf(code)
   const isOverridden =
     entry.level !== defaultLevel || (isTapSize && tapMin !== DEFAULT_TAP_MIN)
   const off = entry.level === 'off'
@@ -545,7 +535,7 @@ export function RulesTab({
   onRemoveException,
 }: {
   data: RulesData
-  resolved: ResolvedDesignRules
+  resolved: ResolvedRulesWithDefaults
   /** The count of repeated elements, or null while it is unknown. */
   duplicates: number | null
   saveState?: 'saved' | 'saving' | 'error'
@@ -556,7 +546,7 @@ export function RulesTab({
   onReviewDuplicates: () => void
   onUpdateCheck: (patch: CheckPatch) => void
   onAddException: (entry: NewException) => Promise<void>
-  onRemoveException: (index: number) => Promise<void>
+  onRemoveException: (index: number, exception: RuleException) => Promise<void>
 }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<FilterCategory>('all')
@@ -821,6 +811,7 @@ export function RulesTab({
                 key={code}
                 code={code}
                 entry={entry}
+                defaultLevel={resolved.defaultLevels[code] ?? 'warning'}
                 status={statusByCheck.get(code)}
                 exceptions={exceptionsByCheck.get(code) ?? []}
                 busy={busy}

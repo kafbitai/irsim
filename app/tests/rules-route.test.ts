@@ -197,9 +197,100 @@ describe('POST and DELETE /api/rules exceptions', () => {
     expect((await DELETE(jsonReq('DELETE', undefined, '/api/rules?exceptionIndex=abc'))).status).toBe(400)
     expect((await DELETE(jsonReq('DELETE', undefined, '/api/rules?exceptionIndex=5'))).status).toBe(404)
 
-    const delRes = await DELETE(jsonReq('DELETE', undefined, '/api/rules?exceptionIndex=0'))
+    const delRes = await DELETE(
+      jsonReq(
+        'DELETE',
+        undefined,
+        '/api/rules?exceptionIndex=0&check=text-contrast&board=Dashboard&match=Dashboard%3A42&reason=Matches+brand+sample',
+      ),
+    )
     expect(delRes.status).toBe(200)
     const deleted = await delRes.json()
     expect(deleted.exceptions).toHaveLength(0)
+  })
+
+  it('returns 409 Conflict when DELETE exception identity is stale', async () => {
+    await POST(
+      jsonReq('POST', {
+        check: 'text-contrast',
+        board: 'Dashboard',
+        match: 'Dashboard:42',
+        reason: 'Matches brand sample',
+      }),
+    )
+    const stale = await DELETE(
+      jsonReq(
+        'DELETE',
+        undefined,
+        '/api/rules?exceptionIndex=0&check=text-contrast&board=Other&reason=Different',
+      ),
+    )
+    expect(stale.status).toBe(409)
+    const raw = JSON.parse(readFileSync(join(base, 'rules.json'), 'utf8'))
+    expect(raw.exceptions).toHaveLength(1)
+  })
+
+  it('rejects cross-origin POST and DELETE requests with 403', async () => {
+    expect(
+      (await POST(jsonReq('POST', { check: 'text-contrast', reason: 'Valid' }, '/api/rules', 'https://evil.example')))
+        .status,
+    ).toBe(403)
+    expect(
+      (await DELETE(jsonReq('DELETE', undefined, '/api/rules?exceptionIndex=0', 'https://evil.example'))).status,
+    ).toBe(403)
+  })
+
+  it('enforces max lengths on exception fields and rejects malformed JSON with 422', async () => {
+    expect((await POST(jsonReq('POST', { check: 'text-contrast', reason: 'x'.repeat(501) }))).status).toBe(400)
+    expect(
+      (await POST(jsonReq('POST', { check: 'text-contrast', board: 'b'.repeat(121), reason: 'ok' }))).status,
+    ).toBe(400)
+    expect(
+      (await POST(jsonReq('POST', { check: 'text-contrast', match: 'm'.repeat(301), reason: 'ok' }))).status,
+    ).toBe(400)
+
+    writeFileSync(join(base, 'rules.json'), '{not valid json')
+    expect((await PATCH(jsonReq('PATCH', { check: 'text-contrast', level: 'error' }))).status).toBe(422)
+    expect((await POST(jsonReq('POST', { check: 'text-contrast', reason: 'ok' }))).status).toBe(422)
+    expect((await DELETE(jsonReq('DELETE', undefined, '/api/rules?exceptionIndex=0'))).status).toBe(422)
+  })
+
+  it('rejects non-integer / wrong-type tap-size min values with 400', async () => {
+    expect((await PATCH(jsonReq('PATCH', { check: 'tap-size', min: Number.NaN }))).status).toBe(400)
+    expect((await PATCH(jsonReq('PATCH', { check: 'tap-size', min: '44' }))).status).toBe(400)
+    expect((await PATCH(jsonReq('PATCH', { check: 'tap-size', min: true }))).status).toBe(400)
+    expect((await PATCH(jsonReq('PATCH', { check: 'tap-size', min: -5 }))).status).toBe(400)
+  })
+
+  it('serializes concurrent mutations without losing updates', async () => {
+    await Promise.all([
+      PATCH(jsonReq('PATCH', { check: 'text-contrast', level: 'error' })),
+      PATCH(jsonReq('PATCH', { check: 'control-name', level: 'off' })),
+      POST(jsonReq('POST', { check: 'text-contrast', board: 'A', reason: 'First' })),
+      POST(jsonReq('POST', { check: 'control-name', board: 'B', reason: 'Second' })),
+    ])
+    const body = await (await GET()).json()
+    expect(body.checks['text-contrast'].level).toBe('error')
+    expect(body.checks['control-name'].level).toBe('off')
+    expect(body.exceptions).toHaveLength(2)
+    expect(body.defaultLevels['worst-data-missing']).toBe('note')
+    expect(body.defaultLevels['text-contrast']).toBe('warning')
+  })
+
+  it('preserves malformed exception objects without shifting indices', async () => {
+    writeFileSync(
+      join(base, 'rules.json'),
+      JSON.stringify({
+        version: 1,
+        checks: {},
+        exceptions: [{ reason: 'missing check field' }, { check: 'text-contrast', board: 'A', reason: 'Keep' }],
+      }),
+    )
+    await POST(jsonReq('POST', { check: 'control-name', board: 'B', reason: 'Added' }))
+    const raw = JSON.parse(readFileSync(join(base, 'rules.json'), 'utf8'))
+    expect(raw.exceptions).toHaveLength(3)
+    expect(raw.exceptions[0]).toEqual({ reason: 'missing check field' })
+    expect(raw.exceptions[1].check).toBe('text-contrast')
+    expect(raw.exceptions[2].check).toBe('control-name')
   })
 })

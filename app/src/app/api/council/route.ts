@@ -7,7 +7,7 @@ import { councilNow, startCouncil } from '../../../lib/council/council-run'
 import { type CouncilRules, MAX_ROUNDS } from '../../../lib/council/council-types'
 import { latestCouncil } from '../../../lib/council/council-store'
 import { designDir } from '../../../lib/design-dir'
-import { resolveDesignRules } from '../../../lib/design-rules.mjs'
+import { CHECK_DEFAULTS, resolveDesignRules } from '../../../lib/design-rules.mjs'
 import { groupOfCheck } from '../../../lib/rule-groups'
 import { sessionInfo } from '../../../lib/session-info'
 import { startedFromCanvas } from '../../../lib/local-request'
@@ -47,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
     const selected = new Set(ruleGroups)
     const resolved = resolveDesignRules(designDir())
     const checks = Object.entries(resolved.checks)
-      .filter(([code, entry]) => entry.level !== 'off' && selected.has(groupOfCheck(code)))
+      .filter(([code, entry]) => Object.hasOwn(CHECK_DEFAULTS, code) && entry.level !== 'off' && selected.has(groupOfCheck(code)))
       .map(([code, entry]) => ({
         code,
         level: entry.level,
@@ -57,7 +57,11 @@ export async function POST(request: Request): Promise<Response> {
       }))
     const activeCodes = new Set(checks.map((one) => one.code))
     const exceptions = resolved.exceptions
-      .filter((ex) => activeCodes.has(ex.check))
+      .filter(
+        (ex) =>
+          activeCodes.has(ex.check) &&
+          (!ex.board || ex.board === '*' || ex.board === board || ex.board === `${board}.html`),
+      )
       .map((ex) => ({
         check: ex.check,
         ...(typeof ex.board === 'string' ? { board: ex.board } : {}),

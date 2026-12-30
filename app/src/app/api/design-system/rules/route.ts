@@ -1,3 +1,4 @@
+import { designDir } from '../../../../lib/design-dir'
 import {
   checkDesignRules,
   DEFAULT_DESIGN_RULES,
@@ -15,6 +16,7 @@ import {
 } from '../../../../lib/design-system'
 import { slugifyId } from '../../../../lib/design-system-text'
 import { startedFromCanvas } from '../../../../lib/local-request'
+import { withRulesLock } from '../../../../lib/rules-file'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -58,22 +60,26 @@ export async function POST(request: Request): Promise<Response> {
   }
   const body = parsed.data
   if (body.action === 'add-starters') {
-    const rules = current()
-    if (rules instanceof Response) return rules
-    const missing = DEFAULT_DESIGN_RULES.filter((one) => !rules.some((rule) => rule.id === one.id))
-    return save([...rules, ...missing], {}, 201)
+    return withRulesLock(designDir(), async () => {
+      const rules = current()
+      if (rules instanceof Response) return rules
+      const missing = DEFAULT_DESIGN_RULES.filter((one) => !rules.some((rule) => rule.id === one.id))
+      return save([...rules, ...missing], {}, 201)
+    })
   }
   if (body.action === 'restore') {
     const { rule, index } = body
     if (!isDesignRule(rule) || typeof index !== 'number' || !Number.isInteger(index) || index < 0) {
       return Response.json({ error: 'Invalid rule' }, { status: 400 })
     }
-    const rules = current()
-    if (rules instanceof Response) return rules
-    if (rules.some((one) => one.id === rule.id)) {
-      return Response.json({ error: 'This rule exists already' }, { status: 409 })
-    }
-    return save(rules.toSpliced(index, 0, rule), { rule }, 201)
+    return withRulesLock(designDir(), async () => {
+      const rules = current()
+      if (rules instanceof Response) return rules
+      if (rules.some((one) => one.id === rule.id)) {
+        return Response.json({ error: 'This rule exists already' }, { status: 409 })
+      }
+      return save(rules.toSpliced(index, 0, rule), { rule }, 201)
+    })
   }
   const title = typeof body.title === 'string' ? body.title.trim() : ''
   if (!title) {
@@ -98,22 +104,24 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  const rules = current()
-  if (rules instanceof Response) return rules
-  const rawId = typeof body?.id === 'string' ? body.id.trim() : ''
-  const baseId = rawId ? slugifyId(rawId) : slugifyId(title)
-  const id = rules.some((r) => r.id === baseId) ? `${baseId}-${Date.now().toString(36)}` : baseId
-  const next: DesignRule = {
-    id,
-    title,
-    category,
-    severity,
-    enforcement,
-    enabled: typeof body?.enabled === 'boolean' ? body.enabled : true,
-    description: typeof body?.description === 'string' ? body.description.trim() : '',
-    ...(typeof body?.lintCode === 'string' ? { lintCode: body.lintCode } : {}),
-  }
-  return save([...rules, next], { rule: next }, 201)
+  return withRulesLock(designDir(), async () => {
+    const rules = current()
+    if (rules instanceof Response) return rules
+    const rawId = typeof body?.id === 'string' ? body.id.trim() : ''
+    const baseId = rawId ? slugifyId(rawId) : slugifyId(title)
+    const id = rules.some((r) => r.id === baseId) ? `${baseId}-${Date.now().toString(36)}` : baseId
+    const next: DesignRule = {
+      id,
+      title,
+      category,
+      severity,
+      enforcement,
+      enabled: typeof body?.enabled === 'boolean' ? body.enabled : true,
+      description: typeof body?.description === 'string' ? body.description.trim() : '',
+      ...(typeof body?.lintCode === 'string' ? { lintCode: body.lintCode } : {}),
+    }
+    return save([...rules, next], { rule: next }, 201)
+  })
 }
 
 export async function PATCH(request: Request): Promise<Response> {
@@ -145,27 +153,29 @@ export async function PATCH(request: Request): Promise<Response> {
     return Response.json({ error: 'Invalid rule enforcement' }, { status: 400 })
   }
 
-  const rules = current()
-  if (rules instanceof Response) return rules
-  const index = rules.findIndex((r) => r.id === id)
-  if (index === -1) {
-    return Response.json({ error: 'Rule not found' }, { status: 404 })
-  }
-  const before = rules[index]!
-  const updatedRule: DesignRule = {
-    ...before,
-    ...(typeof body?.title === 'string' && body.title.trim() ? { title: body.title.trim() } : {}),
-    ...(body?.category !== undefined ? { category: body.category as RuleCategory } : {}),
-    ...(body?.severity !== undefined ? { severity: body.severity as RuleSeverity } : {}),
-    ...(body?.enforcement !== undefined
-      ? { enforcement: body.enforcement as RuleEnforcement }
-      : {}),
-    ...(typeof body?.enabled === 'boolean' ? { enabled: body.enabled } : {}),
-    ...(typeof body?.description === 'string' ? { description: body.description.trim() } : {}),
-  }
-  const updated = [...rules]
-  updated[index] = updatedRule
-  return save(updated, { rule: updatedRule })
+  return withRulesLock(designDir(), async () => {
+    const rules = current()
+    if (rules instanceof Response) return rules
+    const index = rules.findIndex((r) => r.id === id)
+    if (index === -1) {
+      return Response.json({ error: 'Rule not found' }, { status: 404 })
+    }
+    const before = rules[index]!
+    const updatedRule: DesignRule = {
+      ...before,
+      ...(typeof body?.title === 'string' && body.title.trim() ? { title: body.title.trim() } : {}),
+      ...(body?.category !== undefined ? { category: body.category as RuleCategory } : {}),
+      ...(body?.severity !== undefined ? { severity: body.severity as RuleSeverity } : {}),
+      ...(body?.enforcement !== undefined
+        ? { enforcement: body.enforcement as RuleEnforcement }
+        : {}),
+      ...(typeof body?.enabled === 'boolean' ? { enabled: body.enabled } : {}),
+      ...(typeof body?.description === 'string' ? { description: body.description.trim() } : {}),
+    }
+    const updated = [...rules]
+    updated[index] = updatedRule
+    return save(updated, { rule: updatedRule })
+  })
 }
 
 export async function DELETE(request: Request): Promise<Response> {
@@ -177,9 +187,11 @@ export async function DELETE(request: Request): Promise<Response> {
   if (!id) {
     return Response.json({ error: 'Rule id is required' }, { status: 400 })
   }
-  const rules = current()
-  if (rules instanceof Response) return rules
-  const index = rules.findIndex((r) => r.id === id)
-  if (index === -1) return Response.json({ error: 'Rule not found' }, { status: 404 })
-  return save(rules.toSpliced(index, 1), { rule: rules[index], index })
+  return withRulesLock(designDir(), async () => {
+    const rules = current()
+    if (rules instanceof Response) return rules
+    const index = rules.findIndex((r) => r.id === id)
+    if (index === -1) return Response.json({ error: 'Rule not found' }, { status: 404 })
+    return save(rules.toSpliced(index, 1), { rule: rules[index], index })
+  })
 }

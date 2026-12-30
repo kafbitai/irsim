@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { designDir } from './design-dir'
 import {
   CHECK_DEFAULTS,
@@ -25,6 +25,46 @@ export class RulesFileError extends Error {
   constructor(message: string, status = 400) {
     super(message)
     this.status = status
+  }
+}
+
+export type ResolvedRulesWithDefaults = ResolvedDesignRules & {
+  defaultLevels: Record<string, CheckLevel>
+}
+
+export const defaultLevelsMap = (): Record<string, CheckLevel> => {
+  const out: Record<string, CheckLevel> = {}
+  for (const [code, meta] of Object.entries(CHECK_DEFAULTS)) {
+    out[code] = meta.level
+  }
+  return out
+}
+
+export const withDefaultLevels = (resolved: ResolvedDesignRules): ResolvedRulesWithDefaults => ({
+  ...resolved,
+  defaultLevels: defaultLevelsMap(),
+})
+
+const locks = ((globalThis as { irsimRulesLocks?: Map<string, Promise<unknown>> }).irsimRulesLocks ??=
+  new Map<string, Promise<unknown>>())
+
+/** Serializes all mutations to `rules.json` inside a given design directory. */
+export const withRulesLock = async <T>(
+  dir: string,
+  fn: () => T | Promise<T>,
+): Promise<T> => {
+  const key = resolve(dir)
+  const previous = locks.get(key) ?? Promise.resolve()
+  const run = previous.then(() => fn(), () => fn())
+  const tail = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  locks.set(key, tail)
+  try {
+    return await run
+  } finally {
+    if (locks.get(key) === tail) locks.delete(key)
   }
 }
 
@@ -61,8 +101,15 @@ const writeRawRulesObject = (data: Record<string, unknown>, dir: string): void =
   const target = join(dir, 'rules.json')
   const suffix = `${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`
   const tmp = join(dir, `.rules.json.${suffix}.tmp`)
-  writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
-  renameSync(tmp, target)
+  try {
+    writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
+    renameSync(tmp, target)
+  } catch (error) {
+    try {
+      rmSync(tmp, { force: true })
+    } catch {}
+    throw error
+  }
 }
 
 const cloneChecks = (raw: unknown): Record<string, unknown> => {
@@ -75,9 +122,10 @@ const cloneChecks = (raw: unknown): Record<string, unknown> => {
   return out
 }
 
-const cloneExceptions = (raw: unknown): RuleException[] => {
+/** Matches `parseRulesFile` (`isPlainObject`) so malformed entries do not shift indices or disappear. */
+const cloneExceptions = (raw: unknown): Record<string, unknown>[] => {
   if (!Array.isArray(raw)) return []
-  return raw.filter((item): item is RuleException => isPlainObject(item) && typeof item.check === 'string')
+  return raw.filter(isPlainObject).map((item) => ({ ...item }))
 }
 
 export const updateCheckInRulesFile = (
@@ -88,7 +136,7 @@ export const updateCheckInRulesFile = (
     reset?: unknown
   },
   dir: string = designDir(),
-): ResolvedDesignRules => {
+): ResolvedRulesWithDefaults => {
   if (typeof input.check !== 'string' || !isKnownCheck(input.check)) {
     throw new RulesFileError('Unknown check id', 400)
   }
@@ -107,9 +155,9 @@ export const updateCheckInRulesFile = (
     if (afterDelete.checks[check]?.source === 'rule' && afterDelete.checks[check]?.level !== meta.level) {
       checks[check] = meta.level
       writeRawRulesObject({ ...doc, checks }, dir)
-      return resolveDesignRules(dir)
+      return withDefaultLevels(resolveDesignRules(dir))
     }
-    return afterDelete
+    return withDefaultLevels(afterDelete)
   }
 
   if (input.level === undefined && input.min === undefined) {
@@ -171,7 +219,7 @@ export const updateCheckInRulesFile = (
   }
 
   writeRawRulesObject({ ...doc, checks }, dir)
-  return resolveDesignRules(dir)
+  return withDefaultLevels(resolveDesignRules(dir))
 }
 
 export const addExceptionToRulesFile = (
@@ -182,7 +230,7 @@ export const addExceptionToRulesFile = (
     reason: unknown
   },
   dir: string = designDir(),
-): ResolvedDesignRules => {
+): ResolvedRulesWithDefaults => {
   if (typeof input.check !== 'string' || !isKnownCheck(input.check)) {
     throw new RulesFileError('Unknown check id', 400)
   }
@@ -227,21 +275,43 @@ export const addExceptionToRulesFile = (
     reason,
   }
   writeRawRulesObject({ ...doc, exceptions: [...exceptions, nextEntry] }, dir)
-  return resolveDesignRules(dir)
+  return withDefaultLevels(resolveDesignRules(dir))
+}
+
+const normStr = (value: unknown, fallback = ''): string =>
+  typeof value === 'string' ? value.trim() : fallback
+
+export type ExceptionIdentity = {
+  check?: string | undefined
+  board?: string | undefined
+  match?: string | undefined
+  reason?: string | undefined
+}
+
+const matchesIdentity = (entry: Record<string, unknown>, id: ExceptionIdentity): boolean => {
+  if (id.check !== undefined && normStr(entry.check) !== id.check.trim()) return false
+  if (id.board !== undefined && (normStr(entry.board) || '*') !== (id.board.trim() || '*')) return false
+  if (id.match !== undefined && normStr(entry.match) !== id.match.trim()) return false
+  if (id.reason !== undefined && normStr(entry.reason) !== id.reason.trim()) return false
+  return true
 }
 
 export const removeExceptionFromRulesFile = (
-  input: { index: unknown },
+  input: { index: unknown; identity?: ExceptionIdentity },
   dir: string = designDir(),
-): ResolvedDesignRules => {
+): ResolvedRulesWithDefaults => {
   if (typeof input.index !== 'number' || !Number.isInteger(input.index) || input.index < 0) {
     throw new RulesFileError('Invalid exception index', 400)
   }
   const doc = readRawRulesObject(dir)
   const exceptions = cloneExceptions(doc.exceptions)
-  if (input.index >= exceptions.length) {
+  const target = exceptions[input.index]
+  if (!target) {
     throw new RulesFileError('Exception not found', 404)
   }
+  if (input.identity && !matchesIdentity(target, input.identity)) {
+    throw new RulesFileError('Exception changed on disk. Reload and try again.', 409)
+  }
   writeRawRulesObject({ ...doc, exceptions: exceptions.toSpliced(input.index, 1) }, dir)
-  return resolveDesignRules(dir)
+  return withDefaultLevels(resolveDesignRules(dir))
 }

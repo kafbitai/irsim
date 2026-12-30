@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
-import type { ResolvedDesignRules } from '../../lib/design-rules.mjs'
+import type { ResolvedRulesWithDefaults } from '../../lib/rules-file'
+import type { RuleException } from '../../lib/design-rules.mjs'
 import type {
   ComponentEntry,
   ComponentsOverview,
@@ -80,13 +81,24 @@ export function DesignSystemPage() {
   const components = useResource<ComponentsOverview>(localUrl('/design-system/components'))
   const duplicates = useResource<DuplicatesOverview>(localUrl('/design-system/duplicates'))
   const rules = useResource<RulesData>(localUrl('/design-system/rules'))
-  const resolvedRules = useResource<ResolvedDesignRules>(localUrl('/rules'))
+  const resolvedRules = useResource<ResolvedRulesWithDefaults>(localUrl('/rules'))
   const skills = useResource<SkillsData>(localUrl('/design-system/skills'))
 
   const [tab, setTab] = useState<TabId>(
     TABS.some((one) => one.id === initialTab) ? (initialTab as TabId) : 'components',
   )
-  const [rulesSaveState, setRulesSaveState] = useState<'saved' | 'saving' | 'error'>('saved')
+  useEffect(() => {
+    if (initialTab && TABS.some((one) => one.id === initialTab)) {
+      setTab(initialTab as TabId)
+    }
+  }, [initialTab])
+  const [pendingRuleWrites, setPendingRuleWrites] = useState(0)
+  const [rulesSaveError, setRulesSaveError] = useState(false)
+  const rulesSaveState: 'saved' | 'saving' | 'error' = rulesSaveError
+    ? 'error'
+    : pendingRuleWrites > 0
+      ? 'saving'
+      : 'saved'
   const [open, setOpen] = useState<Open | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
@@ -187,50 +199,55 @@ export function DesignSystemPage() {
       })
     })
 
-  const toggleRule = (rule: DesignRule) =>
-    attempt(async () => {
-      setRulesSaveState('saving')
-      rules.set(
-        await call<RulesData>(localUrl('/design-system/rules'), 'PATCH', { id: rule.id, enabled: !rule.enabled }),
-      )
-      refreshResolvedRules()
-      setRulesSaveState('saved')
-    })
-  const updateCheck = (patch: CheckPatch) =>
-    attempt(async () => {
-      setRulesSaveState('saving')
-      try {
-        resolvedRules.set(await call<ResolvedDesignRules>(localUrl('/rules'), 'PATCH', patch))
-        refreshRules()
-        setRulesSaveState('saved')
-      } catch (error) {
-        setRulesSaveState('error')
-        throw error
-      }
-    })
-  const addException = async (entry: NewException) => {
-    setRulesSaveState('saving')
+  const runRuleWrite = async (work: () => Promise<void>) => {
+    setPendingRuleWrites((count) => count + 1)
+    setRulesSaveError(false)
     try {
-      resolvedRules.set(await call<ResolvedDesignRules>(localUrl('/rules'), 'POST', entry))
-      setRulesSaveState('saved')
-      setMessage({ text: `Exception added for ${entry.check}` })
+      await work()
     } catch (error) {
-      setRulesSaveState('error')
+      setRulesSaveError(true)
       throw error
+    } finally {
+      setPendingRuleWrites((count) => Math.max(0, count - 1))
     }
   }
-  const removeException = async (index: number) => {
-    setRulesSaveState('saving')
-    try {
-      resolvedRules.set(
-        await call<ResolvedDesignRules>(localUrl('/rules', { exceptionIndex: String(index) }), 'DELETE'),
-      )
-      setRulesSaveState('saved')
-      setMessage({ text: 'Exception removed' })
-    } catch (error) {
-      setRulesSaveState('error')
-      setMessage({ text: reasonOf(error), tone: 'error' })
-    }
+  const toggleRule = (rule: DesignRule) =>
+    attempt(() =>
+      runRuleWrite(async () => {
+        rules.set(
+          await call<RulesData>(localUrl('/design-system/rules'), 'PATCH', { id: rule.id, enabled: !rule.enabled }),
+        )
+        refreshResolvedRules()
+      }),
+    )
+  const updateCheck = (patch: CheckPatch) =>
+    attempt(() =>
+      runRuleWrite(async () => {
+        resolvedRules.set(await call<ResolvedRulesWithDefaults>(localUrl('/rules'), 'PATCH', patch))
+        refreshRules()
+      }),
+    )
+  const addException = (entry: NewException) =>
+    runRuleWrite(async () => {
+      resolvedRules.set(await call<ResolvedRulesWithDefaults>(localUrl('/rules'), 'POST', entry))
+      setMessage({ text: `Exception added for ${entry.check}` })
+    })
+  const removeException = async (index: number, exception: RuleException) => {
+    await attempt(() =>
+      runRuleWrite(async () => {
+        const params: Record<string, string> = {
+          exceptionIndex: String(index),
+          check: exception.check,
+          board: typeof exception.board === 'string' ? exception.board : '*',
+          match: typeof exception.match === 'string' ? exception.match : '',
+          reason: typeof exception.reason === 'string' ? exception.reason : '',
+        }
+        resolvedRules.set(
+          await call<ResolvedRulesWithDefaults>(localUrl('/rules', params), 'DELETE'),
+        )
+        setMessage({ text: 'Exception removed' })
+      }),
+    )
   }
   const deleteRule = (rule: DesignRule) =>
     attempt(async () => {

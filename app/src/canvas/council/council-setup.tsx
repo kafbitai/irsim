@@ -251,7 +251,9 @@ export function CouncilSetup({
               <span className={NOTE}>
                 {rulesData
                   ? `${plural(groupStats.totalChecks, 'check')} in design/rules.json · ${plural(rulesData.exceptions.length, 'exception')}`
-                  : 'Loading design/rules.json…'}
+                  : rulesApi.status === 'failed' || rulesApi.status === 'missing'
+                    ? 'Could not load design/rules.json'
+                    : 'Loading design/rules.json…'}
               </span>
             </div>
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3">
