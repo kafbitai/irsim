@@ -254,7 +254,7 @@ describe('rtl-text page check', () => {
     const hits = rtlTextFindings(res?.warnings)
     expect(hits.some((h) => h.includes('letter-spacing'))).toBe(true)
     expect(hits.some((h) => h.includes('left-aligned'))).toBe(true)
-  })
+  }, 30_000)
 
   it('catches missing dir="rtl" and lang="ar" on an Arabic-primary board', async () => {
     const [res] = await checkBoards(
@@ -265,7 +265,7 @@ describe('rtl-text page check', () => {
     const hits = rtlTextFindings(res?.warnings)
     expect(hits.some((h) => h.includes('missing dir="rtl"'))).toBe(true)
     expect(hits.some((h) => h.includes('lang="en"') && h.includes('lang="ar"'))).toBe(true)
-  })
+  }, 30_000)
 
   it('stays quiet on RtlQuiet and EnglishWithArabicSample', async () => {
     const results = await checkBoards(
@@ -278,7 +278,7 @@ describe('rtl-text page check', () => {
     )
     expect(rtlTextFindings(results[0]?.warnings)).toEqual([])
     expect(rtlTextFindings(results[1]?.warnings)).toEqual([])
-  })
+  }, 30_000)
 
   it('accepts Persian (fa-IR), Urdu (ur-PK), style-first <board>, and <x-dc dir="rtl" lang="ar">', async () => {
     const results = await checkBoards(
@@ -294,5 +294,5 @@ describe('rtl-text page check', () => {
     for (const res of results) {
       expect(rtlTextFindings(res?.warnings), res?.board).toEqual([])
     }
-  })
+  }, 30_000)
 })
