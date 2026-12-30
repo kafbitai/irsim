@@ -218,21 +218,30 @@ export const reportTurn = (id: string, report: TurnReport, now = Date.now()): Pr
     const sessions = await readList<StoredSession>('sessions.json')
     const known = sessions.find((session) => session.id === id)
     if (!known) return false
-    let { limit, pending = [], wakeError } = known
+    let { limit, pending = [], wakeError, wokenAt } = known
     if (report.limited) {
       const { resetsAt } = report.limited
       limit = { at: new Date(now).toISOString(), ...(resetsAt ? { resetsAt } : {}), comments: pending }
       wakeError = undefined
+      wokenAt = undefined
     } else if (report.replied) {
       limit = undefined
       wakeError = undefined
     } else if (report.tried && limit) limit = { ...limit, tried: report.tried }
     // A harness may also run its stop hook after a turn that hit the limit.
     if (report.finished && !isLimitActive(limit, now)) pending = []
-    if (limit === known.limit && pending.length === (known.pending ?? []).length && wakeError === known.wakeError) return true
+    if (
+      limit === known.limit &&
+      pending.length === (known.pending ?? []).length &&
+      wakeError === known.wakeError &&
+      wokenAt === known.wokenAt
+    )
+      return true
     await writeList(
       'sessions.json',
-      sessions.map((session) => (session.id === id ? { ...session, limit, pending, wakeError } : session)),
+      sessions.map((session) =>
+        session.id === id ? { ...session, limit, pending, wakeError, wokenAt } : session,
+      ),
     )
     return true
   })
@@ -313,6 +322,19 @@ export const getSessionForWake = async (
   const known = sessions.find((session) => session.id === id)
   if (!known || !isLive(known, now)) return null
   return { agent: known.agent, limit: known.limit, wokenAt: known.wokenAt }
+}
+
+/**
+ * Internal list of live Codex sessions with their raw stored `limit.resetsAt` (before
+ * `listSessions()` strips expired limits) so restart recovery catches resets that elapsed offline.
+ */
+export const listCodexSessionsForWake = async (
+  now = Date.now(),
+): Promise<{ id: string; resetsAt?: string | undefined }[]> => {
+  const sessions = await readList<StoredSession>('sessions.json')
+  return sessions
+    .filter((session) => session.agent === 'codex' && isLive(session, now) && session.limit?.resetsAt)
+    .map((session) => ({ id: session.id, resetsAt: session.limit?.resetsAt }))
 }
 
 export const removeSession = (id: string): Promise<boolean> =>

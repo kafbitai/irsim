@@ -5,7 +5,7 @@ import {
   forgetWake,
   getSessionForWake,
   hasQueuedWork,
-  listSessions,
+  listCodexSessionsForWake,
   startWake,
 } from './comments-store'
 import { RESET_GRACE_MS, isLimitActive } from './session-limit'
@@ -211,15 +211,15 @@ export const syncResetWake = async (session: string): Promise<void> => {
 }
 
 /**
- * One-time-per-process restart recovery: scans live Codex sessions with a stored `limit.resetsAt`
- * and re-arms their automatic wake timers (or triggers a single wake if already elapsed).
+ * One-time-per-process restart recovery: scans live Codex sessions with a raw stored
+ * `limit.resetsAt` and re-arms their automatic wake timers (or triggers a single wake if the
+ * reset window already elapsed while the server was down).
  */
 export const reconcileResetWakes = async (): Promise<void> => {
   if (wakeState.reconciled) return
   wakeState.reconciled = true
   try {
-    const sessions = await listSessions()
-    const targets = sessions.filter((session) => session.agent === 'codex' && session.limit?.resetsAt)
+    const targets = await listCodexSessionsForWake()
     await Promise.all(targets.map((session) => syncResetWake(session.id)))
   } catch {
     /* retry on next process boot; manual retry and new queued work still arm timers */

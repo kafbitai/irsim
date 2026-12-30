@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas comments panel</title>
-<!-- Source: canvas/comments/thread-panel.tsx, canvas/comments/comment-card.tsx, canvas/comments/prompt-parts.tsx, canvas/comments/comment-actions.tsx, canvas/comments/limit.ts (the usage limit texts, for the session row and the composer too), with the session row of canvas/comments/session-row.tsx. Prop prompts: a CanvasPromptThread in the panel. Prop attach: the Attach images button. Prop limit: the usage limit. Resolved is pinned to the bottom of the panel and scrolls on its own when open. A resolved comment is faded, except its reply button. -->
+<!-- Source: canvas/comments/thread-panel.tsx, canvas/comments/comment-card.tsx, canvas/comments/prompt-parts.tsx, canvas/comments/comment-actions.tsx, canvas/comments/limit.ts (the usage limit texts, for the session row and the composer too), with the session row of canvas/comments/session-row.tsx. Prop prompts: a CanvasPromptThread in the panel. Prop attach: the Attach images button. Prop limit: the usage limit (including wake-failed, the note shown on a queued comment when automatic Codex wake fails after a limit reset, with error detail and a Try again button). Resolved is pinned to the bottom of the panel and scrolls on its own when open. A resolved comment is faded, except its reply button. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -68,6 +68,7 @@ body{margin:0}
 <p style="margin: 0;"><span style="display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 8px; border-radius: 9999px; background: {{sentChipBg}}; color: {{sentChipFg}}; font-size: 11px; font-weight: 600; white-space: nowrap;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>{{sentChip}}</span></p>
 <p style="margin: 0; font-size: 14px; line-height: 20px; white-space: pre-wrap;">Name the reservation that will be removed.</p>
 <sc-if value="{{limited}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warning); color: var(--warning-foreground); font-size: 12px; line-height: 16px;">{{limitNote}}<button type="button" style="display: flex; align-items: center; height: 24px; margin: 8px 0 0; padding: 0 8px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer;">Try now</button></p></sc-if>
+<sc-if value="{{wakeFailed}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 10px; border-radius: 8px; background: var(--warning); color: var(--warning-foreground); font-size: 12px; line-height: 16px;"><p style="margin: 0; font-weight: 600;">Could not wake Codex automatically</p><p style="margin: 0;">Your comment is still queued. Send a prompt in Codex to pick it up, or try waking it again.</p><p style="margin: 0; padding: 6px 8px; border-radius: 6px; background: var(--card); color: var(--muted-foreground); font-family: ui-monospace, monospace; font-size: 11px; line-height: 15px; overflow-wrap: anywhere;">codex: thread not found</p><div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;"><button type="button" style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer;">Try again</button></div></div></sc-if>
 <sc-if value="{{tried}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 12px; line-height: 16px;">{{triedNote}}</p></sc-if>
 <sc-if value="{{hasAgentReply}}" hint-placeholder-val="{{true}}">
 <ul style="display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 8px; border-left: 2px solid var(--border); list-style: none;">
@@ -123,7 +124,7 @@ body{margin:0}
 </aside>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"open","options":["open","resolved","empty"]},"viewing":{"editor":"enum","default":"no","options":["no","yes"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"resolve":{"editor":"enum","default":"closed","options":["closed","open"]},"drafts":{"editor":"enum","default":"shown","options":["shown","hidden"]},"reply":{"editor":"enum","default":"empty","options":["empty","images"]},"attach":{"editor":"enum","default":"button","options":["paste","button"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"tabs":{"editor":"enum","default":"no","options":["no","yes"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown","trying","prompt","held"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":320,"height":820}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"open","options":["open","resolved","empty"]},"viewing":{"editor":"enum","default":"no","options":["no","yes"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"resolve":{"editor":"enum","default":"closed","options":["closed","open"]},"drafts":{"editor":"enum","default":"shown","options":["shown","hidden"]},"reply":{"editor":"enum","default":"empty","options":["empty","images"]},"attach":{"editor":"enum","default":"button","options":["paste","button"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"tabs":{"editor":"enum","default":"no","options":["no","yes"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown","trying","prompt","held","wake-failed"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":320,"height":820}}'>
 class Component extends BoardLogic {
   renderVals() {
     const state = this.props.state
@@ -132,15 +133,16 @@ class Component extends BoardLogic {
     const resolvedOpen = state === 'resolved'
     const noSession = this.props.sessions === 'none'
     const wanted = noSession ? 'none' : this.props.limit || 'none'
+    const wakeFailed = wanted === 'wake-failed'
     const triedNote = {
       trying: 'Trying the agent again.',
       prompt: 'This comment goes with your next prompt in Codex.',
       held: 'The agent already has this comment. Ask it to continue in its session.',
     }[wanted]
     const tried = Boolean(triedNote)
-    const limit = tried ? 'none' : wanted
+    const limit = tried || wakeFailed ? 'none' : wanted
     const limited = limit !== 'none'
-    const queued = limited || (tried && wanted !== 'held')
+    const queued = limited || wakeFailed || (tried && wanted !== 'held')
     const prompts = this.props.prompts || 'none'
     const hasPrompts = prompts !== 'none'
     const showTabs = this.props.tabs === 'yes'
@@ -154,12 +156,13 @@ class Component extends BoardLogic {
       today: !next,
       showTabs,
       limit,
-      promptLimit: wanted,
+      promptLimit: wanted === 'wake-failed' ? 'none' : wanted,
       promptSession: this.props.sessions === 'several' ? 'several' : 'one',
       limited,
+      wakeFailed,
       tried,
       triedNote,
-      hasAgentReply: !limited && !tried,
+      hasAgentReply: !limited && !wakeFailed && !tried,
       limitNote: limit === 'reset' ? 'The agent has not acted on this yet. It reached its usage limit, which resets at 15:45.' : 'The agent has not acted on this yet. It reached its usage limit. The reset time is unknown.',
       sentBadge: queued ? 'Queued' : answered ? 'Answered' : 'Delivered',
       sentBadgeBg: queued ? 'var(--muted)' : answered ? 'var(--info)' : 'var(--success)',
