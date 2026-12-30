@@ -3554,6 +3554,16 @@
           "width": 390,
           "height": 844,
           "section": "full-screen-views-pinch"
+        },
+        {
+          "name": "CanvasDesignSystemRulesExceptions",
+          "title": "Design system: rule exceptions",
+          "x": -4504,
+          "y": 26242,
+          "width": 1280,
+          "height": 1520,
+          "section": "design-system-states",
+          "cluster": "Rules"
         }
       ]
     },
@@ -4679,6 +4689,24 @@
           "width": 390,
           "height": 1290,
           "section": "council-phone"
+        },
+        {
+          "name": "CanvasCouncilSetupRules",
+          "title": "Council setup: project rules",
+          "x": 11428,
+          "y": 4105,
+          "width": 1440,
+          "height": 1120,
+          "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilSetupRulesDark",
+          "title": "Council setup: project rules, dark",
+          "x": 11428,
+          "y": 5305,
+          "width": 1440,
+          "height": 1120,
+          "section": "council-setup"
         }
       ]
     },
