@@ -23,14 +23,17 @@ export const runRtlChecks = (
   flags: RtlCheckFlags,
 ): Promise<RawRtlFinding[]> =>
   world.run(({ flags }) => {
-    if (!flags['rtl-text']) return []
+    if (!flags['rtl-text'] || !document.body) return []
 
     const RTL_LANG = /^(?:ar|he|fa|ur)(?:-[a-z0-9-]+)?$/i
-    const AR_LANG = /^ar(?:-[a-z0-9-]+)?$/i
+    // Languages written in the Arabic script matched by AR_CHAR.
+    const ARABIC_SCRIPT_LANG = /^(?:ar|fa|ur)(?:-[a-z0-9-]+)?$/i
     const AR_CHAR = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g
     const AR_WORD = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]{2,}/g
     const LATIN_CHAR = /[A-Za-z]/g
     const QUIET_SEL = 'code, pre, svg, [dir="ltr"], [data-rtl-keep], [role="img"], .map, .leaflet-container'
+    const META_TAGS = new Set(['STYLE', 'SCRIPT', 'LINK', 'TEMPLATE'])
+    const MAX_WALK_NODES = 10000
     const BLOCK_TAGS = new Set([
       'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DETAILS', 'DIALOG', 'DIV', 'DL', 'DT',
       'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
@@ -72,18 +75,35 @@ export const runRtlChecks = (
       ? attrOf(htmlTagMatch[1]!, 'lang')
       : (docEl.getAttribute('lang') ?? '').trim()
 
-    // Boards often wrap their content in a root element inside <board> that carries dir/lang.
-    const boardRoot = document.querySelector('board')?.firstElementChild ?? document.body.firstElementChild
-    const rootDir = (boardRoot?.getAttribute('dir') ?? '').trim().toLowerCase()
-    const rootLang = (boardRoot?.getAttribute('lang') ?? '').trim()
+    // Boards often wrap their content in <board>/<x-dc> or its first non-metadata child with dir/lang.
+    // The runtime replaces <board>/<x-dc> with a bare shell tag, so also check its opening tag in rawRoot.
+    const rawContainerMatch = /<(?:board|x-dc)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/i.exec(rawRoot)
+    const rawContainerDir = rawContainerMatch ? attrOf(rawContainerMatch[1]!, 'dir').toLowerCase() : ''
+    const rawContainerLang = rawContainerMatch ? attrOf(rawContainerMatch[1]!, 'lang') : ''
+    const container = document.querySelector('board, x-dc') ?? document.body
+    const boardRoot = Array.from(container.children).find((el) => !META_TAGS.has(el.tagName))
+    const rootDir = (
+      container.getAttribute('dir') ||
+      rawContainerDir ||
+      boardRoot?.getAttribute('dir') ||
+      ''
+    ).trim().toLowerCase()
+    const rootLang = (
+      container.getAttribute('lang') ||
+      rawContainerLang ||
+      boardRoot?.getAttribute('lang') ||
+      ''
+    ).trim()
 
     let arabicChars = 0
     let arabicWords = 0
     let latinChars = 0
+    let walked = 0
     const arabicNodes: Array<{ el: Element; text: string }> = []
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let node = walker.nextNode(); node && walked < MAX_WALK_NODES; node = walker.nextNode()) {
+      walked++
       const raw = node.textContent?.trim() ?? ''
       if (!raw) continue
       const el = node.parentElement
@@ -129,13 +149,13 @@ export const runRtlChecks = (
           fix: 'add dir="rtl" to <html> and the root element',
         })
       }
-      if (!effectiveLang || !AR_LANG.test(effectiveLang)) {
+      if (!effectiveLang || !ARABIC_SCRIPT_LANG.test(effectiveLang)) {
         out.push({
           check: 'rtl-text',
           message: effectiveLang
-            ? `Arabic-primary board has lang="${effectiveLang}" instead of lang="ar"`
+            ? `Arabic-primary board has lang="${effectiveLang}" instead of an Arabic-script RTL lang (e.g. lang="ar")`
             : 'missing lang="ar" on an Arabic-primary board',
-          fix: 'set lang="ar" on <html> and the root element',
+          fix: 'set lang="ar" (or fa/ur as appropriate) on <html> and the root element',
         })
       }
     }
@@ -158,6 +178,7 @@ export const runRtlChecks = (
     }
 
     for (const { el, text } of arabicNodes) {
+      if (reportedSpacing.size >= 10 && reportedAlign.size >= 10) break
       const s = getComputedStyle(el)
       const ls = s.letterSpacing
       if (ls && ls !== 'normal') {
@@ -181,7 +202,7 @@ export const runRtlChecks = (
           const block = closestBlock(el)
           if (!reportedAlign.has(block) && !isQuiet(block)) {
             const bs = getComputedStyle(block)
-            if (bs.textAlign === 'left' && bs.left !== '50%') {
+            if (bs.textAlign === 'left') {
               reportedAlign.add(block)
               const source = sourceOf(block)
               out.push({

@@ -164,7 +164,40 @@ describe('rtl-side lint check', () => {
           pages: [{ id: 'p', title: 'P', boards: [{ name: 'RtlMistakes', title: 'RTL', x: 0, y: 0, width: 640, height: 480 }] }],
         }),
       )
+      writeFileSync(
+        join(dir, 'rules.json'),
+        JSON.stringify({
+          exceptions: [{ check: 'rtl-side', board: 'RtlMistakes', match: 'margin-left', reason: 'Legacy layout' }],
+        }),
+      )
+      expect(lintDesign(dir).problems.filter((p) => p.rule === 'rtl-side')).toEqual([])
+
       writeFileSync(join(dir, 'rules.json'), JSON.stringify({ checks: { 'rtl-side': 'off' } }))
+      expect(lintDesign(dir).problems.filter((p) => p.rule === 'rtl-side')).toEqual([])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('stays quiet for ltr:/rtl: Tailwind variants, zero resets, and .leaflet-container CSS rules', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'irsim-rtl-quiet-'))
+    try {
+      writeFileSync(
+        join(dir, 'QuietVariants.html'),
+        `<!doctype html><html lang="ar" dir="rtl"><head><title>Quiet</title></head>` +
+          `<body><board><style>.leaflet-container { left: 10px; text-align: left; }</style>` +
+          `<div class="ltr:ml-4 ltr:text-left sm:ltr:pl-2 rtl:text-right ml-0 pr-0">مرحبا بكم</div></board>` +
+          `<script type="text/x-board" data-props='{"$preview":{"width":400,"height":200}}'></script></body></html>`,
+      )
+      writeFileSync(
+        join(dir, 'canvas.json'),
+        JSON.stringify({
+          version: 1,
+          overrides: { colors: {}, radius: {}, type: {} },
+          bindings: {},
+          pages: [{ id: 'p', title: 'P', boards: [{ name: 'QuietVariants', title: 'Quiet', x: 0, y: 0, width: 400, height: 200 }] }],
+        }),
+      )
       expect(lintDesign(dir).problems.filter((p) => p.rule === 'rtl-side')).toEqual([])
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -180,6 +213,31 @@ describe('rtl-text page check', () => {
     for (const file of ['RtlMistakes.html', 'RtlMissingDir.html', 'RtlQuiet.html', 'EnglishWithArabicSample.html']) {
       boards.set(file.replace(/\.html$/, ''), readFileSync(join(RTL_DIR, file), 'utf8'))
     }
+    boards.set(
+      'RtlPersian',
+      `<!doctype html><html lang="fa-IR" dir="rtl"><head><title>Persian</title><script src="./support.js"></script></head>` +
+        `<body><board><p>به داشبورد مدیریت خوش آمدید و سفارش‌ها را بررسی کنید.</p></board>` +
+        `<script type="text/x-board" data-props='{"$preview":{"width":640,"height":480}}'></script></body></html>`,
+    )
+    boards.set(
+      'RtlUrdu',
+      `<!doctype html><html lang="ur-PK" dir="rtl"><head><title>Urdu</title><script src="./support.js"></script></head>` +
+        `<body><board><p>ڈیش بورڈ میں خوش آمدید اور نئے پیغامات یہاں دیکھیں۔</p></board>` +
+        `<script type="text/x-board" data-props='{"$preview":{"width":640,"height":480}}'></script></body></html>`,
+    )
+    boards.set(
+      'RtlStyleFirst',
+      `<!doctype html><html><head><title>Style first</title><script src="./support.js"></script></head>` +
+        `<body><board><style>body{margin:0;background:#fff;color:#111;font-family:sans-serif}</style>` +
+        `<div dir="rtl" lang="ar"><p>مرحبا بكم في لوحة التحكم الجديدة للمتابعة اليومية.</p></div></board>` +
+        `<script type="text/x-board" data-props='{"$preview":{"width":640,"height":480}}'></script></body></html>`,
+    )
+    boards.set(
+      'RtlXdc',
+      `<!doctype html><html><head><title>Xdc</title><script src="./support.js"></script></head>` +
+        `<body><x-dc dir="rtl" lang="ar"><p>مرحبا بكم في لوحة التحكم الجديدة للمتابعة اليومية.</p></x-dc>` +
+        `<script type="text/x-board" data-props='{"$preview":{"width":640,"height":480}}'></script></body></html>`,
+    )
     server = await serveBoards((name) => boards.get(name))
   })
 
@@ -220,5 +278,21 @@ describe('rtl-text page check', () => {
     )
     expect(rtlTextFindings(results[0]?.warnings)).toEqual([])
     expect(rtlTextFindings(results[1]?.warnings)).toEqual([])
+  })
+
+  it('accepts Persian (fa-IR), Urdu (ur-PK), style-first <board>, and <x-dc dir="rtl" lang="ar">', async () => {
+    const results = await checkBoards(
+      server.base,
+      [
+        { name: 'RtlPersian', width: 640, height: 480 },
+        { name: 'RtlUrdu', width: 640, height: 480 },
+        { name: 'RtlStyleFirst', width: 640, height: 480 },
+        { name: 'RtlXdc', width: 640, height: 480 },
+      ],
+      pageCheckConfigFrom(resolveDesignRules(RTL_DIR)),
+    )
+    for (const res of results) {
+      expect(rtlTextFindings(res?.warnings), res?.board).toEqual([])
+    }
   })
 })

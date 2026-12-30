@@ -267,7 +267,7 @@ const RTL_CHAR = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\u
 const RTL_WORD = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]{2,}/g
 const LATIN_CHAR = /[A-Za-z]/g
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
-const RTL_QUIET_SELECTOR = /\[dir\s*=\s*["']?ltr["']?\]|:dir\(\s*ltr\s*\)|\[data-rtl-keep|\[role\s*=\s*["']?img["']?\]|(?:^|[\s>+~,(])(?:code|pre|svg)(?=$|[\s>+~,.#[:)])|\.map(?=$|[\s>+~,.#[:)])|\.ltr(?=$|[\s>+~,.#[:)])/i
+const RTL_QUIET_SELECTOR = /\[dir\s*=\s*["']?ltr["']?\]|:dir\(\s*ltr\s*\)|\[data-rtl-keep|\[role\s*=\s*["']?img["']?\]|(?:^|[\s>+~,(])(?:code|pre|svg)(?=$|[\s>+~,.#[:)])|\.map(?=$|[\s>+~,.#[:)])|\.leaflet-container(?=$|[\s>+~,.#[:)])|\.ltr(?=$|[\s>+~,.#[:)])/i
 const RTL_LOGICAL_CSS = {
   'margin-left': 'margin-inline-start',
   'margin-right': 'margin-inline-end',
@@ -553,6 +553,7 @@ const scanRtlClasses = (rawClass, hits) => {
   for (const token of tokens) {
     const colon = token.lastIndexOf(':')
     const prefix = colon >= 0 ? token.slice(0, colon + 1) : ''
+    if (/(?:^|:)(?:ltr|rtl):/.test(prefix)) continue
     const base = colon >= 0 ? token.slice(colon + 1) : token
     if (base === 'text-left' || base === 'text-right') {
       hits.add(`${token} (use ${prefix}${base === 'text-left' ? 'text-start' : 'text-end'})`)
@@ -561,6 +562,7 @@ const scanRtlClasses = (rawClass, hits) => {
     const m = TW_SIDE.exec(base)
     if (!m) continue
     const [, sign, side, rest] = m
+    if (rest === '0') continue
     const opposite = `${prefix}${sign}${TW_OPPOSITE[side]}-${rest}`
     if (tokenSet.has(opposite)) continue
     hits.add(`${token} (use ${prefix}${sign}${TW_LOGICAL[side]}-${rest})`)
