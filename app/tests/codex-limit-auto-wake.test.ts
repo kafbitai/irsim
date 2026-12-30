@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,6 +16,8 @@ import { DELETE as deleteSessionRoute } from '../src/app/api/sessions/[id]/route
 import {
   claim,
   createComment,
+  forgetWake,
+  getSessionForWake,
   getWakeError,
   listSessions,
   removeSession,
@@ -320,6 +322,37 @@ describe('automatic Codex wake when usage limit resets', () => {
     expect(execFileMock).toHaveBeenCalledTimes(1)
   })
 
+  it('reconciles resets that already elapsed past RESET_GRACE_MS during downtime', async () => {
+    resetReconcileFlagForTests()
+    const resetsAt = new Date(BASE + 2 * MINUTE).toISOString()
+    await queueComment()
+    await reportTurn(CODEX, { limited: { resetsAt } }, nowMs)
+
+    // Simulate server downtime extending past resetsAt + RESET_GRACE_MS.
+    nowMs = BASE + 2 * MINUTE + RESET_GRACE_MS + 5 * MINUTE
+    // listSessions() strips expired limits, which is why reconcileResetWakes() must read raw state.
+    expect((await listSessions(nowMs)).find((s) => s.id === CODEX)?.limit).toBeUndefined()
+
+    await reconcileResetWakes()
+    expect(execFileMock).toHaveBeenCalledTimes(1)
+    expect(execFileMock.mock.calls[0]?.[1]).toEqual(['queue', '--thread', CODEX, '--message', WAKE_PROMPT])
+  })
+
+  it('clears stale wokenAt when reportTurn records a new limited turn', async () => {
+    await queueComment()
+    expect(await startWake(CODEX, nowMs)).toBe(true)
+    expect((await getSessionForWake(CODEX, nowMs))?.wokenAt).toBeDefined()
+
+    const shortReset = new Date(nowMs + 2 * MINUTE).toISOString()
+    await reportTurn(CODEX, { limited: { resetsAt: shortReset } }, nowMs)
+    expect((await getSessionForWake(CODEX, nowMs))?.wokenAt).toBeUndefined()
+
+    // Even before WAKE_TTL_MS has passed since the prior wake, the short new limit wakes on reset.
+    await syncResetWake(CODEX)
+    await advance(2 * MINUTE + RESET_GRACE_MS)
+    expect(execFileMock).toHaveBeenCalledTimes(1)
+  })
+
   it('prevents duplicate wakes across wakeForQueued and manual retry, and clears wakeError on success', async () => {
     failCodex('codex: temporary error')
     const resetsAt = new Date(BASE + 2 * MINUTE).toISOString()
@@ -331,9 +364,17 @@ describe('automatic Codex wake when usage limit resets', () => {
     expect((await getWakeError(CODEX))?.message).toBe('codex: temporary error')
 
     // Manual retry while a wake is already recorded within WAKE_TTL_MS must not send a duplicate.
-    await reportTurn(CODEX, { replied: true }, nowMs)
-    expect(await startWake(CODEX, nowMs)).toBe(true)
     await reportTurn(CODEX, { limited: { resetsAt: new Date(nowMs + 5 * MINUTE).toISOString() } }, nowMs)
+    const sessionsFile = join(dir, 'sessions.json')
+    const stored = JSON.parse(readFileSync(sessionsFile, 'utf8')) as Array<{ id: string; wokenAt?: string }>
+    writeFileSync(
+      sessionsFile,
+      JSON.stringify(
+        stored.map((s) => (s.id === CODEX ? { ...s, wokenAt: new Date(nowMs).toISOString() } : s)),
+        null,
+        2,
+      ),
+    )
     const beforeCalls = execFileMock.mock.calls.length
     const dupRes = await retryRoute(new Request('http://x/api', { method: 'POST' }), {
       params: Promise.resolve({ id: CODEX }),
@@ -341,11 +382,14 @@ describe('automatic Codex wake when usage limit resets', () => {
     expect(dupRes.status).toBe(200)
     expect(execFileMock).toHaveBeenCalledTimes(beforeCalls)
 
-    // Once wokenAt expires, manual retry succeeds and clears wakeError.
+    // Seed a persisted wakeError after wokenAt expires, then verify retry clears it on success.
     succeedCodex()
     nowMs += 11 * MINUTE
     await upsertSession({ id: CODEX, label: 'app', cwd: '/work', agent: 'codex' }, nowMs)
     await reportTurn(CODEX, { limited: { resetsAt: new Date(nowMs + 5 * MINUTE).toISOString() } }, nowMs)
+    await forgetWake(CODEX, { at: new Date(nowMs).toISOString(), message: 'codex: prior wake failed' })
+    expect((await getWakeError(CODEX))?.message).toBe('codex: prior wake failed')
+
     const okRes = await retryRoute(new Request('http://x/api', { method: 'POST' }), {
       params: Promise.resolve({ id: CODEX }),
     })

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Comments panel: Codex wake failed, dark</title>
+<!-- Source: canvas/comments/thread-panel.tsx, canvas/comments/comment-card.tsx. Dark variant of CanvasThreadWakeFailed: queued comment note shown when automatic Codex wake fails after a usage limit reset (prop limit="wake-failed", theme="dark", drafts="hidden"). -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<import name="CanvasThread" state="open" limit="wake-failed" drafts="hidden" theme="{{theme}}" hint-size="320px,820px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"$preview":{"width":320,"height":820}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>
