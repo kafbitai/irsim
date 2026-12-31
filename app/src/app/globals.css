@@ -192,3 +192,12 @@ body {
     animation: none;
   }
 }
+
+/* Unlayered, so it beats the text size utilities: iOS zooms the page on a focused field under 16 px. */
+@media (width < 431px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

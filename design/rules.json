@@ -102,24 +102,6 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPages:26",
-      "reason": "Known baseline: dimmed search bar in server-stopped state board; fix in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
-      "match": "CanvasPages:29",
-      "reason": "Known baseline: dimmed Design system button in server-stopped state board; fix in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
-      "match": "CanvasPages:30",
-      "reason": "Known baseline: dimmed Settings button in server-stopped state board; fix in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
       "match": "CanvasPlayView:44",
       "reason": "Known baseline: dimmed Comment button in server-stopped state board; fix in a paired UI PR."
     },
@@ -144,62 +126,8 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasThread:103",
-      "reason": "Known baseline: dimmed Send comments button styled with opacity only; fix in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
-      "match": "CanvasThread:82",
-      "reason": "Known baseline: dimmed Reply button styled with opacity only; fix in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
       "match": "CanvasTopBar:27",
       "reason": "Known baseline: dimmed Approve all and build button styled with opacity only; fix in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
-      "match": "CanvasTopBar:40",
-      "reason": "Known baseline: dimmed Reorganize frames button styled with opacity only; fix in a paired UI PR."
-    },
-    {
-      "check": "input-zoom",
-      "board": "*",
-      "match": "CanvasThread:81",
-      "reason": "Known baseline: the phone reply field has 14 px text; fix in a paired UI PR."
-    },
-    {
-      "check": "input-zoom",
-      "board": "*",
-      "match": "CanvasPromptThread:42",
-      "reason": "Known baseline: the phone reply field of a prompt thread has 14 px text; fix in a paired UI PR."
-    },
-    {
-      "check": "input-zoom",
-      "board": "*",
-      "match": "CanvasCouncilSetup:88",
-      "reason": "Known baseline: the phone model field of a council seat has 14 px text; fix in a paired UI PR."
-    },
-    {
-      "check": "nested-radius",
-      "board": "*",
-      "match": "CanvasComposer:35",
-      "reason": "Known baseline: the Send button corner does not follow the composer corner; fix in a paired UI PR."
-    },
-    {
-      "check": "nested-radius",
-      "board": "*",
-      "match": "CanvasComposer:47",
-      "reason": "Known baseline: the Send button corner does not follow the composer corner; fix in a paired UI PR."
-    },
-    {
-      "check": "nested-radius",
-      "board": "*",
-      "match": "CanvasZoomBar:48",
-      "reason": "Known baseline: the zoom level button corner does not follow the bar corner; fix in a paired UI PR."
     }
   ]
 }
