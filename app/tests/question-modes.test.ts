@@ -37,6 +37,9 @@ describe('question batch validation', () => {
     expect(parseQuestions([])).toBeTypeOf('string')
     expect(parseQuestions([sampleQuestions[0], sampleQuestions[0]])).toBeTypeOf('string')
     expect(
+      parseQuestions([sampleQuestions[0], { ...sampleQuestions[0]!, id: ' audience ' }]),
+    ).toBeTypeOf('string')
+    expect(
       parseQuestions([
         {
           id: 'q1',
@@ -61,6 +64,12 @@ describe('question batch validation', () => {
       parseQuestionAnswers([
         { questionId: 'audience', optionId: 'teams' },
         { questionId: 'audience', skipped: true },
+      ]),
+    ).toBeTypeOf('string')
+    expect(
+      parseQuestionAnswers([
+        { questionId: 'audience', optionId: 'teams' },
+        { questionId: ' audience ', skipped: true },
       ]),
     ).toBeTypeOf('string')
   })

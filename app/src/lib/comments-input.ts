@@ -88,8 +88,9 @@ export const parseQuestions = (value: unknown): QuestionItem[] | string | undefi
     if (!isRecord(entry)) return 'each question must be an object'
     const { id, prompt, options, allowFreeText } = entry
     if (!isText(id) || id.length > 64) return 'each question needs a short id'
-    if (seenIds.has(id)) return `duplicate question id: ${id}`
-    seenIds.add(id)
+    const trimmedId = id.trim()
+    if (seenIds.has(trimmedId)) return `duplicate question id: ${trimmedId}`
+    seenIds.add(trimmedId)
     if (!isText(prompt) || prompt.length > MAX_QUESTION_TEXT) {
       return `each question needs a prompt of up to ${MAX_QUESTION_TEXT} characters`
     }
@@ -102,8 +103,9 @@ export const parseQuestions = (value: unknown): QuestionItem[] | string | undefi
     for (const opt of options) {
       if (!isRecord(opt)) return 'each option must be an object'
       if (!isText(opt.id) || opt.id.length > 64) return 'each option needs a short id'
-      if (seenOpts.has(opt.id)) return `duplicate option id: ${opt.id}`
-      seenOpts.add(opt.id)
+      const trimmedOptId = opt.id.trim()
+      if (seenOpts.has(trimmedOptId)) return `duplicate option id: ${trimmedOptId}`
+      seenOpts.add(trimmedOptId)
       if (!isText(opt.label) || opt.label.length > MAX_OPTION_LABEL) {
         return `each option needs a label of up to ${MAX_OPTION_LABEL} characters`
       }
@@ -113,7 +115,7 @@ export const parseQuestions = (value: unknown): QuestionItem[] | string | undefi
       if (opt.recommended) recommendedCount += 1
       if (recommendedCount > 1) return 'a question can have at most one recommended option'
       parsedOpts.push({
-        id: opt.id.trim(),
+        id: trimmedOptId,
         label: opt.label.trim(),
         ...(opt.recommended ? { recommended: true } : {}),
       })
@@ -122,7 +124,7 @@ export const parseQuestions = (value: unknown): QuestionItem[] | string | undefi
       return 'allowFreeText must be a boolean'
     }
     parsed.push({
-      id: id.trim(),
+      id: trimmedId,
       prompt: prompt.trim(),
       options: parsedOpts,
       ...(allowFreeText !== undefined ? { allowFreeText } : {}),
@@ -143,8 +145,9 @@ export const parseQuestionAnswers = (value: unknown): QuestionAnswer[] | string 
     if (!isRecord(entry)) return 'each answer must be an object'
     const { questionId, optionId, text, skipped } = entry
     if (!isText(questionId) || questionId.length > 64) return 'each answer needs a questionId'
-    if (seen.has(questionId)) return `duplicate answer for question: ${questionId}`
-    seen.add(questionId)
+    const trimmedQuestionId = questionId.trim()
+    if (seen.has(trimmedQuestionId)) return `duplicate answer for question: ${trimmedQuestionId}`
+    seen.add(trimmedQuestionId)
     if (optionId !== undefined && (!isText(optionId) || optionId.length > 64)) {
       return 'optionId must be text'
     }
@@ -155,7 +158,7 @@ export const parseQuestionAnswers = (value: unknown): QuestionAnswer[] | string 
       return 'skipped must be a boolean'
     }
     parsed.push({
-      questionId: questionId.trim(),
+      questionId: trimmedQuestionId,
       ...(optionId !== undefined ? { optionId: optionId.trim() } : {}),
       ...(text !== undefined && text.trim() !== '' ? { text: text.trim() } : {}),
       ...(skipped ? { skipped: true } : {}),

@@ -577,8 +577,14 @@ const runTool = async ({ action, byAgent = false, ...args }) => {
       return `Replied to ${args.id}.`
     case 'ask': {
       if (!args.id || !args.questions) throw new Error('ask needs --id and --questions')
-      const questions =
-        typeof args.questions === 'string' ? JSON.parse(args.questions) : args.questions
+      let questions = args.questions
+      if (typeof questions === 'string') {
+        try {
+          questions = JSON.parse(questions)
+        } catch {
+          throw new Error('questions must be valid JSON')
+        }
+      }
       if (!Array.isArray(questions) || questions.length === 0) {
         throw new Error('ask needs a non-empty questions JSON array')
       }
