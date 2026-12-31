@@ -278,6 +278,14 @@ export function createOfflineQueue(options?: {
   const setProject = async (next: string | null): Promise<void> => {
     if (!next || next === project) return
     project = next
+    // Adopt any items saved while offline before the server health check returned a project root.
+    try {
+      const pending = await activeStore.list('__pending__')
+      for (const op of pending) {
+        const migrated: OfflineOp = { ...op, project: next }
+        await safeWrite(migrated)
+      }
+    } catch {}
     await reload()
   }
 
@@ -505,5 +513,5 @@ export const offlineCounts = (ops: readonly OfflineOp[]) => {
 export const isLikelyNetworkError = (error: unknown): boolean => {
   if (error instanceof TypeError) return true
   const message = error instanceof Error ? error.message : String(error)
-  return /failed to fetch|networkerror|load failed|fetch/i.test(message)
+  return /failed to fetch|networkerror|load failed/i.test(message)
 }

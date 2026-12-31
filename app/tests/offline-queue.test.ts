@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import {
   createMemoryQueueStore,
   createOfflineQueue,
+  isLikelyNetworkError,
   mergeOfflineComments,
   offlineCounts,
   type OfflineOp,
@@ -237,5 +238,36 @@ describe('offlineQueue', () => {
     expect(merged.commentOps.get('op_new_comment')?.status).toBe('queued')
     expect(merged.replyOps.get('op_new_reply')?.status).toBe('failed')
     expect(offlineCounts(ops)).toEqual({ queued: 2, sending: 0, failed: 1, total: 3 })
+  })
+
+  it('migrates ops queued before project root is known', async () => {
+    const store = createMemoryQueueStore()
+    const sent: string[] = []
+    const queue = createOfflineQueue({
+      store,
+      useLocks: false,
+      fetcher: async (_url, init) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { opId?: string }
+        if (body.opId) sent.push(body.opId)
+        return Response.json({ id: 'c_1' }, { status: 201 })
+      },
+    })
+    await queue.enqueue({
+      opId: 'op_early',
+      page: 'home',
+      kind: 'comment.create',
+      payload: { body: 'Before health resolved' },
+    })
+    await queue.setProject('/repo/late')
+    await queue.replay()
+
+    expect(sent).toEqual(['op_early'])
+    expect(queue.getSnapshot().ops).toHaveLength(0)
+  })
+
+  it('does not treat server validation errors mentioning fetch as network errors', () => {
+    expect(isLikelyNetworkError(new TypeError('Failed to fetch'))).toBe(true)
+    expect(isLikelyNetworkError(new Error('NetworkError when attempting to fetch resource'))).toBe(true)
+    expect(isLikelyNetworkError(new Error('Could not fetch board metadata'))).toBe(false)
   })
 })
