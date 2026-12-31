@@ -41,7 +41,7 @@ function useBranchFits(enabled: boolean, title: string, branch: string | undefin
   const containerRef = useRef<HTMLDivElement>(null)
   const titleMeasureRef = useRef<HTMLSpanElement>(null)
   const pillMeasureRef = useRef<HTMLSpanElement>(null)
-  const [fits, setFits] = useState(true)
+  const [fits, setFits] = useState(false)
 
   useLayoutEffect(() => {
     if (!enabled || !branch) {

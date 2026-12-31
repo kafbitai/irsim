@@ -45,7 +45,7 @@ function PlayGroup({
 }
 
 /** Play menu: every board of the page, prototypes first. A pick plays it full screen. */
-export function PlayMenu({
+export const PlayMenu = memo(function PlayMenu({
   boards,
   onPlay,
   size = 'default',
@@ -87,7 +87,13 @@ export function PlayMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
+}, (before, after) =>
+  before.onPlay === after.onPlay &&
+  before.size === after.size &&
+  before.align === after.align &&
+  before.filled === after.filled &&
+  sameBoardEntries(before.boards, after.boards),
+)
 
 /** What the Play menu shows of a board. A drag gives every render a new list with the same entries. */
 export const sameBoardEntries = (a: PlacedBoard[], b: PlacedBoard[]) =>
