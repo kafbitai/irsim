@@ -676,12 +676,12 @@ class Component extends BoardLogic {
       ] },
       { title: 'Phone checks (430 px or less)', count: '7 checks', items: [
         chk('crushed-bar', 'Uncongested navigation bars', 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped or overlapping controls.', 'Warning'),
+        chk('input-zoom', 'Fields do not zoom on phones', 'Give inputs, selects and text areas at least 16 px text on phone boards (430 px or less), so iOS does not zoom.', 'Warning'),
         chk('sideways-scroll', 'No sideways page scroll', 'Keep phone boards (430 px or less) from scrolling sideways; use a marked horizontal scroller for wide strips.', 'Warning'),
         chk('wrapped-label', 'Short labels stay on one line', 'Keep 1 to 3 word badge, chip, pill, tab, and button labels on one line at 430 px or less.', 'Warning'),
         chk('tight-targets', 'Spacing between small touch targets', 'Keep controls at least 8 px apart on phones when either target is smaller than 44 px.', 'Warning'),
         chk('tiny-text', 'Readable text size on phones', 'Keep readable text at least 12 px on phone boards (430 px or less).', 'Note'),
         chk('covered-content', 'Fixed bars leave content reachable', 'Give scrollable content enough padding so text can scroll out from under fixed bars.', 'Warning'),
-        chk('input-zoom', 'Fields do not zoom on phones', 'Give inputs, selects and text areas at least 16 px text on phone boards (430 px or less), so iOS does not zoom.', 'Warning'),
       ] },
       { title: 'RTL checks', count: '2 checks', items: [
         chk('rtl-side', 'Logical sides in RTL', 'Use logical CSS properties and classes (inline-start/end, ms-/me-, ps-/pe-, text-start/end) on right-to-left boards.', 'Warning'),
