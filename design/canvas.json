@@ -2850,6 +2850,51 @@
           "section": "agent-composer"
         },
         {
+          "name": "CanvasComposerStopped",
+          "title": "Canvas composer: irsim stopped",
+          "x": 22574,
+          "y": 15159,
+          "width": 288,
+          "height": 260,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerLongName",
+          "title": "Canvas composer: long board name in the sidebar",
+          "x": 22942,
+          "y": 15159,
+          "width": 288,
+          "height": 220,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerPhoneScoped",
+          "title": "Canvas composer: phone, about a board",
+          "x": 23310,
+          "y": 15159,
+          "width": 390,
+          "height": 240,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerPhoneDark",
+          "title": "Canvas composer: phone, dark",
+          "x": 23780,
+          "y": 15159,
+          "width": 390,
+          "height": 240,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerNarrowOptions",
+          "title": "Canvas composer: variants in the sidebar",
+          "x": 24014,
+          "y": 13579,
+          "width": 288,
+          "height": 420,
+          "section": "agent-composer"
+        },
+        {
           "name": "CanvasAppMobileThreadLimit",
           "title": "Canvas app: mobile thread, usage limit",
           "x": -656,
@@ -3729,7 +3774,7 @@
           "x": -556,
           "y": 7877,
           "width": 1280,
-          "height": 1213,
+          "height": 1201,
           "section": "app-screens-stopped"
         }
       ]

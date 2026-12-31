@@ -5,7 +5,7 @@ import { ArrowUp } from 'lucide-react'
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
 import { PRESETS } from '../lib/variant-presets'
 import { Button, Textarea, cn } from '../ui'
-import { ChevronDown, ImagePlus, Sparkles } from '../ui/icons'
+import { ChevronDown, ImagePlus, SlidersHorizontal } from '../ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/components/ui/popover'
 import { ImageStrip } from './comments/image-strip'
 import { composerLimitText } from './comments/limit'
@@ -63,7 +63,9 @@ function OptionsMenu({
   onToggle,
   chosen,
   onChoose,
+  iconOnly,
 }: {
+  iconOnly: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   enabled: boolean
@@ -77,10 +79,18 @@ function OptionsMenu({
         <button
           type="button"
           aria-haspopup="menu"
+          aria-label="Options"
+          title="Options"
           className={cn(QUIET_BUTTON, open && 'bg-accent text-foreground')}
         >
-          Options
-          <ChevronDown size={14} aria-hidden="true" />
+          {iconOnly ? (
+            <SlidersHorizontal size={16} aria-hidden="true" />
+          ) : (
+            <>
+              Options
+              <ChevronDown size={14} aria-hidden="true" />
+            </>
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -144,9 +154,10 @@ function OptionsMenu({
 }
 
 /**
- * The prompt box that talks to the agent session: what the prompt is about, the prompt, then Attach
- * and Send. When `sessionPicker` is given (on the Pages list), it uses the two-part layout with
- * the scope chip, Attach, "Sends to", and Send below the text field (and "Sends to" on its own
+ * The prompt box that talks to the agent session: the prompt, then what it is about, Attach,
+ * Options and Send. `narrow` shows one name and icon buttons, and Send keeps its label while it
+ * generates variants. When `sessionPicker` is given (on the Pages list), it uses the two-part layout
+ * with the scope chip, Attach, "Sends to", and Send below the text field (and "Sends to" on its own
  * bottom row on narrow screens). `sessionNote` is off where a session row beside it says the same.
  */
 export const AgentComposer = memo(function AgentComposer({
@@ -158,6 +169,7 @@ export const AgentComposer = memo(function AgentComposer({
   focusSignal = 0,
   optionsSignal = 0,
   onSent,
+  onClearScope,
 }: {
   page: string
   scope: ComposerScope
@@ -168,6 +180,7 @@ export const AgentComposer = memo(function AgentComposer({
   focusSignal?: number
   optionsSignal?: number
   onSent?: (threadId: string | null) => void
+  onClearScope?: () => void
 }) {
   const { loaded, sessionId, sessions } = useSession()
   const limit = sessions.find((session) => session.id === sessionId)?.limit
@@ -289,11 +302,19 @@ export const AgentComposer = memo(function AgentComposer({
         onToggle={() => setVariants((now) => ({ ...now, on: !now.on }))}
         chosen={chosen}
         onChoose={(preset) => setVariants((now) => ({ ...now, chosen: togglePreset(now.chosen, preset) }))}
+        iconOnly={narrow}
       />
     ) : null
   const sendLabel = generating ? generateLabel(chosen.length) : 'Send'
   const noSession = loaded && sessionId === null
-  const attachWord = !(narrow && board !== null)
+  const sendWord = !narrow || generating
+  const removeContext =
+    onClearScope && names.kind !== 'page'
+      ? () => {
+          onClearScope()
+          field.current?.focus()
+        }
+      : undefined
   const attach = (
     <>
       {fileInput}
@@ -306,7 +327,7 @@ export const AgentComposer = memo(function AgentComposer({
         className={cn(QUIET_BUTTON, 'disabled:cursor-not-allowed disabled:opacity-50')}
       >
         <ImagePlus size={16} aria-hidden="true" />
-        {attachWord ? <span>Attach</span> : null}
+        {narrow && !inlinePicker ? null : <span>Attach</span>}
       </button>
     </>
   )
@@ -317,9 +338,13 @@ export const AgentComposer = memo(function AgentComposer({
       disabled={!ready}
       pending={pending}
       onClick={() => void submit()}
-      className="h-8 shrink-0 gap-1.5 rounded-sm ps-3 pe-2.5 text-[13px] font-medium pointer-coarse:h-11"
+      className={cn(
+        'h-8 shrink-0 gap-1.5 rounded-sm text-[13px] font-medium pointer-coarse:h-11',
+        sendWord || inlinePicker ? 'ps-3 pe-2.5' : 'w-8 px-0 pointer-coarse:w-11',
+        !inlinePicker && 'ms-auto',
+      )}
     >
-      <span>{sendLabel}</span>
+      {sendWord || inlinePicker ? <span>{sendLabel}</span> : null}
       <ArrowUp size={16} aria-hidden="true" className="size-4" />
     </Button>
   )
@@ -358,19 +383,23 @@ export const AgentComposer = memo(function AgentComposer({
           </>
         ) : (
           <>
-            <div className="flex min-h-8.5 min-w-0 items-center gap-1.5 rounded-t-[11px] border-b border-border bg-secondary px-2.5 py-[5px]">
-              <Sparkles size={14} aria-hidden="true" className="shrink-0" />
-              <span className="shrink-0 text-xs text-muted-foreground">Ask about</span>
-              <ScopeChip scope={names} />
-            </div>
             {textarea}
             {hasStrip ? <div className="flex flex-col gap-1.5 px-3 pt-1.5 pb-2">{strip}</div> : null}
-            <div className="flex flex-wrap items-center gap-1 px-1.5 pb-1.5">
+            <div className="flex flex-wrap items-center gap-2 px-1.5 pb-1.5">
+              <div
+                role="group"
+                aria-label={`Ask about ${names.names.join(', ')}`}
+                className="flex min-w-24 flex-[1_1_6rem] items-center gap-1.5"
+              >
+                <ScopeChip scope={names} max={narrow ? 1 : 2} large fill={narrow} onRemove={removeContext} />
+                {narrow ? null : (
+                  <span className="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
+                    {!noSession && scope.kind === 'none' ? SEND_HINT : null}
+                  </span>
+                )}
+              </div>
               {attach}
               {options}
-              <span className="me-1 min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
-                {!narrow && !noSession && scope.kind === 'none' ? SEND_HINT : null}
-              </span>
               {send}
             </div>
           </>

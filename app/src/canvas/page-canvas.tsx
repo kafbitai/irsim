@@ -1141,6 +1141,10 @@ export function PageCanvas({
       }),
     [manifest.title, selection.names, titles, selectedBoard, activeSection],
   )
+  const clearScope = useCallback(() => {
+    dispatch({ type: 'select', name: null })
+    setSelectedSection(null)
+  }, [])
   const scopeOf = (comment: Comment) =>
     comment.prompt &&
     promptNames(comment.prompt, {
@@ -1890,6 +1894,7 @@ export function PageCanvas({
                 narrow
                 focusSignal={askFocus}
                 optionsSignal={variantsOpen}
+                onClearScope={clearScope}
               />
             }
             commentsPanel={
@@ -1901,6 +1906,7 @@ export function PageCanvas({
                     scope={composerScope}
                     narrow
                     sessionNote={false}
+                    onClearScope={clearScope}
                     onSent={(id) => {
                       if (id) setActiveComment(id)
                     }}
