@@ -8,7 +8,7 @@ import { Badge, Button, IconButton, Textarea } from '../../ui'
 import { placeText, targetName } from '../../lib/place-text'
 import { viewLabel } from '../../lib/view-label'
 import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Smartphone, Tablet } from '../../ui/icons'
-import { History } from 'lucide-react'
+import { ChevronDown, History } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { copyPlainText } from '../clipboard'
 import type { ScopeNames } from '../composer-model'
@@ -91,6 +91,8 @@ type Props = {
   replyOps?: ReadonlyMap<string, OfflineOp> | undefined
   onRetryOp?: ((opId: string) => void) | undefined
   onDiscardOp?: ((opId: string) => void) | undefined
+  /** Presentation mode: `row` for compact thread list, `thread` for open thread with collapsible pinned request. */
+  variant?: 'card' | 'row' | 'thread' | undefined
 }
 
 /** One comment: where it points, what was said, the replies, and the actions its status allows. */
@@ -118,9 +120,11 @@ export function CommentCard({
   replyOps,
   onRetryOp,
   onDiscardOp,
+  variant = 'card',
 }: Props) {
   const serverDown = useServerDown()
   const [editing, setEditing] = useState(false)
+  const [requestOpen, setRequestOpen] = useState(true)
   const [draft, setDraft] = useState(comment.body)
   const [busy, setBusy] = useState(false)
   const [replyDraft, setReplyDraft] = useKept(`reply:${comment.id}`, '')
@@ -184,120 +188,132 @@ export function CommentCard({
     setEditing(false)
   }
 
-  return (
-    <li
-      id={`comment-${comment.id}`}
-      onClick={(event) => {
-        if (window.getSelection()?.toString()) return
-        if (!(event.target as Element).closest('button, a, input, textarea, select, [data-reply]')) {
-          onLocate(comment)
-        }
-      }}
-      className={`flex scroll-my-4 flex-col gap-2 rounded-lg border bg-card p-3 ${
-        offlineOp?.status === 'failed'
-          ? 'border-destructive'
-          : active
-            ? 'border-ring'
-            : 'border-border'
-      } ${comment.status === 'resolved' ? '[&>:not([data-unfaded])]:opacity-70' : ''}`}
+  const statusBadge = offlineOp ? (
+    <Badge
+      size="sm"
+      tone={
+        offlineOp.status === 'failed'
+          ? 'danger'
+          : offlineOp.status === 'sending'
+            ? 'info'
+            : 'warning'
+      }
     >
-      <div className="flex items-center gap-2">
+      {offlineOp.status === 'failed'
+        ? 'Could not send'
+        : offlineOp.status === 'sending'
+          ? 'Sending...'
+          : 'Not sent yet'}
+    </Badge>
+  ) : notSent ? (
+    <Badge size="sm" tone="danger" className="bg-destructive-tint">
+      Not sent
+    </Badge>
+  ) : (
+    <Badge
+      size="sm"
+      tone={status === 'delivered' || status === 'answered' ? 'success' : 'neutral'}
+    >
+      {STATUS[status]}
+    </Badge>
+  )
+
+  if (variant === 'row') {
+    const waitingQuestions = comment.replies.some((reply) => reply.questions?.status === 'waiting')
+    const rowBadge =
+      !offlineOp && !notSent && waitingQuestions ? (
+        <Badge size="sm" tone="info">
+          Waiting
+        </Badge>
+      ) : (
+        statusBadge
+      )
+    return (
+      <li id={`comment-${comment.id}`} className="scroll-my-4 border-b border-border last:border-b-0">
         <button
           type="button"
-          title={prompt ? undefined : placeTooltip}
-          onClick={() => onLocate(comment)}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={() => {
+            onOpen(comment.id)
+            onLocate(comment)
+          }}
+          className={`flex min-h-11 w-full cursor-pointer flex-col gap-1 border-0 bg-transparent px-4 py-3 text-start hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+            comment.status === 'resolved' ? 'opacity-70' : ''
+          }`}
         >
-          {prompt && scope ? (
-            <PromptPlace number={number} scope={scope} />
-          ) : (
-            <>
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
-                {number}
-              </span>
-              <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
-                {boardTitle || comment.board}
-              </span>
-            </>
+          <span className="flex w-full items-center gap-2">
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              {prompt && scope ? (
+                <PromptPlace number={number} scope={scope} />
+              ) : (
+                <>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
+                    {number}
+                  </span>
+                  <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                    {boardTitle || comment.board}
+                  </span>
+                </>
+              )}
+            </span>
+            {rowBadge}
+          </span>
+          {prompt ? null : (
+            <span dir="auto" className="truncate text-xs text-muted-foreground">
+              {elementLabel(comment)}
+            </span>
           )}
+          <span dir="auto" className="line-clamp-2 text-[13px] leading-[18px] text-foreground">
+            {comment.body}
+          </span>
         </button>
-        {offlineOp ? (
-          <Badge
-            size="sm"
-            tone={
-              offlineOp.status === 'failed'
-                ? 'danger'
-                : offlineOp.status === 'sending'
-                  ? 'info'
-                  : 'warning'
-            }
-          >
-            {offlineOp.status === 'failed'
-              ? 'Could not send'
-              : offlineOp.status === 'sending'
-                ? 'Sending...'
-                : 'Not sent yet'}
-          </Badge>
-        ) : notSent ? (
-          <Badge size="sm" tone="danger" className="bg-destructive-tint">
-            Not sent
-          </Badge>
-        ) : (
-          <Badge
-            size="sm"
-            tone={status === 'delivered' || status === 'answered' ? 'success' : 'neutral'}
-          >
-            {STATUS[status]}
-          </Badge>
-        )}
+      </li>
+    )
+  }
+
+  const isThread = variant === 'thread'
+  const showRequestBody = !isThread || requestOpen || editing
+
+  const requestBodyContent = !showRequestBody ? null : editing ? (
+    <div className="flex flex-col gap-2">
+      <Textarea
+        ref={focusOnMount}
+        aria-label="Comment"
+        dir="auto"
+        value={draft}
+        disabled={busy}
+        onChange={(event) => setDraft(event.target.value)}
+        onPaste={pasted.onPaste}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') cancelEdit()
+          else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void saveEdit()
+        }}
+        className="min-h-16 text-sm focus-visible:ring-0"
+      />
+      <ImageStrip
+        images={pasted.images}
+        uploading={pasted.uploading}
+        message={pasted.message}
+        onRemove={pasted.remove}
+      />
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" size="sm" onClick={cancelEdit}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          disabled={!draft.trim() || pasted.uploading > 0}
+          pending={busy}
+          onClick={saveEdit}
+        >
+          Save
+        </Button>
       </div>
-      {prompt ? null : (
-        <p dir="auto" title={placeTooltip} className="m-0 truncate text-xs text-muted-foreground">
-          {elementLabel(comment)}
-        </p>
-      )}
-      {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
-      {editing ? (
-        <div className="flex flex-col gap-2">
-          <Textarea
-            ref={focusOnMount}
-            aria-label="Comment"
-            dir="auto"
-            value={draft}
-            disabled={busy}
-            onChange={(event) => setDraft(event.target.value)}
-            onPaste={pasted.onPaste}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') cancelEdit()
-              else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void saveEdit()
-            }}
-            className="min-h-16 text-sm focus-visible:ring-0"
-          />
-          <ImageStrip
-            images={pasted.images}
-            uploading={pasted.uploading}
-            message={pasted.message}
-            onRemove={pasted.remove}
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={cancelEdit}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              disabled={!draft.trim() || pasted.uploading > 0}
-              pending={busy}
-              onClick={saveEdit}
-            >
-              Save
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <ClampedText text={comment.body} className="text-sm" />
-      )}
+    </div>
+  ) : (
+    <div>
+      <ClampedText text={comment.body} className="text-sm" />
       {!editing && comment.images.length > 0 ? (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
           {comment.images.slice(0, 4).map((id, index) => (
             <li key={id}>
               <a href={imageUrl(id)} target="_blank" rel="noreferrer">
@@ -311,6 +327,119 @@ export function CommentCard({
           ))}
         </ul>
       ) : null}
+    </div>
+  )
+
+  return (
+    <li
+      id={`comment-${comment.id}`}
+      onClick={(event) => {
+        if (window.getSelection()?.toString()) return
+        if (!(event.target as Element).closest('button, a, input, textarea, select, [data-reply]')) {
+          onLocate(comment)
+        }
+      }}
+      className={
+        isThread
+          ? 'flex flex-col gap-3'
+          : `flex scroll-my-4 flex-col gap-2 rounded-lg border bg-card p-3 ${
+              offlineOp?.status === 'failed'
+                ? 'border-destructive'
+                : active
+                  ? 'border-ring'
+                  : 'border-border'
+            } ${comment.status === 'resolved' ? '[&>:not([data-unfaded])]:opacity-70' : ''}`
+      }
+    >
+      {isThread ? (
+        <div
+          className={`flex flex-col gap-2 rounded-lg border bg-surface p-3 ${
+            offlineOp?.status === 'failed' ? 'border-destructive' : 'border-border'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              title={prompt ? undefined : placeTooltip}
+              onClick={() => onLocate(comment)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-start focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {prompt && scope ? (
+                <PromptPlace number={number} scope={scope} />
+              ) : (
+                <>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
+                    {number}
+                  </span>
+                  <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                    {boardTitle || comment.board}
+                  </span>
+                </>
+              )}
+            </button>
+            {statusBadge}
+            <button
+              type="button"
+              aria-expanded={requestOpen}
+              aria-label={requestOpen ? 'Collapse request' : 'Expand request'}
+              onClick={() => setRequestOpen((value) => !value)}
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
+            >
+              <ChevronDown
+                aria-hidden="true"
+                className={`size-4 transition-transform ${requestOpen ? '' : '-rotate-90'}`}
+              />
+            </button>
+          </div>
+          {!showRequestBody ? (
+            <p dir="auto" className="m-0 truncate text-xs text-muted-foreground">
+              {comment.body}
+            </p>
+          ) : (
+            <>
+              {prompt ? null : (
+                <p dir="auto" title={placeTooltip} className="m-0 truncate text-xs text-muted-foreground">
+                  {elementLabel(comment)}
+                </p>
+              )}
+              {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
+              {requestBodyContent}
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              title={prompt ? undefined : placeTooltip}
+              onClick={() => onLocate(comment)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {prompt && scope ? (
+                <PromptPlace number={number} scope={scope} />
+              ) : (
+                <>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
+                    {number}
+                  </span>
+                  <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                    {boardTitle || comment.board}
+                  </span>
+                </>
+              )}
+            </button>
+            {statusBadge}
+          </div>
+          {prompt ? null : (
+            <p dir="auto" title={placeTooltip} className="m-0 truncate text-xs text-muted-foreground">
+              {elementLabel(comment)}
+            </p>
+          )}
+          {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
+          {requestBodyContent}
+        </>
+      )}
       {prompt && !limit && !tryText && !wakeError && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">
           {comment.status === 'queued'

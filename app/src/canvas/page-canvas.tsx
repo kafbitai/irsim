@@ -43,6 +43,7 @@ import type { Comment, CommentView, PickedElement } from './comments/types'
 import { useBoardReloads } from './comments/use-board-reloads'
 import { useCommentMode } from './comments/use-comment-mode'
 import { useComments } from './comments/use-comments'
+import { SessionRow } from './comments/session-row'
 import { useSession, retrySession } from './comments/use-session'
 import { useEvents } from './comments/use-events'
 import { resolveBoardAgentState } from './agent-state'
@@ -309,7 +310,7 @@ export function PageCanvas({
   const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
   const [convertCandidates, setConvertCandidates] = useState<ConvertCandidate[]>([])
   const [, setContentWidthRev] = useState(0)
-  const { sessionId, sessions } = useSession()
+  const { loaded: sessionsLoaded, sessionId, sessions, pick: pickSession } = useSession()
   const convertProjectKey = `${manifest.projectKey ?? 'local'}:${manifest.id}`
   useEffect(() => {
     if (hasSeenConvertPrompt(convertProjectKey)) return
@@ -1947,16 +1948,31 @@ export function PageCanvas({
             commentsPanel={
               <ThreadPanel
                 embedded
+                layoutMode={layoutMode}
                 hideOfflineBanner={narrow}
                 commentOps={comments.commentOps}
                 replyOps={comments.replyOps}
                 onRetryOp={comments.retryOp}
                 onDiscardOp={comments.discardOp}
+                onBack={() => setActiveComment(null)}
                 composer={
                   <AgentComposer
                     page={manifest.id}
                     scope={composerScope}
                     narrow
+                    foldQueued={layoutMode === 'phone'}
+                    inlineSession={
+                      layoutMode === 'phone' ? (
+                        <SessionRow
+                          pill
+                          opens="up"
+                          sessions={sessions}
+                          loaded={sessionsLoaded}
+                          sessionId={sessionId}
+                          onPick={pickSession}
+                        />
+                      ) : undefined
+                    }
                     sessionNote={false}
                     comments={comments.comments}
                     scopeOf={scopeOf}
