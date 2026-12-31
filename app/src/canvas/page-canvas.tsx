@@ -152,7 +152,7 @@ import {
   useLayoutMode,
 } from './use-layout-mode'
 
-const VIEWPORT_STYLE = { backgroundColor: 'var(--surface)' } as const
+const VIEWPORT_STYLE = { backgroundColor: 'var(--canvas)' } as const
 
 const GRID_LAYER_STYLE = {
   backgroundImage:

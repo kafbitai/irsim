@@ -47,7 +47,7 @@ import { revealSelectedSections } from "./board-focus";
 type Point = { x: number; y: number };
 
 const row =
-  "block rounded-lg px-2 py-1.5 text-sm text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
+  "flex h-8 items-center rounded-md px-2 text-[13px] text-foreground hover:bg-control focus-visible:outline-2 focus-visible:outline-ring";
 
 const BoardRow = memo(function BoardRow({
   board,
@@ -84,7 +84,7 @@ const BoardRow = memo(function BoardRow({
         event.preventDefault();
         onMenu(board.name, { x: event.clientX, y: event.clientY });
       }}
-      className={`group flex items-center gap-1 rounded-lg hover:bg-accent ${selected ? "bg-secondary" : ""}`}
+      className={`group flex items-center gap-1 rounded-md hover:bg-control ${selected ? "bg-control" : ""}`}
     >
       <button
         type="button"
@@ -249,7 +249,9 @@ function PageRow({
             className={cn(
               row,
               "relative flex items-center gap-2",
-              page.id === pageId && "bg-secondary font-medium",
+              page.id === pageId
+                ? "bg-control font-medium text-foreground"
+                : "text-muted-foreground",
               item.dragging && "opacity-40",
             )}
           >
@@ -582,7 +584,7 @@ export const Sidebar = memo(function Sidebar({
     .sort(bySectionTitle);
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col gap-3 border-e border-border bg-card p-3">
+    <aside className="flex w-72 shrink-0 flex-col gap-3 border-e border-border bg-panel p-3">
       <PageNav pages={pages} pageId={pageId} />
       <Input
         ref={searchRef}
@@ -593,6 +595,7 @@ export const Sidebar = memo(function Sidebar({
         aria-label="Search boards"
         dir="ltr"
         lang="en"
+        className="h-8 rounded-md border-0 bg-control text-[13px] focus-visible:ring-2 focus-visible:ring-ring max-sm:h-11 max-sm:text-base"
       />
       <div
         role="tablist"
@@ -604,7 +607,7 @@ export const Sidebar = memo(function Sidebar({
           setFilter(next)
           tabRefs.current[next]?.focus()
         }}
-        className="flex items-center gap-0.5 rounded-[10px] border border-border p-0.5"
+        className="flex items-center gap-1 border-0 p-0"
       >
         {(
           [
@@ -625,9 +628,9 @@ export const Sidebar = memo(function Sidebar({
             aria-controls="boards-list"
             tabIndex={filter === value ? 0 : -1}
             onClick={() => setFilter(value)}
-            className={`inline-flex h-[26px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-2 text-xs focus-visible:outline-2 focus-visible:outline-ring ${
+            className={`inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border-0 px-2.5 text-[13px] focus-visible:outline-2 focus-visible:outline-ring ${
               filter === value
-                ? "bg-secondary font-semibold text-foreground"
+                ? "bg-control font-semibold text-foreground"
                 : "bg-transparent font-medium text-muted-foreground"
             }`}
           >

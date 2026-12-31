@@ -140,7 +140,7 @@ export function SessionRow({
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center gap-2.5 border border-border bg-card px-2.5 text-start ${compact ? 'rounded-lg py-[5px]' : 'rounded-[10px] py-2'}  text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`flex w-full items-center gap-2.5 border-0 bg-control px-2.5 text-start rounded-md ${compact ? 'py-[5px]' : 'py-2'} text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {current ? <AgentLogo agent={current.agent} /> : null}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

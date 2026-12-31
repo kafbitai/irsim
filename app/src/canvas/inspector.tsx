@@ -140,9 +140,9 @@ export function InspectorColumn({
   return (
     <aside
       aria-label={tab === 'comments' ? 'Threads' : 'Inspector'}
-      className="flex w-80 shrink-0 flex-col border-s border-border bg-card"
+      className="flex w-80 shrink-0 flex-col border-s border-border bg-panel"
     >
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <div
           role="tablist"
           aria-label="Right panel"
@@ -153,7 +153,7 @@ export function InspectorColumn({
             onTabChange?.(next)
             tabRefs.current[next]?.focus()
           }}
-          className="flex min-w-0 flex-1 items-center gap-0.5 rounded-[10px] border border-border p-0.5"
+          className="flex min-w-0 flex-1 items-center gap-1 border-0 p-0"
         >
           {tabs.map(([value, label, count]) => (
             <button
@@ -168,9 +168,9 @@ export function InspectorColumn({
               aria-controls={`right-drawer-panel-${value}`}
               tabIndex={tab === value ? 0 : -1}
               onClick={() => onTabChange?.(value)}
-              className={`inline-flex h-[26px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-2 text-xs focus-visible:outline-2 focus-visible:outline-ring ${
+              className={`inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border-0 px-2.5 text-[13px] focus-visible:outline-2 focus-visible:outline-ring ${
                 tab === value
-                  ? 'bg-secondary font-semibold text-foreground'
+                  ? 'bg-control font-semibold text-foreground'
                   : 'bg-transparent font-medium text-muted-foreground'
               }`}
             >

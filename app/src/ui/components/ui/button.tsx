@@ -4,21 +4,21 @@ import type * as React from 'react'
 import { cn } from '../../cn'
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border-0 bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90',
+          'bg-primary font-semibold text-primary-foreground hover:bg-primary/90',
         outline:
-          'border-border-strong bg-card text-foreground hover:bg-secondary aria-expanded:bg-secondary aria-expanded:text-foreground',
+          'bg-control text-foreground hover:bg-[color-mix(in_srgb,var(--control),var(--foreground)_6%)] aria-expanded:bg-control aria-expanded:text-foreground',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
+          'bg-control text-foreground hover:bg-[color-mix(in_srgb,var(--control),var(--foreground)_6%)] aria-expanded:bg-control aria-expanded:text-foreground',
         ghost:
-          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground ',
+          'hover:bg-control hover:text-foreground aria-expanded:bg-control aria-expanded:text-foreground ',
         subtle: 'bg-primary/5 text-primary hover:bg-primary/15 aria-expanded:bg-primary/15 ',
         destructive:
-          'border-destructive-solid bg-destructive-solid font-semibold text-destructive-foreground hover:bg-[color-mix(in_oklch,var(--destructive-solid),var(--foreground)_15%)] focus-visible:ring-destructive-solid',
+          'bg-destructive-solid font-semibold text-destructive-foreground hover:bg-[color-mix(in_oklch,var(--destructive-solid),var(--foreground)_15%)] focus-visible:ring-destructive-solid',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

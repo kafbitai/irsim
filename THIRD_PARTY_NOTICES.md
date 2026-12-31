@@ -25,3 +25,13 @@ Copyright Deque Systems, Inc.
 Full license text is distributed in `app/node_modules/axe-core/LICENSE` in this repository and `server/node_modules/axe-core/LICENSE` in release archives, or at https://www.mozilla.org/en-US/MPL/2.0/.
 Third-party notices for code bundled inside `axe-core` are in `LICENSE-3RD-PARTY.txt` next to `LICENSE`.
 Source code for version 4.14.1 is available at https://github.com/dequelabs/axe-core/tree/v4.14.1.
+
+## Geist
+
+The canvas app and its boards ship the [Geist](https://vercel.com/font) variable font (`app/public/fonts/Geist-Variable.woff2` and `design/shared/Geist-Variable.woff2`).
+
+SIL Open Font License, Version 1.1 (OFL-1.1)
+
+Copyright (c) 2023 Vercel, in collaboration with basement.studio
+
+Full license text is distributed at `app/public/fonts/Geist-LICENSE.txt` and `design/shared/Geist-LICENSE.txt` in this repository, and at `server/public/fonts/Geist-LICENSE.txt` in release archives.

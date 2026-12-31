@@ -45,7 +45,7 @@ export function ScopeChip({
       <span
         title={scope.names.join(', ')}
         className={cn(
-          'inline-flex min-w-0 items-center gap-1 rounded-md border border-border-strong bg-card ps-1.5 pe-2 text-xs font-medium text-foreground',
+          'inline-flex min-w-0 items-center gap-1 rounded-md border-0 bg-control ps-1.5 pe-2 text-xs font-medium text-foreground',
           large ? 'h-7 ps-2 pointer-coarse:h-11' : 'h-5.5',
           fill && 'flex-1',
           onRemove && 'pe-0.5',
