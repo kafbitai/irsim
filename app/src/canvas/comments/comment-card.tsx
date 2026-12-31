@@ -98,7 +98,7 @@ type Props = {
   onDiscardOp?: ((opId: string) => void) | undefined
   /** Presentation mode: `row` for compact thread list, `thread` for open thread with collapsible pinned request. */
   variant?: 'card' | 'row' | 'thread' | undefined
-  /** Active board editing reports from `/api/editing` and SSE (never guessed). */
+  /** Active board editing reports from the editing endpoint and SSE (never guessed). */
   editing?: EditingSnapshot | undefined
   /** Boards changed by the file watcher since the user last looked. */
   updatedBoards?: ReadonlySet<string> | undefined

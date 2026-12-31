@@ -39,7 +39,7 @@ type Props = {
   onBack?: (() => void) | undefined
   /** Current responsive layout mode (`phone` folds Resolved into the list and hides the separate session row). */
   layoutMode?: LayoutMode | undefined
-  /** Active board editing reports from `/api/editing` and SSE (never guessed). */
+  /** Active board editing reports from the editing endpoint and SSE (never guessed). */
   editing?: EditingSnapshot | undefined
   /** Boards changed by the file watcher since the user last looked. */
   updatedBoards?: ReadonlySet<string> | undefined
