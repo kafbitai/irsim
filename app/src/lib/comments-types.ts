@@ -62,7 +62,11 @@ export type Session = {
   /** Set while the agent is at its plan's usage limit. No limit means none is known. */
   limit?: SessionLimit
   tried?: SessionTry
+  wakeError?: WakeError | undefined
 }
+
+/** Why the last wake of a Codex session failed. A successful wake, a claim, a reply or a new limit clears it. */
+export type WakeError = { at: string; message: string }
 
 /**
  * The agent reached its usage limit at `at`. `comments` are the ones it took in the turn that

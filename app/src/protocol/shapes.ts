@@ -195,6 +195,7 @@ export const session = object(
     agent,
     limit: object({ at: text(), comments: list(text()) }, { resetsAt: text(), queued: count() }),
     tried: object({ by: oneOf('agent', 'prompt'), comments: list(text()) }),
+    wakeError: object({ at: text(), message: text() }),
   },
 )
 

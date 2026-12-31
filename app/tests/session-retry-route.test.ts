@@ -54,6 +54,18 @@ describe('session retry route', () => {
     expect(await triedBy()).toBe('prompt')
   })
 
+  it('tries Codex again from the failed wake note, when no limit is listed any more', async () => {
+    installCodex(1)
+    await limited(CODEX, 'codex')
+    await retry(CODEX)
+    expect((await listSessions())[0]?.wakeError).toBeDefined()
+
+    installCodex(0)
+    await retry(CODEX)
+    expect(readFileSync(log(), 'utf8').trim().split('\n')).toHaveLength(2)
+    expect((await listSessions())[0]?.wakeError).toBeUndefined()
+  })
+
   it('runs no codex for another harness, a session without a limit, or an id that is not a session id', async () => {
     installCodex(0)
     await limited('s1', 'claude-code')

@@ -16,6 +16,7 @@ import type {
   VariantRequest,
   VariantPick,
   VariantRequestEntry,
+  WakeError,
 } from './comments-types'
 import { dataDir } from './data-dir'
 import { boardFileName } from './board-file.mjs'
@@ -130,19 +131,14 @@ const newId = (prefix: 'c' | 'b' | 'a' | 'v' | 'p'): string =>
 
 const touched = (ids: string[]): void => emit({ event: 'comments', data: { ids } })
 
-/** Persisted failure from the last automatic Codex wake attempt after a usage limit reset. */
-export type WakeError = { at: string; message: string }
-
 /**
- * A session as stored: `pending` are the comments it took since its last finished turn, `wokenAt`
- * is when Codex got a wake that no claim has followed yet, and `wakeError` records the last failed
- * automatic wake attempt so a later UI change can show it without changing session payloads today.
+ * A session as stored: `pending` are the comments it took since its last finished turn, and
+ * `wokenAt` is when Codex got a wake that no claim has followed yet.
  */
 type StoredSession = Omit<Session, 'limit' | 'tried'> & {
   limit?: StoredLimit | undefined
   pending?: string[] | undefined
   wokenAt?: string | undefined
-  wakeError?: WakeError | undefined
 }
 
 /** How long an idle Codex stays listed. Its SessionEnd hook takes it off when it closes. */
@@ -165,7 +161,7 @@ export const listSessions = async (now = Date.now()): Promise<Session[]> => {
     comments.filter((comment) => comment.status === 'queued' && comment.sessionId === id).length
   return sessions
     .filter((session) => isLive(session, now))
-    .map(({ pending: _pending, wokenAt: _wokenAt, wakeError: _wakeError, limit, ...session }): Session => {
+    .map(({ pending: _pending, wokenAt: _wokenAt, limit, ...session }): Session => {
       if (!isLimitKnown(limit, now)) return session
       const { tried, ...rest } = limit
       return tried

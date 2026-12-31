@@ -223,7 +223,7 @@ describe('automatic Codex wake when usage limit resets', () => {
     expect(execFileMock).toHaveBeenCalledTimes(1)
   })
 
-  it('records wake failure without retrying in a loop and hides internal wakeError from listSessions', async () => {
+  it('records wake failure without retrying in a loop and lists it for the canvas', async () => {
     failCodex('codex: thread not found')
     const resetsAt = new Date(BASE + 2 * MINUTE).toISOString()
     await queueComment()
@@ -233,7 +233,7 @@ describe('automatic Codex wake when usage limit resets', () => {
     await advance(2 * MINUTE + RESET_GRACE_MS)
     expect(execFileMock).toHaveBeenCalledTimes(1)
     expect((await getWakeError(CODEX))?.message).toBe('codex: thread not found')
-    expect(Object.keys((await listSessions(nowMs))[0] ?? {})).not.toContain('wakeError')
+    expect((await listSessions(nowMs))[0]?.wakeError?.message).toBe('codex: thread not found')
 
     // No retry storm after waiting longer.
     await advance(30 * MINUTE)

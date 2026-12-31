@@ -1,6 +1,6 @@
 import type { Rect } from '../geometry'
 import type { AgentId } from '../../lib/agents'
-import type { CommentView, PromptScope, SessionLimit, SessionTry } from '../../lib/comments-types'
+import type { CommentView, PromptScope, SessionLimit, SessionTry, WakeError } from '../../lib/comments-types'
 
 export type { CommentView, PromptScope }
 
@@ -47,6 +47,7 @@ export type Session = {
   agent?: AgentId
   limit?: SessionLimit
   tried?: SessionTry | undefined
+  wakeError?: WakeError | undefined
 }
 
 export type PickedElement = {
