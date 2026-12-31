@@ -1949,6 +1949,16 @@ export function PageCanvas({
               <ThreadPanel
                 embedded
                 layoutMode={layoutMode}
+                editing={liveEditing.editing}
+                updatedBoards={liveEditing.updatedBoards}
+                now={liveEditing.now}
+                onOpenBoard={(name) => {
+                  const board = boards.find((item) => item.name === name)
+                  if (board) {
+                    dispatch({ type: 'select', name: board.name })
+                    clearBoardUpdated(board.name)
+                  }
+                }}
                 hideOfflineBanner={narrow}
                 commentOps={comments.commentOps}
                 replyOps={comments.replyOps}

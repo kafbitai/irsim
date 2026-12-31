@@ -1,5 +1,5 @@
 import { agentName, type AgentId } from '../lib/agents'
-import type { BoardEditing } from '../lib/editing-store'
+import type { BoardEditing, EditingSnapshot } from '../lib/editing-store'
 import { commentLimit, resetTime } from './comments/limit'
 import type { Comment, Session } from './comments/types'
 
@@ -51,6 +51,68 @@ export const commentNamesBoard = (comment: Comment, boardName: string): boolean 
   return Boolean(comment.prompt?.boards?.includes(boardName))
 }
 
+/** Boards explicitly named by a comment (its board or a composer prompt's boards). */
+export const boardsNamedByComment = (comment: Comment): string[] => {
+  const names: string[] = []
+  if (comment.board) names.push(comment.board)
+  for (const name of comment.prompt?.boards ?? []) {
+    if (name && !names.includes(name)) names.push(name)
+  }
+  return names
+}
+
+export type ThreadEditingState = {
+  board: string
+  agent: AgentId
+  extraCount: number
+  elapsed: string
+}
+
+/**
+ * Active editing state for a thread, derived strictly from explicit editing reports.
+ * Never guesses editing from a delivered comment alone.
+ */
+export function resolveThreadEditing({
+  comment,
+  editing,
+  serverDown = false,
+  now = Date.now(),
+}: {
+  comment: Comment
+  editing?: EditingSnapshot | undefined
+  serverDown?: boolean | undefined
+  now?: number | undefined
+}): ThreadEditingState | null {
+  if (serverDown || !editing || comment.status === 'resolved' || comment.status === 'draft') {
+    return null
+  }
+  const activeEntries: BoardEditing[] = []
+  for (const boardName of boardsNamedByComment(comment)) {
+    for (const entry of editing[boardName] ?? []) {
+      if (entry.expiresAt > now) activeEntries.push(entry)
+    }
+  }
+  if (activeEntries.length === 0) return null
+  activeEntries.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt))
+  const first = activeEntries[0]!
+  const sessionIds = new Set(activeEntries.map((entry) => entry.sessionId))
+  return {
+    board: first.board,
+    agent: first.agent,
+    extraCount: sessionIds.size - 1,
+    elapsed: formatElapsed(now - Date.parse(first.startedAt)),
+  }
+}
+
+/** Boards named by a comment that have been updated since the user last looked. */
+export function updatedBoardsForComment(
+  comment: Comment,
+  updatedBoards?: ReadonlySet<string> | undefined,
+): string[] {
+  if (!updatedBoards || updatedBoards.size === 0) return []
+  return boardsNamedByComment(comment).filter((name) => updatedBoards.has(name))
+}
+
 const agentForSession = (sessionId: string | null, sessions: readonly Session[]): AgentId =>
   sessions.find((session) => session.id === sessionId)?.agent ?? 'claude-code'
 
@@ -73,8 +135,8 @@ export function resolveBoardAgentState({
   updated?: boolean
   comments: readonly Comment[]
   sessions: readonly Session[]
-  serverDown?: boolean
-  now?: number
+  serverDown?: boolean | undefined
+  now?: number | undefined
 }): BoardAgentState | null {
   const boardComments = comments.filter(
     (comment) => comment.status !== 'resolved' && commentNamesBoard(comment, boardName),

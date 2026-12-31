@@ -3,13 +3,15 @@
 /* oxlint-disable next/no-img-element -- comment images come from the project, no optimiser */
 
 import { agentName } from '../../lib/agents'
+import type { EditingSnapshot } from '../../lib/editing-store'
 import { AgentLogo } from '../../ui/agent-logo'
 import { Badge, Button, IconButton, Textarea } from '../../ui'
 import { placeText, targetName } from '../../lib/place-text'
 import { viewLabel } from '../../lib/view-label'
-import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Smartphone, Tablet } from '../../ui/icons'
+import { DeleteIcon, EditIcon, ImagePlus, Monitor, RectangleHorizontal, ReplyIcon, Smartphone, Tablet } from '../../ui/icons'
 import { ChevronDown, History } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { resolveThreadEditing, updatedBoardsForComment } from '../agent-state'
 import { copyPlainText } from '../clipboard'
 import type { ScopeNames } from '../composer-model'
 import { useKept, useKeptRestored } from '../kept-drafts'
@@ -55,6 +57,9 @@ function ViewChip({ view, viewing }: { view: CommentView; viewing: boolean }) {
   )
 }
 
+const titleOfBoard = (name: string, boardTitle: string | undefined, commentBoard: string): string =>
+  name === commentBoard && boardTitle ? boardTitle : name
+
 const focusOnMount = (element: HTMLTextAreaElement | null) => element?.focus()
 
 type Props = {
@@ -93,6 +98,16 @@ type Props = {
   onDiscardOp?: ((opId: string) => void) | undefined
   /** Presentation mode: `row` for compact thread list, `thread` for open thread with collapsible pinned request. */
   variant?: 'card' | 'row' | 'thread' | undefined
+  /** Active board editing reports from the editing endpoint and SSE (never guessed). */
+  editing?: EditingSnapshot | undefined
+  /** Boards changed by the file watcher since the user last looked. */
+  updatedBoards?: ReadonlySet<string> | undefined
+  /** Current clock in ms for elapsed editing timers. */
+  now?: number | undefined
+  /** Focuses a board from the updated-boards card inside an open thread. */
+  onOpenBoard?: ((boardName: string) => void) | undefined
+  /** Enforce 44px minimum touch targets on tablet and phone. */
+  touchTargets?: boolean | undefined
 }
 
 /** One comment: where it points, what was said, the replies, and the actions its status allows. */
@@ -121,6 +136,11 @@ export function CommentCard({
   onRetryOp,
   onDiscardOp,
   variant = 'card',
+  editing: editingSnapshot,
+  updatedBoards,
+  now,
+  onOpenBoard,
+  touchTargets = false,
 }: Props) {
   const serverDown = useServerDown()
   const [editing, setEditing] = useState(false)
@@ -218,10 +238,29 @@ export function CommentCard({
     </Badge>
   )
 
+  const threadEditing = resolveThreadEditing({
+    comment,
+    editing: editingSnapshot,
+    serverDown,
+    now,
+  })
+  const commentUpdatedBoards = serverDown ? [] : updatedBoardsForComment(comment, updatedBoards)
+  const editingLabel = threadEditing
+    ? threadEditing.extraCount > 0
+      ? `${agentName(threadEditing.agent)} +${threadEditing.extraCount} editing`
+      : `${agentName(threadEditing.agent)} editing`
+    : null
+  const editingBoardTitle = threadEditing ? (titleOfBoard(threadEditing.board, boardTitle, comment.board)) : ''
+
   if (variant === 'row') {
     const waitingQuestions = comment.replies.some((reply) => reply.questions?.status === 'waiting')
     const rowBadge =
-      !offlineOp && !notSent && waitingQuestions ? (
+      !offlineOp && !notSent && threadEditing ? (
+        <span className="inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full bg-agent-tint px-2 text-[11px] font-semibold whitespace-nowrap text-agent tabular-nums">
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-agent" />
+          Editing · {threadEditing.elapsed}
+        </span>
+      ) : !offlineOp && !notSent && waitingQuestions ? (
         <Badge size="sm" tone="info">
           Waiting
         </Badge>
@@ -383,7 +422,9 @@ export function CommentCard({
               aria-expanded={requestOpen}
               aria-label={requestOpen ? 'Collapse request' : 'Expand request'}
               onClick={() => setRequestOpen((value) => !value)}
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
+              className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11 ${
+                touchTargets ? 'size-11' : 'size-7'
+              }`}
             >
               <ChevronDown
                 aria-hidden="true"
@@ -440,7 +481,23 @@ export function CommentCard({
           {requestBodyContent}
         </>
       )}
-      {prompt && !limit && !tryText && !wakeError && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
+      {isThread && threadEditing ? (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 border-b border-border px-0.5 py-2 text-xs"
+        >
+          <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-agent" />
+            <span className="truncate">
+              {editingLabel} {editingBoardTitle}
+            </span>
+          </span>
+          <span className="shrink-0 font-medium text-muted-foreground tabular-nums">
+            {threadEditing.elapsed}
+          </span>
+        </div>
+      ) : null}
+      {prompt && !limit && !tryText && !wakeError && !notSent && !threadEditing && comment.replies.length === 0 && comment.status !== 'resolved' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">
           {comment.status === 'queued'
             ? 'Waiting for the agent to receive it.'
@@ -454,7 +511,9 @@ export function CommentCard({
             type="button"
             disabled={busy}
             onClick={() => void run(() => retrySession(comment.sessionId ?? ''))}
-            className="mt-2 flex h-6 cursor-pointer items-center rounded-md border border-current px-2 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
+            className={`mt-2 flex cursor-pointer items-center rounded-md border border-current px-2.5 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50 pointer-coarse:min-h-11 ${
+              touchTargets ? 'min-h-11' : 'h-6'
+            }`}
           >
             Try now
           </button>
@@ -474,7 +533,9 @@ export function CommentCard({
             type="button"
             disabled={busy}
             onClick={() => void run(() => retrySession(comment.sessionId ?? ''))}
-            className="mt-0.5 flex h-6 cursor-pointer items-center self-start rounded-md border border-current px-2 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
+            className={`mt-0.5 flex cursor-pointer items-center self-start rounded-md border border-current px-2.5 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50 pointer-coarse:min-h-11 ${
+              touchTargets ? 'min-h-11' : 'h-6'
+            }`}
           >
             Try again
           </button>
@@ -646,6 +707,35 @@ export function CommentCard({
           })}
         </ul>
       ) : null}
+      {isThread && commentUpdatedBoards.length > 0 ? (
+        <section
+          aria-label="Updated boards"
+          className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface"
+        >
+          <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-foreground">
+            <span>Updated boards</span>
+          </div>
+          {commentUpdatedBoards.map((board) => (
+            <div
+              key={board}
+              className="flex items-center justify-between gap-2 border-t border-border px-3 py-2"
+            >
+              <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-foreground">
+                <RectangleHorizontal aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{titleOfBoard(board, boardTitle, comment.board)}</span>
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => (onOpenBoard ? onOpenBoard(board) : onLocate(comment))}
+                className={touchTargets ? 'min-h-11 px-3' : 'pointer-coarse:min-h-11'}
+              >
+                Open
+              </Button>
+            </div>
+          ))}
+        </section>
+      ) : null}
       {comment.status === 'draft' && !editing && offlineOp?.status !== 'failed' ? (
         <div className="flex items-center gap-1">
           {onSendOne ? (
@@ -698,7 +788,9 @@ export function CommentCard({
             setReplyClicked(true)
             onOpen(comment.id)
           }}
-          className="-mx-2 inline-flex h-7 cursor-pointer items-center gap-1.5 self-start rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
+          className={`-mx-2 inline-flex cursor-pointer items-center gap-1.5 self-start rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11 ${
+            touchTargets ? 'min-h-11' : 'h-7'
+          }`}
         >
           <ReplyIcon aria-hidden="true" className="size-3.5" />
           {comment.status === 'resolved' ? 'Reply to reopen' : 'Reply'}
