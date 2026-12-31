@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Update notice</title>
-<!-- Source: canvas/update-notice.tsx, canvas/use-update.ts. -->
+<!-- Source: canvas/update-notice.tsx, canvas/use-update.ts. Prop server: stopped turns the button off and says why. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -50,12 +50,13 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{hasAction}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; align-items: center; gap: 8px;">
-<button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-fg); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">{{action}}</button>
+<button type="button" aria-disabled="{{ariaOff}}" style="opacity: {{actionOpacity}}; height: 34px; padding: 0 12px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-fg); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">{{action}}</button>
 <sc-if value="{{hasNotes}}" hint-placeholder-val="{{true}}">
 <a href="#" style="font-size: 12px; color: var(--muted);">Release notes</a>
 </sc-if>
 </div>
 </sc-if>
+<sc-if value="{{showOffNote}}" hint-placeholder-val="{{false}}"><div role="status" style="font-size: 12px; color: var(--muted);">{{offNote}}</div></sc-if>
 <sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 12px; color: var(--muted);">{{hint}}</div>
 <div style="display: flex; align-items: center; gap: 8px;">
@@ -68,7 +69,7 @@ body{margin:0}
 <div style="flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted);">Canvas</div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"state":{"editor":"enum","default":"available","options":["available","restart","rebuild","updating","installing","restarting","failed","notback"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"copy":{"editor":"enum","default":"idle","options":["idle","copied","failed"]},"$preview":{"width":720,"height":560}}'>
+<script type="text/x-board" data-props='{"state":{"editor":"enum","default":"available","options":["available","restart","rebuild","updating","installing","restarting","failed","notback"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"copy":{"editor":"enum","default":"idle","options":["idle","copied","failed"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":720,"height":560}}'>
 class Component extends BoardLogic {
   renderVals() {
     const state = this.props.state
@@ -88,7 +89,13 @@ class Component extends BoardLogic {
       { title: 'Home', count: 1, bg: 'var(--secondary)', weight: 500 },
       { title: 'Components', count: 3, bg: 'transparent', weight: 400 },
     ]
+    const stopped = this.props.server === 'stopped'
     return {
+      stopped,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
+      actionOpacity: stopped ? 0.5 : 1,
+      showOffNote: stopped && (state === 'available' || state === 'restart' || state === 'rebuild'),
+      offNote: state === 'available' ? 'irsim is not answering. You can update when it runs again.' : 'irsim is not answering. Run irsim serve to start the new build.',
       ...copy,
       copyLabel: { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' }[this.props.copy] || 'Copy',
       themeClass: this.props.theme === 'dark' ? 'dark' : '',

@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import type { ComponentEntry, ComponentsOverview } from '../../lib/design-system'
@@ -39,6 +40,7 @@ function Detail({
   onCopy: () => void
 }) {
   const { usedBy, props } = component
+  const serverDown = useServerDown()
   return (
     <>
       <ComponentPreview component={component} padding={20} className="h-44" />
@@ -54,8 +56,8 @@ function Detail({
             <CopyIcon aria-hidden="true" />
             Copy import tag
           </Btn>
-          <Btn asChild className="flex-1">
-            <Link href={boardHref(component.pageId, component.frame)}>Open board</Link>
+          <Btn asChild className="flex-1 inert:opacity-50">
+            <Link href={boardHref(component.pageId, component.frame)} inert={serverDown}>Open board</Link>
           </Btn>
         </div>
         <section>

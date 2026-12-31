@@ -325,6 +325,7 @@ function ImportsList({
   onFocusBoard: (name: string) => void
 }) {
   const [expanded, setExpanded] = useState(false)
+  const serverDown = useServerDown()
   const hidden = imports.length - IMPORTS_COLLAPSED
   const shown = expanded || hidden <= 0 ? imports : imports.slice(0, IMPORTS_COLLAPSED)
   return (
@@ -344,7 +345,8 @@ function ImportsList({
                 </button>
               ) : owner ? (
                 <Link
-                  className={link}
+                  className={`${link} inert:opacity-50`}
+                  inert={serverDown}
                   href={`/p/${encodeURIComponent(owner)}?board=${encodeURIComponent(name)}`}
                 >
                   {name}
@@ -412,6 +414,7 @@ export function Inspector({
 }) {
   const [copied, setCopied] = useState(false)
   const [details, setDetails] = useState(false)
+  const serverDown = useServerDown()
   const [, bumpScroll] = useState(0)
   const path = `design/${board.file ?? `${board.name}.html`}`
   const imports = board.closure.filter((name) => name !== board.name)
@@ -569,8 +572,8 @@ export function Inspector({
         ) : null}
       </section>
       <VariantsBox board={board} page={pageId} />
-      <Button asChild variant="secondary" size="sm">
-        <Link href={playHref(pageId, board.name, 'full')}>
+      <Button asChild variant="secondary" size="sm" className="inert:opacity-50">
+        <Link href={playHref(pageId, board.name, 'full')} inert={serverDown}>
           <Play className="size-3.5 fill-current" />
           Play
         </Link>

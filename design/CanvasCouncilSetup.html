@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Council setup: full climb</title>
-<!-- Source: canvas/council/council-setup.tsx. Props mode, menu, state, size and rules. Prop rules: off (default) or on (shows the project rules section from design/rules.json). -->
+<!-- Source: canvas/council/council-setup.tsx. Props mode, menu, state, size and rules. Prop rules: off (default) or on (shows the project rules section from design/rules.json). Prop server: stopped shows the strip and turns off Start, Cancel and Close. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -38,6 +38,8 @@ body{margin:0}
 .su-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;margin:0;padding:0 14px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);color:var(--foreground);font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none}
 .su .su-main{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600}
 .su .su-off{opacity:0.5;pointer-events:none}
+.is-off .su{height:calc(100vh - 48px)}
+.is-off .su-dlg{max-height:calc(100vh - 80px)}
 .su-mode{display:flex;flex-direction:column;gap:4px;flex:1;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:transparent;text-align:left}
 .su-mode[aria-pressed="true"]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
 .su-crit{display:flex;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;line-height:20px}
@@ -72,9 +74,11 @@ body{margin:0}
 .su-phone .su-foot{flex-wrap:wrap;padding:12px}
 .su-phone .su-foot>span{flex:1 0 100% !important}
 .su-phone .su-foot .su-btn{flex:1}
+.is-off .su-foot a,.is-off .su-foot button{opacity:.5}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}} {{offClass}}">
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" hint-size="100%,48px"></import></sc-if>
 <div class="{{rootClass}}">
 <div class="su-dlg" role="dialog" aria-label="Set up a council">
 <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;padding:{{headPad}}"><h1 style="flex:1;margin:0;font-size:18px;line-height:26px;font-weight:600">Council for Team</h1><a class="su-icon" href="CanvasApp.html" aria-label="Close" style="color:var(--foreground)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a></div>
@@ -119,12 +123,12 @@ body{margin:0}
 <sc-if value="{{sameAgent}}"><p style="margin:0;padding:10px 12px;border-radius:10px;background:var(--warning);color:var(--warning-foreground);font-size:13px;line-height:20px">Claude Code has a seat and makes the changes too. Give the seat another model, so no model judges its own work.</p></sc-if></section>
 <section class="su-sec"><h2 class="su-h">Rounds</h2><p class="su-m">The most rounds to try. It pauses after 2 rounds in a row that keep nothing.</p><button type="button" class="su-sel" aria-haspopup="listbox" aria-label="Rounds" style="width:120px"><span>4</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button></section></sc-if>
 </div>
-<div class="su-foot"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px"><span style="font-size:13px;font-weight:600">{{cost}}</span><span class="su-m">{{costText}}</span></span><a class="su-btn" href="CanvasApp.html">Cancel</a><a class="{{startClass}}" aria-disabled="{{blockedText}}" href="CanvasCouncil.html">{{startLabel}}</a></div>
+<div class="su-foot"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px"><span style="font-size:13px;font-weight:600">{{cost}}</span><span class="su-m">{{costText}}</span></span><a aria-disabled="{{ariaOff}}" class="su-btn" href="CanvasApp.html">Cancel</a><a class="{{startClass}}" aria-disabled="{{blockedText}}" href="CanvasCouncil.html">{{startLabel}}</a></div>
 </div>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked","same"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"rules":{"editor":"enum","default":"off","options":["off","on"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"climb","options":["review","climb"]},"menu":{"editor":"enum","default":"0","options":["0","1","2","3"]},"state":{"editor":"enum","default":"ready","options":["ready","blocked","same"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"rules":{"editor":"enum","default":"off","options":["off","on"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":1440,"height":900}}'>
 const AGENTS = {
   codex: { label: 'Codex', model: 'Model set in Codex', effort: 'High', note: 'Installed' },
   opencode: { label: 'OpenCode', model: 'Model set in OpenCode', effort: 'Set by the model', noEffort: true, note: 'Installed. Effort is part of the model name' },
@@ -145,7 +149,11 @@ class Component extends BoardLogic {
     const climb = mode === 'climb'
     const blocked = state === 'blocked'
     const count = seats.length
+    const stopped = this.props.server === 'stopped'
     return {
+      stopped,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
+      offClass: stopped ? 'is-off' : '',
       themeClass: theme === 'dark' ? 'dark' : '',
       theme,
       rootClass: phone ? 'su su-phone' : 'su',
@@ -153,7 +161,7 @@ class Component extends BoardLogic {
       blocked,
       few: 'true',
       blockedWhy: 'Install and sign in to Codex, OpenCode, Pi or Command Code on this machine, then open this page again.',
-      blockedText: blocked ? 'true' : 'false',
+      blockedText: blocked || stopped ? 'true' : 'false',
       climb,
       sameAgent: state === 'same',
       hasSeats: true,

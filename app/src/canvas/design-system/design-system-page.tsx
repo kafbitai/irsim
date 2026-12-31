@@ -1,5 +1,8 @@
 'use client'
 
+import { OfflineNote } from '../offline-note'
+import { ServerStrip } from '../server-strip'
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
@@ -78,6 +81,7 @@ export function DesignSystemPage() {
   const searchParams = useSearchParams()
   const initialTab = searchParams.get('tab')
   const session = useSession()
+  const serverDown = useServerDown()
   const components = useResource<ComponentsOverview>(localUrl('/design-system/components'))
   const duplicates = useResource<DuplicatesOverview>(localUrl('/design-system/duplicates'))
   const rules = useResource<RulesData>(localUrl('/design-system/rules'))
@@ -340,6 +344,7 @@ export function DesignSystemPage() {
 
   return (
     <Shell>
+      <ServerStrip />
       <main
         ref={keepFocus}
         className={cn(
@@ -350,8 +355,9 @@ export function DesignSystemPage() {
         <div className="mb-5 flex items-center gap-3 max-sm:mb-3 max-sm:flex-wrap max-sm:gap-2">
           <Link
             href="/"
+            inert={serverDown}
             aria-label="Back to pages"
-            className="-ms-2 inline-flex size-8.5 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+            className="inert:opacity-50 -ms-2 inline-flex size-8.5 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
           >
             <ArrowLeft aria-hidden="true" className="size-4.5" />
           </Link>
@@ -367,7 +373,7 @@ export function DesignSystemPage() {
               onPick={session.pick}
             />
           </div>
-          <Btn onClick={() => setSettingsOpen(true)}>Settings</Btn>
+          <Btn disabled={serverDown} onClick={() => setSettingsOpen(true)}>Settings</Btn>
         </div>
 
         <div
@@ -401,7 +407,9 @@ export function DesignSystemPage() {
           ))}
         </div>
 
+        <OfflineNote className="mt-3">irsim is not answering. This page is read only until it does.</OfflineNote>
         <div id="design-system-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          <fieldset disabled={serverDown} className="contents">
           {tab === 'components' ? (
             <Loaded what="components" resource={components}>
               {(data) => (
@@ -490,9 +498,11 @@ export function DesignSystemPage() {
               )}
             </Loaded>
           ) : null}
+          </fieldset>
         </div>
       </main>
 
+      <fieldset disabled={serverDown} className="contents">
       {open?.kind === 'new-component' ? (
         <NewComponentDialog
           sections={components.data?.sections ?? []}
@@ -542,6 +552,7 @@ export function DesignSystemPage() {
           onInstall={() => void installSkill(open.skill.name)}
         />
       ) : null}
+      </fieldset>
       {message ? <MessageBar message={message} onClose={clearMessage} /> : null}
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </Shell>

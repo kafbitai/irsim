@@ -54,6 +54,24 @@ export type MenuItem = {
   children?: MenuItem[]
 }
 
+/** Items that read or write on the server. The others only copy a name, move the camera or select. */
+const NEEDS_SERVER: ReadonlySet<MenuItemId> = new Set<MenuItemId>([
+  'ask-agent', 'reorganize', 'choose-icon', 'arrange', 'arrange-as', 'arrange-page', 'rename-page', 'change-icon',
+  'comment', 'changes', 'compare-boards', 'variants', 'council', 'create-section', 'create-sub-section',
+  'remove-from-section', 'rename-section', 'delete-section', 'copy-png', 'copy-screen', 'copy-full', 'copy-html',
+  'save-image', 'save-screen', 'save-full',
+])
+
+/** The menu while the server does not answer: each item that needs it is off, with its submenu left open. */
+export const offlineGroups = (groups: MenuItem[][]): MenuItem[][] =>
+  groups.map((group) =>
+    group.map((item) => ({
+      ...item,
+      ...(NEEDS_SERVER.has(item.id) ? { disabled: true, busy: false } : {}),
+      ...(item.children ? { children: offlineGroups([item.children])[0] ?? [] } : {}),
+    })),
+  )
+
 export function canvasMenuGroups(input: {
   connected: boolean
   sidebarShown: boolean

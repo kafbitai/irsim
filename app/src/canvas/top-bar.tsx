@@ -226,7 +226,9 @@ export const TopBar = memo(function TopBar({
               ) : null}
             </span>
             <span className="border-t border-border pt-2.5 text-xs leading-[18px] text-muted-foreground">
-              {currentSession
+              {serverDown
+                ? 'irsim is not answering, so nothing can be sent.'
+                : currentSession
                 ? `They go to ${agentName(currentSession.agent)}, in the session "${currentSession.title}".`
                 : 'No agent session listening.'}
             </span>

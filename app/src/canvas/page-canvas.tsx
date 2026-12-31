@@ -1835,7 +1835,7 @@ export function PageCanvas({
             <Toast
               message={toast?.message ?? null}
               tone={toast?.tone ?? 'error'}
-              onUndo={entry ? () => void edit.undo(entry).then(report) : undefined}
+              onUndo={entry && !serverDown ? () => void edit.undo(entry).then(report) : undefined}
               raised={layoutMode === 'phone'}
             />
           )

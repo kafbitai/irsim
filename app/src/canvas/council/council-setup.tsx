@@ -1,5 +1,7 @@
 'use client'
 
+import { ServerStrip } from '../server-strip'
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { type Council, CRITERIA, type Criterion, MAX_CRITERIA, MAX_ROUNDS, MAX_SEATS, MIN_CRITERIA, type SeatSetup } from '../../lib/council/council-types'
@@ -102,6 +104,7 @@ export function CouncilSetup({
   const judgesItself = climb && session !== undefined && seats.some(({ value }) => value.agent === builder && !value.model)
   const [state, setState] = useState<'ready' | 'starting'>('ready')
   const [error, setError] = useState<string | null>(null)
+  const serverDown = useServerDown()
   const blocked = installed.length === 0
   const names = criteria.map(({ value }) => value.name.trim())
   const complete = criteria.every(({ value }) => value.name.trim() && value.text.trim()) && new Set(names).size === names.length
@@ -129,13 +132,15 @@ export function CouncilSetup({
   }
 
   return (
-    <main className="flex min-h-dvh items-stretch justify-center bg-shell lg:h-dvh lg:items-center">
-      <div className="flex w-full flex-col bg-card text-sm lg:max-h-[calc(100dvh-32px)] lg:w-[760px] lg:rounded-2xl lg:border lg:border-border lg:shadow-[0_14px_36px_rgba(20,22,26,0.14)]">
+    <main className="flex min-h-dvh flex-col bg-shell lg:h-dvh">
+      <ServerStrip />
+      <div className="flex flex-1 items-stretch justify-center lg:min-h-0 lg:items-center">
+      <div className="flex w-full flex-col bg-card text-sm lg:max-h-[calc(100%-32px)] lg:w-[760px] lg:rounded-2xl lg:border lg:border-border lg:shadow-[0_14px_36px_rgba(20,22,26,0.14)]">
         <div className="flex shrink-0 items-center gap-3 py-2.5 ps-3 pe-2 lg:ps-6 lg:pe-4 lg:pt-[18px] lg:pb-3.5">
           <h1 dir="auto" className="m-0 min-w-0 flex-1 truncate text-lg leading-[26px] font-semibold">
             Council for {title}
           </h1>
-          <Link href={backHref} aria-label="Close" className={ICON_BUTTON}>
+          <Link href={backHref} inert={serverDown} aria-label="Close" className={cn(ICON_BUTTON, 'inert:opacity-50')}>
             <X aria-hidden="true" className="size-4" />
           </Link>
         </div>
@@ -335,6 +340,7 @@ export function CouncilSetup({
                 </span>
                 <Link
                   href="/design-system?tab=rules"
+                  inert={serverDown}
                   className="inline-flex min-h-6 items-center text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Manage rules
@@ -413,13 +419,14 @@ export function CouncilSetup({
                   ? `${seats.length * 2} for the baseline, then ${seats.length * 2} each round. Retries are extra`
                   : 'One for each seat, from the plan of its agent'}</span>
           </span>
-          <Link href={backHref} className={cn(actionClass(), 'max-lg:flex-1')}>
+          <Link href={backHref} inert={serverDown} className={cn(actionClass(), 'max-lg:flex-1 inert:opacity-50')}>
             Cancel
           </Link>
-          <Action main className="max-lg:flex-1" disabled={seats.length === 0 || (climb && !session) || !complete || state === 'starting'} onClick={() => void start()}>
+          <Action main className="max-lg:flex-1" disabled={serverDown || seats.length === 0 || (climb && !session) || !complete || state === 'starting'} onClick={() => void start()}>
             {state === 'starting' ? 'Starting' : climb ? 'Start climb' : 'Start review'}
           </Action>
         </div>
+      </div>
       </div>
     </main>
   )

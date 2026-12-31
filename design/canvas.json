@@ -3176,7 +3176,7 @@
         {
           "name": "CanvasBrowserNotice",
           "title": "No browser notice",
-          "x": -428,
+          "x": 932,
           "y": 7925,
           "width": 960,
           "height": 69,
@@ -3185,7 +3185,7 @@
         {
           "name": "CanvasBrowserNoticeOverride",
           "title": "No browser notice: bad IRSIM_BROWSER",
-          "x": 612,
+          "x": 1972,
           "y": 7925,
           "width": 960,
           "height": 89,
@@ -3194,7 +3194,7 @@
         {
           "name": "CanvasBrowserNoticePhone",
           "title": "No browser notice: phone",
-          "x": 1652,
+          "x": 3012,
           "y": 7925,
           "width": 390,
           "height": 169,
@@ -3203,7 +3203,7 @@
         {
           "name": "CanvasAppNoBrowser",
           "title": "No browser, canvas",
-          "x": -428,
+          "x": 932,
           "y": 8161,
           "width": 1440,
           "height": 948,
@@ -3212,7 +3212,7 @@
         {
           "name": "CanvasAppNoBrowserDark",
           "title": "No browser, canvas, dark",
-          "x": -428,
+          "x": 932,
           "y": 9189,
           "width": 1440,
           "height": 948,
@@ -3221,7 +3221,7 @@
         {
           "name": "CanvasPagesNoBrowser",
           "title": "No browser, pages list",
-          "x": 1092,
+          "x": 2452,
           "y": 9189,
           "width": 960,
           "height": 628,
@@ -3230,7 +3230,7 @@
         {
           "name": "CanvasAppMobileNoBrowser",
           "title": "No browser, phone",
-          "x": -428,
+          "x": 932,
           "y": 10217,
           "width": 390,
           "height": 844,
@@ -3650,6 +3650,87 @@
           "height": 1520,
           "section": "design-system-states",
           "cluster": "Rules"
+        },
+        {
+          "name": "CanvasFrameFailedStopped",
+          "title": "irsim is not answering, failed thumbnail",
+          "x": -3116,
+          "y": 8005,
+          "width": 400,
+          "height": 308,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasInspectorStopped",
+          "title": "irsim is not answering, approval",
+          "x": -2636,
+          "y": 8005,
+          "width": 288,
+          "height": 820,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasCommentFormStopped",
+          "title": "irsim is not answering, comment form",
+          "x": -3116,
+          "y": 8393,
+          "width": 368,
+          "height": 420,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasContextMenuStopped",
+          "title": "irsim is not answering, frame menu",
+          "x": -1596,
+          "y": 10857,
+          "width": 240,
+          "height": 420,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasSearchStopped",
+          "title": "irsim is not answering, search",
+          "x": -1276,
+          "y": 10857,
+          "width": 640,
+          "height": 520,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasThreadStopped",
+          "title": "irsim is not answering, threads",
+          "x": -3116,
+          "y": 10913,
+          "width": 360,
+          "height": 820,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasCompareStopped",
+          "title": "irsim is not answering, compare",
+          "x": -3116,
+          "y": 11813,
+          "width": 1440,
+          "height": 900,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasChangesStopped",
+          "title": "irsim is not answering, changes",
+          "x": -1596,
+          "y": 11813,
+          "width": 1440,
+          "height": 900,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasDesignSystemStopped",
+          "title": "irsim is not answering, design system",
+          "x": -556,
+          "y": 7877,
+          "width": 1280,
+          "height": 1201,
+          "section": "app-screens-stopped"
         }
       ]
     },
@@ -3671,6 +3752,10 @@
           "id": "update-and-settings-settings-dialog",
           "title": "Settings dialog",
           "parent": "update-and-settings"
+        },
+        {
+          "id": "server-stopped",
+          "title": "irsim is not answering"
         }
       ],
       "boards": [
@@ -3808,6 +3893,24 @@
           "width": 600,
           "height": 840,
           "section": "update-and-settings-settings-dialog"
+        },
+        {
+          "name": "UpdateNoticeStopped",
+          "title": "irsim is not answering, update notice",
+          "x": -64,
+          "y": 2240,
+          "width": 720,
+          "height": 560,
+          "section": "server-stopped"
+        },
+        {
+          "name": "CanvasSettingsStopped",
+          "title": "irsim is not answering, settings",
+          "x": -64,
+          "y": 2880,
+          "width": 600,
+          "height": 840,
+          "section": "server-stopped"
         }
       ]
     },
@@ -4098,6 +4201,10 @@
         {
           "id": "parts",
           "title": "Parts"
+        },
+        {
+          "id": "server-stopped",
+          "title": "irsim is not answering"
         }
       ],
       "boards": [
@@ -4793,6 +4900,24 @@
           "width": 1440,
           "height": 1120,
           "section": "council-setup"
+        },
+        {
+          "name": "CanvasCouncilServerStopped",
+          "title": "irsim is not answering, council",
+          "x": -3296,
+          "y": 11340,
+          "width": 1440,
+          "height": 900,
+          "section": "server-stopped"
+        },
+        {
+          "name": "CanvasCouncilSetupServerStopped",
+          "title": "irsim is not answering, council setup",
+          "x": -1776,
+          "y": 11340,
+          "width": 1440,
+          "height": 948,
+          "section": "server-stopped"
         }
       ]
     },

@@ -25,7 +25,7 @@ export type SearchData = { boards: SearchBoard[]; sections: SearchSection[]; pag
 export type SearchAction = { id: string; label: string; hint?: string; run: () => void }
 
 type Kind = 'board' | 'component' | 'section' | 'page' | 'action'
-type Row = { kind: Kind; key: string; title: string; sub: string; meta: string; open: (play: boolean) => void }
+type Row = { kind: Kind; key: string; page?: string; title: string; sub: string; meta: string; open: (play: boolean) => void }
 type Group = { label: string; rows: Row[] }
 type Recent = { kind: Kind; key: string }
 
@@ -86,6 +86,7 @@ const boardRow = (board: SearchBoard, kind: 'board' | 'component', handlers: Han
   title: board.title,
   sub: board.name,
   meta: kind === 'component' ? `used by ${board.usedBy}` : board.pageTitle,
+  page: board.page,
   open: (play) => handlers.onOpenBoard(board, play ? { play: true } : undefined),
 })
 
@@ -175,8 +176,13 @@ export const searchGroups = (query: string, data: SearchData | null, handlers: H
 
 const SKELETON = ['46%', '32%', '54%', '38%']
 
+/** While the server does not answer, only a board of this page and an action of the browser can open. */
+const worksOffline = (row: Row, pageId: string) =>
+  row.kind === 'action' ? row.key === 'toggle-theme' || row.key === 'settings' : row.page === pageId
+
 export type SearchDialogProps = {
   open: boolean
+  offline?: boolean
   onOpenChange: (open: boolean) => void
   pageId: string
   actions: SearchAction[]
@@ -199,6 +205,8 @@ function SearchPanel({
   onOpenPage,
   data,
   onData,
+  pageId,
+  offline = false,
 }: SearchDialogProps & { data: SearchData | null; onData: (data: SearchData) => void }) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -243,8 +251,10 @@ function SearchPanel({
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [current, query])
 
+  const blocked = (row: Row) => offline && !worksOffline(row, pageId)
+
   const choose = (row: Row | undefined, play: boolean) => {
-    if (!row) return
+    if (!row || blocked(row) || (offline && play)) return
     writeRecent({ kind: row.kind, key: row.key })
     onOpenChange(false)
     row.open(play)
@@ -333,6 +343,11 @@ function SearchPanel({
             {phone ? 'Close' : 'Esc'}
           </button>
         </div>
+        {offline ? (
+          <p role="status" className="m-0 border-b border-border px-4 py-2 text-xs text-muted-foreground">
+            irsim is not answering. Only boards on this page and local actions open.
+          </p>
+        ) : null}
         <div ref={listRef} id="search-results" role="listbox" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1">
           {status === 'failed' ? (
             <div role="alert" className="my-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-border bg-destructive-tint p-3">
@@ -378,11 +393,13 @@ function SearchPanel({
                     id={`search-row-${position}`}
                     role="option"
                     aria-selected={position === current}
+                    aria-disabled={blocked(row) || undefined}
                     onMouseMove={() => setActive(position)}
                     onClick={(event) => choose(row, event.shiftKey && (row.kind === 'board' || row.kind === 'component'))}
                     className={cn(
                       'flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-[10px] px-2',
                       position === current && 'bg-secondary',
+                      blocked(row) && 'cursor-not-allowed opacity-50',
                     )}
                   >
                     <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground">

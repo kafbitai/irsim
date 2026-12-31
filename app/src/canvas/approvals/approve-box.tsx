@@ -1,5 +1,7 @@
 'use client'
 
+import { OfflineNote } from '../offline-note'
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { Badge, Button, Textarea } from '../../ui'
 import { Check } from '../../ui/icons'
@@ -32,6 +34,7 @@ export function ApproveBox({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
+  const serverDown = useServerDown()
 
   const approve = async () => {
     if (!sessionId) return
@@ -60,7 +63,8 @@ export function ApproveBox({
           <span className="inline-flex items-center gap-2">
             <Link
               href={changesHref}
-              className="text-xs font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring"
+              inert={serverDown}
+              className="text-xs font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring inert:opacity-50"
             >
               Show changes
             </Link>
@@ -85,12 +89,13 @@ export function ApproveBox({
       <Button
         size="sm"
         icon={<Check className="size-4" />}
-        disabled={!sessionId}
+        disabled={!sessionId || serverDown}
         pending={pending}
         onClick={() => void approve()}
       >
         Approve and build
       </Button>
+      <OfflineNote>irsim is not answering, so the board cannot be approved.</OfflineNote>
       {approval?.status === 'queued' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">
           Waiting for the agent to receive it.

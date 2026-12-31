@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from './use-server-status'
 import { useRef, useState } from 'react'
 import { Button, cn, Input } from '../ui'
 import { Columns3, Grid3x3, Rows3, WrapText } from '../ui/icons'
@@ -56,6 +57,7 @@ function ArrangePanel({
   onClose: () => void
   onArrange: (request: TidyRequest) => void
 }) {
+  const serverDown = useServerDown()
   const defaults = gridDefaults(count)
   const [mode, setMode] = useState<TidyMode>(initialMode)
   const [gap, setGap] = useState(String(initialGap))
@@ -144,7 +146,7 @@ function ArrangePanel({
           <Button variant="secondary" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="sm" onClick={apply}>
+          <Button size="sm" onClick={apply} disabled={serverDown}>
             Arrange
           </Button>
         </footer>

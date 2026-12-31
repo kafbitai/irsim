@@ -1,5 +1,7 @@
 'use client'
 
+import { OfflineNote } from '../offline-note'
+import { useServerDown } from '../use-server-status'
 import { placeText } from '../../lib/place-text'
 import { Button, IconButton, Textarea } from '../../ui'
 import { Check, LayoutGrid, X } from 'lucide-react'
@@ -60,10 +62,11 @@ export function CommentForm({
   const pasted = usePastedImages([], keepAs)
   const [autoSend, setAutoSend] = useAutoSend()
   const sessionId = session?.sessionId ?? null
+  const serverDown = useServerDown()
   const sending = autoSend && sessionId !== null
   const text = body.trim()
   const generating = variants && onGenerate !== undefined
-  const ready = text !== '' && pasted.uploading === 0 && (!generating || canGenerate)
+  const ready = !serverDown && text !== '' && pasted.uploading === 0 && (!generating || canGenerate)
   const saveLabel = generating
     ? `Generate ${count}`
     : sending
@@ -128,7 +131,12 @@ export function CommentForm({
     </>
   )
 
-  const failure = error ? <p className="m-0 text-xs text-destructive">{error}</p> : null
+  const failure = (
+    <>
+      <OfflineNote>irsim is not answering. Your text stays here.</OfflineNote>
+      {error ? <p className="m-0 text-xs text-destructive">{error}</p> : null}
+    </>
+  )
 
   const autoSendRow = (
     <label

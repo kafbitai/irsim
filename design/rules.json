@@ -90,13 +90,13 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasContextMenu:24",
+      "match": "CanvasContextMenu:25",
       "reason": "Known baseline: disabled menu item styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasContextMenu:27",
+      "match": "CanvasContextMenu:28",
       "reason": "Known baseline: disabled Copy as HTML item styled with opacity only; fix in a paired UI PR."
     },
     {

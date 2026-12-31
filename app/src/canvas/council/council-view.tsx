@@ -1,5 +1,7 @@
 'use client'
 
+import { ServerStrip } from '../server-strip'
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { useState } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
@@ -179,7 +181,9 @@ export function CouncilView({
   const [open, setOpen] = useState<number | null>(null)
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set())
   const [sent, setSent] = useState<{ count: number; to: string } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [pending, setBusy] = useState(false)
+  const serverDown = useServerDown()
+  const busy = pending || serverDown
   const [error, setError] = useState<string | null>(null)
   const { sessions, loaded, sessionId, pick } = useSession()
   const session = sessions.find(({ id }) => id === sessionId)
@@ -258,8 +262,9 @@ export function CouncilView({
 
   return (
     <main className="flex min-h-dvh flex-col bg-shell text-sm text-foreground lg:h-dvh lg:overflow-hidden">
+      <ServerStrip />
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2 lg:gap-3 lg:px-4">
-        <Link href={backHref} aria-label="Back to canvas" className={cn(actionClass(), 'border-transparent bg-transparent ps-1.5 pe-2.5')}>
+        <Link href={backHref} inert={serverDown} aria-label="Back to canvas" className={cn(actionClass(), 'border-transparent bg-transparent ps-1.5 pe-2.5 inert:opacity-50')}>
           <ChevronLeft aria-hidden="true" className="size-4" />
           <span className="max-lg:hidden">Back to canvas</span>
         </Link>
@@ -284,7 +289,7 @@ export function CouncilView({
             Stop
           </Action>
         ) : (
-          <Link href={newHref} className={actionClass()}>
+          <Link href={newHref} inert={serverDown} className={cn(actionClass(), 'inert:opacity-50')}>
             {climb ? 'New council' : 'New review'}
           </Link>
         )}
@@ -379,7 +384,7 @@ export function CouncilView({
                   </span>
                 ) : null}
                 {done ? (
-                  <Link href={`${newHref}=climb`} className={cn(actionClass(true), 'mt-1 self-start')}>
+                  <Link href={`${newHref}=climb`} inert={serverDown} className={cn(actionClass(true), 'mt-1 self-start inert:opacity-50')}>
                     Start a climb
                   </Link>
                 ) : null}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from './use-server-status'
 import { Fragment, useMemo, useState } from 'react'
 import { DropdownMenu as Radix } from 'radix-ui'
 import {
@@ -41,7 +42,7 @@ import {
 import { SplitIcon } from '../ui/icons-custom'
 import { Spinner } from '../ui/spinner'
 import { useSession } from './comments/use-session'
-import type { MenuItem, MenuItemId } from './context-menu-model'
+import { type MenuItem, type MenuItemId, offlineGroups } from './context-menu-model'
 import { itemClass, stop, surfaceClass } from './page-menu'
 
 const ICON = 'size-4'
@@ -105,6 +106,8 @@ export function ContextMenu({
   const [kept, setKept] = useState<MenuItem[][]>([])
   const current = useMemo(() => (menu ? groups(sessionId !== null) : null), [menu, groups, sessionId])
   if (current !== null && current !== kept) setKept(current)
+  const serverDown = useServerDown()
+  const listed = serverDown ? offlineGroups(kept) : kept
   return (
     <DropdownMenu dir="ltr" modal={false} open={menu !== null} onOpenChange={(open) => !open && onClose()}>
       <DropdownMenuTrigger asChild>
@@ -115,7 +118,12 @@ export function ContextMenu({
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent lang="en" align="start" side="bottom" sideOffset={0} className="w-60">
-        {kept.map((group, index) => (
+        {serverDown ? (
+          <p role="status" className="m-0 px-2.5 py-1.5 text-xs text-muted-foreground">
+            irsim is not answering. Some items are off.
+          </p>
+        ) : null}
+        {listed.map((group, index) => (
           <Fragment key={group[0]?.id}>
             {index > 0 ? <DropdownMenuSeparator /> : null}
             {group.map((item) =>
@@ -170,6 +178,7 @@ export function ContextMenu({
                               </Radix.Item>
                               <button
                                 type="button"
+                                disabled={child.disabled}
                                 aria-label={child.saveLabel ?? 'Save'}
                                 title={child.saveLabel ?? 'Save'}
                                 onClick={(event) => {
@@ -177,7 +186,7 @@ export function ContextMenu({
                                   onSelect(child.saveId!, sessionId)
                                   onClose()
                                 }}
-                                className="me-1 grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                className="me-1 grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
                               >
                                 <Download className="size-[15px]" aria-hidden="true" />
                               </button>
