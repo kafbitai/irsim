@@ -103,6 +103,8 @@ The app takes the first candidate that is an executable file, in this order:
 2. The browser names on `PATH`, in `PATH` order, and within one folder in this order: `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser`, `brave`, `brave-browser`, `microsoft-edge`, `microsoft-edge-stable`.
 3. On macOS, `/Applications` and `~/Applications`: Google Chrome, Chromium, Brave Browser and Microsoft Edge.
 
+When the rule finds no browser and Playwright has no downloaded Chromium, `irsim serve` prints a warning at start, and the canvas shows a notice under the top bar. Restart `irsim serve` after you install a browser or set `IRSIM_BROWSER`.
+
 `app/src/lib/browser-path.ts` holds that rule, and `browserOf` in `bin/lib/doctor.mjs` follows it, so the **browser** line of `irsim doctor` reports the file the canvas would run.
 
 An executable file is all the app tests. It hands the path to Playwright and never runs the file itself, so a browser that is present but broken (a partial upgrade, a snap revision that is gone) is still the one chosen, and it fails at the first check.

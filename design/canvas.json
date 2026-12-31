@@ -55,6 +55,11 @@
           "parent": "app-screens"
         },
         {
+          "id": "app-screens-no-browser",
+          "title": "No browser",
+          "parent": "app-screens"
+        },
+        {
           "id": "frames",
           "title": "Frames",
           "color": "blue"
@@ -3167,6 +3172,69 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasBrowserNotice",
+          "title": "No browser notice",
+          "x": -428,
+          "y": 7925,
+          "width": 960,
+          "height": 69,
+          "section": "app-screens-no-browser"
+        },
+        {
+          "name": "CanvasBrowserNoticeOverride",
+          "title": "No browser notice: bad IRSIM_BROWSER",
+          "x": 612,
+          "y": 7925,
+          "width": 960,
+          "height": 89,
+          "section": "app-screens-no-browser"
+        },
+        {
+          "name": "CanvasBrowserNoticePhone",
+          "title": "No browser notice: phone",
+          "x": 1652,
+          "y": 7925,
+          "width": 390,
+          "height": 169,
+          "section": "app-screens-no-browser"
+        },
+        {
+          "name": "CanvasAppNoBrowser",
+          "title": "No browser, canvas",
+          "x": -428,
+          "y": 8161,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-no-browser"
+        },
+        {
+          "name": "CanvasAppNoBrowserDark",
+          "title": "No browser, canvas, dark",
+          "x": -428,
+          "y": 9189,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-no-browser"
+        },
+        {
+          "name": "CanvasPagesNoBrowser",
+          "title": "No browser, pages list",
+          "x": 1092,
+          "y": 9189,
+          "width": 960,
+          "height": 628,
+          "section": "app-screens-no-browser"
+        },
+        {
+          "name": "CanvasAppMobileNoBrowser",
+          "title": "No browser, phone",
+          "x": -428,
+          "y": 10217,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-no-browser"
         },
         {
           "name": "CanvasChanges",

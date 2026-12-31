@@ -266,12 +266,13 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)))
         '--design-dir',
         join(project, 'design'),
       ],
-      { cwd: project, env: { ...process.env, IRSIM_PORT: '' }, encoding: 'utf8', timeout: 10_000 },
+      { cwd: project, env: { ...process.env, IRSIM_PORT: '', IRSIM_BROWSER: join(project, 'no-browser') }, encoding: 'utf8', timeout: 10_000 },
     )
     let detachedPid = 0
     try {
       expect(result.status, result.stderr).toBe(0)
       expect(result.stdout).toContain('(detached)')
+      expect(result.stderr).toContain('irsim: warning: IRSIM_BROWSER is set to')
       detachedPid = Number(readFileSync(pidFile, 'utf8').trim())
       expect(detachedPid).toBeGreaterThan(0)
       const res = await fetch(`http://127.0.0.1:${port}/api/health`)

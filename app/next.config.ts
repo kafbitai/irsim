@@ -38,6 +38,7 @@ const config: NextConfig = {
       './node_modules/axe-core/LICENSE',
       './node_modules/axe-core/LICENSE-3RD-PARTY.txt',
     ],
+    '/api/browser': ['./node_modules/playwright-core/**'],
     '/api/changes/heat': ['./node_modules/playwright-core/**'],
     '/api/thumbs/**': ['./node_modules/playwright-core/**'],
     '/api/thumbs': ['./node_modules/playwright-core/**'],

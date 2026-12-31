@@ -155,7 +155,7 @@ class Component extends BoardLogic {
     const failures = {
       board: ['board error: rows is not defined', 'Open the board and run the check. A saved fix renders again.'],
       timeout: ['the board was not ready after 15 s (does it load ./support.js?)', 'Open the board and run the check. A saved fix renders again.'],
-      chromium: ['No Chromium-based browser found: install Chrome, Chromium, Brave or Edge, or set IRSIM_BROWSER to its executable', 'Then restart irsim serve.'],
+      chromium: ['No browser found', 'Install one or set IRSIM_BROWSER, then restart irsim serve.'],
       browserPath: ['IRSIM_BROWSER is not an executable file: /opt/chrome/chrome', 'Point IRSIM_BROWSER at a browser or unset it, then restart irsim serve.'],
       other: ['page.screenshot: Timeout 30000ms exceeded.', ''],
     }

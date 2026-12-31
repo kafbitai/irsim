@@ -75,7 +75,7 @@ export const readThumbError = async (
 }
 
 export const thumbFix = (reason: string): string | null => {
-  if (reason.startsWith('No Chromium')) return 'Then restart irsim serve.'
+  if (reason.startsWith('No Chromium')) return 'Install one or set IRSIM_BROWSER, then restart irsim serve.'
   if (reason.startsWith('IRSIM_BROWSER ')) {
     return 'Point IRSIM_BROWSER at a browser or unset it, then restart irsim serve.'
   }
@@ -84,6 +84,9 @@ export const thumbFix = (reason: string): string | null => {
   }
   return null
 }
+
+export const thumbSummary = (reason: string): string =>
+  reason.startsWith('No Chromium') ? 'No browser found' : reason
 
 export const thumbPrompt = ({
   board,
