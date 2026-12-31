@@ -4,6 +4,7 @@ import {
   pendingList,
   pendingNames,
   pendingOf,
+  shortApproveLabel,
   wholePageApproveLabel,
 } from '../src/canvas/approvals/pending'
 
@@ -25,12 +26,14 @@ describe('pending approvals', () => {
     ])
     expect(approveLabel(sent.length)).toBe('Approve 2 boards and build')
     expect(approveLabel(sent.length, true)).toBe('Approve all (2)')
+    expect(shortApproveLabel(sent.length)).toBe('Approve 2')
     expect(wholePageApproveLabel(4)).toBe('Approve the whole page (4)')
   })
 
   it('uses singular wording for one board', () => {
     expect(approveLabel(1)).toBe('Approve 1 board and build')
     expect(approveLabel(1, true)).toBe('Approve all (1)')
+    expect(shortApproveLabel(1)).toBe('Approve 1')
   })
 
   it('keeps zero pending distinct from page total', () => {

@@ -35,5 +35,8 @@ export const approveLabel = (count: number, narrow = false): string => {
   return `Approve ${count} ${count === 1 ? 'board' : 'boards'} and build`
 }
 
+/** Short label for the top bar button; the full sentence stays on aria-label and tooltip. */
+export const shortApproveLabel = (count: number): string => `Approve ${count}`
+
 export const wholePageApproveLabel = (count: number): string =>
   `Approve the whole page (${count})`

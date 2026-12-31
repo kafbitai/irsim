@@ -21,7 +21,7 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--canvas); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
-<import name="CanvasTopBar" approve="{{approve}}" theme="{{theme}}" page="Components" sessions="{{sessions}}" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
+<import name="CanvasTopBar" approve="{{approve}}" theme="{{theme}}" page="Components" tool="{{tool}}" sessions="{{sessions}}" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
 </div>
 <sc-if value="{{stopped}}" hint-placeholder-val="{{false}}">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
@@ -130,11 +130,8 @@ body{margin:0}
 <sc-if value="{{marquee}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" style="position: absolute; left: 250px; top: 140px; width: 270px; height: 160px; box-sizing: border-box; border: 1px solid var(--ring); background: color-mix(in srgb, var(--ring) 8%, transparent); pointer-events: none;"></div>
 </sc-if>
-<div style="position: absolute; left: 50%; top: 16px; width: 200px; margin-left: -100px; --cv-h: 46px; --cv-bg: transparent;">
-<import name="CanvasToolbar" server="{{server}}" theme="{{theme}}" tool="{{tool}}" hint-size="220px,48px"></import>
-</div>
 <sc-if value="{{playing}}" hint-placeholder-val="{{false}}">
-<div style="position: absolute; left: 50%; top: 80px; width: 460px; margin-left: -230px; --cv-h: 36px; --cv-bg: transparent;">
+<div style="position: absolute; left: 50%; top: 16px; width: 460px; margin-left: -230px; --cv-h: 36px; --cv-bg: transparent;">
 <import name="CanvasFocusBar" theme="{{theme}}" heading="Confirmation dialog" hint-size="380px,40px"></import>
 </div>
 </sc-if>

@@ -1,8 +1,7 @@
 'use client'
 
-import Link from 'next/link'
-import { memo, useState } from 'react'
-import { Check, Ellipsis, PanelLeft, PanelRight, Search } from 'lucide-react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { Check, Ellipsis, GitBranch, PanelLeft, PanelRight, Search } from 'lucide-react'
 import {
   Badge,
   DropdownMenu,
@@ -17,27 +16,66 @@ import {
   approveLabel,
   pendingList,
   pendingNames,
+  shortApproveLabel,
   wholePageApproveLabel,
   type PendingBoards,
 } from './approvals/pending'
 import { SessionRow } from './comments/session-row'
 import { useSession } from './comments/use-session'
+import type { PlacedBoard } from './geometry'
 import { sendPageRequest } from './page-requests'
-import { SEARCH_LABEL, SearchTrigger } from './search-trigger'
-import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
+import { SEARCH_LABEL } from './search-trigger'
+import { PlayMenu, ToolGroup, type Tool } from './toolbar'
+import { isNarrowLayout, type LayoutMode, type ToolPlacement } from './use-layout-mode'
 import { useServerDown } from './use-server-status'
 import { useTheme } from './use-theme'
 
-const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md border p-0'
+const BRANCH_PILL_MAX = 180
+const CENTER_GAP = 8
 
 /**
- * The bar above the sidebar and the canvas: the sidebar toggle, the page name, the search field,
- * the listening agent session, `Approve N boards and build` (shown while a board is New or Changed,
- * sending only those boards in one turn, with a list on hover and focus), and the More menu (which
- * keeps `Approve the whole page (N)` to send every board of the page).
+ * Measures the center container so the branch pill is hidden first whenever showing both the title
+ * and the pill would truncate the title.
+ */
+function useBranchFits(enabled: boolean, title: string, branch: string | undefined) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const titleMeasureRef = useRef<HTMLSpanElement>(null)
+  const pillMeasureRef = useRef<HTMLSpanElement>(null)
+  const [fits, setFits] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!enabled || !branch) {
+      setFits(false)
+      return
+    }
+    const container = containerRef.current
+    if (!container) return
+    const check = () => {
+      const available = container.clientWidth
+      const titleWidth = titleMeasureRef.current?.scrollWidth ?? 0
+      const pillWidth = Math.min(pillMeasureRef.current?.scrollWidth ?? 0, BRANCH_PILL_MAX)
+      setFits(available >= titleWidth + CENTER_GAP + pillWidth)
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [enabled, title, branch])
+
+  return { containerRef, titleMeasureRef, pillMeasureRef, showBranch: enabled && Boolean(branch) && fits }
+}
+
+/**
+ * The bar above the sidebar and the canvas: sidebar toggle, canvas tools (when placed in the top
+ * bar), project or page name with an optional branch pill (desktop only, hidden first when space is
+ * short), search icon, Play menu, listening agent session (desktop only; inside More on tablet and
+ * phone), `Approve N` (with full accessible label and tooltip), inspector toggle (narrow only), and
+ * the More menu.
  */
 export const TopBar = memo(function TopBar({
   pageTitle,
+  projectName,
+  branchName,
   boards,
   titleOf,
   pending,
@@ -57,8 +95,15 @@ export const TopBar = memo(function TopBar({
   inspectorOpen = true,
   hasSelection = false,
   onToggleInspector,
+  tool = 'move',
+  onTool,
+  playBoards = [],
+  onPlay,
+  toolPlacement = 'top-bar',
 }: {
   pageTitle: string
+  projectName?: string | undefined
+  branchName?: string | undefined
   boards: string[]
   titleOf?: (name: string) => string
   pending: PendingBoards
@@ -78,6 +123,11 @@ export const TopBar = memo(function TopBar({
   inspectorOpen?: boolean
   hasSelection?: boolean
   onToggleInspector?: () => void
+  tool?: Tool
+  onTool?: (tool: Tool) => void
+  playBoards?: PlacedBoard[]
+  onPlay?: (name: string) => void
+  toolPlacement?: ToolPlacement
 }) {
   const { theme, toggle: toggleTheme } = useTheme()
   const session = useSession()
@@ -93,6 +143,16 @@ export const TopBar = memo(function TopBar({
   const ready = Boolean(session.sessionId) && !busy && !serverDown
   const phone = layoutMode === 'phone'
   const narrow = isNarrowLayout(layoutMode)
+  const toolsInTopBar = toolPlacement === 'top-bar' && Boolean(onTool) && Boolean(onPlay)
+  const iconBtn = narrow
+    ? 'inline-flex size-11 shrink-0 items-center justify-center rounded-md border-0 p-0'
+    : 'inline-flex size-8 shrink-0 items-center justify-center rounded-md border-0 p-0'
+  const centerTitle = phone || !sidebarShown ? pageTitle : projectName || pageTitle
+  const { containerRef, titleMeasureRef, pillMeasureRef, showBranch } = useBranchFits(
+    !narrow,
+    centerTitle,
+    branchName,
+  )
 
   const run = async (names: string[]) => {
     if (!session.sessionId || names.length === 0) return
@@ -108,6 +168,7 @@ export const TopBar = memo(function TopBar({
   }
 
   const toggle = sidebarShown ? 'Hide sidebar' : 'Show sidebar'
+  const fullApproveText = approveLabel(total, false)
   const reorganize = async () => {
     if (!session.sessionId) return
     setError(null)
@@ -121,209 +182,257 @@ export const TopBar = memo(function TopBar({
   return (
     <header
       aria-label="Top bar"
-      className="relative flex h-12 shrink-0 items-center gap-2 border-b border-border bg-panel px-3"
+      className={`relative flex shrink-0 items-center border-b border-border bg-panel ${
+        narrow ? 'h-[52px] gap-1 px-1 sm:gap-2 sm:px-2' : 'h-12 gap-2 px-3'
+      }`}
     >
-      <button
-        type="button"
-        aria-label={toggle}
-        aria-pressed={sidebarShown}
-        title="Toggle sidebar (Ctrl+\)"
-        onClick={onToggleSidebar}
-        className={`${ICON} border-transparent text-foreground hover:bg-accent`}
-      >
-        <PanelLeft size={16} aria-hidden="true" />
-      </button>
-      <nav aria-label="Breadcrumb" className="flex min-w-0 shrink items-center gap-1.5 text-[13px]">
-        {!phone ? (
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <button
+          type="button"
+          aria-label={toggle}
+          aria-pressed={sidebarShown}
+          title="Toggle sidebar (Ctrl+\)"
+          onClick={onToggleSidebar}
+          className={`${iconBtn} text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
+        >
+          <PanelLeft size={16} aria-hidden="true" />
+        </button>
+        {toolsInTopBar && onTool ? (
           <>
-            <Link href="/" inert={serverDown} className="shrink-0 text-muted-foreground hover:text-foreground inert:opacity-50">
-              All pages
-            </Link>
-            <span aria-hidden="true" className="text-muted-foreground">
-              /
-            </span>
+            <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border sm:mx-1" />
+            <ToolGroup
+              tool={tool}
+              onTool={onTool}
+              size={narrow ? 'touch' : 'default'}
+              serverDown={serverDown}
+            />
           </>
         ) : null}
-        <span dir="auto" className="max-w-56 truncate font-medium">
-          {pageTitle}
+      </div>
+
+      <div
+        ref={containerRef}
+        className={`relative flex min-w-0 flex-1 items-center gap-2 overflow-hidden ${
+          phone ? 'justify-start' : 'justify-center'
+        }`}
+      >
+        <span
+          dir="auto"
+          className={`min-w-0 truncate font-semibold text-foreground ${
+            phone ? 'text-[14px]' : 'text-[13px]'
+          }`}
+        >
+          {centerTitle}
         </span>
+        {showBranch && branchName ? (
+          <span
+            title={branchName}
+            className="inline-flex h-6 min-w-0 max-w-[180px] shrink-0 items-center gap-1 overflow-hidden rounded-md bg-control px-2 text-xs text-muted-foreground"
+          >
+            <GitBranch size={12} aria-hidden="true" className="shrink-0" />
+            <span dir="auto" className="min-w-0 truncate">
+              {branchName}
+            </span>
+          </span>
+        ) : null}
         {phone && total > 0 ? (
           <span
             aria-label={`${total} pending`}
-            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground tabular-nums"
+            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums"
           >
             {total}
           </span>
         ) : null}
-      </nav>
-      <div className="flex min-w-0 flex-1 justify-end sm:justify-center">
-        {phone ? (
-          <button
-            type="button"
-            aria-label={SEARCH_LABEL}
-            onClick={onSearch}
-            className={`${ICON} border-transparent text-foreground hover:bg-accent`}
-          >
-            <Search size={16} aria-hidden="true" />
-          </button>
-        ) : (
-          <SearchTrigger onClick={onSearch} showHint={!narrow} />
-        )}
+        {!narrow && branchName ? (
+          <div aria-hidden="true" className="pointer-events-none invisible fixed -top-[9999px] flex items-center gap-2 whitespace-nowrap">
+            <span ref={titleMeasureRef} className="text-[13px] font-semibold">
+              {centerTitle}
+            </span>
+            <span ref={pillMeasureRef} className="inline-flex h-6 items-center gap-1 px-2 text-xs">
+              <GitBranch size={12} aria-hidden="true" />
+              <span>{branchName}</span>
+            </span>
+          </div>
+        ) : null}
       </div>
-      {!phone ? (
-        <div className={narrow ? 'w-44 shrink-0' : 'w-65 shrink-0'}>
-          <SessionRow
-            compact
-            sessions={session.sessions}
-            loaded={session.loaded}
-            sessionId={session.sessionId}
-            onPick={session.pick}
-          />
-        </div>
-      ) : null}
-      {!phone && total > 0 ? (
-        <Tooltip delayDuration={150}>
-          <TooltipTrigger asChild>
-            <span className="inline-flex shrink-0">
-              <button
-                type="button"
-                disabled={!ready || total === 0}
-                onClick={() => void run(toApprove)}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-0 bg-primary px-3 text-[13px] font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-              >
-                <Check size={16} aria-hidden="true" />
-                {approveLabel(total, narrow)}
-              </button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent
-            dir="ltr"
-            side="bottom"
-            align="end"
-            sideOffset={6}
-            className="flex w-72 flex-col gap-2.5 rounded-xl border border-border bg-popover p-3.5 text-left text-[13px] leading-5 text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
-          >
-            <span className="font-semibold">
-              {total} {total === 1 ? 'board' : 'boards'} to approve
-            </span>
-            <span className="flex flex-col gap-1.5">
-              {shownEntries.map((entry) => (
-                <span key={entry.name} className="flex items-center justify-between gap-3">
-                  <span dir="auto" className="min-w-0 truncate">
-                    {titleOf ? titleOf(entry.name) : entry.name}
-                  </span>
-                  <Badge
-                    size="sm"
-                    tone={entry.state === 'new' ? 'info' : 'warning'}
-                    className="shrink-0"
-                  >
-                    {entry.state === 'new' ? 'New' : 'Changed'}
-                  </Badge>
-                </span>
-              ))}
-              {extraEntries > 0 ? (
-                <span className="text-xs text-muted-foreground">and {extraEntries} more</span>
-              ) : null}
-            </span>
-            <span className="border-t border-border pt-2.5 text-xs leading-[18px] text-muted-foreground">
-              {serverDown
-                ? 'irsim is not answering, so nothing can be sent.'
-                : currentSession
-                ? `They go to ${agentName(currentSession.agent)}, in the session "${currentSession.title}".`
-                : 'No agent session listening.'}
-            </span>
-          </TooltipContent>
-        </Tooltip>
-      ) : null}
-      {narrow && onToggleInspector ? (
+
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1 lg:gap-2">
         <button
           type="button"
-          aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
-          aria-pressed={inspectorOpen}
-          onClick={onToggleInspector}
-          className={`relative ${ICON} border-0 bg-control text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
+          aria-label={SEARCH_LABEL}
+          title="Search (Ctrl+K)"
+          onClick={onSearch}
+          className={`${iconBtn} text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
         >
-          <PanelRight size={16} aria-hidden="true" />
-          {hasSelection && !inspectorOpen ? (
-            <span
-              aria-hidden="true"
-              className="absolute end-1 top-1 size-2 rounded-full bg-primary"
-            />
-          ) : null}
+          <Search size={16} aria-hidden="true" />
         </button>
-      ) : null}
-      <DropdownMenu dir="ltr">
-        <DropdownMenuTrigger asChild>
+        {toolsInTopBar && onPlay ? (
+          <PlayMenu
+            boards={playBoards}
+            onPlay={onPlay}
+            size={narrow ? 'touch' : 'default'}
+            align="end"
+            filled
+          />
+        ) : null}
+        {!narrow ? (
+          <div className="w-[220px] shrink-0">
+            <SessionRow
+              compact
+              sessions={session.sessions}
+              loaded={session.loaded}
+              sessionId={session.sessionId}
+              onPick={session.pick}
+            />
+          </div>
+        ) : null}
+        {!phone && total > 0 ? (
+          <Tooltip delayDuration={150}>
+            <TooltipTrigger asChild>
+              <span className="inline-flex shrink-0">
+                <button
+                  type="button"
+                  aria-label={fullApproveText}
+                  disabled={!ready || total === 0}
+                  onClick={() => void run(toApprove)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border-0 bg-primary px-3 text-[13px] font-medium whitespace-nowrap text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 ${
+                    narrow ? 'h-11' : 'h-8'
+                  }`}
+                >
+                  <Check size={16} aria-hidden="true" />
+                  {shortApproveLabel(total)}
+                </button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent
+              dir="ltr"
+              side="bottom"
+              align="end"
+              sideOffset={6}
+              className="flex w-72 flex-col gap-2.5 rounded-xl border border-border bg-popover p-3.5 text-left text-[13px] leading-5 text-foreground shadow-[0_14px_36px_rgba(20,22,26,0.14)]"
+            >
+              <span className="font-semibold">
+                {fullApproveText} ({total} {total === 1 ? 'board' : 'boards'})
+              </span>
+              <span className="flex flex-col gap-1.5">
+                {shownEntries.map((entry) => (
+                  <span key={entry.name} className="flex items-center justify-between gap-3">
+                    <span dir="auto" className="min-w-0 truncate">
+                      {titleOf ? titleOf(entry.name) : entry.name}
+                    </span>
+                    <Badge
+                      size="sm"
+                      tone={entry.state === 'new' ? 'info' : 'warning'}
+                      className="shrink-0"
+                    >
+                      {entry.state === 'new' ? 'New' : 'Changed'}
+                    </Badge>
+                  </span>
+                ))}
+                {extraEntries > 0 ? (
+                  <span className="text-xs text-muted-foreground">and {extraEntries} more</span>
+                ) : null}
+              </span>
+              <span className="border-t border-border pt-2.5 text-xs leading-[18px] text-muted-foreground">
+                {serverDown
+                  ? 'irsim is not answering, so nothing can be sent.'
+                  : currentSession
+                  ? `They go to ${agentName(currentSession.agent)}, in the session "${currentSession.title}".`
+                  : 'No agent session listening.'}
+              </span>
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+        {narrow && onToggleInspector ? (
           <button
             type="button"
-            aria-label="More"
-            className={`${ICON} border-transparent text-foreground hover:bg-accent`}
+            aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+            aria-pressed={inspectorOpen}
+            onClick={onToggleInspector}
+            className={`relative ${iconBtn} bg-control text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
           >
-            <Ellipsis size={16} aria-hidden="true" />
+            <PanelRight size={16} aria-hidden="true" />
+            {hasSelection && !inspectorOpen ? (
+              <span
+                aria-hidden="true"
+                className="absolute end-2 top-2 size-1.5 rounded-full bg-primary"
+              />
+            ) : null}
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent lang="en" align="end" className="w-60">
-          {phone ? (
-            <>
-              <div className="px-2 py-1.5">
-                <SessionRow
-                  compact
-                  sessions={session.sessions}
-                  loaded={session.loaded}
-                  sessionId={session.sessionId}
-                  onPick={session.pick}
-                />
-              </div>
-              {total > 0 ? (
-                <DropdownMenuItem
-                  disabled={!ready || total === 0}
-                  onSelect={() => void run(toApprove)}
-                >
-                  {approveLabel(total, false)}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
-          <DropdownMenuItem onSelect={onSettings}>Settings</DropdownMenuItem>
-          <DropdownMenuItem onSelect={toggleTheme}>
-            {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!canUndo || serverDown} onSelect={onUndo}>
-            Undo
-            <span className="ms-auto text-xs text-muted-foreground">Ctrl Z</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canRedo || serverDown} onSelect={onRedo}>
-            Redo
-            <span className="ms-auto text-xs text-muted-foreground">Shift Ctrl Z</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={boards.length === 0 || serverDown} onSelect={onArrange}>
-            Arrange page
-            <span className="ms-auto text-xs text-muted-foreground">Shift A</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!session.sessionId || serverDown} onSelect={() => void reorganize()}>
-            Reorganize frames with agent
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={!ready || boards.length === 0}
-            onSelect={() => void run(boards)}
-          >
-            {wholePageApproveLabel(boards.length)}
-          </DropdownMenuItem>
-          {onShortcuts ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onShortcuts}>Keyboard shortcuts</DropdownMenuItem>
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        ) : null}
+        <DropdownMenu dir="ltr">
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="More"
+              className={`${iconBtn} text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
+            >
+              <Ellipsis size={16} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent lang="en" align="end" className="w-60">
+            {narrow ? (
+              <>
+                <div className="px-2 py-1.5">
+                  <SessionRow
+                    compact
+                    sessions={session.sessions}
+                    loaded={session.loaded}
+                    sessionId={session.sessionId}
+                    onPick={session.pick}
+                  />
+                </div>
+                {phone && total > 0 ? (
+                  <DropdownMenuItem
+                    disabled={!ready || total === 0}
+                    onSelect={() => void run(toApprove)}
+                  >
+                    {fullApproveText}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
+            <DropdownMenuItem onSelect={onSettings}>Settings</DropdownMenuItem>
+            <DropdownMenuItem onSelect={toggleTheme}>
+              {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={!canUndo || serverDown} onSelect={onUndo}>
+              Undo
+              <span className="ms-auto text-xs text-muted-foreground">Ctrl Z</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!canRedo || serverDown} onSelect={onRedo}>
+              Redo
+              <span className="ms-auto text-xs text-muted-foreground">Shift Ctrl Z</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={boards.length === 0 || serverDown} onSelect={onArrange}>
+              Arrange page
+              <span className="ms-auto text-xs text-muted-foreground">Shift A</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!session.sessionId || serverDown} onSelect={() => void reorganize()}>
+              Reorganize frames with agent
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!ready || boards.length === 0}
+              onSelect={() => void run(boards)}
+            >
+              {wholePageApproveLabel(boards.length)}
+            </DropdownMenuItem>
+            {onShortcuts ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={onShortcuts}>Keyboard shortcuts</DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       {error ? (
         <p
           role="alert"
-          className="absolute end-3 top-13 z-toast m-0 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-destructive shadow-lg"
+          className="absolute end-3 top-14 z-toast m-0 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-destructive shadow-lg"
         >
           {error}
         </p>

@@ -18,34 +18,10 @@ body{margin:0}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--canvas); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<!-- Tablet TopBar (48px: drawer toggle, breadcrumb, compact search button, Approve button, inspector toggle, more) -->
-<header aria-label="Top bar" style="position: relative; z-index: 20; display: flex; align-items: center; gap: 8px; height: 48px; flex-shrink: 0; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--card);">
-<button type="button" aria-label="Show sidebar" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
-</button>
-<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 13px; flex-shrink: 0;">
-<span style="color: var(--muted-foreground);">All pages</span>
-<span aria-hidden="true" style="color: var(--muted-foreground);">/</span>
-<span style="font-weight: 500;">Components</span>
-</nav>
-<div style="display: flex; flex: 1; min-width: 0; justify-content: center;">
-<button type="button" aria-label="Search boards, sections and actions" style="display: flex; align-items: center; gap: 8px; width: 100%; max-width: 240px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--muted-foreground); font-size: 13px; text-align: left;">
-<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-<span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Search</span>
-</button>
+<!-- Tablet TopBar (52px, tools in top bar, 44px touch targets, session picker in More, Approve N, inspector toggle, more) -->
+<div style="flex-shrink: 0; height: 52px; --cv-h: 52px; --cv-bg: transparent;">
+<import name="CanvasTopBar" theme="{{theme}}" layout="tablet" page="Components" project="irsim" branch="" tool="move" sessions="one" pending="3" sidebar="hidden" server="running" menu="closed" hint-size="768px,52px"></import>
 </div>
-<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; flex-shrink: 0; padding: 0 12px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; font-weight: 500;">
-<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-Approve all (3)
-</button>
-<button type="button" aria-label="Show inspector" aria-pressed="false" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
-<span aria-hidden="true" style="position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--play);"></span>
-</button>
-<button type="button" aria-label="More" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-</button>
-</header>
 
 <!-- Full-bleed Canvas Viewport (both side drawers closed by default on <1024px) -->
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--canvas); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px;">
@@ -90,23 +66,6 @@ Approve all (3)
 <div style="display: flex; align-items: center; height: 46px; padding: 0 14px;">
 <span style="flex: 4; font-weight: 500;">Empty states</span><span style="flex: 2;">Draft</span><span style="flex: 2;">Lina</span>
 </div>
-</div>
-
-<!-- Floating Toolbar (top-center on tablet, touch-sized 40px buttons) -->
-<div style="position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
-<button type="button" aria-label="Move (V)" aria-pressed="true" style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: var(--secondary); color: var(--foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
-</button>
-<button type="button" aria-label="Hand (H)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-</button>
-<button type="button" aria-label="Comment (C)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-</button>
-<div aria-hidden="true" style="width: 1px; height: 20px; margin: 0 2px; background: var(--border);"></div>
-<button type="button" aria-label="Play an artboard" style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground);">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-</button>
 </div>
 
 <!-- Bottom-right Zoom Bar (minimap off by default on tablet) -->
