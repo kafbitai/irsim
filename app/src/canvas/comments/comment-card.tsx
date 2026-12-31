@@ -273,6 +273,63 @@ export function CommentCard({
   const isThread = variant === 'thread'
   const showRequestBody = !isThread || requestOpen || editing
 
+  const requestBodyContent = !showRequestBody ? null : editing ? (
+    <div className="flex flex-col gap-2">
+      <Textarea
+        ref={focusOnMount}
+        aria-label="Comment"
+        dir="auto"
+        value={draft}
+        disabled={busy}
+        onChange={(event) => setDraft(event.target.value)}
+        onPaste={pasted.onPaste}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') cancelEdit()
+          else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void saveEdit()
+        }}
+        className="min-h-16 text-sm focus-visible:ring-0"
+      />
+      <ImageStrip
+        images={pasted.images}
+        uploading={pasted.uploading}
+        message={pasted.message}
+        onRemove={pasted.remove}
+      />
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" size="sm" onClick={cancelEdit}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          disabled={!draft.trim() || pasted.uploading > 0}
+          pending={busy}
+          onClick={saveEdit}
+        >
+          Save
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <div>
+      <ClampedText text={comment.body} className="text-sm" />
+      {!editing && comment.images.length > 0 ? (
+        <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
+          {comment.images.slice(0, 4).map((id, index) => (
+            <li key={id}>
+              <a href={imageUrl(id)} target="_blank" rel="noreferrer">
+                <img
+                  src={imageUrl(id)}
+                  alt={`Attachment ${index + 1}`}
+                  className="size-16 rounded-md border border-border object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+
   return (
     <li
       id={`comment-${comment.id}`}
@@ -346,6 +403,7 @@ export function CommentCard({
                 </p>
               )}
               {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
+              {requestBodyContent}
             </>
           )}
         </div>
@@ -379,63 +437,8 @@ export function CommentCard({
             </p>
           )}
           {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
+          {requestBodyContent}
         </>
-      )}
-      {!showRequestBody ? null : editing ? (
-        <div className="flex flex-col gap-2">
-          <Textarea
-            ref={focusOnMount}
-            aria-label="Comment"
-            dir="auto"
-            value={draft}
-            disabled={busy}
-            onChange={(event) => setDraft(event.target.value)}
-            onPaste={pasted.onPaste}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') cancelEdit()
-              else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void saveEdit()
-            }}
-            className="min-h-16 text-sm focus-visible:ring-0"
-          />
-          <ImageStrip
-            images={pasted.images}
-            uploading={pasted.uploading}
-            message={pasted.message}
-            onRemove={pasted.remove}
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={cancelEdit}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              disabled={!draft.trim() || pasted.uploading > 0}
-              pending={busy}
-              onClick={saveEdit}
-            >
-              Save
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className={isThread ? 'rounded-lg border border-border bg-surface px-3 py-2.5' : ''}>
-          <ClampedText text={comment.body} className="text-sm" />
-          {!editing && comment.images.length > 0 ? (
-            <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
-              {comment.images.slice(0, 4).map((id, index) => (
-                <li key={id}>
-                  <a href={imageUrl(id)} target="_blank" rel="noreferrer">
-                    <img
-                      src={imageUrl(id)}
-                      alt={`Attachment ${index + 1}`}
-                      className="size-16 rounded-md border border-border object-cover"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
       )}
       {prompt && !limit && !tryText && !wakeError && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">

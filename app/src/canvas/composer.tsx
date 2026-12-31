@@ -254,6 +254,10 @@ export const AgentComposer = memo(function AgentComposer({
   )
   const isEditingQueued = editingQueuedId !== null
 
+  useEffect(() => {
+    if (queuedPrompts.length === 0 && queuedOpen) setQueuedOpen(false)
+  }, [queuedPrompts.length, queuedOpen])
+
   // If the queued prompt being edited disappears (e.g. claimed while editing), notify and keep text.
   useEffect(() => {
     if (editingQueuedId === null) return
