@@ -1,0 +1,150 @@
+import { agentName, type AgentId } from '../lib/agents'
+import type { BoardEditing } from '../lib/editing-store'
+import { commentLimit, resetTime } from './comments/limit'
+import type { Comment, Session } from './comments/types'
+
+export type BoardAgentState =
+  | {
+      kind: 'stopped'
+      agent: AgentId
+      sessionId: string
+      label: string
+      resetsAt?: string
+    }
+  | {
+      kind: 'editing'
+      agents: AgentId[]
+      startedAt: string
+      label: string
+      elapsed: string
+    }
+  | {
+      kind: 'updated'
+      label: string
+    }
+  | {
+      kind: 'offline'
+      label: string
+    }
+  | {
+      kind: 'sent'
+      agent: AgentId
+      label: string
+    }
+  | {
+      kind: 'queued'
+      agent: AgentId
+      label: string
+    }
+
+/** Formats elapsed milliseconds as `M:SS`, clamping negative values to `0:00`. */
+export const formatElapsed = (ms: number): string => {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
+/** True when a comment or composer prompt names `boardName`. */
+export const commentNamesBoard = (comment: Comment, boardName: string): boolean => {
+  if (comment.board === boardName) return true
+  return Boolean(comment.prompt?.boards?.includes(boardName))
+}
+
+const agentForSession = (sessionId: string | null, sessions: readonly Session[]): AgentId =>
+  sessions.find((session) => session.id === sessionId)?.agent ?? 'claude-code'
+
+/**
+ * Resolves the single highest-priority agent state to display on a board frame.
+ * Priority: stopped > editing > updated/offline > sent > queued > null (idle).
+ * Without an explicit editing report, this never guesses that an agent is editing.
+ */
+export function resolveBoardAgentState({
+  boardName,
+  editingEntries = [],
+  updated = false,
+  comments,
+  sessions,
+  serverDown = false,
+  now = Date.now(),
+}: {
+  boardName: string
+  editingEntries?: readonly BoardEditing[] | undefined
+  updated?: boolean
+  comments: readonly Comment[]
+  sessions: readonly Session[]
+  serverDown?: boolean
+  now?: number
+}): BoardAgentState | null {
+  const boardComments = comments.filter(
+    (comment) => comment.status !== 'resolved' && commentNamesBoard(comment, boardName),
+  )
+
+  for (const comment of boardComments) {
+    const limit = commentLimit(comment, sessions)
+    if (limit && comment.sessionId) {
+      const agent = agentForSession(comment.sessionId, sessions)
+      const label = limit.resetsAt
+        ? `Usage limit \u00b7 resets ${resetTime(limit.resetsAt, now)}`
+        : 'Usage limit'
+      return {
+        kind: 'stopped',
+        agent,
+        sessionId: comment.sessionId,
+        label,
+        ...(limit.resetsAt ? { resetsAt: limit.resetsAt } : {}),
+      }
+    }
+  }
+
+  const activeEdits = serverDown
+    ? []
+    : editingEntries
+        .filter((entry) => entry.expiresAt > now)
+        .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt))
+
+  const first = activeEdits[0]
+  if (first) {
+    const distinctAgents: AgentId[] = []
+    const sessionIds = new Set<string>()
+    for (const entry of activeEdits) {
+      sessionIds.add(entry.sessionId)
+      if (!distinctAgents.includes(entry.agent)) distinctAgents.push(entry.agent)
+    }
+    const extraCount = sessionIds.size - 1
+    const label =
+      extraCount > 0
+        ? `${agentName(first.agent)} +${extraCount} editing`
+        : `${agentName(first.agent)} editing`
+    const elapsed = formatElapsed(now - Date.parse(first.startedAt))
+    return {
+      kind: 'editing',
+      agents: distinctAgents.slice(0, 2),
+      startedAt: first.startedAt,
+      label,
+      elapsed,
+    }
+  }
+
+  if (updated) {
+    return serverDown
+      ? { kind: 'offline', label: 'Updated, server offline' }
+      : { kind: 'updated', label: 'Updated just now' }
+  }
+
+  const sent = boardComments.find(
+    (comment) => comment.status === 'delivered' && comment.replies.at(-1)?.author !== 'claude',
+  )
+  if (sent) {
+    const agent = agentForSession(sent.sessionId, sessions)
+    return { kind: 'sent', agent, label: `Sent to ${agentName(agent)}` }
+  }
+
+  const queued = boardComments.find((comment) => comment.status === 'queued')
+  if (queued) {
+    const agent = agentForSession(queued.sessionId, sessions)
+    return { kind: 'queued', agent, label: `Queued for ${agentName(agent)}` }
+  }
+
+  return null
+}

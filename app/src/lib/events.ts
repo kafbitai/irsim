@@ -1,4 +1,5 @@
 import { designDir } from './design-dir'
+import type { EditingSnapshot } from './editing-store'
 import { watchDesign } from './watch-design.mjs'
 
 export type CanvasEvent =
@@ -7,6 +8,7 @@ export type CanvasEvent =
   | { event: 'approvals'; data: { ids: string[] } }
   | { event: 'thumb'; data: { board: string; ok: boolean } }
   | { event: 'council'; data: { id: string } }
+  | { event: 'editing'; data: { boards: EditingSnapshot } }
   | { event: 'canvas'; data: Record<string, never> }
   | { event: 'shared'; data: Record<string, never> }
   | { event: 'kept'; data: { page: string; boards: KeptBoard[] } }

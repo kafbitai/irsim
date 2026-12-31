@@ -923,3 +923,21 @@ test('another model lifts a limit of one model', async ($, on) => {
   await w.clock.advance(4000)
   expect(turnReports(w).slice(1)).toEqual([{ tried: true }])
 })
+
+test('reports editing start on board write and clears on turn.complete', async ($, on) => {
+  const w = world(on)
+  on('tool.call', () => ({ result: 'ok' }))
+  await $.session.start({ cwd: '/work/design-app', surface: 'terminal', isInteractive: true })
+  await writeDesign($, '/work/design/Leads.html')
+  await $.tool.call({ tool: 'Read', file_path: '/work/design/Leads.html' })
+  const editingCalls = () =>
+    w.calls
+      .filter((call) => call.path === `/api/sessions/${SESSION}/editing`)
+      .map((call) => call.body)
+  expect(editingCalls()).toEqual([{ state: 'start', boards: ['Leads'] }])
+  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '', durationMs: 1 })
+  expect(editingCalls()).toEqual([
+    { state: 'start', boards: ['Leads'] },
+    { state: 'end' },
+  ])
+})

@@ -1,5 +1,5 @@
 import type { Register } from 'claude-code'
-import { api, doctorLines, lintLines, listenKey, messageOf, registerSession, runDoctor } from './api'
+import { api, boardNameOf, doctorLines, lintLines, listenKey, messageOf, registerSession, runDoctor } from './api'
 import type { Engine, LintReport } from './api'
 import { commentCounts, openCanvas, stopCanvas } from './canvas'
 import { reportAnswer, reportFailure, reportWorking } from './limit'
@@ -10,8 +10,12 @@ const SESSION_CONTEXT =
   'This project keeps its screens as irsim boards. Load the `irsim-design` skill before you create or edit a board file or design/canvas.json, and the `irsim-workflow` skill before you change what a screen shows. Run `irsim lint` and design_canvas check, and look at the picture with the `irsim-review` skill before you report. When the work has an Orca work item, put the address that `irsim link` prints on it, as the workflow skill says.'
 
 const LINT_REPORTS_PER_SESSION = 2
+const EDITING_HEARTBEAT_MS = 15_000
 const WRITE_TOOLS = /^(Write|Edit|MultiEdit)$/
+const BOARD_FILE = /^([A-Za-z][A-Za-z0-9]*)(?:\.dc)?\.html$/
 const designWrites = new Map<string, Set<string>>()
+const editingSessions = new Set<string>()
+const lastEditingHeartbeat = new Map<string, number>()
 const lintReports = new Map<string, number>()
 let designFolder: string | null = null
 let irsimProject = false
@@ -60,6 +64,32 @@ const isDesignFile = (path: unknown): path is string =>
   designFolder !== null &&
   path.startsWith(`${designFolder}/`) &&
   (path.endsWith('canvas.json') || path.endsWith('.html'))
+
+const boardOfPath = (path: unknown): string | null => {
+  if (typeof path !== 'string' || designFolder === null) return null
+  const prefix = `${designFolder}/`
+  if (!path.startsWith(prefix)) return null
+  const rel = path.slice(prefix.length)
+  if (rel.includes('/')) return null
+  return BOARD_FILE.test(rel) ? boardNameOf(rel) : null
+}
+
+const sendEditing = (
+  $: Engine,
+  sessionId: string,
+  body: { state: 'start'; boards: string[] } | { state: 'heartbeat' | 'end' },
+): void => {
+  void api($, `/api/sessions/${encodeURIComponent(sessionId)}/editing`, {
+    method: 'POST',
+    body,
+  }).catch(() => undefined)
+}
+
+const clearEditing = ($: Engine, sessionId: string): void => {
+  const wasEditing = editingSessions.delete(sessionId)
+  lastEditingHeartbeat.delete(sessionId)
+  if (wasEditing) sendEditing($, sessionId, { state: 'end' })
+}
 
 export const register: Register = (on) => {
   on('prompt.compose', async ($, e, next) => {
@@ -137,12 +167,29 @@ export const register: Register = (on) => {
   on('tool.call', { tool: /./ }, async ($, e, next) => {
     // A subagent can run on another model, whose answers say nothing about the limit of this one.
     if (e.agentId === undefined) await reportWorking($)
+    const sessionId = await $.session.id().catch(() => null)
+    if (sessionId && editingSessions.has(sessionId)) {
+      const now = Date.now()
+      if (now - (lastEditingHeartbeat.get(sessionId) ?? 0) >= EDITING_HEARTBEAT_MS) {
+        lastEditingHeartbeat.set(sessionId, now)
+        sendEditing($, sessionId, { state: 'heartbeat' })
+      }
+    }
     return next(e)
   })
 
   on('tool.call', { tool: WRITE_TOOLS }, async ($, e, next) => {
-    const result = await next(e)
     const path = (e as unknown as Record<string, unknown>).file_path
+    const board = boardOfPath(path)
+    if (board) {
+      const session = await $.session.id().catch(() => null)
+      if (session) {
+        editingSessions.add(session)
+        lastEditingHeartbeat.set(session, Date.now())
+        sendEditing($, session, { state: 'start', boards: [board] })
+      }
+    }
+    const result = await next(e)
     if (isDesignFile(path)) {
       const session = await $.session.id()
       const written = designWrites.get(session) ?? new Set<string>()
@@ -159,13 +206,19 @@ export const register: Register = (on) => {
 
   on('classic.StopFailure', async ($, e, next) => {
     await reportFailure($, e)
+    const sessionId = await $.session.id().catch(() => null)
+    if (sessionId) clearEditing($, sessionId)
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
     // Before the poll starts again, so the next claim is not counted to this turn.
     if (e.agentId === undefined && e.reason === 'answer') await reportAnswer($)
-    if (e.agentId === undefined) setTurnRunning(false)
+    if (e.agentId === undefined) {
+      setTurnRunning(false)
+      const sessionId = await $.session.id().catch(() => null)
+      if (sessionId) clearEditing($, sessionId)
+    }
     void syncPoll($).catch(() => undefined)
     if (e.agentId === undefined && e.reason === 'answer') await reportLint($)
     return next(e)
@@ -173,6 +226,7 @@ export const register: Register = (on) => {
 
   on('session.end', async ($, e, next) => {
     stopPolling($)
+    clearEditing($, e.sessionId)
     designWrites.delete(e.sessionId)
     lintReports.delete(e.sessionId)
     await $.store.delete(listenKey(e.sessionId)).catch(() => undefined)

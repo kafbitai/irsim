@@ -91,6 +91,11 @@
           "parent": "frames"
         },
         {
+          "id": "frames-agent-states",
+          "title": "Agent states",
+          "parent": "frames"
+        },
+        {
           "id": "sections",
           "title": "Sections",
           "color": "green"
@@ -1113,11 +1118,11 @@
         },
         {
           "name": "CanvasToolbar",
-          "title": "Canvas toolbar",
+          "title": "Canvas toolbar (phone)",
           "x": 3887,
           "y": 13643,
-          "width": 220,
-          "height": 48,
+          "width": 260,
+          "height": 60,
           "section": "bars-search-and-controls-toolbar-and-focus-bar"
         },
         {
@@ -3961,6 +3966,33 @@
           "width": 390,
           "height": 844,
           "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasFrameAgentState",
+          "title": "Frame: agent state",
+          "x": 10636,
+          "y": 3079,
+          "width": 360,
+          "height": 240,
+          "section": "frames-agent-states"
+        },
+        {
+          "name": "CanvasFrameAgentStates",
+          "title": "Frame: agent states",
+          "x": 11076,
+          "y": 3079,
+          "width": 1536,
+          "height": 1020,
+          "section": "frames-agent-states"
+        },
+        {
+          "name": "CanvasFrameAgentStatesDark",
+          "title": "Frame: agent states, dark",
+          "x": 10636,
+          "y": 4179,
+          "width": 1536,
+          "height": 1020,
+          "section": "frames-agent-states"
         }
       ]
     },

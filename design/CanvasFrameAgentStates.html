@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Frame: agent states</title>
+<!-- Source: canvas/frame.tsx, app/globals.css. Every state of CanvasFrameAgentState on one canvas background, including two agents editing, server offline, and a narrow phone frame. Props theme, font. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
+body{margin:0}
+.fa-root{--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--accent:#f4f4f2;--border:#e4e4e0;--input:#8a8f98;--ring:#14161a;--primary:#14161a;--highlight:#f2a33a;--surface:#fafaf8;--shell:#efefed;--agent:#5a34f4;--muted-foreground:#5a606b;--primary-foreground:#ffffff;--border-strong:#d6d7d2;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent-tint:#eeebfe;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info-foreground:#1e4e8c;--play-solid:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--fa-font:'Geist', system-ui, sans-serif;font-family:var(--fa-font);color:var(--foreground);font-size:13px;line-height:20px}
+.fa-root.dark{--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--popover:#1b1b1d;--secondary:#222224;--muted:#222224;--accent:#222224;--border:#2a2a2c;--input:#6b6c71;--ring:#ededeb;--primary:#ededeb;--highlight:#f2a33a;--surface:#161616;--shell:#161616;--agent:#a594ff;--muted-foreground:#a1a1a6;--primary-foreground:#14161a;--border-strong:#3a3a3d;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent-tint:#211d36;--warning:#3b2a14;--warning-foreground:#f3b66f;--info-foreground:#93bcf0;--play-solid:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2}
+.fa-root.sys{--fa-font:system-ui, sans-serif}
+.fa-root button{font-family:var(--fa-font)}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="fa-root {{root}}" style="box-sizing:border-box;position:relative;width:100%;min-height:1020px;padding:24px;background:var(--canvas)">
+<div style="display:grid;grid-template-columns:repeat(4,360px);gap:32px 16px">
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="idle" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">No agent</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Default frame.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="queued" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Queued</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">A comment waits for the session. Dashed gray line.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="sent" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Sent</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">A delivered comment or prompt names this board.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="editing" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Editing</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Violet ring with a soft glow that breathes (2.8 s).</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="updated" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Updated</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">The file changed. The ring fades. The chip stays until you look.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="stopped" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Stopped</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Usage limit. Amber line, no glow, one action.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="selected" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Selected while editing</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Ink ring inside, violet ring outside.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="far" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Zoomed out</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Under 25%: ring and dot, no glow.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="twoAgents" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Two agents editing</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Paired marks, single violet ring and glow, +1 count in label.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:360px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="offline" width="360" height="240" theme="{{theme}}" font="{{font}}" hint-size="360px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Server offline</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">No glow, calm muted border and label, action disabled.</div></figcaption></figure>
+<figure style="margin:0;width:360px;display:flex;flex-direction:column;gap:4px"><div style="width:292px;height:240px;flex-shrink:0"><import name="CanvasFrameAgentState" screen="checkout" state="phone" width="292" height="240" theme="{{theme}}" font="{{font}}" hint-size="292px,240px"></import></div><figcaption style="padding:0 16px"><div style="font-weight:600">Narrow phone frame</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">260 px width. Label truncates while tabular-nums time stays pinned.</div></figcaption></figure>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"font":{"editor":"enum","default":"geist","options":["geist","system"]},"$preview":{"width":1536,"height":1020}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const theme = this.props.theme === 'dark' ? 'dark' : 'light'
+    const font = this.props.font === 'system' ? 'system' : 'geist'
+    const root = (theme === 'dark' ? 'dark ' : '') + (font === 'system' ? 'sys' : '')
+    return { root, theme, font }
+  }
+}
+</script>
+</body>
+</html>

@@ -43,8 +43,10 @@ import type { Comment, CommentView, PickedElement } from './comments/types'
 import { useBoardReloads } from './comments/use-board-reloads'
 import { useCommentMode } from './comments/use-comment-mode'
 import { useComments } from './comments/use-comments'
-import { useSession } from './comments/use-session'
+import { useSession, retrySession } from './comments/use-session'
 import { useEvents } from './comments/use-events'
+import { resolveBoardAgentState } from './agent-state'
+import { useEditing } from './use-editing'
 import { Frame } from './frame'
 import {
   getDeviceContentWidth,
@@ -307,7 +309,7 @@ export function PageCanvas({
   const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
   const [convertCandidates, setConvertCandidates] = useState<ConvertCandidate[]>([])
   const [, setContentWidthRev] = useState(0)
-  const { sessionId } = useSession()
+  const { sessionId, sessions } = useSession()
   const convertProjectKey = `${manifest.projectKey ?? 'local'}:${manifest.id}`
   useEffect(() => {
     if (hasSeenConvertPrompt(convertProjectKey)) return
@@ -342,6 +344,8 @@ export function PageCanvas({
   useCulling(camera, boards)
   const comments = useComments(manifest.id)
   const reloads = useBoardReloads()
+  const liveEditing = useEditing()
+  const { markUpdated: markBoardUpdated, clearUpdated: clearBoardUpdated } = liveEditing
   useBoardStorage()
   const numbers = useMemo(() => numberComments(comments.comments), [comments.comments])
   const commenting = tool === 'comment'
@@ -354,10 +358,11 @@ export function PageCanvas({
   const onBoardChange = useCallback(
     (name: string) => {
       reloadBoard(name)
+      markBoardUpdated(name)
       void refetchApprovals()
       onCanvasChange?.()
     },
-    [reloadBoard, refetchApprovals, onCanvasChange],
+    [reloadBoard, markBoardUpdated, refetchApprovals, onCanvasChange],
   )
   const onSharedChange = useCallback(() => {
     reloadAllBoards()
@@ -403,6 +408,7 @@ export function PageCanvas({
     onComments: comments.refetch,
     onApprovals: refetchApprovals,
     onThumb: thumbs.onThumb,
+    onEditing: liveEditing.onEditing,
     onOpen: thumbs.onOpen,
     onRevision: onConnectionRevision,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
@@ -1723,6 +1729,15 @@ export function PageCanvas({
           ))}
           {boards.map((board) => {
             const entry = mounts.state.entries[board.name]
+            const agentState = resolveBoardAgentState({
+              boardName: board.name,
+              editingEntries: liveEditing.editing[board.name],
+              updated: liveEditing.updatedBoards.has(board.name),
+              comments: comments.comments,
+              sessions,
+              serverDown,
+              now: liveEditing.now,
+            })
             return (
               <Frame
                 key={board.name}
@@ -1742,6 +1757,15 @@ export function PageCanvas({
                 onJumpComment={onJumpComment}
                 reload={reloads.counters[board.name] ?? 0}
                 approval={approvalStateOf(board.name)}
+                agentState={agentState}
+                changesHref={changesHref(manifest.id, board.name)}
+                onSeeChanges={clearBoardUpdated}
+                onRetryLimit={(id) => {
+                  void retrySession(id).catch((err: unknown) =>
+                    setNotice(String((err as Error)?.message ?? err), 'error'),
+                  )
+                }}
+                offline={serverDown}
                 linkRole={deviceLinkRole(boards, board)}
                 thumbRev={thumbs.revs[board.name] ?? 0}
                 thumbOpens={thumbs.opens}

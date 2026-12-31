@@ -1,5 +1,6 @@
 'use client'
 
+import type { EditingSnapshot } from '../../lib/editing-store'
 import type { CanvasEvent } from '../../lib/events'
 import { openEventStream } from '../event-stream'
 import { useMountEffect } from '../use-mount-effect'
@@ -11,6 +12,7 @@ type Handlers = {
   onComments: () => void
   onApprovals?: () => void
   onThumb?: (board: string, ok: boolean) => void
+  onEditing?: (boards: EditingSnapshot) => void
   onCanvas?: () => void
   onShared?: () => void
   /** A council started, moved on or ended. */
@@ -30,7 +32,7 @@ type Handlers = {
  * also runs when the stream (re)opens, to catch up on writes missed while it was down. Both
  * handlers are read once, at mount, so they must be stable.
  */
-export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas, onShared, onCouncil, onKept, onReleased, onOpen, onError, onRevision }: Handlers) {
+export function useEvents({ onBoard, onComments, onApprovals, onThumb, onEditing, onCanvas, onShared, onCouncil, onKept, onReleased, onOpen, onError, onRevision }: Handlers) {
   useMountEffect(() => openEventStream((source) => {
     source.addEventListener('open', onComments)
     if (onOpen) source.addEventListener('open', onOpen)
@@ -61,6 +63,18 @@ export function useEvents({ onBoard, onComments, onApprovals, onThumb, onCanvas,
           }
           if (typeof data.board === 'string' && typeof data.ok === 'boolean') {
             onThumb(data.board, data.ok)
+          }
+        } catch {}
+      })
+    }
+    if (onEditing) {
+      source.addEventListener('editing', (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent<string>).data) as {
+            boards?: EditingSnapshot
+          }
+          if (data.boards && typeof data.boards === 'object') {
+            onEditing(data.boards)
           }
         } catch {}
       })
