@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Thread panel: all states</title>
-<!-- Source: canvas/comments/thread-panel.tsx. Overview sheet of all seven desktop states of CanvasThreadNext on a single canvas background, plus a side-by-side comparison showing optional proposed step rows (extras="future") that require new harness data. Prop theme. -->
+<!-- Source: canvas/comments/thread-panel.tsx, canvas/use-activity.ts, lib/activity-store.ts. Overview sheet of all seven desktop states of CanvasThreadNext on a single canvas background, plus a side-by-side comparison showing folded step rows and diff counts reported by Claude Code plugin hooks (extras="future"). Prop theme. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -31,7 +31,7 @@ body{margin:0}
 
 <figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
 <div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="working" device="desktop" request="open" extras="future" theme="{{theme}}" hint-size="340px,820px"></import></div>
-<figcaption style="padding:0 4px"><div style="font-weight:600">Working (with proposed steps)</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Optional folded step rows with durations. Needs new harness step events.</div></figcaption>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Working (Claude Code steps)</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Folded step rows with durations and line diff counts from Claude Code plugin hooks.</div></figcaption>
 </figure>
 
 <figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">

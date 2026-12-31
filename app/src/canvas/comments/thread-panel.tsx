@@ -5,6 +5,7 @@ import { Button, IconButton } from '../../ui'
 import { ChevronLeft, ChevronRight, MessageSquare, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
+import type { ActivitySnapshot } from '../../lib/activity-store'
 import type { EditingSnapshot } from '../../lib/editing-store'
 import type { OfflineOp } from '../offline-queue'
 import type { LayoutMode } from '../use-layout-mode'
@@ -41,6 +42,8 @@ type Props = {
   layoutMode?: LayoutMode | undefined
   /** Active board editing reports from the editing endpoint and SSE (never guessed). */
   editing?: EditingSnapshot | undefined
+  /** Sanitized turn activity steps reported by Claude Code plugin hooks. */
+  activity?: ActivitySnapshot | undefined
   /** Boards changed by the file watcher since the user last looked. */
   updatedBoards?: ReadonlySet<string> | undefined
   /** Current clock in ms for elapsed editing timers. */
@@ -80,6 +83,7 @@ export function ThreadPanel({
   onBack,
   layoutMode = 'desktop',
   editing,
+  activity,
   updatedBoards,
   now,
   onOpenBoard,
@@ -145,6 +149,7 @@ export function ThreadPanel({
       onRetryOp={onRetryOp}
       onDiscardOp={onDiscardOp}
       editing={editing}
+      activity={activity}
       updatedBoards={updatedBoards}
       now={now}
       onOpenBoard={onOpenBoard}

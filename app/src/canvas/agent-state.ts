@@ -1,3 +1,4 @@
+import type { ActivitySnapshot, ActivityStep } from '../lib/activity-store'
 import { agentName, type AgentId } from '../lib/agents'
 import type { BoardEditing, EditingSnapshot } from '../lib/editing-store'
 import { commentLimit, resetTime } from './comments/limit'
@@ -111,6 +112,64 @@ export function updatedBoardsForComment(
 ): string[] {
   if (!updatedBoards || updatedBoards.size === 0) return []
   return boardsNamedByComment(comment).filter((name) => updatedBoards.has(name))
+}
+
+export type ThreadActivitySummary = {
+  steps: ActivityStep[]
+  totalDurationMs: number
+  boardDiffs: Record<string, { added: number; removed: number }>
+}
+
+/** Formats milliseconds into a compact step duration such as `800ms`, `3s`, or `1m 12s`. */
+export const formatStepDuration = (ms: number): string => {
+  const safe = Math.max(0, Math.round(ms))
+  if (safe < 1000) return `${safe}ms`
+  const totalSeconds = Math.round(safe / 1000)
+  if (totalSeconds < 60) return `${totalSeconds}s`
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`
+}
+
+/**
+ * Returns the latest recorded turn activity for a comment's Claude Code session.
+ * Returns null for non-Claude-Code sessions or when no steps were reported.
+ */
+export function activityForComment({
+  comment,
+  sessions,
+  activity,
+  serverDown = false,
+}: {
+  comment: Comment
+  sessions: readonly Session[]
+  activity?: ActivitySnapshot | undefined
+  serverDown?: boolean | undefined
+}): ThreadActivitySummary | null {
+  if (serverDown || !activity || !comment.sessionId) return null
+  const session = sessions.find((one) => one.id === comment.sessionId)
+  if (session?.agent && session.agent !== 'claude-code') return null
+  const turns = activity[comment.sessionId]
+  if (!turns || turns.length === 0) return null
+  const named = new Set(boardsNamedByComment(comment))
+  const matching =
+    named.size > 0
+      ? [...turns].reverse().find((turn) => turn.steps.some((step) => step.board && named.has(step.board)))
+      : undefined
+  const picked = matching ?? turns[turns.length - 1]
+  if (!picked || picked.steps.length === 0) return null
+  let totalDurationMs = 0
+  const boardDiffs: Record<string, { added: number; removed: number }> = {}
+  for (const step of picked.steps) {
+    totalDurationMs += step.durationMs
+    if (step.board && (step.added !== undefined || step.removed !== undefined)) {
+      const current = boardDiffs[step.board] ?? { added: 0, removed: 0 }
+      current.added += step.added ?? 0
+      current.removed += step.removed ?? 0
+      boardDiffs[step.board] = current
+    }
+  }
+  return { steps: picked.steps, totalDurationMs, boardDiffs }
 }
 
 const agentForSession = (sessionId: string | null, sessions: readonly Session[]): AgentId =>

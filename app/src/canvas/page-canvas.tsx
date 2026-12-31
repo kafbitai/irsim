@@ -47,6 +47,7 @@ import { SessionRow } from './comments/session-row'
 import { useSession, retrySession } from './comments/use-session'
 import { useEvents } from './comments/use-events'
 import { resolveBoardAgentState } from './agent-state'
+import { useActivity } from './use-activity'
 import { useEditing } from './use-editing'
 import { Frame } from './frame'
 import {
@@ -346,6 +347,7 @@ export function PageCanvas({
   const comments = useComments(manifest.id)
   const reloads = useBoardReloads()
   const liveEditing = useEditing()
+  const liveActivity = useActivity()
   const { markUpdated: markBoardUpdated, clearUpdated: clearBoardUpdated } = liveEditing
   useBoardStorage()
   const numbers = useMemo(() => numberComments(comments.comments), [comments.comments])
@@ -415,6 +417,7 @@ export function PageCanvas({
     onApprovals: refetchApprovals,
     onThumb: thumbs.onThumb,
     onEditing: liveEditing.onEditing,
+    onActivity: liveActivity.onActivity,
     onOpen: onEventsOpen,
     onRevision: onConnectionRevision,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
@@ -1950,6 +1953,7 @@ export function PageCanvas({
                 embedded
                 layoutMode={layoutMode}
                 editing={liveEditing.editing}
+                activity={liveActivity.activity}
                 updatedBoards={liveEditing.updatedBoards}
                 now={liveEditing.now}
                 onOpenBoard={(name) => {
