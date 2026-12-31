@@ -84,12 +84,6 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasComposer:35",
-      "reason": "Known baseline: disabled Send control styled with opacity only; add disabled/aria-disabled in a paired UI PR."
-    },
-    {
-      "check": "disabled-not-marked",
-      "board": "*",
       "match": "CanvasContextMenu:24",
       "reason": "Known baseline: disabled menu item styled with opacity only; fix in a paired UI PR."
     },
