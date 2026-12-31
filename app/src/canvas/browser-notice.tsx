@@ -11,7 +11,6 @@ const SETUP_URL = 'https://github.com/kafbitai/irsim/blob/main/docs/setup.md#bro
 
 let dismissed = false
 
-/** The message under the top bar while irsim serve has no browser to render with. */
 export function BrowserNotice() {
   const down = useServerDown()
   const [problem, setProblem] = useState<BrowserProblem | null>(null)

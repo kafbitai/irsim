@@ -85,7 +85,6 @@ export const thumbFix = (reason: string): string | null => {
   return null
 }
 
-/** The reason as a failed frame shows it. The full missing browser message does not fit in a frame. */
 export const thumbSummary = (reason: string): string =>
   reason.startsWith('No Chromium') ? 'No browser found' : reason
 
