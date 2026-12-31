@@ -8,7 +8,7 @@ import { useMountEffect } from './use-mount-effect'
 const TICK_MS = 1000
 
 /**
- * Tracks active board editing reports from `/api/editing` and SSE `editing` events,
+ * Tracks active board editing reports from the editing endpoint and SSE `editing` events,
  * plus boards changed by the file watcher since the user last looked.
  */
 export function useEditing() {
