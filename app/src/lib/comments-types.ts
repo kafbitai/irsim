@@ -65,7 +65,7 @@ export type Session = {
   wakeError?: WakeError | undefined
 }
 
-/** Why the last wake of a Codex session failed. Cleared by the next wake, claim or new limit. */
+/** Why the last wake of a Codex session failed. A successful wake, a claim, a reply or a new limit clears it. */
 export type WakeError = { at: string; message: string }
 
 /**
