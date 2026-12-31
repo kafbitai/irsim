@@ -1197,7 +1197,14 @@ export const runClutterChecks = (
           const fontSize = Number.parseFloat(s.fontSize)
           if (s.display === 'inline' || s.whiteSpace.startsWith('pre') || !(fontSize <= 20)) continue
           if (el.closest('svg, code, pre, table, [aria-hidden="true"]') || isInChartContext(el)) continue
-          const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if ((el.textContent ?? '').length < 120) continue
+          // Hidden and screen-reader-only text is not on a line.
+          let visible = ''
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (tn.parentElement && !isHidden(tn.parentElement)) visible += tn.textContent ?? ''
+          }
+          const text = visible.replace(/\s+/g, ' ').trim()
           if (text.length < 120) continue
 
           range.selectNodeContents(el)

@@ -186,6 +186,9 @@ describe('phone page checks', () => {
   it('reports input-zoom on phone fields under 16 px and ignores larger fields and wide boards', async () => {
     const field = (size: number) => `<input aria-label="Email" style="font-size:${size}px">`
     boards.set('InputZoomBad', wrapBoard(field(14)))
+    boards.set('InputZoomEditable', wrapBoard(`<div contenteditable="" aria-label="Note" style="font-size:14px">Note</div>`))
+    const editable = await check('InputZoomEditable', 360, 200, ['light'])
+    expect(filterLines(editable.warnings, 'input-zoom')).toHaveLength(1)
     boards.set('InputZoomGood', wrapBoard(field(16)))
     boards.set('InputZoomWide', wrapBoard(field(14), { width: 640 }))
 

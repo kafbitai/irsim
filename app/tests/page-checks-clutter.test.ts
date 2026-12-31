@@ -568,6 +568,10 @@ describe('clutter, spacing, defects and motion page checks', () => {
 
     const good = await check('LineMeasureGood', 640, 420)
     expect(filterLines(good.notes, ['line-measure'])).toEqual([])
+
+    add('LineMeasureHidden', wrapBoard(`<p>Short <span style="display:none">${'hidden words '.repeat(40)}</span>${'and a visible line of text '.repeat(6)}</p>`, { width: 240, css: `p{line-height:21px}` }))
+    const hidden = await check('LineMeasureHidden', 360, 420, ['light'])
+    expect(filterLines(hidden.notes, ['line-measure'])).toEqual([])
   }, 30_000)
 
   it('reports ragged-inset when a row label is shifted without a leading visual and stays quiet with icons', async () => {

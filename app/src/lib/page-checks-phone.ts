@@ -640,7 +640,7 @@ export const runPhoneChecks = (
       // 6. input-zoom: iOS zooms the page when a focused field has text under 16 px.
       if (flags['input-zoom']) {
         const FIELD_SEL =
-          'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), textarea, select, [contenteditable="true"]'
+          'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), textarea, select, [contenteditable]:not([contenteditable="false"])'
         for (const el of document.body.querySelectorAll(FIELD_SEL)) {
           if (el.matches(':disabled, [readonly]') || isHidden(el) || isInScaledDown(el)) continue
           const fs = Number.parseFloat(getStyle(el).fontSize)
