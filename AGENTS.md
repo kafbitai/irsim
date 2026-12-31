@@ -25,7 +25,7 @@ A comment under the `<title>` of a board names its source files and describes it
 | `app/src/canvas/` | `Canvas*`, `UpdateNotice*` |
 | `app/src/canvas/approvals/` | `CanvasInspector*` |
 | `app/src/canvas/changes/` | `CanvasChange*` |
-| `app/src/canvas/comments/` | `CanvasThread*`, `CanvasCommentForm*`, `CanvasSession*`, `CanvasAppMobileThread*`, `CanvasToastWorksAgain*`, `CanvasComposerLimit*`, and `CanvasPromptThread`, `CanvasTopBar` |
+| `app/src/canvas/comments/` | `CanvasThread*`, `CanvasCommentForm*`, `CanvasSession*`, `CanvasQuestionCard*`, `CanvasAppMobileThread*`, `CanvasToastWorksAgain*`, `CanvasComposerLimit*`, and `CanvasPromptThread`, `CanvasTopBar` |
 | `app/src/canvas/council/` | `CanvasCouncil*`, and `CanvasAgentMark`, `CanvasChangeSample` |
 | `app/src/canvas/design-system/` | `CanvasDesignSystem*` |
 | `app/src/canvas/variants/` | `CanvasInspector*`, and `CanvasComposerOptions` |

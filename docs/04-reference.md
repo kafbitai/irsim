@@ -243,6 +243,7 @@ The tool an agent uses from its session. `action` is required.
 | `page` | `page` | Lists the sections and boards of a page, with sizes, imports and variants |
 | `comments` | `status`, `page` (optional) | Lists comments. Without `status` it leaves out resolved ones. `status` is `draft`, `queued`, `delivered` or `resolved` |
 | `reply` | `id`, `body` | Replies to a comment |
+| `ask` | `id`, `questions`, `body` (optional) | Sends a batch of structured questions (`[{ id, prompt, options: [{ id, label, recommended? }], allowFreeText? }]`) to a comment or prompt thread |
 | `resolve` | `id`, `body` (optional) | Resolves a comment, after replying with `body` when given |
 | `check` | `board` or `page`, not both. `rest` (optional, with `page`) | Renders the boards in headless Chromium and reports errors, warnings and a screenshot path. The lint problems of the design folder come first |
 | `lint` | none | Lists the same problems as `irsim lint` |

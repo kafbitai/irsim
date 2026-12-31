@@ -43,6 +43,7 @@ const toolArgs = (input, cwd) => {
   flag(args, 'status', input.status)
   flag(args, 'id', input.id)
   flag(args, 'body', input.body)
+  if (input.questions !== undefined) flag(args, 'questions', JSON.stringify(input.questions))
   if (input.rest === true) args.push('--rest')
   return args
 }
@@ -170,13 +171,13 @@ export default {
         editor.add({
           name: 'design_canvas',
           description:
-            'Reads and answers design canvas comments, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, resolve, check, lint, rules, doctor. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
+            'Reads and answers design canvas comments, asks structured questions, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, ask, resolve, check, lint, rules, doctor. ask sends a batch of structured questions with optional recommended options to a thread. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
           input: {
             type: 'object',
             properties: {
               action: {
                 type: 'string',
-                enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
+                enum: ['open', 'page', 'comments', 'reply', 'ask', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
               },
               page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
               board: { type: 'string', description: 'Board name, for open and check.' },
@@ -194,7 +195,12 @@ export default {
               body: {
                 type: 'string',
                 description:
-                  'Reply text, for reply and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
+                  'Reply text, for reply, ask and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
+              },
+              questions: {
+                type: 'array',
+                description:
+                  'Structured questions for ask: [{ id, prompt, options: [{ id, label, recommended? }], allowFreeText? }].',
               },
               session: { type: 'string', description: 'OpenCode session for a reply.' },
             },

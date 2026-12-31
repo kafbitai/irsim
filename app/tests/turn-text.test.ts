@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Comment } from '../src/lib/comments-types'
-import { REPLY_RULE, buildPageRequestText, buildTurnText, buildVariantText } from '../src/lib/turn-text'
+import {
+  REPLY_RULE,
+  buildPageRequestText,
+  buildTurnText,
+  buildVariantText,
+  questionModeLine,
+} from '../src/lib/turn-text'
 
 const comment = (overrides: Partial<Comment>): Comment => ({
   id: 'c_1',
@@ -40,6 +46,7 @@ describe('buildTurnText', () => {
         '2. design/Leads.html:57 · button "عميل جديد"',
         '   Use the primary button.',
         'Reply to each with design_canvas {action: "reply", id, body}; resolve with {action: "resolve", id}.',
+        questionModeLine('auto'),
         REPLY_RULE,
         'Ids: c_a, c_b',
       ].join('\n'),
@@ -178,6 +185,7 @@ describe('buildTurnText', () => {
           '   NEW You: Still wrong',
           '      second line',
           'Reply to each with design_canvas {action: "reply", id, body}; resolve with {action: "resolve", id}.',
+          questionModeLine('auto'),
           REPLY_RULE,
           'Ids: c_f',
         ].join('\n'),

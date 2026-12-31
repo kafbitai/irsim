@@ -4,7 +4,7 @@
 
 irsim is a local design canvas. It draws the boards of a repository (`design/*.html`) in sandboxed frames, lets you comment on a board, and delivers those comments to a coding agent session through a plugin.
 
-A board is the screen a change starts from. You accept it on the canvas, and the agent writes the code behind it. The board file format is in [docs/01-runtime.md](docs/01-runtime.md).
+A board is the screen a change starts from. You accept it on the canvas, and the agent writes the code behind it. The composer lets you switch between **Auto** mode (default: the agent researches first, picks the best tradeoff, and states its choices) and **Interview** mode (the agent researches first and sends a batch of short questions with recommended options preselected). The board file format is in [docs/01-runtime.md](docs/01-runtime.md).
 
 ## Install
 

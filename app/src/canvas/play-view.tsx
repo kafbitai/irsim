@@ -524,6 +524,7 @@ export function PlayView({
       onDelete={thread.remove}
       onResolve={thread.resolve}
       onReply={thread.reply}
+      onAnswerQuestions={thread.answerQuestions}
       onSend={thread.send}
       onSendOne={thread.sendOne}
       onRetarget={thread.retarget}

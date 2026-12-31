@@ -1,8 +1,18 @@
 import type { Rect } from '../geometry'
 import type { AgentId } from '../../lib/agents'
-import type { CommentView, PromptScope, SessionLimit, SessionTry, WakeError } from '../../lib/comments-types'
+import type {
+  CommentView,
+  PromptScope,
+  QuestionAnswer,
+  QuestionBatch,
+  QuestionItem,
+  QuestionOption,
+  SessionLimit,
+  SessionTry,
+  WakeError,
+} from '../../lib/comments-types'
 
-export type { CommentView, PromptScope }
+export type { CommentView, PromptScope, QuestionAnswer, QuestionBatch, QuestionItem, QuestionOption }
 
 export type CommentStatus = 'draft' | 'queued' | 'delivered' | 'resolved'
 
@@ -14,6 +24,7 @@ export type Reply = {
   images?: string[]
   session?: string
   agent?: AgentId
+  questions?: QuestionBatch
 }
 
 export type CommentElement = { tag: string; path: string; text: string }

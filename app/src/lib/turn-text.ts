@@ -1,10 +1,16 @@
 import type { Approval, Comment, PageRequest, PromptScope, Reply, VariantRequest } from './comments-types'
 import { agentName } from './agents'
 import { isWholeBoard, placeText, targetText } from './place-text'
+import type { QuestionMode } from './settings-store'
 import { viewportLine } from './view-label'
 
 export const REPLY_RULE =
   'Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
+
+export const questionModeLine = (mode: QuestionMode = 'auto'): string =>
+  mode === 'interview'
+    ? 'Question mode: interview (research codebase first, then online; batch questions with design_canvas {action: "ask", id, questions} using short options and marking a recommended option when one exists).'
+    : 'Question mode: auto (research codebase first, then online; pick the best tradeoff without asking and briefly state the choices and assumptions made).'
 
 const unique = (values: string[]): string[] => [...new Set(values)]
 
@@ -79,6 +85,7 @@ export const buildTurnText = (
   imagePaths: Record<string, string> = {},
   designFolder = 'design',
   fileOf: BoardFile = newFile,
+  questionMode: QuestionMode = 'auto',
 ): string => {
   const pages = unique(comments.map((comment) => comment.page))
   const batches = unique(comments.flatMap((comment) => (comment.batch ? [comment.batch] : [])))
@@ -97,6 +104,7 @@ export const buildTurnText = (
     `Design canvas: ${comments.length} ${noun}${mix} ${where} (${batch}). Read only the lines named.${wholeBoard} Boards live in ${designFolder}/.`,
     ...comments.map((comment, index) => item(comment, index, imagePaths, designFolder, fileOf)),
     'Reply to each with design_canvas {action: "reply", id, body}; resolve with {action: "resolve", id}.',
+    questionModeLine(questionMode),
     REPLY_RULE,
     `Ids: ${comments.map((comment) => comment.id).join(', ')}`,
   ].join('\n')
@@ -199,6 +207,7 @@ export const buildPromptText = (
   titles: Record<string, string> = {},
   designFolder = 'design',
   imagePaths: Record<string, string> = {},
+  questionMode: QuestionMode = 'auto',
 ): string => {
   const lines = prompts.flatMap((thread) => {
     const fresh = unseenUserReplies(thread)
@@ -216,6 +225,7 @@ export const buildPromptText = (
     ...lines,
     askRules(designFolder),
     'Reply to each thread with design_canvas {action: "reply", id, body}; resolve with {action: "resolve", id}.',
+    questionModeLine(questionMode),
     REPLY_RULE,
     `Ids: ${prompts.map((thread) => thread.id).join(', ')}`,
   ].join('\n')

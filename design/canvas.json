@@ -186,6 +186,11 @@
           "parent": "comments"
         },
         {
+          "id": "comments-question-cards",
+          "title": "Question cards",
+          "parent": "comments"
+        },
+        {
           "id": "bars-search-and-controls",
           "title": "Bars, search and controls",
           "color": "blue"
@@ -2893,6 +2898,87 @@
           "width": 288,
           "height": 420,
           "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerModeInterview",
+          "title": "Canvas composer: interview mode",
+          "x": 24014,
+          "y": 14079,
+          "width": 640,
+          "height": 300,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerModeDark",
+          "title": "Canvas composer: interview mode, dark",
+          "x": 24234,
+          "y": 14779,
+          "width": 640,
+          "height": 300,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerModePhone",
+          "title": "Canvas composer: interview mode, phone",
+          "x": 24382,
+          "y": 13579,
+          "width": 390,
+          "height": 280,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasQuestionCard",
+          "title": "Question card",
+          "x": -3074,
+          "y": 17766,
+          "width": 320,
+          "height": 720,
+          "section": "comments-question-cards"
+        },
+        {
+          "name": "CanvasQuestionCardDark",
+          "title": "Question card: dark",
+          "x": -2674,
+          "y": 17766,
+          "width": 320,
+          "height": 720,
+          "section": "comments-question-cards"
+        },
+        {
+          "name": "CanvasQuestionCardAnswered",
+          "title": "Question card: answered",
+          "x": -2274,
+          "y": 17766,
+          "width": 320,
+          "height": 320,
+          "section": "comments-question-cards"
+        },
+        {
+          "name": "CanvasQuestionCardAnsweredDark",
+          "title": "Question card: answered, dark",
+          "x": -1874,
+          "y": 17766,
+          "width": 320,
+          "height": 320,
+          "section": "comments-question-cards"
+        },
+        {
+          "name": "CanvasQuestionCardFreeText",
+          "title": "Question card: free text and skipped",
+          "x": -3074,
+          "y": 18536,
+          "width": 320,
+          "height": 660,
+          "section": "comments-question-cards"
+        },
+        {
+          "name": "CanvasQuestionCardPhone",
+          "title": "Question card: phone",
+          "x": -2674,
+          "y": 18536,
+          "width": 390,
+          "height": 810,
+          "section": "comments-question-cards"
         },
         {
           "name": "CanvasAppMobileThreadLimit",
