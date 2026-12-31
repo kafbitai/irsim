@@ -161,12 +161,13 @@ export const listSessions = async (now = Date.now()): Promise<Session[]> => {
     comments.filter((comment) => comment.status === 'queued' && comment.sessionId === id).length
   return sessions
     .filter((session) => isLive(session, now))
-    .map(({ pending: _pending, wokenAt: _wokenAt, limit, ...session }): Session => {
-      if (!isLimitKnown(limit, now)) return session
+    .map(({ pending: _pending, wokenAt: _wokenAt, wakeError, limit, ...session }): Session => {
+      const base: Session = session.agent === 'codex' && wakeError ? { ...session, wakeError } : session
+      if (!isLimitKnown(limit, now)) return base
       const { tried, ...rest } = limit
       return tried
-        ? { ...session, tried: { by: tried, comments: limit.comments } }
-        : { ...session, limit: { ...rest, queued: queuedFor(session.id) } }
+        ? { ...base, tried: { by: tried, comments: limit.comments } }
+        : { ...base, limit: { ...rest, queued: queuedFor(session.id) } }
     })
     .sort((a, b) => Date.parse(b.lastSeen) - Date.parse(a.lastSeen))
 }

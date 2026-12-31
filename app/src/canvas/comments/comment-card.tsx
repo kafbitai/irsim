@@ -120,8 +120,8 @@ export function CommentCard({
     !(prompt && comment.status === 'queued' && comment.replies.length === 0)
   const limit = commentLimit(comment, sessions)
   const wakeError =
-    comment.status === 'queued'
-      ? sessions.find((live) => live.id === comment.sessionId)?.wakeError?.message
+    comment.status === 'queued' && !limit
+      ? sessions.find((live) => live.id === comment.sessionId && live.agent === 'codex')?.wakeError?.message
       : undefined
   const tryText = wakeError ? null : commentTryText(comment, sessions)
   const status = limit ? 'queued' : displayStatusOf(comment)
