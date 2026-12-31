@@ -6,6 +6,7 @@ export const PHONE_CHECK_CODES = [
   'covered-content',
   'tight-targets',
   'tiny-text',
+  'input-zoom',
 ] as const
 
 export type PhoneCheckCode = (typeof PHONE_CHECK_CODES)[number]
@@ -35,7 +36,7 @@ export const runPhoneChecks = (
       if (frameW > 430) return []
 
       const out: Array<{
-        check: 'sideways-scroll' | 'wrapped-label' | 'covered-content' | 'tight-targets' | 'tiny-text'
+        check: 'sideways-scroll' | 'wrapped-label' | 'covered-content' | 'tight-targets' | 'tiny-text' | 'input-zoom'
         source?: string
         message: string
         fix: string
@@ -632,6 +633,25 @@ export const runPhoneChecks = (
             ...(source ? { source } : {}),
             message,
             fix: 'raise font-size to at least 12 px so it stays legible on a phone',
+          })
+        }
+      }
+
+      // 6. input-zoom: iOS zooms the page when a focused field has text under 16 px.
+      if (flags['input-zoom']) {
+        const FIELD_SEL =
+          'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), textarea, select, [contenteditable]:not([contenteditable="false"])'
+        for (const el of document.body.querySelectorAll(FIELD_SEL)) {
+          if (el.matches(':disabled, [readonly]') || isHidden(el) || isInScaledDown(el)) continue
+          const fs = Number.parseFloat(getStyle(el).fontSize)
+          if (!Number.isFinite(fs) || fs >= 15.9) continue
+          const source = sourceOf(el)
+          const name = el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name')
+          out.push({
+            check: 'input-zoom',
+            ...(source ? { source } : {}),
+            message: `field ${name ? `"${name}"` : `<${el.tagName.toLowerCase()}>`} has ${Math.round(fs * 10) / 10} px text, so iOS zooms the page on focus`,
+            fix: 'set font-size to at least 16 px on fields of phone boards',
           })
         }
       }

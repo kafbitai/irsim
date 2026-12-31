@@ -12,6 +12,8 @@ export const CLUTTER_CHECK_CODES = [
   'ragged-inset',
   'crushed-bar',
   'rounded-sticky',
+  'nested-radius',
+  'line-measure',
 ] as const
 
 export const MOTION_CHECK_CODE = 'motion-reduced' as const
@@ -55,6 +57,8 @@ export const runClutterChecks = (
           | 'ragged-inset'
           | 'crushed-bar'
           | 'rounded-sticky'
+          | 'nested-radius'
+          | 'line-measure'
         source?: string
         message: string
         fix: string
@@ -1134,6 +1138,106 @@ export const runClutterChecks = (
             message: `rounded bar ${labelOf(roundedBar)} sticks to the viewport${hasShadow ? '' : ' and has no shadow'}; a bar with border radius should not stick`,
             fix: 'keep the rounded bar in the page flow and give it a shadow, or make a sticky bar full-width and flush with no outer radius',
           })
+        }
+      }
+
+      // nested-radius: a box near a corner of a rounded box has that radius minus the space between them.
+      if (flags['nested-radius']) {
+        const isSurface = (el: Element): boolean => {
+          const s = getStyle(el)
+          if (hasBorder(s) || (s.boxShadow && s.boxShadow !== 'none')) return true
+          return !isTransparent(s.backgroundColor) && !sameBg(s.backgroundColor, effectiveBg(el.parentElement))
+        }
+        const radiusOf = (el: Element, corner: string, r: DOMRect): number => {
+          const raw = getStyle(el).getPropertyValue(`border-${corner}-radius`).split(' ')[0] ?? ''
+          const value = Number.parseFloat(raw) || 0
+          return raw.endsWith('%') ? (value / 100) * r.width : value
+        }
+        const isRound = (radius: number, r: DOMRect): boolean => radius >= Math.min(r.width, r.height) / 2 - 0.5
+
+        for (const { el, r } of boxRects) {
+          if (el.closest('svg') || !isSurface(el)) continue
+          let outer = el.parentElement
+          while (outer && outer !== document.body && !isSurface(outer)) outer = outer.parentElement
+          if (!outer || outer === document.body) continue
+          const o = getRect(outer)
+          const corners = [
+            ['top-left', r.left - o.left, r.top - o.top],
+            ['top-right', o.right - r.right, r.top - o.top],
+            ['bottom-right', o.right - r.right, o.bottom - r.bottom],
+            ['bottom-left', r.left - o.left, o.bottom - r.bottom],
+          ] as const
+          for (const [corner, dx, dy] of corners) {
+            if (dx < 1 || dy < 1 || Math.abs(dx - dy) > 2) continue
+            const padding = (dx + dy) / 2
+            const outerRadius = radiusOf(outer, corner, o)
+            const innerRadius = radiusOf(el, corner, r)
+            const expected = outerRadius - padding
+            // Past 24 px of space, or when the formula leaves under 4 px of radius, the two corners read as separate surfaces.
+            if (padding > 24 || expected < 4 || innerRadius <= 0) continue
+            if (isRound(outerRadius, o) || isRound(innerRadius, r)) continue
+            if (Math.abs(innerRadius - expected) <= 2) continue
+            const source = sourceOf(el)
+            out.push({
+              check: 'nested-radius',
+              ...(source ? { source } : {}),
+              message: `corner of ${labelOf(el)} has a ${Math.round(innerRadius)} px radius, ${Math.round(padding)} px inside a ${Math.round(outerRadius)} px corner`,
+              fix: `use a ${Math.round(expected)} px inner radius (outer radius = inner radius + padding)`,
+            })
+            break
+          }
+        }
+      }
+
+      // line-measure: paragraphs of three or more lines with a very long line or an unusual line height.
+      if (flags['line-measure']) {
+        const range = document.createRange()
+        for (const { el } of textEls) {
+          const s = getStyle(el)
+          const fontSize = Number.parseFloat(s.fontSize)
+          if (s.display === 'inline' || s.whiteSpace.startsWith('pre') || !(fontSize <= 20)) continue
+          if (el.closest('svg, code, pre, table, [aria-hidden="true"]') || isInChartContext(el)) continue
+          if ((el.textContent ?? '').length < 120) continue
+          // Hidden and screen-reader-only text is not on a line.
+          let visible = ''
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (tn.parentElement && !isHidden(tn.parentElement)) visible += tn.textContent ?? ''
+          }
+          const text = visible.replace(/\s+/g, ' ').trim()
+          if (text.length < 120) continue
+
+          range.selectNodeContents(el)
+          const tops: number[] = []
+          for (const rect of [...range.getClientRects()].sort((a, b) => a.top - b.top)) {
+            if (rect.width <= 1) continue
+            const middle = rect.top + rect.height / 2
+            const last = tops[tops.length - 1]
+            if (last === undefined || middle - last > fontSize * 0.6) tops.push(middle)
+          }
+          if (tops.length < 3) continue
+
+          const source = sourceOf(el)
+          // The last line is partly empty, so it counts as half a line.
+          const perLine = Math.round(text.length / (tops.length - 0.5))
+          if (perLine > 90) {
+            out.push({
+              check: 'line-measure',
+              ...(source ? { source } : {}),
+              message: `text ${labelOf(el)} runs about ${perLine} characters per line`,
+              fix: 'set a max-width so a line holds about 60 to 75 characters',
+            })
+          }
+          const pitch = Number.parseFloat(s.lineHeight) || (tops[tops.length - 1]! - tops[0]!) / (tops.length - 1)
+          const ratio = pitch / fontSize
+          if (ratio < 1.3 || ratio > 1.9) {
+            out.push({
+              check: 'line-measure',
+              ...(source ? { source } : {}),
+              message: `text ${labelOf(el)} has a line height of ${ratio.toFixed(2)} on ${tops.length} lines`,
+              fix: 'set line-height to about 1.5 to 1.6 for body text',
+            })
+          }
         }
       }
 

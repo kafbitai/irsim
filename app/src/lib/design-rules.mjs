@@ -145,6 +145,21 @@ export const CHECK_DEFAULTS = {
     title: 'Uncongested navigation bars on narrow screens',
     description: 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped, truncated, overlapping, or tightly squeezed controls.',
   },
+  'nested-radius': {
+    level: 'warning',
+    title: 'Nested corners match',
+    description: 'Give a box near a rounded corner the outer radius minus the space between them, up to 24 px of space.',
+  },
+  'line-measure': {
+    level: 'note',
+    title: 'Readable line length',
+    description: 'Keep body text about 60 to 75 characters per line with a line height of 1.5 to 1.6.',
+  },
+  'input-zoom': {
+    level: 'warning',
+    title: 'Fields do not zoom on phones',
+    description: 'Give inputs, selects and text areas at least 16 px text on phone boards (430 px or less), so iOS does not zoom.',
+  },
   'sideways-scroll': {
     level: 'warning',
     title: 'No sideways page scroll on phones',

@@ -37,10 +37,14 @@ Write one line each: who uses the screen, what they came to do, the one main act
 - Rows of one card or list start on the same leading edge unless an icon, avatar, checkbox, or indent explains the inset; lower the grade for a ragged inset, even from a picture alone.
 - A bar with rounded corners, such as a save bar or footer, does not stick to the viewport. It sits in the page flow and has a shadow; a sticky bottom bar is full-width and flush with no outer radius. Lower the grade for a rounded sticky bar, even from a picture alone.
 - Every control that can be clicked looks clickable in the picture, without hovering over it.
+- A box near a rounded corner follows it: outer radius = inner radius + the space between them, when that space is 24 px or less.
+- Body text is about 60 to 75 characters per line with a line height of 1.5 to 1.6.
 
 **Data and states**
 - Look at the board with the worst data, and at empty, loading, error and no permission states.
 - A changed number or label does not push or shift what sits beside it.
+- Timers, prices and number columns use tabular numerals (`font-variant-numeric: tabular-nums`), so digits line up and do not move when the value changes. Read the source.
+- An invalid field shows its error next to the field, and the field points to it with `aria-describedby`. Read the source for the link.
 
 **Copy**
 - Every button says what it does. An error says what happened and how to fix it. One name is used for each thing.
