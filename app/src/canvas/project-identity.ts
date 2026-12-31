@@ -18,7 +18,7 @@ export const subscribeProjectRoot = (listener: () => void): (() => void) => {
   return () => void listeners.delete(listener)
 }
 
-/** Fetches `/api/health` once to learn the server's stable project root identity. */
+/** Fetches the health operation once to learn the server's stable project root identity. */
 export const ensureProjectRoot = async (fetcher: typeof fetch = fetch): Promise<string | null> => {
   if (currentRoot) return currentRoot
   if (fetching) return currentRoot
