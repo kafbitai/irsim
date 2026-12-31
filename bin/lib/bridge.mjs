@@ -500,10 +500,10 @@ const resolveTarget = async (port, wanted) => {
   throw new Error(`no page or board named "${name}", pages: ${ids}`)
 }
 
-const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor']
+const TOOL_ACTIONS = ['open', 'stop', 'page', 'comments', 'reply', 'ask', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor']
 
 /** The actions that read or change the calling session. */
-const SESSION_ACTIONS = ['open', 'stop', 'reply', 'resolve']
+const SESSION_ACTIONS = ['open', 'stop', 'reply', 'ask', 'resolve']
 
 /** `byAgent` is false for a command that a person typed, which does not show that the agent works. */
 const runTool = async ({ action, byAgent = false, ...args }) => {
@@ -575,6 +575,30 @@ const runTool = async ({ action, byAgent = false, ...args }) => {
         },
       })
       return `Replied to ${args.id}.`
+    case 'ask': {
+      if (!args.id || !args.questions) throw new Error('ask needs --id and --questions')
+      let questions = args.questions
+      if (typeof questions === 'string') {
+        try {
+          questions = JSON.parse(questions)
+        } catch {
+          throw new Error('questions must be valid JSON')
+        }
+      }
+      if (!Array.isArray(questions) || questions.length === 0) {
+        throw new Error('ask needs a non-empty questions JSON array')
+      }
+      await request(port, `/api/comments/${encodeURIComponent(args.id)}/reply`, {
+        method: 'POST',
+        body: {
+          author: 'claude',
+          body: args.body || 'Asking questions',
+          questions,
+          ...(args.session ? { session: args.session } : {}),
+        },
+      })
+      return `Asked ${questions.length} ${questions.length === 1 ? 'question' : 'questions'} on ${args.id}.`
+    }
     case 'resolve':
       if (!args.id) throw new Error('resolve needs --id')
       if (args.body) {

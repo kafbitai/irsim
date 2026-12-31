@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Question card</title>
+<!-- Source: canvas/comments/question-card.tsx. Props theme (light, dark), state (waiting, answered, freetext), narrow (no, yes). Shown inside the prompt thread panel (320 px) and on phones (390 px). Waiting shows clarifying questions with preselected recommended options, Other answer, Skip, and a single Send answers button. Freetext shows an open custom answer input, a skipped question with Undo, and a preselected question. Answered shows a compact read-only summary of each question and chosen answer. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa}
+.cv-root input::placeholder{color:var(--muted-foreground);opacity:1}
+@media (max-width:430px){.cv-field{font-size:16px!important}}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: var(--cv-pad, 16px); background: var(--cv-bg, var(--surface)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; padding: 0 2px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground);">{{heading}}</p>
+
+<sc-if value="{{isInteractive}}" hint-placeholder-val="{{true}}">
+<section aria-label="Asking questions" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: hidden;">
+<sc-for list="{{questions}}" as="q">
+<div style="display: flex; flex-direction: column; gap: {{qGap}}; padding: {{qPad}}; border-top: {{q.topBorder}};">
+<p style="margin: 0; font-size: {{promptSize}}; line-height: {{promptLine}}; font-weight: 500; color: {{q.promptColor}};">{{q.prompt}}</p>
+
+<sc-if value="{{q.isSkipped}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<span style="font-size: 13px; line-height: 18px; color: var(--muted-foreground);">Skipped</span>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: {{secHeight}}; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer;">Undo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{q.isActive}}" hint-placeholder-val="{{true}}">
+<div role="radiogroup" aria-label="{{q.prompt}}" style="display: flex; flex-direction: column; gap: {{optGap}};">
+<sc-for list="{{q.options}}" as="opt">
+<button type="button" role="radio" aria-checked="{{opt.checked}}" style="display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: {{optHeight}}; box-sizing: border-box; padding: 8px 10px; border: 1px solid {{opt.border}}; border-radius: 8px; background: {{opt.bg}}; color: var(--foreground); font: inherit; font-size: {{optSize}}; line-height: 18px; text-align: left; cursor: pointer;">
+<span style="display: flex; align-items: center; gap: 8px; width: 100%;">
+<span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: {{opt.ringBorder}}; background: {{opt.ringBg}};"></span>
+<span style="flex: 1; min-width: 0; font-weight: {{opt.weight}}; overflow-wrap: break-word;">{{opt.label}}</span>
+</span>
+<sc-if value="{{opt.recommended}}" hint-placeholder-val="{{false}}">
+<span style="display: inline-flex; align-items: center; align-self: flex-start; margin-left: 24px; flex-shrink: 0; height: 20px; box-sizing: border-box; padding: 0 7px; border-radius: 9999px; background: var(--info); color: var(--info-foreground); font-size: 12px; font-weight: 500; white-space: nowrap;">Recommended</span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+
+<sc-if value="{{q.hasCustom}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<input type="text" class="cv-field" aria-label="Other answer for {{q.prompt}}" value="{{q.customValue}}" placeholder="Type your answer" style="display: block; width: 100%; min-height: {{inputHeight}}; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--ring); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: {{inputFont}}; line-height: 20px;">
+</div>
+</sc-if>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<button type="button" aria-pressed="{{q.otherPressed}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{secHeight}}; box-sizing: border-box; padding: 0 10px; border: 1px solid {{q.otherBorder}}; border-radius: 6px; background: {{q.otherBg}}; color: {{q.otherColor}}; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer;">Other answer</button>
+<button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; min-height: {{secHeight}}; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer;">Skip</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: {{footPad}}; border-top: 1px solid var(--border); background: var(--surface);">
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: {{btnHeight}}; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: {{btnFont}}; font-weight: 600; white-space: nowrap; cursor: pointer;">Send answers</button>
+<p style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">Preselected answers are not sent until you click Send.</p>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isAnswered}}" hint-placeholder-val="{{false}}">
+<section aria-label="Asked questions" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: hidden;">
+<sc-for list="{{answeredItems}}" as="item">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-top: {{item.topBorder}};">
+<p style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">{{item.prompt}}</p>
+<p style="margin: 0; font-size: 13px; line-height: 18px; font-weight: {{item.weight}}; font-style: {{item.style}}; color: {{item.color}};">{{item.answer}}</p>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"waiting","options":["waiting","answered","freetext"]},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":320,"height":720}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const { theme, state, narrow } = this.props
+    const phone = narrow === 'yes'
+    const isAnswered = state === 'answered'
+    const isFreetext = state === 'freetext'
+    const makeOpt = (label, selected, recommended) => ({
+      label,
+      checked: selected ? 'true' : 'false',
+      recommended: Boolean(recommended),
+      border: selected ? 'var(--ring)' : 'var(--border)',
+      bg: selected ? 'var(--secondary)' : 'transparent',
+      ringBorder: selected ? '5px solid var(--primary)' : '1.5px solid var(--input)',
+      ringBg: selected ? 'var(--card)' : 'transparent',
+      weight: selected ? '600' : '400',
+    })
+    const makeQ = (index, prompt, options, opts = {}) => {
+      const skipped = Boolean(opts.skipped)
+      const hasCustom = Boolean(opts.customValue)
+      return {
+        prompt,
+        topBorder: index === 0 ? '0' : '1px solid var(--border)',
+        promptColor: skipped ? 'var(--muted-foreground)' : 'var(--foreground)',
+        isSkipped: skipped,
+        isActive: !skipped,
+        options,
+        hasCustom,
+        customValue: opts.customValue || '',
+        otherPressed: hasCustom ? 'true' : 'false',
+        otherBorder: hasCustom ? 'var(--ring)' : 'var(--border)',
+        otherBg: hasCustom ? 'var(--secondary)' : 'transparent',
+        otherColor: hasCustom ? 'var(--foreground)' : 'var(--muted-foreground)',
+      }
+    }
+    const waitingQuestions = [
+      makeQ(0, 'Who is this landing page for?', [
+        makeOpt('Business owners and teams', true, true),
+        makeOpt('Individual creators', false, false),
+      ]),
+      makeQ(1, 'What should visitors do first?', [
+        makeOpt('Book a call', true, true),
+        makeOpt('Start a free trial', false, false),
+      ]),
+      makeQ(2, 'Which layout style fits best?', [
+        makeOpt('Clean and minimal', true, true),
+        makeOpt('Bold editorial', false, false),
+      ]),
+    ]
+    const freetextQuestions = [
+      makeQ(
+        0,
+        'Who is this landing page for?',
+        [
+          makeOpt('Business owners and teams', false, true),
+          makeOpt('Individual creators', false, false),
+        ],
+        { customValue: 'SaaS founders' },
+      ),
+      makeQ(1, 'What should visitors do first?', [], { skipped: true }),
+      makeQ(2, 'Which layout style fits best?', [
+        makeOpt('Clean and minimal', true, true),
+        makeOpt('Bold editorial', false, false),
+      ]),
+    ]
+    const answeredItems = [
+      {
+        prompt: 'Who is this landing page for?',
+        answer: 'Business owners and teams',
+        weight: '600',
+        style: 'normal',
+        color: 'var(--foreground)',
+        topBorder: '0',
+      },
+      {
+        prompt: 'What should visitors do first?',
+        answer: 'Book a call',
+        weight: '600',
+        style: 'normal',
+        color: 'var(--foreground)',
+        topBorder: '1px solid var(--border)',
+      },
+      {
+        prompt: 'Which layout style fits best?',
+        answer: 'Skipped',
+        weight: '400',
+        style: 'italic',
+        color: 'var(--muted-foreground)',
+        topBorder: '1px solid var(--border)',
+      },
+    ]
+    return {
+      themeClass: theme === 'dark' ? 'dark' : '',
+      heading: isAnswered ? 'Asked questions' : 'Asking questions',
+      isInteractive: !isAnswered,
+      isAnswered,
+      questions: isFreetext ? freetextQuestions : waitingQuestions,
+      answeredItems,
+      qPad: phone ? '12px' : '10px 12px',
+      qGap: '8px',
+      optGap: '8px',
+      promptSize: phone ? '14px' : '13px',
+      promptLine: phone ? '20px' : '18px',
+      optSize: phone ? '14px' : '13px',
+      optHeight: phone ? '44px' : '32px',
+      secHeight: phone ? '44px' : '28px',
+      inputHeight: phone ? '44px' : '36px',
+      inputFont: phone ? '16px' : '13px',
+      footPad: phone ? '12px' : '10px 12px',
+      btnHeight: phone ? '44px' : '34px',
+      btnFont: phone ? '14px' : '13px',
+    }
+  }
+}
+</script>
+</body>
+</html>

@@ -21,7 +21,8 @@ import { ImageStrip, imageUrl } from './image-strip'
 import { commentLimit, commentLimitText, commentTryText } from './limit'
 import { type DisplayStatus, displayStatusOf, elementLabel, isReadyToResolve } from './model'
 import { NotSent, PromptPlace } from './prompt-parts'
-import type { Comment, CommentView, Session } from './types'
+import { QuestionCard } from './question-card'
+import type { Comment, CommentView, QuestionAnswer, Session } from './types'
 import { retrySession } from './use-session'
 import { usePastedImages } from './use-pasted-images'
 
@@ -72,6 +73,7 @@ type Props = {
   onDelete: (id: string) => Promise<void>
   onResolve: (id: string) => Promise<void>
   onReply: (id: string, body: string, images: string[]) => Promise<void>
+  onAnswerQuestions?: ((id: string, replyAt: string, body: string, answers: QuestionAnswer[]) => Promise<void>) | undefined
   /** Sends this draft alone to the active session. */
   onSendOne?: ((id: string, sessionId: string) => Promise<void>) | undefined
   /** Approves the commented board, resolves the comment and sends one build turn to its session. */
@@ -104,6 +106,7 @@ export function CommentCard({
   onDelete,
   onResolve,
   onReply,
+  onAnswerQuestions,
   onSendOne,
   onApproveAndBuild,
   onRetarget,
@@ -449,7 +452,20 @@ export function CommentCard({
                     </>
                   ) : null}
                 </span>
-                <ClampedText text={reply.body} />
+                {reply.questions ? (
+                  <QuestionCard
+                    batch={reply.questions}
+                    replyAt={reply.at}
+                    disabled={busy || serverDown || !onAnswerQuestions}
+                    onSubmit={async (replyAt, body, answers) => {
+                      if (onAnswerQuestions) {
+                        await run(() => onAnswerQuestions(comment.id, replyAt, body, answers))
+                      }
+                    }}
+                  />
+                ) : (
+                  <ClampedText text={reply.body} />
+                )}
                 {rOp?.status === 'failed' ? (
                   <div className="flex flex-col gap-1.5">
                     <p role="alert" className="m-0 rounded-md bg-destructive-tint px-2 py-1.5 text-xs text-destructive">

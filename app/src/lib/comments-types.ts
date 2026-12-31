@@ -2,6 +2,33 @@ import type { AgentId } from './agents'
 
 export type CommentStatus = 'draft' | 'queued' | 'delivered' | 'resolved'
 
+export type QuestionOption = {
+  id: string
+  label: string
+  recommended?: boolean
+}
+
+export type QuestionItem = {
+  id: string
+  prompt: string
+  options: QuestionOption[]
+  allowFreeText?: boolean
+}
+
+export type QuestionAnswer = {
+  questionId: string
+  optionId?: string
+  text?: string
+  skipped?: boolean
+}
+
+export type QuestionBatch = {
+  status: 'waiting' | 'answered'
+  questions: QuestionItem[]
+  answers?: QuestionAnswer[]
+  answeredAt?: string
+}
+
 export type Reply = {
   author: 'claude' | 'user'
   body: string
@@ -12,6 +39,7 @@ export type Reply = {
   agent?: AgentId
   /** Client-generated key so retrying a lost reply response does not create a duplicate. */
   opId?: string
+  questions?: QuestionBatch
 }
 
 export type CommentView = {

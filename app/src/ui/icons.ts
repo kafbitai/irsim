@@ -31,6 +31,7 @@ export {
   Link as LinkIcon,
   LocateFixed,
   MapIcon,
+  MessageCircleQuestion,
   MessageSquare,
   Maximize,
   Monitor,

@@ -10,7 +10,7 @@ import { CommentCard } from './comment-card'
 import { groupComments, resolvedHeading, sendLabel, waitsForEndedSession } from './model'
 import { useServerDown } from '../use-server-status'
 import { SendFooter } from './send-footer'
-import type { Comment } from './types'
+import type { Comment, QuestionAnswer } from './types'
 import { useScrollToThread } from './use-scroll-to-thread'
 import { useSession } from './use-session'
 
@@ -25,6 +25,7 @@ type Props = {
   onDelete: (id: string) => Promise<void>
   onResolve: (id: string) => Promise<void>
   onReply: (id: string, body: string, images: string[]) => Promise<void>
+  onAnswerQuestions?: ((id: string, replyAt: string, body: string, answers: QuestionAnswer[]) => Promise<void>) | undefined
   onSend: (sessionId: string) => Promise<void>
   onSendOne?: ((id: string, sessionId: string) => Promise<void>) | undefined
   onRetarget?: ((id: string, sessionId: string) => Promise<void>) | undefined
@@ -102,6 +103,7 @@ export function ThreadPanel({
       onDelete={actions.onDelete}
       onResolve={actions.onResolve}
       onReply={actions.onReply}
+      onAnswerQuestions={actions.onAnswerQuestions}
       onSendOne={actions.onSendOne}
       onRetarget={actions.onRetarget}
       onApproveAndBuild={actions.onApproveAndBuild}

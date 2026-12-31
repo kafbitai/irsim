@@ -55,6 +55,9 @@ export const OPERATIONS = {
   'sessions.list': { method: 'GET', path: '/sessions', status: 200, answer: list(shapes.session) },
   'sessions.retry': { method: 'POST', path: '/sessions/{session}/retry', status: 200, answer: shapes.done, optional: true },
 
+  'settings.read': { method: 'GET', path: '/settings', status: 200, answer: shapes.settings, optional: true },
+  'settings.update': { method: 'PATCH', path: '/settings', body: shapes.settingsEdit, status: 200, answer: shapes.settings, optional: true },
+
   'approvals.list': { method: 'GET', path: '/approvals', query: ['page'], status: 200, answer: shapes.pageApprovals },
   'approvals.create': { method: 'POST', path: '/approvals', body: shapes.newApproval, status: 201, answer: shapes.approved },
 

@@ -5,8 +5,9 @@ import { ArrowUp, History } from 'lucide-react'
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
 import { PRESETS } from '../lib/variant-presets'
 import { Button, Textarea, cn } from '../ui'
-import { ChevronDown, ImagePlus, SlidersHorizontal } from '../ui/icons'
+import { ChevronDown, ImagePlus, MessageCircleQuestion, SlidersHorizontal } from '../ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/components/ui/popover'
+import { useSettings } from './use-settings'
 import { ImageStrip } from './comments/image-strip'
 import { composerLimitText } from './comments/limit'
 import { usePastedImages } from './comments/use-pasted-images'
@@ -19,7 +20,6 @@ import {
   canSend,
   NO_SESSION_HINT,
   scopeNames,
-  SEND_HINT,
 } from './composer-model'
 import { projectUrl } from './project'
 import { useServerDown } from './use-server-status'
@@ -183,6 +183,8 @@ export const AgentComposer = memo(function AgentComposer({
   onClearScope?: () => void
 }) {
   const { loaded, sessionId, sessions } = useSession()
+  const { questionMode, setQuestionMode } = useSettings()
+  const interview = questionMode === 'interview'
   const limit = sessions.find((session) => session.id === sessionId)?.limit
   const pasted = usePastedImages([], 'prompt')
   const serverDown = useServerDown()
@@ -316,6 +318,75 @@ export const AgentComposer = memo(function AgentComposer({
           field.current?.focus()
         }
       : undefined
+  const compactModeButton = (className?: string) => (
+    <button
+      type="button"
+      aria-label={
+        interview
+          ? 'Question mode: Interview (tap for Auto)'
+          : 'Question mode: Auto (tap for Interview)'
+      }
+      title={
+        interview
+          ? 'Question mode: Interview (tap for Auto)'
+          : 'Question mode: Auto (tap for Interview)'
+      }
+      aria-pressed={interview}
+      disabled={serverDown}
+      onClick={() => void setQuestionMode(interview ? 'auto' : 'interview')}
+      className={cn(
+        QUIET_BUTTON,
+        'border disabled:cursor-not-allowed disabled:opacity-50',
+        interview
+          ? 'border-border-strong bg-accent text-foreground'
+          : 'border-transparent text-muted-foreground',
+        className,
+      )}
+    >
+      <MessageCircleQuestion size={16} aria-hidden="true" />
+    </button>
+  )
+  const segmentedModeSwitch = (className?: string) => (
+    <div
+      role="group"
+      aria-label="Question mode"
+      title="Choose whether the agent picks tradeoffs automatically or interviews first"
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-lg border border-border bg-secondary p-0.5',
+        className,
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={!interview}
+        disabled={serverDown}
+        onClick={() => void setQuestionMode('auto')}
+        className={cn(
+          'inline-flex h-[26px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
+          !interview
+            ? 'border-border-strong bg-card font-semibold text-foreground'
+            : 'border-transparent bg-transparent font-medium text-muted-foreground',
+        )}
+      >
+        Auto
+      </button>
+      <button
+        type="button"
+        aria-pressed={interview}
+        disabled={serverDown}
+        onClick={() => void setQuestionMode('interview')}
+        className={cn(
+          'inline-flex h-[26px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
+          interview
+            ? 'border-border-strong bg-card font-semibold text-foreground'
+            : 'border-transparent bg-transparent font-medium text-muted-foreground',
+        )}
+      >
+        Interview
+      </button>
+    </div>
+  )
+  const modeSwitch = narrow ? compactModeButton() : segmentedModeSwitch()
   const attach = (
     <>
       {fileInput}
@@ -328,7 +399,9 @@ export const AgentComposer = memo(function AgentComposer({
         className={cn(QUIET_BUTTON, 'disabled:cursor-not-allowed disabled:opacity-50')}
       >
         <ImagePlus size={16} aria-hidden="true" />
-        {narrow && !inlinePicker ? null : <span>Attach</span>}
+        {narrow ? null : (
+          <span className={inlinePicker ? 'hidden sm:inline' : undefined}>Attach</span>
+        )}
       </button>
     </>
   )
@@ -394,6 +467,8 @@ export const AgentComposer = memo(function AgentComposer({
               <span className="ms-2 flex shrink-0 items-center">
                 <ScopeChip scope={names} />
               </span>
+              {compactModeButton('inline-flex sm:hidden')}
+              {segmentedModeSwitch('hidden sm:inline-flex')}
               {attach}
               <span className="flex-1" />
               <div className="order-3 flex w-full min-w-0 items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground sm:order-none sm:w-auto sm:border-t-0 sm:pt-0">
@@ -414,12 +489,8 @@ export const AgentComposer = memo(function AgentComposer({
                 className="flex min-w-24 flex-[1_1_6rem] items-center gap-1.5"
               >
                 <ScopeChip scope={names} max={narrow ? 1 : 2} large fill={narrow} onRemove={removeContext} />
-                {narrow ? null : (
-                  <span className="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">
-                    {!noSession && scope.kind === 'none' ? SEND_HINT : null}
-                  </span>
-                )}
               </div>
+              {modeSwitch}
               {attach}
               {options}
               {send}

@@ -8,6 +8,8 @@ import type {
   Comment,
   CommentView,
   PageApprovals,
+  QuestionAnswer,
+  QuestionItem,
   Reply,
   Session,
   PageRequest,
@@ -18,6 +20,7 @@ import type {
   VariantRequestEntry,
   WakeError,
 } from './comments-types'
+import { readSettings } from './settings-store'
 import { dataDir } from './data-dir'
 import { boardFileName } from './board-file.mjs'
 import { designDir, designFolderName } from './design-dir'
@@ -490,6 +493,9 @@ export const addReply = async (
     session?: string | undefined
     images?: string[] | undefined
     opId?: string | undefined
+    questions?: QuestionItem[] | undefined
+    answers?: QuestionAnswer[] | undefined
+    replyAt?: string | undefined
   },
   now = Date.now(),
 ): Promise<Change<Comment>> => {
@@ -506,24 +512,57 @@ export const addReply = async (
     }
     const at = new Date(now).toISOString()
     if (reply.author === 'claude') {
-      const { session, images: _images, opId, ...rest } = reply
+      // Agent replies can start a new waiting question batch, never answer one.
+      const { session, images: _images, opId, answers: _answers, replyAt: _replyAt, questions, ...rest } = reply
       const stored = session ? { ...rest, session } : rest
       return {
         ...comment,
         replies: [
           ...comment.replies,
-          { ...stored, ...(agent ? { agent } : {}), ...(opId ? { opId } : {}), at, seen: true },
+          {
+            ...stored,
+            ...(agent ? { agent } : {}),
+            ...(opId ? { opId } : {}),
+            ...(questions && questions.length > 0
+              ? { questions: { status: 'waiting' as const, questions } }
+              : {}),
+            at,
+            seen: true,
+          },
         ],
       }
     }
     if (comment.status === 'draft') return 'is_draft'
     if (!comment.sessionId) return 'no_session'
+    // Only a user reply may transition a matching agent question batch from waiting to answered.
+    const submittedAnswers = reply.answers
+    const nextReplies =
+      reply.replyAt && submittedAnswers && submittedAnswers.length > 0
+        ? comment.replies.map((existing): Reply => {
+            if (
+              existing.author !== 'claude' ||
+              existing.at !== reply.replyAt ||
+              existing.questions?.status !== 'waiting'
+            ) {
+              return existing
+            }
+            return {
+              ...existing,
+              questions: {
+                ...existing.questions,
+                status: 'answered',
+                answers: submittedAnswers,
+                answeredAt: at,
+              },
+            }
+          })
+        : comment.replies
     return {
       ...comment,
       status: 'queued',
       reopened: comment.status === 'resolved' || comment.reopened === true,
       replies: [
-        ...comment.replies,
+        ...nextReplies,
         {
           author: reply.author,
           body: reply.body,
@@ -910,9 +949,11 @@ export const claim = (sessionId: string, now = Date.now()): Promise<Claim> =>
       })
     const pins = taken.filter((comment) => !comment.prompt)
     const prompts = taken.filter((comment) => comment.prompt)
-    const commentText = pins.length > 0 ? buildTurnText(pins, paths, designFolderName(), fileOf) : ''
+    const { questionMode } = await readSettings()
+    const commentText =
+      pins.length > 0 ? buildTurnText(pins, paths, designFolderName(), fileOf, questionMode) : ''
     const promptText =
-      prompts.length > 0 ? buildPromptText(prompts, titles, designFolderName(), paths) : ''
+      prompts.length > 0 ? buildPromptText(prompts, titles, designFolderName(), paths, questionMode) : ''
     await deliverApprovals()
     await deliverVariants()
     await deliverPages()

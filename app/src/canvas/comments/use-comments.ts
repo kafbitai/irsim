@@ -11,7 +11,7 @@ import { projectUrl } from '../project'
 import { serverConnection } from '../server-status'
 import { useMountEffect } from '../use-mount-effect'
 import { useOfflineQueue } from '../use-offline-queue'
-import type { Comment, NewComment } from './types'
+import type { Comment, NewComment, QuestionAnswer } from './types'
 
 async function request(method: string, url: string, body?: unknown): Promise<unknown> {
   const response = await fetch(url, {
@@ -207,6 +207,14 @@ export function useComments(pageId: string) {
         throw failure
       }
     },
+    answerQuestions: (id: string, replyAt: string, body: string, answers: QuestionAnswer[]) =>
+      write('POST', projectUrl('comments.reply', { comment: id }), {
+        author: 'user',
+        body,
+        replyAt,
+        answers,
+        opId: newOpId(),
+      }),
     remove: async (id: string) => {
       if (merged.commentOps.has(id)) {
         await offlineQueue.discard(id)
