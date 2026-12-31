@@ -89,7 +89,7 @@ const BoardRow = memo(function BoardRow({
       <button
         type="button"
         onClick={() => onFocusBoard(board.name)}
-        className="min-w-0 flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-start focus-visible:outline-2 focus-visible:outline-ring"
+        className="min-w-0 flex-1 cursor-pointer rounded-md px-2 py-1.5 text-start focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span dir="auto" className="block truncate text-sm text-foreground">
           {board.title}
@@ -151,7 +151,7 @@ function SectionHeader({
         event.preventDefault();
         onMenu({ x: event.clientX, y: event.clientY });
       }}
-      className="group mt-2 flex items-center gap-1 rounded-lg py-1.5 ps-1 pe-2 hover:bg-accent"
+      className="group mt-2 flex items-center gap-1 rounded-md py-1.5 ps-1 pe-2 hover:bg-control"
       style={{ marginInlineStart: depth * 12 }}
     >
       <button
@@ -260,7 +260,7 @@ function PageRow({
               aria-current={page.id === pageId ? "page" : undefined}
               aria-label={page.title}
               draggable={false}
-              className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+              className="absolute inset-0 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
             />
             <span className="relative inline-flex">{icon}</span>
             <span
@@ -341,7 +341,7 @@ function GroupBlock({
           ref={item.setHeaderRef}
           {...item.listeners}
           className={cn(
-            "mt-1 flex items-center gap-1 rounded-lg px-2 py-1",
+            "mt-1 flex items-center gap-1 rounded-md px-2 py-1",
             !renaming && "cursor-grab",
             item.highlighted && "bg-accent outline-1 outline-dashed outline-ring",
           )}
@@ -405,7 +405,7 @@ function PageNav({ pages, pageId }: { pages: PageSummary[]; pageId: string }) {
     >
       <Link
         href="/design-system"
-        className="mb-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="mb-1 flex h-8 items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground hover:bg-control focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="inline-flex size-5.5 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-foreground">
           ❖

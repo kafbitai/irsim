@@ -77,7 +77,7 @@ export function SessionRow({
       <div
         role="status"
         title="Run /irsim in your coding agent"
-        className={`flex items-center gap-2.5 border border-dashed border-border-strong px-2.5 ${compact ? 'rounded-lg py-[5px]' : 'rounded-[10px] py-2'}`}
+        className={`flex items-center gap-2.5 rounded-md border border-dashed border-border-strong px-2.5 ${compact ? 'py-[5px]' : 'py-2'}`}
       >
         <span
           aria-hidden="true"
@@ -185,7 +185,7 @@ export function SessionRow({
               onMouseEnter={() => setActive(index)}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(session.id)}
-              className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 ${index === active || session.id === sessionId ? 'bg-accent' : ''}`}
+              className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 ${index === active || session.id === sessionId ? 'bg-control' : ''}`}
             >
               <AgentLogo agent={session.agent} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

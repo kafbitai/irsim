@@ -126,7 +126,7 @@ export function InspectorColumn({
           aria-label="Show inspector"
           title="Show inspector"
           onClick={onToggle}
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
         </button>
@@ -186,7 +186,7 @@ export function InspectorColumn({
           aria-label="Hide inspector"
           title="Hide inspector"
           onClick={onToggle}
-          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ChevronRight aria-hidden="true" className="size-4" />
         </button>
@@ -363,7 +363,7 @@ function ImportsList({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
-          className="-mx-2 mt-0.5 inline-flex cursor-pointer items-center gap-1 self-start rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          className="-mx-2 mt-0.5 inline-flex cursor-pointer items-center gap-1 self-start rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-control focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ChevronDown aria-hidden="true" className={`size-3 ${expanded ? 'rotate-180' : ''}`} />
           {expanded ? 'Show fewer' : `Show ${hidden} more imports`}
@@ -521,7 +521,7 @@ export function Inspector({
           type="button"
           aria-expanded={details}
           onClick={() => setDetails((value) => !value)}
-          className="m-0 -mx-2 flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-start text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="m-0 -mx-2 flex h-8 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-start text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           {details ? (
             <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />

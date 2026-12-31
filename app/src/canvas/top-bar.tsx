@@ -28,7 +28,7 @@ import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
 import { useServerDown } from './use-server-status'
 import { useTheme } from './use-theme'
 
-const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border p-0'
+const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md border p-0'
 
 /**
  * The bar above the sidebar and the canvas: the sidebar toggle, the page name, the search field,
