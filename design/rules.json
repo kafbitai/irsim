@@ -54,13 +54,13 @@
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppMobile:63",
+      "match": "CanvasAppMobile:64",
       "reason": "Known baseline: sample dialog body stays light in dark state board; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppMobile:67",
+      "match": "CanvasAppMobile:68",
       "reason": "Known baseline: sample dialog Delete button contrast; fix with a paired UI PR."
     },
     {

@@ -16,6 +16,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { connect } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -467,6 +468,27 @@ const readConfigHost = (root) => {
   }
 }
 
+// Playwright launches its own Chromium, when one was downloaded before, if irsim finds no browser.
+const hasPlaywrightChromium = () => {
+  try {
+    const from = createRequire(join(existsSync(SERVER) ? dirname(SERVER) : APP, 'package.json'))
+    return existsSync(from('playwright-core').chromium.executablePath())
+  } catch {
+    return false
+  }
+}
+
+const warnNoBrowser = async () => {
+  const { browserOf } = await import(pathToFileURL(join(ROOT, 'bin', 'lib', 'doctor.mjs')).href)
+  const chosen = process.env.IRSIM_BROWSER
+  if (browserOf() || (!chosen && hasPlaywrightChromium())) return
+  console.error(
+    chosen
+      ? `irsim: warning: IRSIM_BROWSER is set to ${chosen}, which is not an executable file, so thumbnails, design_canvas check and board pictures do not work\nirsim: warning: point it at a browser or unset it, then restart irsim serve: https://github.com/${REPO}/blob/main/docs/setup.md#browsers`
+      : `irsim: warning: no Chrome, Chromium, Brave or Edge found, so thumbnails, design_canvas check and board pictures do not work\nirsim: warning: install one or set IRSIM_BROWSER to its executable, then restart irsim serve: https://github.com/${REPO}/blob/main/docs/setup.md#browsers`,
+  )
+}
+
 const serve = async (args) => {
   const opts = parse(args, {
     '--design-dir': 'value',
@@ -546,6 +568,7 @@ const serve = async (args) => {
       const probed = await probePort(port)
       if (probed.state === 'canvas' && real(probed.root) === real(root)) {
         console.log(`irsim: ${shown} (detached)`)
+        await warnNoBrowser()
         return
       }
       await new Promise((done) => setTimeout(done, 100))
@@ -592,6 +615,7 @@ const serve = async (args) => {
     childCwd = APP
   }
   console.log(`irsim: ${shown}`)
+  await warnNoBrowser()
   noteServer(root, port)
   let active = null
   let pidFile = null

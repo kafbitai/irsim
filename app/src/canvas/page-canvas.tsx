@@ -113,6 +113,7 @@ import { keptText, takenMessage } from './kept-message'
 import { KeptAnnouncer, KeptToast, Toast, useNotice } from './toast'
 import { useKept } from './use-kept'
 import { serverConnection, visibleQueuedThumbs } from './server-status'
+import { BrowserNotice } from './browser-notice'
 import { ServerStrip } from './server-strip'
 import { useServerDown } from './use-server-status'
 import { type Tool, Toolbar } from './toolbar'
@@ -1592,6 +1593,7 @@ export function PageCanvas({
         onArrange={arrangePage}
       />
       <ServerStrip />
+      <BrowserNotice />
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
         narrow ? (

@@ -166,6 +166,9 @@ export const enqueueThumb = async (board: string, base: string): Promise<'queued
   return 'queued'
 }
 
+/** The missing browser error that stops every thumbnail until irsim serve restarts. */
+export const thumbBrowserFailure = (): string | undefined => queue().noChromium
+
 /** Why the version of the board with this thumbnail key will not render in this process, if it will not. */
 export const thumbFailure = (_board: string, key: string): string | undefined =>
   queue().noChromium ?? queue().failed.get(key)

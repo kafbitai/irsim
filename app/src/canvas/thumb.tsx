@@ -12,6 +12,7 @@ import {
   type Seen,
   thumbFix,
   thumbIconStyle,
+  thumbSummary,
   thumbUrl,
   thumbView,
 } from './thumb-model'
@@ -102,7 +103,7 @@ export function Failed({
         </span>
       </span>
       <span dir="auto" className={`line-clamp-2 max-w-full shrink-0 text-foreground wrap-anywhere [@container_(width>=280px)_and_(height>=220px)]:line-clamp-3 ${DETAIL}`}>
-        {reason}
+        {thumbSummary(reason)}
       </span>
       {fix ? <span className={`line-clamp-2 max-w-full shrink-0 ${DETAIL}`}>{fix}</span> : null}
       <div className="mt-0.5 flex shrink-0 flex-wrap items-center justify-center gap-1.5 [@container_(width<160px)]:hidden [@container_(height<100px)]:hidden">

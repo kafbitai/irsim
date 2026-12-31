@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { findBrowser } from '../src/lib/browser-path'
+import { browserProblem } from '../src/lib/browser-problem'
 
 let root: string
 
@@ -76,5 +77,22 @@ describe('findBrowser', () => {
     const home = join(root, 'h')
     fake(join(home, 'Applications', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'))
     expect(findBrowser({ PATH: '', HOME: home }, 'linux')).toBeUndefined()
+  })
+})
+
+describe('browserProblem', () => {
+  it('reports no problem when only the Playwright Chromium is installed', () => {
+    expect(browserProblem({ env: { PATH: '' }, bundled: () => true })).toBeNull()
+  })
+
+  it('reports a bad IRSIM_BROWSER even with a Playwright Chromium', () => {
+    const chosen = join(root, 'i', 'missing')
+    expect(browserProblem({ env: { IRSIM_BROWSER: chosen }, bundled: () => true })).toEqual({ kind: 'override', path: chosen })
+  })
+
+  it('keeps the problem while the thumbnail queue still holds the browser error', () => {
+    const bin = join(root, 'j', 'bin')
+    fake(join(bin, 'chromium'))
+    expect(browserProblem({ env: { PATH: bin }, bundled: () => false, failed: 'No Chromium-based browser found' })).toEqual({ kind: 'missing' })
   })
 })

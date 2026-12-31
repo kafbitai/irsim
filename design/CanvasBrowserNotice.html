@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>No browser notice</title>
+<!-- Source: canvas/browser-notice.tsx, app/api/browser/route.ts. The notice under the top bar while irsim serve has no browser to render with. Prop problem: missing, or override for an IRSIM_BROWSER that is not an executable file. Prop narrow: the phone layout. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--play-solid:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa;--play-solid:#2563eb}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="width: 100%; background: var(--card); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div role="alert" style="display: flex; align-items: flex-start; gap: {{gap}}; min-height: 48px; box-sizing: border-box; padding: 8px {{padEnd}} 8px 16px; border-bottom: 1px solid var(--border); background: var(--warning);">
+<span style="display: inline-flex; height: 32px; align-items: center; color: var(--warning-foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+<p style="margin: 0; flex: 1; min-width: 0; padding: 6px 0; font-size: 13px; line-height: 20px; overflow-wrap: anywhere;">
+<span style="display: {{titleDisplay}}; margin-right: 10px; font-weight: 600; color: var(--warning-foreground);">{{title}}</span>
+<span>Thumbnails, design_canvas check, board pictures and change heatmaps do not work. </span>
+<sc-if value="{{missing}}" hint-placeholder-val="{{true}}"><span>Install Chrome, Chromium, Brave or Edge, or set IRSIM_BROWSER to the path of one, then restart irsim serve. </span></sc-if>
+<sc-if value="{{override}}" hint-placeholder-val="{{false}}"><span>IRSIM_BROWSER is set to <code style="font-size: 12px;">/opt/chrome/chrome</code>, which is not an executable file. Point it at a browser or unset it, then restart irsim serve. </span></sc-if>
+<a href="https://github.com/kafbitai/irsim/blob/main/docs/setup.md#browsers" target="_blank" rel="noreferrer" style="display: {{linkDisplay}}; font-weight: 600; color: var(--warning-foreground); text-decoration: underline;">How to set up a browser</a>
+</p>
+<button type="button" aria-label="Dismiss" style="display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"problem":{"editor":"enum","default":"missing","options":["missing","override"]},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":960,"height":69}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const narrow = this.props.narrow === 'yes'
+    const override = this.props.problem === 'override'
+    return {
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      missing: !override,
+      override,
+      title: override ? 'IRSIM_BROWSER is not a browser' : 'No browser found',
+      titleDisplay: narrow ? 'block' : 'inline',
+      linkDisplay: narrow ? 'block' : 'inline',
+      gap: narrow ? '12px' : '10px',
+      padEnd: narrow ? '8px' : '12px',
+    }
+  }
+}
+</script>
+</body>
+</html>

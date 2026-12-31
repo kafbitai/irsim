@@ -26,6 +26,7 @@ import {
   usePageItem,
 } from './page-groups-dnd'
 import { AgentComposer } from './composer'
+import { BrowserNotice } from './browser-notice'
 import { ServerStrip } from './server-strip'
 import { useServerDown } from './use-server-status'
 import { SessionRow } from './comments/session-row'
@@ -42,6 +43,7 @@ export function PageIndex() {
   return (
     <Shell>
       <ServerStrip />
+      <BrowserNotice />
       <Index onOpenSettings={() => setSettings(true)} onSearch={() => setSearchOpen(true)} />
       <IndexSearch open={searchOpen} onOpenChange={setSearchOpen} onOpenSettings={() => setSettings(true)} />
       <SettingsDialog open={settings} onOpenChange={setSettings} />
