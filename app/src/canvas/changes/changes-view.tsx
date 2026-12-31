@@ -1,5 +1,7 @@
 'use client'
 
+import { ServerStrip } from '../server-strip'
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import type { ChangedBoard, Changes, ChangeStatus } from '../../lib/changes-types'
@@ -83,6 +85,7 @@ export function ChangesView({
   sourceMenu?: ReactNode
   onPick: (name: string) => void
 }) {
+  const serverDown = useServerDown()
   const [view, setView] = useState<View>('toggle')
   const [side, setSide] = useState<Side>('after')
   const [fade, setFade] = useState(50)
@@ -157,11 +160,13 @@ export function ChangesView({
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-shell text-sm">
+      <ServerStrip />
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2 lg:gap-3 lg:px-4">
         <Link
           href={back.href}
+          inert={serverDown}
           aria-label={back.label}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] ps-1.5 pe-2.5 text-sm font-medium text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring lg:h-[34px]"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] ps-1.5 pe-2.5 text-sm font-medium text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring lg:h-[34px] inert:opacity-50"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           <span className="max-lg:hidden">{back.label}</span>
@@ -220,7 +225,7 @@ export function ChangesView({
             </Message>
           ) : pair && heatFailure !== null ? (
             <Message title="The heat map could not be made" text={heatFailure}>
-              <button type="button" className={`${ACTION} mt-2`} onClick={() => retry(pair)}>
+              <button type="button" className={`${ACTION} mt-2 disabled:opacity-50`} disabled={serverDown} onClick={() => retry(pair)}>
                 Try again
               </button>
             </Message>

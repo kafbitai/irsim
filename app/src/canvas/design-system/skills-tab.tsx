@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import type { ReactNode } from 'react'
 import type { CuratedSkill, InstalledSkill } from '../../lib/design-system'
 import { Plus } from '../../ui/icons'
@@ -43,6 +44,7 @@ function Row({
   onRead: () => void
   children: [ReactNode, ReactNode]
 }) {
+  const serverDown = useServerDown()
   return (
     <li className={ROW}>
       <div className="min-w-0 flex-1 max-sm:basis-full">
@@ -52,7 +54,7 @@ function Row({
         </span>
       </div>
       {children[0]}
-      <Btn aria-label={`Read ${title}`} onClick={onRead}>
+      <Btn aria-label={`Read ${title}`} disabled={serverDown} onClick={onRead}>
         Read
       </Btn>
       {children[1]}
@@ -73,6 +75,7 @@ export function SkillsTab({
   onRemove: (name: string) => void
   onImport: () => void
 }) {
+  const serverDown = useServerDown()
   const suggested = data.curated.filter((skill) => !skill.installed)
   return (
     <>
@@ -81,7 +84,7 @@ export function SkillsTab({
           A skill is a set of written instructions. Your agent loads the installed ones when it
           designs.
         </p>
-        <Btn tone="solid" className="max-sm:ms-auto" onClick={onImport}>
+        <Btn tone="solid" className="max-sm:ms-auto" disabled={serverDown} onClick={onImport}>
           <Plus aria-hidden="true" />
           Import skill
         </Btn>
@@ -101,6 +104,7 @@ export function SkillsTab({
               <Btn
                 tone="quiet"
                 aria-label={`Remove ${skill.title}`}
+                disabled={serverDown}
                 onClick={() => onRemove(skill.name)}
                 className="w-19"
               >
@@ -124,6 +128,7 @@ export function SkillsTab({
               {null}
               <Btn
                 aria-label={`Install ${skill.title}`}
+                disabled={serverDown}
                 onClick={() => onInstall(skill.id)}
                 className="w-19"
               >

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas settings</title>
-<!-- Source: canvas/settings-dialog.tsx, canvas/use-doctor.ts, canvas/move-prefs.ts. Props snap and steps: the Moving frames section. -->
+<!-- Source: canvas/settings-dialog.tsx, canvas/use-doctor.ts, canvas/move-prefs.ts. Props snap and steps: the Moving frames section. Prop server: stopped turns off Restart, Check for updates and Run doctor. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -36,12 +36,13 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--info-foreground);"><span class="cs-spin"></span></div>
 </sc-if>
 <sc-if value="{{showUpdate}}" hint-placeholder-val="{{true}}">
-<button type="button" style="height: 30px; padding: 0 10px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{action}}</button>
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{action}}</button>
 </sc-if>
 <sc-if value="{{showCheck}}" hint-placeholder-val="{{true}}">
-<button type="button" style="height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Check for updates</button>
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Check for updates</button>
 </sc-if>
 </div>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. Restart and update checks are off.</p></sc-if>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -93,12 +94,13 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 10px;">
 <span style="flex: 1; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Health</span>
 <sc-if value="{{canRun}}" hint-placeholder-val="{{true}}">
-<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">
 <sc-if value="{{running}}" hint-placeholder-val="{{false}}"><span class="cs-spin"></span></sc-if>
 <span>{{runLabel}}</span>
 </button>
 </sc-if>
 </div>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. The doctor runs on its computer.</p></sc-if>
 <sc-if value="{{idle}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 12px; color: var(--muted-foreground);">Checks the project rules, the git setup and the config. Run it after a fresh clone or when something looks wrong.</div>
 </sc-if>
@@ -138,7 +140,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"health","options":["idle","checking","health","unavailable"]},"update":{"editor":"enum","default":"none","options":["none","source","available","restart","updating","failed"]},"snap":{"editor":"enum","default":"on","options":["on","off"]},"steps":{"editor":"enum","default":"off","options":["off","8","24"]},"$preview":{"width":600,"height":840}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"health","options":["idle","checking","health","unavailable"]},"update":{"editor":"enum","default":"none","options":["none","source","available","restart","updating","failed"]},"snap":{"editor":"enum","default":"on","options":["on","off"]},"steps":{"editor":"enum","default":"off","options":["off","8","24"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":600,"height":840}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state, update, snap, steps } = this.props
@@ -180,7 +182,11 @@ class Component extends BoardLogic {
     ]
     const report = state === 'health'
     const summaryCount = { ok: 10, warn: 2, fail: 1 }
+    const stopped = this.props.server === 'stopped'
     return {
+      stopped,
+      offOpacity: stopped ? 0.5 : 1,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
       themeClass: theme === 'dark' ? 'dark' : '',
       versionTitle: version.title,
       versionDetail: version.detail,

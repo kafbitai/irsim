@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { useId, useState } from 'react'
 import type { LibrarySection } from '../../lib/design-system'
 import { boardNameFromTitle } from '../../lib/design-system-text'
@@ -20,6 +21,7 @@ export function NewComponentDialog({
   onClose: () => void
   onCreated: (data: CreatedComponent) => void
 }) {
+  const serverDown = useServerDown()
   const id = useId()
   const [title, setTitle] = useState('')
   const options = sections
@@ -31,6 +33,7 @@ export function NewComponentDialog({
   const name = boardNameFromTitle(title)
 
   const create = async () => {
+    if (serverDown) return
     if (name.length < 2) {
       setError('Write a name with at least two letters from A to Z.')
       document.getElementById(`${id}-name`)?.focus()
@@ -58,7 +61,7 @@ export function NewComponentDialog({
       footer={
         <>
           <Btn onClick={onClose}>Cancel</Btn>
-          <Btn tone="solid" pending={saving} onClick={() => void create()}>
+          <Btn tone="solid" pending={saving} disabled={serverDown} onClick={() => void create()}>
             Create and open
           </Btn>
         </>

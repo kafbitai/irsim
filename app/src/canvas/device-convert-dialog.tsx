@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from './use-server-status'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import type { ConvertCandidate } from '../lib/device-convert'
 import { Button } from '../ui'
@@ -17,6 +18,7 @@ export function DeviceConvertDialog({
   onConfirm: () => void
   onDismiss: () => void
 }) {
+  const serverDown = useServerDown()
   if (candidates.length === 0) return null
   const count = candidates.length
   const heading =
@@ -90,7 +92,7 @@ export function DeviceConvertDialog({
               <Button type="button" variant="secondary" size="sm" onClick={onDismiss}>
                 Not now
               </Button>
-              <Button type="button" size="sm" onClick={onConfirm}>
+              <Button type="button" size="sm" onClick={onConfirm} disabled={serverDown}>
                 Resize boards
               </Button>
             </div>

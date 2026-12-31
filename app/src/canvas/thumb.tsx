@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from './use-server-status'
 import { memo, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '../ui'
 import { CopyIcon, LoaderCircle, RotateIcon, TriangleAlert } from '../ui/icons'
@@ -86,7 +87,8 @@ export function Failed({
   onCopy: () => void
   onRetry: () => void
 }) {
-  const fix = thumbFix(reason)
+  const serverDown = useServerDown()
+  const fix = serverDown ? 'irsim is not answering. Retry when it runs again.' : thumbFix(reason)
   const iconStyle = thumbIconStyle(width, height)
   return (
     <div
@@ -125,6 +127,7 @@ export function Failed({
           icon={<RotateIcon className="size-3.5" />}
           className="pointer-events-auto h-7 text-xs text-foreground in-data-blocked:pointer-events-none in-data-hand:pointer-events-none"
           onPointerDown={(event) => event.button === 0 && event.stopPropagation()}
+          disabled={serverDown}
           onClick={onRetry}
         >
           Retry

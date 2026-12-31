@@ -1,5 +1,6 @@
 'use client'
 
+import { OfflineNote } from './offline-note'
 import { ArrowUp } from 'lucide-react'
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
 import { PRESETS } from '../lib/variant-presets'
@@ -321,8 +322,9 @@ export const AgentComposer = memo(function AgentComposer({
         type="button"
         aria-label="Attach images"
         title="Attach images (or paste them)"
+        disabled={serverDown}
         onClick={() => picker.current?.click()}
-        className={QUIET_BUTTON}
+        className={cn(QUIET_BUTTON, 'disabled:cursor-not-allowed disabled:opacity-50')}
       >
         <ImagePlus size={16} aria-hidden="true" />
         {narrow && !inlinePicker ? null : <span>Attach</span>}
@@ -403,11 +405,11 @@ export const AgentComposer = memo(function AgentComposer({
           </>
         )}
       </section>
-      {serverDown && text.trim() !== '' ? (
-        <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
-          Your text stays here. You can send it when irsim runs again.
-        </p>
-      ) : null}
+      <OfflineNote className="px-1">
+        {text.trim() === ''
+          ? 'irsim is not answering. Send and Attach are off.'
+          : 'Your text stays here. You can send it when irsim runs again.'}
+      </OfflineNote>
       {noSession && sessionNote && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-muted-foreground">
           {NO_SESSION_HINT}

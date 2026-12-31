@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { useId, useState } from 'react'
 import type { SkillPreview } from '../../lib/design-system'
 import { parseSkillFrontmatter, skillInstructions, slugifyId } from '../../lib/design-system-text'
@@ -22,6 +23,7 @@ export function ImportSkillDialog({
   onClose: () => void
   onImported: (data: SkillsData) => void
 }) {
+  const serverDown = useServerDown()
   const id = useId()
   const [paste, setPaste] = useState(false)
   const [source, setSource] = useState('')
@@ -32,6 +34,7 @@ export function ImportSkillDialog({
   const errorId = `${id}-error`
 
   const find = async () => {
+    if (serverDown) return
     const value = source.trim()
     if (!value) {
       setError('Write a link or a folder.')
@@ -52,6 +55,7 @@ export function ImportSkillDialog({
 
   // The text on the screen is what gets saved, so the source cannot change between the two steps.
   const save = async () => {
+    if (serverDown) return
     setBusy('import')
     setError(null)
     try {
@@ -84,7 +88,7 @@ export function ImportSkillDialog({
           <Btn
             tone="solid"
             pending={busy === 'import'}
-            disabled={paste ? !text.trim() : found === null}
+            disabled={serverDown || (paste ? !text.trim() : found === null)}
             onClick={() => void save()}
           >
             Import skill
@@ -144,7 +148,7 @@ export function ImportSkillDialog({
               />
               <Btn
                 aria-busy={busy === 'find'}
-                disabled={busy !== null}
+                disabled={busy !== null || serverDown}
                 onClick={() => void find()}
                 className="h-9 max-sm:h-9"
               >

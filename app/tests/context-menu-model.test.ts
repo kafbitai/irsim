@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canvasMenuGroups, menuGroups } from '../src/canvas/context-menu-model'
+import { canvasMenuGroups, menuGroups, offlineGroups } from '../src/canvas/context-menu-model'
 
 const boards = [
   { name: 'A', interactive: true },
@@ -222,4 +222,17 @@ describe('menuGroups device copy modes', () => {
     })
     expect(items.map((i) => i.id)).toEqual(['copy-name', 'copy-png', 'copy-screen', 'copy-html'])
   })
+})
+
+it('while the server does not answer, only local items of a menu and its submenus stay on', () => {
+  const groups = offlineGroups(canvasMenuGroups({ connected: true, sidebarShown: true, hasBoards: true }))
+  const on = groups.flat().flatMap((item) => item.children ?? [item]).filter((item) => !item.disabled)
+  expect(on.map((item) => item.id)).toEqual([
+    'copy-page-name',
+    'copy-page-link',
+    'select-all',
+    'zoom-fit',
+    'zoom-100',
+    'toggle-sidebar',
+  ])
 })

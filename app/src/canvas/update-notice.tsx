@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from './use-server-status'
 import { useRef, useState } from 'react'
 import { Button, cn } from '../ui'
 import { Spinner } from '../ui/spinner'
@@ -23,6 +24,7 @@ export function UpdateNotice({ className }: { className?: string }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useMountEffect(() => () => clearTimeout(timer.current))
 
+  const serverDown = useServerDown()
   const installStarted = phase === 'updating' && progress?.stage === 'install'
   if (phase !== 'updating' && installing) setInstalling(false)
   else if (installStarted && !installing) setInstalling(true)
@@ -131,7 +133,7 @@ export function UpdateNotice({ className }: { className?: string }) {
       ) : null}
       {phase === 'idle' ? (
         <div className="flex items-center gap-2">
-          <Button size="sm" onClick={start}>
+          <Button size="sm" onClick={start} disabled={serverDown}>
             {kind === 'available' ? 'Update and restart' : 'Restart'}
           </Button>
           {kind === 'available' && releaseUrl ? (
@@ -144,6 +146,13 @@ export function UpdateNotice({ className }: { className?: string }) {
               Release notes
             </a>
           ) : null}
+        </div>
+      ) : null}
+      {phase === 'idle' && serverDown ? (
+        <div role="status" className="text-xs text-muted-foreground">
+          {kind === 'available'
+            ? 'irsim is not answering. You can update when it runs again.'
+            : 'irsim is not answering. Run irsim serve to start the new build.'}
         </div>
       ) : null}
       {failed && !restartFailed ? (

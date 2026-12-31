@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas comment form</title>
-<!-- Source: canvas/comments/comment-form.tsx. Prop send: the Send to the active agent checkbox. The card is a container, so a narrow card drops the shortcut hints from the buttons and the footer wraps. -->
+<!-- Source: canvas/comments/comment-form.tsx. Prop send: the Send to the active agent checkbox. The card is a container, so a narrow card drops the shortcut hints from the buttons and the footer wraps. Prop server: stopped turns off Save and says why. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -35,6 +35,7 @@ body{margin:0}
 <div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{sessionState}}" size="{{sessionSize}}" hint-size="328px,52px"></import></div>
 </section>
 </sc-if>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. Your text stays here.</p></sc-if>
 <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; row-gap: 8px; min-width: 0;">
 <button type="button" aria-pressed="{{variantsPressed}}" aria-label="{{toggleAria}}" title="{{toggleAria}}" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 1px solid {{toggleBorder}}; border-radius: 10px; background: {{toggleBg}}; color: {{toggleFg}}; font: inherit; font-size: 13px; font-weight: 500;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg></button>
 <span style="flex: 1;"></span>
@@ -47,17 +48,19 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"comment","options":["comment","variants"]},"count":{"editor":"enum","default":"3","options":["2","3"]},"session":{"editor":"enum","default":"one","options":["one","several","none"]},"send":{"editor":"enum","default":"off","options":["off","on"]},"$preview":{"width":368,"height":400}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"mode":{"editor":"enum","default":"comment","options":["comment","variants"]},"count":{"editor":"enum","default":"3","options":["2","3"]},"session":{"editor":"enum","default":"one","options":["one","several","none"]},"send":{"editor":"enum","default":"off","options":["off","on"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":368,"height":400}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, mode, count } = this.props
     const variants = mode === 'variants'
     const n = String(count) === '2' ? 2 : 3
     const session = this.props.session || 'one'
-    const blocked = variants && session !== 'one'
+    const stopped = this.props.server === 'stopped'
+    const blocked = stopped || (variants && session !== 'one')
     const noAgent = session === 'none'
     const auto = !variants && !noAgent && this.props.send === 'on'
     return {
+      stopped,
       themeClass: theme === 'dark' ? 'dark' : '',
       theme: theme === 'dark' ? 'dark' : 'light',
       sessionState: session === 'several' ? 'pick' : session,

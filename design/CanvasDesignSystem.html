@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Design system: components</title>
-<!-- Source: canvas/design-system/. Props tab, state, modal, form, selected and toast. Prop rules: closed, open (boards that break a rule), or exceptions (expanded check exceptions). -->
+<!-- Source: canvas/design-system/. Props tab, state, modal, form, selected and toast. Prop rules: closed, open (boards that break a rule), or exceptions (expanded check exceptions). Prop server: stopped shows the strip and makes the page read only. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -94,6 +94,8 @@ body{margin:0}
 .ds-ph{color:var(--muted-foreground)}
 .ds-toast{position:absolute;left:50%;bottom:24px;display:flex;align-items:center;gap:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,.14);font-size:13px;white-space:nowrap}
 .ds-lock .ds-main{height:100vh;overflow:hidden}
+.is-off .ds{min-height:0}
+.is-off.ds{min-height:calc(100vh - 48px)}
 .ds-toasted .ds-main{padding-bottom:96px}
 .ds-level{width:96px}
 .ds-rsummary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 16px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px;font-variant-numeric:tabular-nums}
@@ -180,23 +182,25 @@ body{margin:0}
 .ds-veil.sheet .ds-dlg{max-width:none!important;border-radius:16px 16px 0 0}
 .ds-toast{width:calc(100% - 32px);white-space:normal}
 }@media (max-width:430px){.ds-in,.ds-in *,.ds-search,.ds-search *{font-size:16px!important}}
+.is-off [aria-disabled="true"]{opacity:.5}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root ds {{themeClass}} {{lock}}">
+<div dir="ltr" lang="en" class="cv-root ds {{themeClass}} {{offClass}} {{lock}}">
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" hint-size="100%,48px"></import></sc-if>
 <main class="ds-main">
 <div class="ds-head">
-<a href="#" class="ds-back" aria-label="Back to pages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+<a aria-disabled="{{ariaOff}}" href="#" class="ds-back" aria-label="Back to pages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
 <h1>Design system</h1>
 <div class="ds-spring" style="flex: 1;"></div>
 <div class="ds-sess" style="flex-shrink: 0; width: 260px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{session}}" size="compact" hint-size="260px,32px"></import></div>
-<button type="button" class="ds-btn " >Settings</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " >Settings</button>
 </div>
 <div role="tablist" aria-label="Design system" class="ds-tabs">
 <sc-for list="{{tabs}}" as="t">
 <button type="button" role="tab" aria-selected="{{t.on}}" class="ds-tab">{{t.label}}<span class="ds-n">{{t.count}}</span></button>
 </sc-for>
 </div>
-
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 12px 0 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. This page is read only until it does.</p></sc-if>
 <!-- Components -->
 <sc-if value="{{vComponents}}" hint-placeholder-val="{{false}}">
 <sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
@@ -207,7 +211,7 @@ body{margin:0}
 <button type="button" aria-pressed="false" class="ds-tab" style="height: 26px;">Not used<span class="ds-n">1</span></button>
 </div>
 <div class="ds-spring" style="flex: 1;"></div>
-<button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button>
 </div>
 </sc-if>
 <sc-if value="{{gallery}}" hint-placeholder-val="{{false}}">
@@ -223,7 +227,7 @@ body{margin:0}
 </ul>
 </section>
 </sc-for>
-<p class="ds-muted">Shows boards in the sections Controls, Layout and Overlays. <button type="button" class="ds-link">Choose sections</button></p>
+<p class="ds-muted">Shows boards in the sections Controls, Layout and Overlays. <button aria-disabled="{{ariaOff}}" type="button" class="ds-link">Choose sections</button></p>
 </div>
 <aside aria-label="Selected component" class="ds-side ds-panel">
 <div aria-hidden="true" class="ds-prev" style="height: 176px; --dp-h: 176px; --dp-pad: 20px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{d.kind}}" hint-size="100%,176px"></import></div>
@@ -234,7 +238,7 @@ body{margin:0}
 </div>
 <div class="ds-acts">
 <button type="button" class="ds-btn solid" style="flex: 1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy import tag</button>
-<a href="#" class="ds-btn" style="flex: 1;">Open board</a>
+<a aria-disabled="{{ariaOff}}" href="#" class="ds-btn" style="flex: 1;">Open board</a>
 </div>
 <section>
 <h2 style="font-size: 13px;">{{d.usedTitle}}</h2>
@@ -265,8 +269,8 @@ body{margin:0}
 <div class="ds-blank"><h3>No component matches “tooltip”</h3><p class="ds-muted">Check the spelling, or draw it as a new component.</p><div class="ds-acts"><button type="button" class="ds-btn " >Clear search</button></div></div>
 </sc-if>
 <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
-<div class="ds-blank" style="margin-top: 24px;"><h3>No components yet</h3><p class="ds-muted">A component is a board you draw once and import into other boards. When you change it, every board that imports it changes too.</p><p style="margin-top: 8px; font-weight: 500;">6 elements already repeat across your boards.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Review duplicates</button><button type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button></div></div>
-<p class="ds-muted" style="margin-top: 16px; text-align: center;">Are your components on the canvas already? <button type="button" class="ds-link">Choose sections</button></p>
+<div class="ds-blank" style="margin-top: 24px;"><h3>No components yet</h3><p class="ds-muted">A component is a board you draw once and import into other boards. When you change it, every board that imports it changes too.</p><p style="margin-top: 8px; font-weight: 500;">6 elements already repeat across your boards.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Review duplicates</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New component</button></div></div>
+<p class="ds-muted" style="margin-top: 16px; text-align: center;">Are your components on the canvas already? <button aria-disabled="{{ariaOff}}" type="button" class="ds-link">Choose sections</button></p>
 </sc-if>
 
 </sc-if>
@@ -283,13 +287,13 @@ body{margin:0}
 </sc-if>
 <ul class="ds-list">
 <sc-for list="{{dups}}" as="x">
-<li class="ds-row"><span role="checkbox" tabindex="0" aria-checked="{{x.on}}" aria-label="Select {{x.title}}" class="ds-box {{x.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><div class="ds-dprev" style="width: 200px; border-radius: 8px; overflow: hidden;"><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class="ds-grow"><span class="ds-name">{{x.title}}</span><span class="ds-sub" style="white-space: normal;">{{x.where}}</span></div><sc-if value="{{x.sent}}" hint-placeholder-val="{{false}}"><span class="ds-muted">Waiting for agent</span></sc-if><sc-if value="{{x.open}}" hint-placeholder-val="{{true}}"><button type="button" class="ds-btn ghost">Ignore</button></sc-if></li>
+<li class="ds-row"><span role="checkbox" tabindex="0" aria-checked="{{x.on}}" aria-label="Select {{x.title}}" class="ds-box {{x.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><div class="ds-dprev" style="width: 200px; border-radius: 8px; overflow: hidden;"><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class="ds-grow"><span class="ds-name">{{x.title}}</span><span class="ds-sub" style="white-space: normal;">{{x.where}}</span></div><sc-if value="{{x.sent}}" hint-placeholder-val="{{false}}"><span class="ds-muted">Waiting for agent</span></sc-if><sc-if value="{{x.open}}" hint-placeholder-val="{{true}}"><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn ghost">Ignore</button></sc-if></li>
 </sc-for>
 </ul>
 <div class="ds-send"><div class="ds-grow"><span class="ds-name">{{sendTitle}}</span><span class="ds-sub" style="white-space: normal;">{{sendSub}}</span></div><sc-if value="{{canSend}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn solid" >Ask agent to make components</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Ask agent to make components</button>
 </sc-if><sc-if value="{{cannotSend}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn " disabled>Ask agent to make components</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " disabled>Ask agent to make components</button>
 </sc-if><sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
 <button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy request</button>
 </sc-if></div>
@@ -297,7 +301,7 @@ body{margin:0}
 <sc-if value="{{showIgnored}}" hint-placeholder-val="{{false}}">
 <ul class="ds-list" style="margin-top: 12px;">
 <sc-for list="{{ignoredRows}}" as="x">
-<li class='ds-row'><div class='ds-dprev' style='width: 200px; border-radius: 8px; overflow: hidden;'><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class='ds-grow'><span class='ds-name'>{{x.title}}</span><span class='ds-sub'>{{x.where}}</span></div><button type='button' class='ds-btn'>Restore</button></li>
+<li class='ds-row'><div class='ds-dprev' style='width: 200px; border-radius: 8px; overflow: hidden;'><div aria-hidden="true" class="ds-prev" style="height: 72px; --dp-h: 72px; --dp-pad: 8px; --dp-bg: var(--shell);"><import name="CanvasDesignSystemPreview" theme="{{theme}}" kind="{{x.kind}}" hint-size="100%,72px"></import></div></div><div class='ds-grow'><span class='ds-name'>{{x.title}}</span><span class='ds-sub'>{{x.where}}</span></div><button aria-disabled="{{ariaOff}}" type='button' class='ds-btn'>Restore</button></li>
 </sc-for>
 </ul>
 </sc-if>
@@ -310,7 +314,7 @@ body{margin:0}
 <!-- Rules -->
 <sc-if value="{{vRules}}" hint-placeholder-val="{{false}}">
 <sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
-<div class="ds-intro"><p class="ds-muted">Agents read these rules and automatic checks run on every board. Changes write to <span style="font-family:ui-monospace,monospace;font-size:12px;">design/rules.json</span>.</p><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button></div>
+<div class="ds-intro"><p class="ds-muted">Agents read these rules and automatic checks run on every board. Changes write to <span style="font-family:ui-monospace,monospace;font-size:12px;">design/rules.json</span>.</p><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button></div>
 <div class="ds-rsummary" role="status" aria-label="Rules summary">
 <span class="ds-rstat" style="font-weight:600;">36 checks</span>
 <span class="ds-rstat"><i class="ds-rdot" style="background:var(--destructive);" aria-hidden="true"></i>2 errors</span>
@@ -330,14 +334,14 @@ body{margin:0}
 <button type="button" class="ds-rfilt" aria-pressed="false">RTL <span class="ds-n">2</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">Agent <span class="ds-n">{{nAgent}}</span></button>
 </div>
-<button type="button" class="ds-rsel" aria-haspopup="listbox" aria-label="Filter by level"><span>Level: All</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg></button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-rsel" aria-haspopup="listbox" aria-label="Filter by level"><span>Level: All</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
 <sc-for list="{{ruleGroups}}" as="g">
 <section class="ds-group"><div class="ds-gh"><h2>{{g.title}}</h2><span class="ds-muted">{{g.count}}</span></div><ul class="ds-list">
 <sc-for list="{{g.items}}" as="r">
 <li class="ds-row" style="align-items: flex-start;">
 <sc-if value="{{r.isAgent}}" hint-placeholder-val="{{false}}">
-<button type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button>
+<button aria-disabled="{{ariaOff}}" type="button" role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" class="ds-switch"><i></i></button>
 </sc-if>
 <div class="ds-grow">
 <div class="ds-rtitle"><span class="ds-name" style="white-space: normal; color: {{r.color}};">{{r.title}}</span><sc-if value="{{r.code}}" hint-placeholder-val="{{false}}"><span class="ds-code-id">{{r.code}}</span></sc-if><sc-if value="{{r.overridden}}" hint-placeholder-val="{{false}}"><span class="ds-rbadge ovr">Overridden</span></sc-if></div>
@@ -356,7 +360,7 @@ body{margin:0}
 <div class="ds-exc-head"><span>4 active exceptions for <span class="ds-code-id">{{r.code}}</span></span><span class="ds-muted" style="font-size:11px;font-weight:400;">Stored in design/rules.json</span></div>
 <ul class="ds-exc-list">
 <sc-for list="{{r.exceptions}}" as="ex">
-<li class="ds-exc-row"><div class="ds-exc-body"><span class="ds-exc-match">{{ex.match}}</span><span class="ds-exc-reason">{{ex.reason}}</span><div class="ds-exc-meta"><span>Board: {{ex.board}}</span><span>·</span><span>Added {{ex.added}}</span></div></div><button type="button" class="ds-exc-rm">Remove</button></li>
+<li class="ds-exc-row"><div class="ds-exc-body"><span class="ds-exc-match">{{ex.match}}</span><span class="ds-exc-reason">{{ex.reason}}</span><div class="ds-exc-meta"><span>Board: {{ex.board}}</span><span>·</span><span>Added {{ex.added}}</span></div></div><button aria-disabled="{{ariaOff}}" type="button" class="ds-exc-rm">Remove</button></li>
 </sc-for>
 </ul>
 <div class="ds-exc-foot"><span class="ds-muted" style="font-size:12px;">Exceptions require a reason. Unused exceptions trigger a lint warning.</span><button type="button" class="ds-btn" style="height:30px;font-size:12px!important;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add exception</button></div>
@@ -365,9 +369,9 @@ body{margin:0}
 </div>
 <div class="ds-rctrl">
 <sc-if value="{{r.limit}}" hint-placeholder-val="{{false}}"><div class="ds-rlimit" aria-label="Limit for {{r.code}}"><span class="ds-rlimit-val">{{r.limit}}</span><span class="ds-rlimit-unit">{{r.limitUnit}}</span></div></sc-if>
-<sc-if value="{{r.isCheck}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-rlev {{r.levCls}}" aria-haspopup="listbox" aria-label="Level for {{r.code}}"><span>{{r.level}}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
-<sc-if value="{{r.overridden}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-rreset" aria-label="Reset {{r.code}} to default">Reset</button></sc-if>
-<sc-if value="{{r.isAgent}}" hint-placeholder-val="{{false}}"><span class="ds-muted ds-level" style="width: 84px; text-align: right;">{{r.level}}</span><button type="button" class="ds-btn" style="height:30px;font-size:12px!important;">Edit</button></sc-if>
+<sc-if value="{{r.isCheck}}" hint-placeholder-val="{{false}}"><button aria-disabled="{{ariaOff}}" type="button" class="ds-rlev {{r.levCls}}" aria-haspopup="listbox" aria-label="Level for {{r.code}}"><span>{{r.level}}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
+<sc-if value="{{r.overridden}}" hint-placeholder-val="{{false}}"><button aria-disabled="{{ariaOff}}" type="button" class="ds-rreset" aria-label="Reset {{r.code}} to default">Reset</button></sc-if>
+<sc-if value="{{r.isAgent}}" hint-placeholder-val="{{false}}"><span class="ds-muted ds-level" style="width: 84px; text-align: right;">{{r.level}}</span><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn" style="height:30px;font-size:12px!important;">Edit</button></sc-if>
 </div>
 </li>
 </sc-for>
@@ -375,22 +379,22 @@ body{margin:0}
 </sc-for>
 </sc-if>
 <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
-<div class="ds-blank" style="margin-top: 24px;"><h3>No rules yet</h3><p class="ds-muted">Write down what every board must follow, for example which colors to use or how a dialog looks. Agents read the rules before they draw.</p><div class="ds-acts"><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button><button type="button" class="ds-btn " >Add the 5 starter rules</button></div></div>
+<div class="ds-blank" style="margin-top: 24px;"><h3>No rules yet</h3><p class="ds-muted">Write down what every board must follow, for example which colors to use or how a dialog looks. Agents read the rules before they draw.</p><div class="ds-acts"><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " >Add the 5 starter rules</button></div></div>
 </sc-if>
 </sc-if>
 
 <!-- Skills -->
 <sc-if value="{{vSkills}}" hint-placeholder-val="{{false}}">
 <sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
-<div class="ds-intro"><p class="ds-muted">A skill is a set of written instructions. Your agent loads the installed ones when it designs.</p><button type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Import skill</button></div>
+<div class="ds-intro"><p class="ds-muted">A skill is a set of written instructions. Your agent loads the installed ones when it designs.</p><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Import skill</button></div>
 <section class="ds-group"><div class="ds-gh"><h2>Installed</h2><span class="ds-muted">{{nIn}}</span></div><ul class="ds-list">
 <sc-for list="{{installed}}" as="s">
-<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><span class="ds-muted ds-hide" style="width: 130px;">{{s.from}}</span><button type="button" class="ds-btn">Read</button><sc-if value="{{s.can}}" hint-placeholder-val="{{false}}"><button type="button" class="ds-btn ghost" style="width: 76px;">Remove</button></sc-if><sc-if value="{{s.fixed}}" hint-placeholder-val="{{true}}"><span class="ds-hide" style="width: 76px;"></span></sc-if></li>
+<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><span class="ds-muted ds-hide" style="width: 130px;">{{s.from}}</span><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn">Read</button><sc-if value="{{s.can}}" hint-placeholder-val="{{false}}"><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn ghost" style="width: 76px;">Remove</button></sc-if><sc-if value="{{s.fixed}}" hint-placeholder-val="{{true}}"><span class="ds-hide" style="width: 76px;"></span></sc-if></li>
 </sc-for>
 </ul></section>
 <section class="ds-group"><div class="ds-gh"><h2>Suggested</h2><span class="ds-muted">{{nSug}}</span></div><ul class="ds-list">
 <sc-for list="{{suggested}}" as="s">
-<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><button type="button" class="ds-btn">Read</button><button type="button" class="ds-btn" style="width: 76px;">Install</button></li>
+<li class="ds-row skill"><div class="ds-grow"><span class="ds-name">{{s.title}}</span><span class="ds-sub" style="font-size: 13px; white-space: normal;">{{s.text}}</span></div><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn">Read</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn" style="width: 76px;">Install</button></li>
 </sc-for>
 </ul></section>
 </sc-if>
@@ -403,7 +407,7 @@ body{margin:0}
 </sc-for></div><div class="ds-side ds-sk" style="height: 420px; border-radius: 12px;"></div></div></div>
 </sc-if>
 <sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
-<div role="alert" class="ds-blank" style="margin-top: 24px;"><h3>Could not load the components</h3><p class="ds-muted">design/canvas.json is not valid JSON. Fix the file, then try again. Nothing was changed.</p><div class="ds-acts"><button type="button" class="ds-btn solid" >Try again</button></div></div>
+<div role="alert" class="ds-blank" style="margin-top: 24px;"><h3>Could not load the components</h3><p class="ds-muted">design/canvas.json is not valid JSON. Fix the file, then try again. Nothing was changed.</p><div class="ds-acts"><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Try again</button></div></div>
 </sc-if>
 </main>
 
@@ -416,7 +420,7 @@ body{margin:0}
 </div>
 <div class="ds-acts">
 <button type="button" class="ds-btn solid" style="flex: 1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy import tag</button>
-<a href="#" class="ds-btn" style="flex: 1;">Open board</a>
+<a aria-disabled="{{ariaOff}}" href="#" class="ds-btn" style="flex: 1;">Open board</a>
 </div>
 <section>
 <h2 style="font-size: 13px;">{{d.usedTitle}}</h2>
@@ -453,7 +457,7 @@ body{margin:0}
 </sc-if></div>
 <div><label class="ds-label">Section</label><div class="ds-in"><span class="ds-grow">Controls</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></div><span class="ds-help">irsim places the board in this section and opens it, so you can draw it or ask your agent to.</span></div>
 </div>
-<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Create and open</button></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Create and open</button></div>
 </div>
 </div>
 </sc-if>
@@ -466,7 +470,7 @@ body{margin:0}
 <li style="min-height: 40px;"><span role="checkbox" tabindex="0" aria-checked="{{s.on}}" aria-label="{{s.title}}" class="ds-box {{s.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ds-grow">{{s.title}}</span><span class="ds-muted" style="font-size: 12px;">{{s.info}}</span></li>
 </sc-for>
 </ul></div>
-<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Save</button></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Save</button></div>
 </div>
 </div>
 </sc-if>
@@ -485,8 +489,8 @@ body{margin:0}
 </sc-for></div></div>
 </div>
 <div class="ds-df"><sc-if value="{{editing}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn red" >Delete rule</button><div style="flex: 1;"></div>
-</sc-if><button type="button" class="ds-btn " >Cancel</button><button type="button" class="ds-btn solid" >Save rule</button></div>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn red" >Delete rule</button><div style="flex: 1;"></div>
+</sc-if><button type="button" class="ds-btn " >Cancel</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Save rule</button></div>
 </div>
 </div>
 </sc-if>
@@ -497,9 +501,9 @@ body{margin:0}
 <div class="ds-db">
 <sc-if value="{{formLink}}" hint-placeholder-val="{{false}}">
 <div><label class="ds-label">Link or folder</label><div style="display: flex; gap: 8px;"><div class="ds-in {{nameCls}}" style="min-width: 0;"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{src}}</span></div><sc-if value="{{formIdle}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn " >Find skill</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " >Find skill</button>
 </sc-if><sc-if value="{{formBusy}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn " disabled aria-busy="true">Finding…</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " disabled aria-busy="true">Finding…</button>
 </sc-if></div><sc-if value="{{formBad}}" hint-placeholder-val="{{false}}">
 <span role="alert" class="ds-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>No SKILL.md at this link. Link to the folder that holds the file.</span>
 </sc-if><sc-if value="{{formPlain}}" hint-placeholder-val="{{false}}">
@@ -514,9 +518,9 @@ body{margin:0}
 </sc-if>
 </div>
 <div class="ds-df"><button type="button" class="ds-btn " >Cancel</button><sc-if value="{{canImport}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn solid" >Import skill</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Import skill</button>
 </sc-if><sc-if value="{{notFound}}" hint-placeholder-val="{{false}}">
-<button type="button" class="ds-btn " disabled>Import skill</button>
+<button aria-disabled="{{ariaOff}}" type="button" class="ds-btn " disabled>Import skill</button>
 </sc-if></div>
 </div>
 </div>
@@ -526,7 +530,7 @@ body{margin:0}
 <div role="dialog" aria-modal="true" aria-label="Accessible contrast and focus" class="ds-dlg">
 <div class="ds-dh"><h2>Accessible contrast and focus</h2><button type="button" class="ds-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
 <div class="ds-db"><p class="ds-muted">Contrast, focus rings and keyboard use for every control.</p><div class="ds-code"># Accessibility<br><br>- Keep at least 4.5:1 contrast for text and 3:1 for controls.<br>- Use real buttons, links and landmarks.<br>- Show a focus ring on every control.<br>- Never use color alone to show a status.</div><span class="ds-help">Installs to .agents/skills/a11y-wcag-aa.</span></div>
-<div class="ds-df"><button type="button" class="ds-btn " >Close</button><button type="button" class="ds-btn solid" >Install</button></div>
+<div class="ds-df"><button type="button" class="ds-btn " >Close</button><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Install</button></div>
 </div>
 </div>
 </sc-if>
@@ -535,7 +539,7 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"rules":{"editor":"enum","default":"closed","options":["closed","open","exceptions"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"$preview":{"width":1280,"height":1140}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"tab":{"editor":"enum","default":"components","options":["components","duplicates","rules","skills"]},"state":{"editor":"enum","default":"ready","options":["ready","empty","loading","failed","nomatch","nosession","sent","noselection","ignored"]},"modal":{"editor":"enum","default":"none","options":["none","detail","new-component","sections","new-rule","edit-rule","import-skill","read-skill"]},"form":{"editor":"enum","default":"filled","options":["filled","blank","busy","paste","error"]},"selected":{"editor":"enum","default":"pill","options":["pill","metric"]},"rules":{"editor":"enum","default":"closed","options":["closed","open","exceptions"]},"toast":{"editor":"enum","default":"none","options":["none","copied","rule-deleted","skill-removed","ignored"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":1280,"height":1140}}'>
 class Component extends BoardLogic {
   renderVals() {
     const p = this.props
@@ -699,7 +703,11 @@ class Component extends BoardLogic {
     const blank = form === 'blank'
     const toasts = { copied: 'Import tag copied', 'rule-deleted': 'Rule “Keep surfaces calm” deleted', 'skill-removed': 'Skill “Clean interface basics” removed', ignored: 'Ignored Count “12”' }
     const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '36', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', '36', gone ? '2' : '3']
+    const stopped = this.props.server === 'stopped'
     return {
+      stopped,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
+      offClass: stopped ? 'is-off' : '',
       theme: p.theme || 'light',
       themeClass: p.theme === 'dark' ? 'dark' : '',
       lock: modal !== 'none' ? 'ds-lock' : p.toast && p.toast !== 'none' ? 'ds-toasted' : '',

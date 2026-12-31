@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from './use-server-status'
 import { useRouter } from 'next/navigation'
 import { memo, useEffect } from 'react'
 import { projectUrl } from './project'
@@ -39,6 +40,7 @@ async function membersOf(section: SearchSection): Promise<string[]> {
 export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pageId, onSelectBoards, onOpenSettings, onArrangePage }: GlobalSearchProps) {
   const router = useRouter()
   const { toggle } = useTheme()
+  const serverDown = useServerDown()
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -82,6 +84,7 @@ export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pag
   return (
     <SearchDialog
       open={open}
+      offline={serverDown}
       onOpenChange={onOpenChange}
       pageId={pageId ?? ''}
       actions={actions}

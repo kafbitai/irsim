@@ -67,7 +67,8 @@ body{margin:0}
 </div>
 <sc-if value="{{showApprovalForm}}" hint-placeholder-val="{{true}}">
 <div class="cv-field" style="box-sizing: border-box; min-height: 64px; padding: 8px 10px; border: 1px solid var(--input); border-radius: 10px; font-size: 14px; color: var(--muted-foreground);">Note for the agent (optional)</div>
-<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Approve and build</button>
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{approveOpacity}}; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Approve and build</button>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering, so the board cannot be approved.</p></sc-if>
 <sc-if value="{{queued}}" hint-placeholder-val="{{false}}">
 <p role="status" style="margin: 0; font-size: 12px; color: var(--muted-foreground);">Waiting for the agent to receive it.</p>
 </sc-if>
@@ -171,6 +172,9 @@ class Component extends BoardLogic {
       subtitle: none ? 'Pick a board on the canvas to see it, or ask the agent about the page.' : multi ? 'Button, Dialog, Table' : 'Confirmation dialog',
       collapsed,
       expanded: !collapsed,
+      stopped: this.props.server === 'stopped',
+      approveOpacity: this.props.server === 'stopped' ? 0.5 : 1,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
       showBody: !multi && !none,
       composerState: this.props.server === 'stopped' ? 'stopped' : 'empty',
       composerScope: multi ? 'boards' : none ? 'page' : 'board',

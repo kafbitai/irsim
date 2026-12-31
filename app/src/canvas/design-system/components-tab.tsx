@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import type { ComponentEntry, ComponentsOverview } from '../../lib/design-system'
@@ -39,6 +40,7 @@ function Detail({
   onCopy: () => void
 }) {
   const { usedBy, props } = component
+  const serverDown = useServerDown()
   return (
     <>
       <ComponentPreview component={component} padding={20} className="h-44" />
@@ -54,8 +56,8 @@ function Detail({
             <CopyIcon aria-hidden="true" />
             Copy import tag
           </Btn>
-          <Btn asChild className="flex-1">
-            <Link href={boardHref(component.pageId, component.frame)}>Open board</Link>
+          <Btn asChild className="flex-1 inert:opacity-50">
+            <Link href={boardHref(component.pageId, component.frame)} inert={serverDown}>Open board</Link>
           </Btn>
         </div>
         <section>
@@ -110,6 +112,7 @@ export function ComponentsTab({
   onReviewDuplicates: () => void
 }) {
   const search = useRef<HTMLInputElement>(null)
+  const serverDown = useServerDown()
   const [query, setQuery] = useState('')
   const [unusedOnly, setUnusedOnly] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -129,7 +132,7 @@ export function ComponentsTab({
                   Review duplicates
                 </Btn>
               ) : null}
-              <Btn tone={duplicates ? 'plain' : 'solid'} onClick={onNew}>
+              <Btn tone={duplicates ? 'plain' : 'solid'} disabled={serverDown} onClick={onNew}>
                 <Plus aria-hidden="true" />
                 New component
               </Btn>
@@ -150,7 +153,7 @@ export function ComponentsTab({
         {sections.length > 0 ? (
           <p className="m-0 mt-4 text-center text-[13px] text-muted-foreground">
             Are your components on the canvas already?{' '}
-            <LinkButton onClick={onChooseSections}>Choose sections</LinkButton>
+            <LinkButton disabled={serverDown} onClick={onChooseSections}>Choose sections</LinkButton>
           </p>
         ) : null}
       </div>
@@ -217,7 +220,7 @@ export function ComponentsTab({
           </button>
         </div>
         <div className="flex-1 max-sm:hidden" />
-        <Btn className="max-sm:ms-auto" onClick={onNew}>
+        <Btn className="max-sm:ms-auto" disabled={serverDown} onClick={onNew}>
           <Plus aria-hidden="true" />
           New component
         </Btn>
@@ -273,7 +276,7 @@ export function ComponentsTab({
             <p className="m-0 text-[13px] text-muted-foreground">
               Shows boards in the {chosen.length === 1 ? 'section' : 'sections'}{' '}
               {listText(chosen.map((section) => section.title))}.{' '}
-              <LinkButton onClick={onChooseSections}>Choose sections</LinkButton>
+              <LinkButton disabled={serverDown} onClick={onChooseSections}>Choose sections</LinkButton>
             </p>
           </div>
           <aside

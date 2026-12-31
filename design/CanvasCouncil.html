@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Council: running</title>
-<!-- The round table. Source: canvas/council/, canvas/council/model.ts for a review, canvas/council/climb-model.ts and lib/council/climb-rule.ts for a full climb, canvas/council/climb-history.tsx for the climb history (prop tab). Props state, tab, seat and size. Prop cause: why a seat has no verdict, answer, connection, signin, or limit with no reset time. A council can go on with fewer seats. -->
+<!-- The round table. Source: canvas/council/, canvas/council/model.ts for a review, canvas/council/climb-model.ts and lib/council/climb-rule.ts for a full climb, canvas/council/climb-history.tsx for the climb history (prop tab). Props state, tab, seat and size. Prop cause: why a seat has no verdict, answer, connection, signin, or limit with no reset time. A council can go on with fewer seats. Prop server: stopped shows the strip and turns off Back to canvas, Stop and the next actions. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -71,19 +71,21 @@ body{margin:0}
 @keyframes co-spin{to{transform:rotate(270deg)}}
 .co-disc svg.co-spin{animation:co-spin 1.8s linear infinite}
 @media (prefers-reduced-motion:reduce){.co-disc svg.co-spin{animation:none}}
+.is-off .co-head .co-btn,.is-off .co-actions button,.is-off a.co-btn{opacity:.5}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}} {{offClass}}">
 <div class="{{rootClass}}">
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" hint-size="100%,48px"></import></sc-if>
 <header class="co-head">
-<a class="co-btn co-back" href="CanvasApp.html" aria-label="Back to canvas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>Back to canvas</span></sc-if></a>
+<a aria-disabled="{{ariaOff}}" class="co-btn co-back" href="CanvasApp.html" aria-label="Back to canvas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>Back to canvas</span></sc-if></a>
 <h1 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600">{{heading}}</h1>
 <span class="co-chip" role="status" style="background:{{tone.bg}};color:{{tone.fg}}">{{tone.label}}</span>
 <span style="flex:1"></span>
 <sc-if value="{{wideTabs}}"><div class="co-seg" role="group" aria-label="View"><button type="button" aria-pressed="{{tableOn}}" onClick="{{showTable}}">Round table</button><button type="button" aria-pressed="{{climbOn}}" onClick="{{showClimb}}">Climb</button></div><span style="flex:1"></span></sc-if>
 <sc-if value="{{newReview}}"><a class="co-btn" href="CanvasCouncilSetupReview.html">New review</a></sc-if>
 <sc-if value="{{newCouncil}}"><a class="co-btn" href="CanvasCouncilSetup.html">New council</a></sc-if>
-<sc-if value="{{canStop}}"><button type="button" class="co-btn" style="color:var(--destructive)">Stop</button></sc-if>
+<sc-if value="{{canStop}}"><button aria-disabled="{{ariaOff}}" type="button" class="co-btn" style="color:var(--destructive)">Stop</button></sc-if>
 </header>
 <div class="co-body">
 <sc-if value="{{phoneTabs}}"><div class="co-seg" role="group" aria-label="View"><button type="button" aria-pressed="{{tableOn}}" onClick="{{showTable}}">Round table</button><button type="button" aria-pressed="{{climbOn}}" onClick="{{showClimb}}">Climb</button></div></sc-if>
@@ -147,7 +149,7 @@ body{margin:0}
 <sc-if value="{{hasOpen}}"><section class="co-sec"><h2 class="co-h">Seats without a verdict</h2><sc-for list="{{openSeats}}" as="o"><div class="co-find" style="gap:8px"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">{{o.label}}</span><span style="color:var(--muted-foreground)">{{o.text}}</span></span><span style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="co-btn" aria-label="{{o.again}}" onClick="{{o.run}}">Run again</button><button type="button" class="co-btn" aria-label="{{o.more}}" onClick="{{o.pick}}">Open seat</button></span></div></sc-for></section></sc-if>
 <sc-if value="{{hasWays}}"><section class="co-sec" style="gap:12px"><h2 class="co-h">{{ways.title}}</h2><sc-for list="{{ways.list}}" as="a"><div class="co-way"><button type="button" class="co-btn" disabled="{{a.off}}" onClick="{{a.go}}">{{a.label}}</button><span>{{a.text}}</span></div></sc-for><sc-if value="{{ways.blocked}}"><p style="margin:0;font-size:13px;line-height:18px">{{ways.blocked}}</p></sc-if></section></sc-if>
 <sc-if value="{{hasRules}}"><section class="co-sec"><h2 class="co-h">To keep the new version</h2><sc-for list="{{rules}}" as="r"><div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px"><span class="co-chip" style="justify-content:center;width:64px;background:{{r.bg}};color:{{r.fg}}">{{r.state}}</span><span style="flex:1">{{r.text}}</span></div></sc-for></section></sc-if>
-<sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a class="co-btn" href="CanvasChangesRound.html" style="align-self:flex-start">Show the change</a></section></sc-if>
+<sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a aria-disabled="{{ariaOff}}" class="co-btn" href="CanvasChangesRound.html" style="align-self:flex-start">Show the change</a></section></sc-if>
 <sc-if value="{{hasFindings}}"><section class="co-sec"><h2 class="co-h">Findings, most severe first</h2><sc-for list="{{shared}}" as="f"><label class="co-find"><span style="display:flex;align-items:center;gap:8px"><sc-if value="{{picks}}"><input type="checkbox" checked aria-label="Send this finding" style="width:16px;height:16px;margin:0;accent-color:var(--primary)"></sc-if><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.by}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></label></sc-for></section></sc-if>
 <section class="co-sec"><h2 class="co-h">Criteria</h2><p style="margin:0;font-size:13px;line-height:20px">Clarity, Layout and Trust, each 0 to 10, and one overall score. They do not change after the start.</p></section>
 </sc-if>
@@ -156,7 +158,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"running","options":["baseline","building","builder-limited","running","picking","limited","failed","paused","unchanged","stopped","finished","used","review","reviewing","review-limited","review-failed","review-stopped","baseline-failed","skipped","dropped","two-failed","too-few","too-few-end","fewer","review-fewer","review-none"]},"cause":{"editor":"enum","default":"answer","options":["answer","connection","signin","limit"]},"tab":{"editor":"enum","default":"table","options":["table","climb"]},"seat":{"editor":"enum","default":"0","options":["0","1","2","3"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"running","options":["baseline","building","builder-limited","running","picking","limited","failed","paused","unchanged","stopped","finished","used","review","reviewing","review-limited","review-failed","review-stopped","baseline-failed","skipped","dropped","two-failed","too-few","too-few-end","fewer","review-fewer","review-none"]},"cause":{"editor":"enum","default":"answer","options":["answer","connection","signin","limit"]},"tab":{"editor":"enum","default":"table","options":["table","climb"]},"seat":{"editor":"enum","default":"0","options":["0","1","2","3"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":1440,"height":900}}'>
 const SEATS = [
   { agent: 'codex', label: 'Codex', model: 'Model set in Codex, high effort', angle: -90 },
   { agent: 'opencode', label: 'OpenCode', model: 'Model set in OpenCode', angle: 30 },
@@ -495,7 +497,11 @@ class Component extends BoardLogic {
     const spent = { baseline: 3, building: 12, 'builder-limited': 12, unchanged: 12, stopped: 15, used: 24, running: 13, picking: 17, limited: 14, failed: 14, paused: 24, finished: 24, review: 3, reviewing: 3, 'review-limited': 3, 'review-failed': 3, 'review-stopped': 3, 'baseline-failed': 6, skipped: 17, dropped: 20, 'two-failed': 15, 'too-few': 15, 'too-few-end': 15, fewer: 22 }[state]
     const tone = TONES[state]
     const table = tab !== 'climb' || review
+    const stopped = this.props.server === 'stopped'
     return {
+      stopped,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
+      offClass: stopped ? 'is-off' : '',
       themeClass: theme === 'dark' ? 'dark' : '',
       theme,
       rootClass: phone ? 'co co-phone' : 'co',

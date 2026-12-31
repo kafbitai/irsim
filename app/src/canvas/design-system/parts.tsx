@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react'
 import { Button, cn } from '../../ui'
 import { DialogLayer } from '../../ui/menu-layer'
@@ -37,7 +38,7 @@ export function LinkButton({ className, ...rest }: ComponentProps<'button'>) {
     <button
       type="button"
       className={cn(
-        'min-h-6 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[13px] text-foreground underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'min-h-6 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[13px] text-foreground underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...rest}
@@ -119,13 +120,14 @@ export function LoadError({
   reason: string
   onRetry: () => void
 }) {
+  const serverDown = useServerDown()
   return (
     <div className="mt-6">
       <Blank
         role="alert"
         title={`Could not load the ${what}`}
         actions={
-          <Btn tone="solid" onClick={onRetry}>
+          <Btn tone="solid" disabled={serverDown} onClick={onRetry}>
             Try again
           </Btn>
         }

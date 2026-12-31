@@ -1,5 +1,6 @@
 'use client'
 
+import { OfflineNote } from '../offline-note'
 import { Button, IconButton } from '../../ui'
 import { ChevronRight, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
@@ -132,6 +133,9 @@ export function ThreadPanel({
             Press C, then click an element in a board to comment on it.
             {composer ? ' Or write a prompt below.' : ''}
           </p>
+        ) : null}
+        {comments.length > 0 ? (
+          <OfflineNote>irsim is not answering. Reply, resolve and send are off.</OfflineNote>
         ) : null}
         <fieldset disabled={serverDown} className="contents">
           {sections.map(([title, list]) =>
