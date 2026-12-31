@@ -112,6 +112,7 @@ export function ComponentsTab({
   onReviewDuplicates: () => void
 }) {
   const search = useRef<HTMLInputElement>(null)
+  const serverDown = useServerDown()
   const [query, setQuery] = useState('')
   const [unusedOnly, setUnusedOnly] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -131,7 +132,7 @@ export function ComponentsTab({
                   Review duplicates
                 </Btn>
               ) : null}
-              <Btn tone={duplicates ? 'plain' : 'solid'} onClick={onNew}>
+              <Btn tone={duplicates ? 'plain' : 'solid'} disabled={serverDown} onClick={onNew}>
                 <Plus aria-hidden="true" />
                 New component
               </Btn>
@@ -152,7 +153,7 @@ export function ComponentsTab({
         {sections.length > 0 ? (
           <p className="m-0 mt-4 text-center text-[13px] text-muted-foreground">
             Are your components on the canvas already?{' '}
-            <LinkButton onClick={onChooseSections}>Choose sections</LinkButton>
+            <LinkButton disabled={serverDown} onClick={onChooseSections}>Choose sections</LinkButton>
           </p>
         ) : null}
       </div>
@@ -219,7 +220,7 @@ export function ComponentsTab({
           </button>
         </div>
         <div className="flex-1 max-sm:hidden" />
-        <Btn className="max-sm:ms-auto" onClick={onNew}>
+        <Btn className="max-sm:ms-auto" disabled={serverDown} onClick={onNew}>
           <Plus aria-hidden="true" />
           New component
         </Btn>
@@ -275,7 +276,7 @@ export function ComponentsTab({
             <p className="m-0 text-[13px] text-muted-foreground">
               Shows boards in the {chosen.length === 1 ? 'section' : 'sections'}{' '}
               {listText(chosen.map((section) => section.title))}.{' '}
-              <LinkButton onClick={onChooseSections}>Choose sections</LinkButton>
+              <LinkButton disabled={serverDown} onClick={onChooseSections}>Choose sections</LinkButton>
             </p>
           </div>
           <aside

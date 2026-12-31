@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { useId, useMemo, useState } from 'react'
 import type { ResolvedCheck, RuleException } from '../../lib/design-rules.mjs'
 import type { ResolvedRulesWithDefaults } from '../../lib/rules-file'
@@ -66,12 +67,14 @@ const LEVEL_FILTER_OPTIONS: { value: LevelFilter; label: string }[] = [
 const CHECK_LEVEL_SELECT_OPTIONS = CHECK_LEVEL_OPTIONS.map(({ value, label }) => ({ value, label }))
 
 function Switch({ rule, onToggle }: { rule: DesignRule; onToggle: () => void }) {
+  const serverDown = useServerDown()
   return (
     <button
       type="button"
       role="switch"
       aria-checked={rule.enabled}
       aria-label={rule.title}
+      disabled={serverDown}
       onClick={onToggle}
       className={cn(
         'inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
@@ -208,6 +211,7 @@ function ExceptionsPanel({
   onAdd: (entry: NewException) => Promise<void>
   onRemove: (index: number, exception: RuleException) => Promise<void>
 }) {
+  const serverDown = useServerDown()
   const formId = useId()
   const [adding, setAdding] = useState(false)
   const [board, setBoard] = useState('*')
@@ -216,6 +220,7 @@ function ExceptionsPanel({
   const [error, setError] = useState<string | null>(null)
 
   const submit = async () => {
+    if (serverDown) return
     const trimmedReason = reason.trim()
     if (!trimmedReason) {
       setError('Write a reason explaining why this exception exists.')
@@ -271,7 +276,7 @@ function ExceptionsPanel({
                 </div>
               </div>
               <Btn
-                disabled={busy}
+                disabled={busy || serverDown}
                 aria-label={`Remove exception ${exception.match || exception.reason || index + 1}`}
                 className="h-7 shrink-0 px-2.5 text-xs max-sm:h-9"
                 onClick={() => void onRemove(index, exception)}
@@ -351,7 +356,7 @@ function ExceptionsPanel({
             </Btn>
             <Btn
               tone="solid"
-              disabled={busy}
+              disabled={busy || serverDown}
               className="h-7 px-2.5 text-xs max-sm:h-9"
               onClick={() => void submit()}
             >
@@ -399,6 +404,7 @@ function CheckRow({
   onAddException: (entry: NewException) => Promise<void>
   onRemoveException: (index: number, exception: RuleException) => Promise<void>
 }) {
+  const serverDown = useServerDown()
   const [excOpen, setExcOpen] = useState(false)
   const [boardsOpen, setBoardsOpen] = useState(false)
   const boardsId = useId()
@@ -489,7 +495,7 @@ function CheckRow({
         {isTapSize ? (
           <TapLimitInput
             value={tapMin}
-            disabled={busy}
+            disabled={busy || serverDown}
             onCommit={(min) => onPatch({ check: code, min })}
           />
         ) : null}
@@ -498,7 +504,7 @@ function CheckRow({
           aria-label={`Level for ${code}`}
           value={entry.level}
           options={CHECK_LEVEL_SELECT_OPTIONS}
-          disabled={busy}
+          disabled={busy || serverDown}
           onChange={(next) => onPatch({ check: code, level: next as CheckLevel })}
           className={cn(
             'h-8 w-auto min-w-24 rounded-[7px] px-2.5 text-xs font-medium max-sm:h-9',
@@ -507,7 +513,7 @@ function CheckRow({
         />
         {isOverridden ? (
           <Btn
-            disabled={busy}
+            disabled={busy || serverDown}
             aria-label={`Reset ${code} to default`}
             className="h-8 px-2.5 text-xs max-sm:h-9"
             onClick={() => onPatch({ check: code, reset: true })}
@@ -548,6 +554,7 @@ export function RulesTab({
   onAddException: (entry: NewException) => Promise<void>
   onRemoveException: (index: number, exception: RuleException) => Promise<void>
 }) {
+  const serverDown = useServerDown()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<FilterCategory>('all')
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
@@ -657,11 +664,11 @@ export function RulesTab({
           title="No rules yet"
           actions={
             <>
-              <Btn tone="solid" onClick={onNew}>
+              <Btn tone="solid" disabled={serverDown} onClick={onNew}>
                 <Plus aria-hidden="true" />
                 New rule
               </Btn>
-              <Btn onClick={onAddStarters}>Add the 5 starter rules</Btn>
+              <Btn disabled={serverDown} onClick={onAddStarters}>Add the 5 starter rules</Btn>
             </>
           }
         >
@@ -681,7 +688,7 @@ export function RulesTab({
           Agents read these rules and automatic checks run on every board. Changes write to{' '}
           <span className="font-mono text-xs">design/rules.json</span>.
         </p>
-        <Btn tone="solid" className="max-sm:ms-auto" onClick={onNew}>
+        <Btn tone="solid" className="max-sm:ms-auto" disabled={serverDown} onClick={onNew}>
           <Plus aria-hidden="true" />
           New rule
         </Btn>
@@ -862,6 +869,7 @@ export function RulesTab({
                   <Btn
                     aria-label={`Edit ${rule.title}`}
                     className="h-8 px-2.5 text-xs max-sm:h-9"
+                    disabled={serverDown}
                     onClick={() => onEdit(rule)}
                   >
                     Edit

@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { useId, useState } from 'react'
 import type { DesignRule } from '../../lib/design-system'
 import { RULE_GROUPS, RULE_LEVELS } from '../../lib/design-system-text'
@@ -23,6 +24,7 @@ export function RuleDialog({
   onSaved: (data: RulesData) => void
   onDelete: (rule: DesignRule) => void
 }) {
+  const serverDown = useServerDown()
   const id = useId()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
@@ -33,6 +35,7 @@ export function RuleDialog({
   const [error, setError] = useState<string | null>(null)
 
   const save = async () => {
+    if (serverDown) return
     if (!title.trim()) {
       setMissing(true)
       document.getElementById(`${id}-title`)?.focus()
@@ -62,12 +65,12 @@ export function RuleDialog({
       footer={
         <>
           {initial ? (
-            <Btn tone="danger" className="me-auto" disabled={saving} onClick={() => onDelete(initial)}>
+            <Btn tone="danger" className="me-auto" disabled={saving || serverDown} onClick={() => onDelete(initial)}>
               Delete rule
             </Btn>
           ) : null}
           <Btn onClick={onClose}>Cancel</Btn>
-          <Btn tone="solid" pending={saving} onClick={() => void save()}>
+          <Btn tone="solid" pending={saving} disabled={serverDown} onClick={() => void save()}>
             Save rule
           </Btn>
         </>

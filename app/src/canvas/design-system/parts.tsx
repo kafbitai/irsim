@@ -37,7 +37,7 @@ export function LinkButton({ className, ...rest }: ComponentProps<'button'>) {
     <button
       type="button"
       className={cn(
-        'min-h-6 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[13px] text-foreground underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'min-h-6 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[13px] text-foreground underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...rest}

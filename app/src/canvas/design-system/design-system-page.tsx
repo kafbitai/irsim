@@ -409,7 +409,6 @@ export function DesignSystemPage() {
 
         <OfflineNote className="mt-3">irsim is not answering. This page is read only until it does.</OfflineNote>
         <div id="design-system-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          <fieldset disabled={serverDown} className="contents">
           {tab === 'components' ? (
             <Loaded what="components" resource={components}>
               {(data) => (
@@ -498,11 +497,9 @@ export function DesignSystemPage() {
               )}
             </Loaded>
           ) : null}
-          </fieldset>
         </div>
       </main>
 
-      <fieldset disabled={serverDown} className="contents">
       {open?.kind === 'new-component' ? (
         <NewComponentDialog
           sections={components.data?.sections ?? []}
@@ -552,7 +549,6 @@ export function DesignSystemPage() {
           onInstall={() => void installSkill(open.skill.name)}
         />
       ) : null}
-      </fieldset>
       {message ? <MessageBar message={message} onClose={clearMessage} /> : null}
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </Shell>

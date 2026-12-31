@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import type { SkillPreview } from '../../lib/design-system'
 import { skillInstructions } from '../../lib/design-system-text'
 import { Btn, CODE, Dialog, FieldError, HELP, LinkButton } from './parts'
@@ -18,6 +19,7 @@ export function ReadSkillDialog({
   onClose: () => void
   onInstall: () => void
 }) {
+  const serverDown = useServerDown()
   const key = skill.suggested ? 'suggested' : 'name'
   const text = useResource<SkillPreview>(
     localUrl('/design-system/skills', { [key]: skill.name }),
@@ -31,7 +33,7 @@ export function ReadSkillDialog({
         <>
           <Btn onClick={onClose}>Close</Btn>
           {skill.suggested ? (
-            <Btn tone="solid" pending={installing} disabled={!text.data} onClick={onInstall}>
+            <Btn tone="solid" pending={installing} disabled={!text.data || serverDown} onClick={onInstall}>
               Install
             </Btn>
           ) : null}

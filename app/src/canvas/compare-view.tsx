@@ -253,7 +253,7 @@ function Column({
             >
               Cancel
             </Button>
-            <Button size="sm" pending={disabled} onClick={onChoose}>
+            <Button size="sm" pending={disabled} disabled={disabled || serverDown} onClick={onChoose}>
               {confirm.action}
             </Button>
           </div>
@@ -265,7 +265,7 @@ function Column({
           size="sm"
           className="max-w-full self-center"
           style={{ width: shown > 0 ? shown : '100%' }}
-          disabled={disabled}
+          disabled={disabled || serverDown}
           onClick={onAsk}
         >
           {base ? 'Keep original' : 'Choose'}
@@ -381,7 +381,6 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
         </p>
       ) : null}
       <div className="flex min-h-0 flex-1 justify-start gap-4 overflow-x-auto p-4 [&>:first-child]:ms-auto [&>:last-child]:me-auto">
-        <fieldset disabled={serverDown} className="contents">
         {boards.map((board, index) => (
           <Column
             key={board.name}
@@ -399,7 +398,6 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
             onChoose={() => void choose(board.name)}
           />
         ))}
-        </fieldset>
       </div>
     </div>
   )
