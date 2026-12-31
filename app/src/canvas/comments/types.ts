@@ -24,6 +24,7 @@ export type Reply = {
   images?: string[]
   session?: string
   agent?: AgentId
+  opId?: string
   questions?: QuestionBatch
 }
 
@@ -71,4 +72,4 @@ export type PickedElement = {
   view?: CommentView
 }
 
-export type NewComment = PickedElement & { page: string; body: string; images?: string[] }
+export type NewComment = PickedElement & { page: string; body: string; images?: string[]; opId?: string }

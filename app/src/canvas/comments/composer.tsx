@@ -103,6 +103,7 @@ export function Composer({
       >
         <CommentForm
           pick={pick}
+          keepAs={`comment:${page}:${pick.board}:${pick.line}:${pick.element.path}`}
           onSave={onSave}
           onGenerate={canVary ? variants.generate : undefined}
           canGenerate={variants.canGenerate}

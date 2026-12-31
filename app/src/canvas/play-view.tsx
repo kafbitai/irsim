@@ -260,7 +260,7 @@ export function PlayView({
 
   const serverDown = useServerDown()
   // Comment mode that is on can still be left: a phone has no Esc key.
-  const commentOff = serverDown && !commenting
+  const commentOff = false
   const setComment = (on: boolean) => {
     if (on && serverDown) return
     if (on) {

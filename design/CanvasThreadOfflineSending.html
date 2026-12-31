@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Offline queue: threads sending</title>
+<!-- Source: canvas/comments/thread-panel.tsx, canvas/comments/comment-card.tsx, canvas/offline-note.tsx. CanvasThreadOffline with state sending. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<import name="CanvasThreadOffline" state="sending" theme="{{theme}}" hint-size="360px,820px"></import>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":360,"height":820}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme }
+  }
+}
+</script>
+</body>
+</html>

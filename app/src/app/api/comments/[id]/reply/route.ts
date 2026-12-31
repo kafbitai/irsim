@@ -3,6 +3,7 @@ import {
   hasUnknownImage,
   isText,
   parseImages,
+  parseOpId,
   parseQuestionAnswers,
   parseQuestions,
   readBody,
@@ -39,12 +40,15 @@ export async function POST(
   const images = author === 'user' ? parseImages(body.images) : []
   if (typeof images === 'string') return bad(images)
   if (await hasUnknownImage(images)) return bad('unknown image')
+  const opId = parseOpId(body.opId)
+  if (typeof opId === 'object') return bad(opId.error)
   const { id } = await params
   const result = await addReply(id, {
     author,
     body: replyBody,
     ...(images.length > 0 ? { images } : {}),
     ...(author === 'claude' && isText(body.session) ? { session: body.session } : {}),
+    ...(opId ? { opId } : {}),
     ...(questions && questions.length > 0 ? { questions } : {}),
     ...(answers && answers.length > 0 ? { answers } : {}),
     ...(replyAt ? { replyAt } : {}),

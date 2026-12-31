@@ -5,6 +5,7 @@ import { Button, IconButton } from '../../ui'
 import { ChevronRight, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
+import type { OfflineOp } from '../offline-queue'
 import { CommentCard } from './comment-card'
 import { groupComments, resolvedHeading, sendLabel, waitsForEndedSession } from './model'
 import { useServerDown } from '../use-server-status'
@@ -40,6 +41,12 @@ type Props = {
   titleOf?: ((name: string) => string) | undefined
   /** Omit outer `<aside>` and header when embedded inside the unified right drawer. */
   embedded?: boolean | undefined
+  /** Hide the offline/syncing/failed panel banner when the top strip already shows it (phone drawer). */
+  hideOfflineBanner?: boolean | undefined
+  commentOps?: ReadonlyMap<string, OfflineOp> | undefined
+  replyOps?: ReadonlyMap<string, OfflineOp> | undefined
+  onRetryOp?: ((opId: string) => void) | undefined
+  onDiscardOp?: ((opId: string) => void) | undefined
 }
 
 /**
@@ -60,6 +67,11 @@ export function ThreadPanel({
   scopeOf,
   titleOf,
   embedded = false,
+  hideOfflineBanner = false,
+  commentOps,
+  replyOps,
+  onRetryOp,
+  onDiscardOp,
   ...actions
 }: Props) {
   const groups = groupComments(comments)
@@ -104,6 +116,10 @@ export function ThreadPanel({
         comment.view.height === viewport.height
       }
       sessionEnded={waitsForEndedSession(comment, session)}
+      offlineOp={commentOps?.get(comment.id)}
+      replyOps={replyOps}
+      onRetryOp={onRetryOp}
+      onDiscardOp={onDiscardOp}
     />
   )
 
@@ -136,42 +152,42 @@ export function ThreadPanel({
             {composer ? ' Or write a prompt below.' : ''}
           </p>
         ) : null}
-        {comments.length > 0 ? (
-          <OfflineNote>irsim is not answering. Reply, resolve and send are off.</OfflineNote>
+        {!hideOfflineBanner && comments.length > 0 ? (
+          <OfflineNote className="rounded-lg bg-warning px-2.5 py-2 text-warning-foreground">
+            irsim is not answering. New comments and replies are kept in this browser and sent when it runs again.
+          </OfflineNote>
         ) : null}
-        <fieldset disabled={serverDown} className="contents">
-          {sections.map(([title, list]) =>
-            list.length === 0 ? null : (
-              <section key={title} className="flex flex-col gap-2">
-                <div
-                  className={
-                    title === 'Draft'
-                      ? 'sticky -top-4 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 py-2'
-                      : 'flex items-center justify-between gap-2'
-                  }
-                >
-                  <h3 className="m-0 text-xs font-semibold text-muted-foreground">
-                    {title} ({list.length})
-                  </h3>
-                  {title === 'Draft' ? (
-                    <Button
-                      size="sm"
-                      icon={<Send className="size-3.5" />}
-                      disabled={!session.sessionId || serverDown}
-                      pending={sending}
-                      onClick={sendDrafts}
-                    >
-                      {sendLabel(list.length)}
-                    </Button>
-                  ) : null}
-                </div>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {list.map(card)}
-                </ul>
-              </section>
-            ),
-          )}
-        </fieldset>
+        {sections.map(([title, list]) =>
+          list.length === 0 ? null : (
+            <section key={title} className="flex flex-col gap-2">
+              <div
+                className={
+                  title === 'Draft'
+                    ? 'sticky -top-4 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 py-2'
+                    : 'flex items-center justify-between gap-2'
+                }
+              >
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">
+                  {title} ({list.length})
+                </h3>
+                {title === 'Draft' ? (
+                  <Button
+                    size="sm"
+                    icon={<Send className="size-3.5" />}
+                    disabled={!session.sessionId || serverDown}
+                    pending={sending}
+                    onClick={sendDrafts}
+                  >
+                    {sendLabel(list.filter((item) => !commentOps?.has(item.id)).length || list.length)}
+                  </Button>
+                ) : null}
+              </div>
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {list.map(card)}
+              </ul>
+            </section>
+          ),
+        )}
         {error ? <p className="m-0 text-xs text-destructive">{error}</p> : null}
       </div>
       <SendFooter
@@ -200,9 +216,7 @@ export function ThreadPanel({
           </button>
           {resolvedOpen ? (
             <ul className="m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto px-4 pt-0 pb-4">
-              <fieldset disabled={serverDown} className="contents">
-                {groups.resolved.map(card)}
-              </fieldset>
+              {groups.resolved.map(card)}
             </ul>
           ) : null}
         </section>

@@ -427,7 +427,6 @@ export function PageCanvas({
   )
   const changeTool = useCallback(
     (next: Tool) => {
-      if (next === 'comment' && serverConnection.isDown()) return
       setTool(next)
       setPick(null)
       if (next === 'comment') openRightDrawer('comments')
@@ -1098,7 +1097,6 @@ export function PageCanvas({
     latestByName.current = byName
   })
   const commentOnBoard = useCallback((name: string) => {
-    if (serverConnection.isDown()) return
     const board = latestByName.current.get(name)
     if (board) setPick(boardPick(board))
   }, [])
@@ -1596,7 +1594,7 @@ export function PageCanvas({
         onRedo={redo}
         onArrange={arrangePage}
       />
-      <ServerStrip />
+      <ServerStrip onOpenThreads={() => openRightDrawer('comments')} />
       <BrowserNotice />
       <div className="relative flex min-h-0 flex-1">
       {sidebarShown ? (
@@ -1900,6 +1898,11 @@ export function PageCanvas({
             commentsPanel={
               <ThreadPanel
                 embedded
+                hideOfflineBanner={narrow}
+                commentOps={comments.commentOps}
+                replyOps={comments.replyOps}
+                onRetryOp={comments.retryOp}
+                onDiscardOp={comments.discardOp}
                 composer={
                   <AgentComposer
                     page={manifest.id}

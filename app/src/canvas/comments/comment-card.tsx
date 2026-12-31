@@ -8,9 +8,13 @@ import { Badge, Button, IconButton, Textarea } from '../../ui'
 import { placeText, targetName } from '../../lib/place-text'
 import { viewLabel } from '../../lib/view-label'
 import { DeleteIcon, EditIcon, ImagePlus, Monitor, ReplyIcon, Smartphone, Tablet } from '../../ui/icons'
+import { History } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { copyPlainText } from '../clipboard'
 import type { ScopeNames } from '../composer-model'
-import { useKept } from '../kept-drafts'
+import { useKept, useKeptRestored } from '../kept-drafts'
+import type { OfflineOp } from '../offline-queue'
+import { useServerDown } from '../use-server-status'
 import { ClampedText } from './clamped-text'
 import { ReplySplit, CommentSession, NO_SESSION } from './comment-actions'
 import { ImageStrip, imageUrl } from './image-strip'
@@ -81,6 +85,12 @@ type Props = {
   sessionEnded?: boolean
   sessions?: Session[]
   viewing?: boolean
+  /** Offline queue entry when this comment has not been saved to the server yet. */
+  offlineOp?: OfflineOp | undefined
+  /** Offline queue entries keyed by reply `opId`. */
+  replyOps?: ReadonlyMap<string, OfflineOp> | undefined
+  onRetryOp?: ((opId: string) => void) | undefined
+  onDiscardOp?: ((opId: string) => void) | undefined
 }
 
 /** One comment: where it points, what was said, the replies, and the actions its status allows. */
@@ -104,11 +114,17 @@ export function CommentCard({
   sessionEnded = false,
   sessions = [],
   viewing = false,
+  offlineOp,
+  replyOps,
+  onRetryOp,
+  onDiscardOp,
 }: Props) {
+  const serverDown = useServerDown()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(comment.body)
   const [busy, setBusy] = useState(false)
   const [replyDraft, setReplyDraft] = useKept(`reply:${comment.id}`, '')
+  const [replyRestored] = useKeptRestored(`reply:${comment.id}`)
   const pasted = usePastedImages(comment.images)
   const replyPasted = usePastedImages([], `reply:${comment.id}`)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -178,7 +194,11 @@ export function CommentCard({
         }
       }}
       className={`flex scroll-my-4 flex-col gap-2 rounded-lg border bg-card p-3 ${
-        active ? 'border-ring' : 'border-border'
+        offlineOp?.status === 'failed'
+          ? 'border-destructive'
+          : active
+            ? 'border-ring'
+            : 'border-border'
       } ${comment.status === 'resolved' ? '[&>:not([data-unfaded])]:opacity-70' : ''}`}
     >
       <div className="flex items-center gap-2">
@@ -201,7 +221,24 @@ export function CommentCard({
             </>
           )}
         </button>
-        {notSent ? (
+        {offlineOp ? (
+          <Badge
+            size="sm"
+            tone={
+              offlineOp.status === 'failed'
+                ? 'danger'
+                : offlineOp.status === 'sending'
+                  ? 'info'
+                  : 'warning'
+            }
+          >
+            {offlineOp.status === 'failed'
+              ? 'Could not send'
+              : offlineOp.status === 'sending'
+                ? 'Sending...'
+                : 'Not sent yet'}
+          </Badge>
+        ) : notSent ? (
           <Badge size="sm" tone="danger" className="bg-destructive-tint">
             Not sent
           </Badge>
@@ -327,76 +364,167 @@ export function CommentCard({
           onPick={(id) => void run(() => onRetarget(comment.id, id))}
         />
       ) : null}
+      {offlineOp?.status === 'failed' ? (
+        <div className="flex flex-col gap-2">
+          <p role="alert" className="m-0 rounded-lg bg-destructive-tint px-2.5 py-2 text-xs text-destructive">
+            {`Could not send: ${offlineOp.error ?? 'unknown error'}`}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onRetryOp ? (
+              <Button variant="secondary" size="sm" onClick={() => onRetryOp(offlineOp.opId)}>
+                Retry
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void copyPlainText(comment.body).catch(() => {})}
+            >
+              Copy
+            </Button>
+            {onDiscardOp ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive"
+                onClick={() => onDiscardOp(offlineOp.opId)}
+              >
+                Discard
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {comment.replies.length > 0 ? (
         <ul data-reply className="m-0 flex list-none flex-col gap-1.5 border-s-2 border-border p-0 ps-2">
-          {comment.replies.map((reply) => (
-            <li key={reply.at + reply.author} className="flex flex-col gap-0.5 text-sm">
-              <span className="flex min-w-0 items-baseline gap-1.5">
-                <span className="inline-flex shrink-0 items-center gap-1.5 self-center font-semibold">
-                  {reply.author === 'claude' ? (
-                    <>
-                      <AgentLogo agent={reply.agent} />
-                      {agentName(reply.agent)}
-                    </>
-                  ) : (
-                    'You'
-                  )}
-                </span>
-                {reply.author === 'claude' && replier(reply.session) ? (
-                  <span className="min-w-0 truncate text-xs text-muted-foreground">
-                    {replier(reply.session)}
+          {comment.replies.map((reply) => {
+            const rOp = reply.opId ? replyOps?.get(reply.opId) : undefined
+            return (
+              <li
+                key={reply.opId ?? reply.at + reply.author}
+                className={`flex flex-col gap-1 text-sm ${
+                  rOp
+                    ? `rounded-lg border px-2.5 py-2 ${
+                        rOp.status === 'failed' ? 'border-destructive' : 'border-border'
+                      } bg-surface`
+                    : ''
+                }`}
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 self-center font-semibold">
+                    {reply.author === 'claude' ? (
+                      <>
+                        <AgentLogo agent={reply.agent} />
+                        {agentName(reply.agent)}
+                      </>
+                    ) : (
+                      'You'
+                    )}
                   </span>
-                ) : null}
-                {reply.author === 'user' && !reply.seen ? (
-                  <>
-                    {' '}
-                    <Badge size="sm" tone="neutral">
-                      Waiting
+                  {reply.author === 'claude' && replier(reply.session) ? (
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">
+                      {replier(reply.session)}
+                    </span>
+                  ) : null}
+                  {rOp ? (
+                    <Badge
+                      size="sm"
+                      tone={
+                        rOp.status === 'failed'
+                          ? 'danger'
+                          : rOp.status === 'sending'
+                            ? 'info'
+                            : 'warning'
+                      }
+                    >
+                      {rOp.status === 'failed'
+                        ? 'Could not send'
+                        : rOp.status === 'sending'
+                          ? 'Sending...'
+                          : 'Not sent yet'}
                     </Badge>
-                  </>
+                  ) : reply.author === 'user' && !reply.seen ? (
+                    <>
+                      {' '}
+                      <Badge size="sm" tone="neutral">
+                        Waiting
+                      </Badge>
+                    </>
+                  ) : null}
+                </span>
+                {reply.questions ? (
+                  <QuestionCard
+                    batch={reply.questions}
+                    replyAt={reply.at}
+                    disabled={busy || serverDown || !onAnswerQuestions}
+                    onSubmit={async (replyAt, body, answers) => {
+                      if (onAnswerQuestions) {
+                        await run(() => onAnswerQuestions(comment.id, replyAt, body, answers))
+                      }
+                    }}
+                  />
+                ) : (
+                  <ClampedText text={reply.body} />
+                )}
+                {rOp?.status === 'failed' ? (
+                  <div className="flex flex-col gap-1.5">
+                    <p role="alert" className="m-0 rounded-md bg-destructive-tint px-2 py-1.5 text-xs text-destructive">
+                      {`Could not send: ${rOp.error ?? 'unknown error'}`}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {onRetryOp ? (
+                        <Button variant="secondary" size="sm" onClick={() => onRetryOp(rOp.opId)}>
+                          Retry
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void copyPlainText(reply.body).catch(() => {})}
+                      >
+                        Copy
+                      </Button>
+                      {onDiscardOp ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive"
+                          onClick={() => onDiscardOp(rOp.opId)}
+                        >
+                          Discard
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
                 ) : null}
-              </span>
-              {reply.questions ? (
-                <QuestionCard
-                  batch={reply.questions}
-                  replyAt={reply.at}
-                  disabled={busy || !onAnswerQuestions}
-                  onSubmit={async (replyAt, body, answers) => {
-                    if (onAnswerQuestions) {
-                      await run(() => onAnswerQuestions(comment.id, replyAt, body, answers))
-                    }
-                  }}
-                />
-              ) : (
-                <ClampedText text={reply.body} />
-              )}
-              {reply.images && reply.images.length > 0 ? (
-                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {reply.images.slice(0, 4).map((id, index) => (
-                    <li key={id}>
-                      <a href={imageUrl(id)} target="_blank" rel="noreferrer">
-                        <img
-                          src={imageUrl(id)}
-                          alt={`Attachment ${index + 1}`}
-                          className="size-16 rounded-md border border-border object-cover"
-                        />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </li>
-          ))}
+                {reply.images && reply.images.length > 0 ? (
+                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                    {reply.images.slice(0, 4).map((id, index) => (
+                      <li key={id}>
+                        <a href={imageUrl(id)} target="_blank" rel="noreferrer">
+                          <img
+                            src={imageUrl(id)}
+                            alt={`Attachment ${index + 1}`}
+                            className="size-16 rounded-md border border-border object-cover"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            )
+          })}
         </ul>
       ) : null}
-      {comment.status === 'draft' && !editing ? (
+      {comment.status === 'draft' && !editing && offlineOp?.status !== 'failed' ? (
         <div className="flex items-center gap-1">
           {onSendOne ? (
             <Button
               variant="secondary"
               size="sm"
-              title={activeSessionId ? undefined : NO_SESSION}
-              disabled={busy || !activeSessionId}
+              title={serverDown ? 'irsim is not answering' : activeSessionId ? undefined : NO_SESSION}
+              disabled={busy || !activeSessionId || serverDown || Boolean(offlineOp)}
               onClick={() => {
                 if (activeSessionId) void run(() => onSendOne(comment.id, activeSessionId))
               }}
@@ -408,7 +536,7 @@ export function CommentCard({
           <IconButton
             label="Edit"
             icon={<EditIcon className="size-4" />}
-            disabled={busy}
+            disabled={busy || offlineOp?.status === 'sending'}
             onClick={() => {
               setDraft(comment.body)
               pasted.reset(comment.images)
@@ -418,7 +546,7 @@ export function CommentCard({
           <IconButton
             label="Delete"
             icon={<DeleteIcon className="size-4" />}
-            disabled={busy}
+            disabled={busy || offlineOp?.status === 'sending'}
             onClick={() => void run(() => onDelete(comment.id))}
           />
         </div>
@@ -465,6 +593,12 @@ export function CommentCard({
           {comment.status === 'resolved' ? (
             <p className="m-0 text-xs text-muted-foreground">Replying reopens this thread.</p>
           ) : null}
+          {replyRestored && replyDraft.trim() !== '' ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+              <History size={12} aria-hidden="true" />
+              Restored after reload
+            </span>
+          ) : null}
           <Textarea
             ref={replyClicked ? focusOnMount : undefined}
             aria-label="Reply"
@@ -503,8 +637,9 @@ export function CommentCard({
           <div className="flex items-center justify-between">
             <IconButton
               label="Attach images"
-              title="Attach images (or paste them into the reply)"
+              title={serverDown ? 'Unavailable while irsim is not answering' : 'Attach images (or paste them into the reply)'}
               icon={<ImagePlus className="size-4" />}
+              disabled={serverDown}
               onClick={() => fileInput.current?.click()}
               className="size-[34px] rounded-[10px] border border-border"
             />
@@ -513,13 +648,13 @@ export function CommentCard({
                 replyDisabled={!replyDraft.trim() || replyPasted.uploading > 0}
                 busy={busy}
                 onReply={sendReply}
-                showBuild={!prompt || (comment.prompt?.boards ?? []).length > 0}
-                canBuild={target && onApproveAndBuild !== undefined}
+                showBuild={!serverDown && (!prompt || (comment.prompt?.boards ?? []).length > 0)}
+                canBuild={!serverDown && target && onApproveAndBuild !== undefined}
                 onApproveAndBuild={() => {
                   if (onApproveAndBuild) void run(() => onApproveAndBuild(comment))
                 }}
                 onResolve={() => void run(() => onResolve(comment.id))}
-                showResolve={isReadyToResolve(comment)}
+                showResolve={!serverDown && isReadyToResolve(comment)}
               />
             ) : (
               <Button

@@ -43,7 +43,7 @@ const fileOf = (board: string): string => boardFileName(designDir(), board) ?? `
 export type NewComment = Pick<
   Comment,
   'page' | 'board' | 'file' | 'line' | 'element' | 'rect' | 'body'
-> & { images?: string[] | undefined; view?: CommentView | undefined }
+> & { images?: string[] | undefined; view?: CommentView | undefined; opId?: string | undefined }
 
 export type CommentFilter = {
   status?: string | undefined
@@ -361,12 +361,17 @@ export const listComments = async (filter: CommentFilter = {}): Promise<Comment[
 export const createComment = (input: NewComment, now = Date.now()): Promise<Comment> =>
   enqueue(async () => {
     const all = await readComments()
-    const { view, ...rest } = input
+    if (input.opId) {
+      const existing = all.find((comment) => comment.opId === input.opId)
+      if (existing) return existing
+    }
+    const { view, opId, ...rest } = input
     const comment: Comment = {
       id: newId('c'),
       ...rest,
       images: input.images ?? [],
       ...(view ? { view } : {}),
+      ...(opId ? { opId } : {}),
       status: 'draft',
       sessionId: null,
       batch: null,
@@ -422,6 +427,7 @@ const mutateOne = (
     if (!current) return { ok: false, reason: 'not_found' }
     const next = await change(current)
     if (typeof next === 'string') return { ok: false, reason: next }
+    if (next === current) return { ok: true, value: current }
     all[index] = next
     await writeList('comments.json', all)
     touched([id])
@@ -486,6 +492,7 @@ export const addReply = async (
     body: string
     session?: string | undefined
     images?: string[] | undefined
+    opId?: string | undefined
     questions?: QuestionItem[] | undefined
     answers?: QuestionAnswer[] | undefined
     replyAt?: string | undefined
@@ -500,10 +507,13 @@ export const addReply = async (
   // An agent that replies is not at its usage limit.
   if (reply.author === 'claude' && reply.session) await reportTurn(reply.session, { replied: true }, now)
   return mutateOne(id, (comment) => {
+    if (reply.opId && comment.replies.some((existing) => existing.opId === reply.opId)) {
+      return comment
+    }
     const at = new Date(now).toISOString()
     if (reply.author === 'claude') {
       // Agent replies can start a new waiting question batch, never answer one.
-      const { session, images: _images, answers: _answers, replyAt: _replyAt, questions, ...rest } = reply
+      const { session, images: _images, opId, answers: _answers, replyAt: _replyAt, questions, ...rest } = reply
       const stored = session ? { ...rest, session } : rest
       return {
         ...comment,
@@ -512,6 +522,7 @@ export const addReply = async (
           {
             ...stored,
             ...(agent ? { agent } : {}),
+            ...(opId ? { opId } : {}),
             ...(questions && questions.length > 0
               ? { questions: { status: 'waiting' as const, questions } }
               : {}),
@@ -558,6 +569,7 @@ export const addReply = async (
           at,
           seen: false,
           ...(reply.images && reply.images.length > 0 ? { images: reply.images } : {}),
+          ...(reply.opId ? { opId: reply.opId } : {}),
         },
       ],
     }
