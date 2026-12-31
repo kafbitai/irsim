@@ -39,9 +39,10 @@ body{margin:0}
 <button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{action}}</button>
 </sc-if>
 <sc-if value="{{showCheck}}" hint-placeholder-val="{{true}}">
-<button type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Check for updates</button>
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Check for updates</button>
 </sc-if>
 </div>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. Restart and update checks are off.</p></sc-if>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -99,6 +100,7 @@ body{margin:0}
 </button>
 </sc-if>
 </div>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. The doctor runs on its computer.</p></sc-if>
 <sc-if value="{{idle}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 12px; color: var(--muted-foreground);">Checks the project rules, the git setup and the config. Run it after a fresh clone or when something looks wrong.</div>
 </sc-if>
