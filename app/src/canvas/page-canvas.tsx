@@ -400,6 +400,11 @@ export function PageCanvas({
     settled: edit.settled,
     hidden: serverDown || edit.error !== null || notice !== null,
   })
+  const { refetch: refetchEditing } = liveEditing
+  const onEventsOpen = useCallback(() => {
+    thumbs.onOpen()
+    refetchEditing()
+  }, [thumbs.onOpen, refetchEditing])
   useEvents({
     onKept: kept.onKept,
     onReleased: kept.onReleased,
@@ -409,7 +414,7 @@ export function PageCanvas({
     onApprovals: refetchApprovals,
     onThumb: thumbs.onThumb,
     onEditing: liveEditing.onEditing,
-    onOpen: thumbs.onOpen,
+    onOpen: onEventsOpen,
     onRevision: onConnectionRevision,
     ...(onCanvasChange ? { onCanvas: onCanvasChange } : {}),
   })

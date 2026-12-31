@@ -16,6 +16,19 @@ export function useEditing() {
   const [updatedBoards, setUpdatedBoards] = useState<ReadonlySet<string>>(() => new Set())
   const [now, setNow] = useState(() => Date.now())
 
+  const refetch = useCallback(() => {
+    fetch(localUrl('/editing'), { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return
+        const data = (await response.json()) as { boards?: EditingSnapshot }
+        if (data.boards && typeof data.boards === 'object') {
+          setEditing(data.boards)
+          setNow(Date.now())
+        }
+      })
+      .catch(() => undefined)
+  }, [])
+
   useMountEffect(() => {
     const controller = new AbortController()
     fetch(localUrl('/editing'), { cache: 'no-store', signal: controller.signal })
@@ -66,5 +79,5 @@ export function useEditing() {
     })
   }, [])
 
-  return { editing, updatedBoards, now, onEditing, markUpdated, clearUpdated }
+  return { editing, updatedBoards, now, onEditing, refetch, markUpdated, clearUpdated }
 }

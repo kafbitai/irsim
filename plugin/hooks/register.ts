@@ -179,6 +179,7 @@ export const register: Register = (on) => {
   })
 
   on('tool.call', { tool: WRITE_TOOLS }, async ($, e, next) => {
+    const result = await next(e)
     const path = (e as unknown as Record<string, unknown>).file_path
     const board = boardOfPath(path)
     if (board) {
@@ -189,7 +190,6 @@ export const register: Register = (on) => {
         sendEditing($, session, { state: 'start', boards: [board] })
       }
     }
-    const result = await next(e)
     if (isDesignFile(path)) {
       const session = await $.session.id()
       const written = designWrites.get(session) ?? new Set<string>()
