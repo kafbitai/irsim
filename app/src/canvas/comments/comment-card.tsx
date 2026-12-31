@@ -119,7 +119,11 @@ export function CommentCard({
     !notSent &&
     !(prompt && comment.status === 'queued' && comment.replies.length === 0)
   const limit = commentLimit(comment, sessions)
-  const tryText = commentTryText(comment, sessions)
+  const wakeError =
+    comment.status === 'queued'
+      ? sessions.find((live) => live.id === comment.sessionId)?.wakeError?.message
+      : undefined
+  const tryText = wakeError ? null : commentTryText(comment, sessions)
   const status = limit ? 'queued' : displayStatusOf(comment)
   const placeTooltip = [placeText(comment), targetName(comment)].filter(Boolean).join(' · ')
   const replier = (id: string | undefined) =>
@@ -267,7 +271,7 @@ export function CommentCard({
           ))}
         </ul>
       ) : null}
-      {prompt && !limit && !tryText && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
+      {prompt && !limit && !tryText && !wakeError && !notSent && comment.replies.length === 0 && comment.status !== 'resolved' ? (
         <p role="status" className="m-0 text-xs text-muted-foreground">
           {comment.status === 'queued'
             ? 'Waiting for the agent to receive it.'
@@ -287,12 +291,32 @@ export function CommentCard({
           </button>
         </div>
       ) : null}
+      {wakeError ? (
+        <div role="status" className="flex flex-col gap-1.5 rounded-lg bg-warning p-2.5 text-xs text-warning-foreground">
+          <p className="m-0 font-semibold">Could not wake Codex automatically</p>
+          <p className="m-0">
+            Your {prompt ? 'prompt' : 'comment'} is still queued. Send a prompt in Codex to pick it up, or try
+            waking it again.
+          </p>
+          <p className="m-0 rounded-md bg-card px-2 py-1.5 font-mono text-[11px] leading-[15px] wrap-anywhere text-muted-foreground">
+            {wakeError}
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(() => retrySession(comment.sessionId ?? ''))}
+            className="mt-0.5 flex h-6 cursor-pointer items-center self-start rounded-md border border-current px-2 font-semibold focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
       {tryText ? (
         <p role="status" className="m-0 rounded-lg bg-muted px-2.5 py-2 text-xs">
           {tryText}
         </p>
       ) : null}
-      {prompt && (limit || tryText) && !(wantsReply && replying) && onRetarget && sessions.length > 1 ? (
+      {prompt && (limit || tryText || wakeError) && !(wantsReply && replying) && onRetarget && sessions.length > 1 ? (
         <CommentSession
           sessions={sessions}
           sessionId={comment.sessionId}
