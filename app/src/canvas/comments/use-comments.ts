@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { projectUrl } from '../project'
 import { useMountEffect } from '../use-mount-effect'
-import type { Comment, NewComment } from './types'
+import type { Comment, NewComment, QuestionAnswer } from './types'
 
 async function request(method: string, url: string, body?: unknown): Promise<unknown> {
   const response = await fetch(url, {
@@ -111,6 +111,13 @@ export function useComments(pageId: string) {
         author: 'user',
         body,
         ...(images.length > 0 ? { images } : {}),
+      }),
+    answerQuestions: (id: string, replyAt: string, body: string, answers: QuestionAnswer[]) =>
+      write('POST', projectUrl('comments.reply', { comment: id }), {
+        author: 'user',
+        body,
+        replyAt,
+        answers,
       }),
     remove: (id: string) => write('DELETE', projectUrl('comments.delete', { comment: id })),
     send: (sessionId: string) => write('POST', projectUrl('comments.send'), { sessionId, page: pageId }),

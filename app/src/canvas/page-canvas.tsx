@@ -1925,6 +1925,7 @@ export function PageCanvas({
                 onDelete={comments.remove}
                 onResolve={comments.resolve}
                 onReply={comments.reply}
+                onAnswerQuestions={comments.answerQuestions}
                 onSend={comments.send}
                 onSendOne={comments.sendOne}
                 onRetarget={comments.retarget}

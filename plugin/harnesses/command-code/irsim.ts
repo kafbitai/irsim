@@ -122,7 +122,7 @@ export default function (cmd: ModApi): void {
         properties: {
           action: {
             type: 'string',
-            enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
+            enum: ['open', 'page', 'comments', 'reply', 'ask', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
           },
           page: { type: 'string', description: 'Page id, for open, page, comments and check.' },
           board: { type: 'string', description: 'Board name, for open and check.' },
@@ -140,7 +140,12 @@ export default function (cmd: ModApi): void {
           body: {
             type: 'string',
             description:
-              'Reply text, for reply and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
+              'Reply text, for reply, ask and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
+          },
+          questions: {
+            type: 'array',
+            description:
+              'Structured questions for ask: [{ id, prompt, options: [{ id, label, recommended? }], allowFreeText? }].',
           },
         },
         required: ['action'],
@@ -153,6 +158,7 @@ export default function (cmd: ModApi): void {
       flag(args, 'status', input.status)
       flag(args, 'id', input.id)
       flag(args, 'body', input.body)
+      if (input.questions !== undefined) flag(args, 'questions', JSON.stringify(input.questions))
       flag(args, 'session', sessionId)
       if (input.rest === true) args.push('--rest')
       const result = await runBridge(args)

@@ -63,6 +63,7 @@ const toolArgs = (params: Record<string, unknown>, cwd: string): string[] => {
   flag(args, 'status', params.status)
   flag(args, 'id', params.id)
   flag(args, 'body', params.body)
+  if (params.questions !== undefined) flag(args, 'questions', JSON.stringify(params.questions))
   flag(args, 'session', params.session)
   if (params.rest === true) args.push('--rest')
   return args
@@ -176,7 +177,7 @@ export default function (pi: ExtensionAPI): void {
     description:
       'Reads and answers design canvas comments, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, resolve, check, lint, rules, doctor. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
     parameters: Type.Object({
-      action: StringEnum(['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'] as const),
+      action: StringEnum(['open', 'page', 'comments', 'reply', 'ask', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'] as const),
       page: Type.Optional(Type.String({ description: 'Page id, for open, page, comments and check.' })),
       board: Type.Optional(Type.String({ description: 'Board name, for open and check.' })),
       rest: Type.Optional(
@@ -192,8 +193,25 @@ export default function (pi: ExtensionAPI): void {
       body: Type.Optional(
         Type.String({
           description:
-            'Reply text, for reply and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
+            'Reply text, for reply, ask and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.',
         }),
+      ),
+      questions: Type.Optional(
+        Type.Array(
+          Type.Object({
+            id: Type.String(),
+            prompt: Type.String(),
+            allowFreeText: Type.Optional(Type.Boolean()),
+            options: Type.Array(
+              Type.Object({
+                id: Type.String(),
+                label: Type.String(),
+                recommended: Type.Optional(Type.Boolean()),
+              }),
+            ),
+          }),
+          { description: 'Structured questions for ask.' },
+        ),
       ),
       session: Type.Optional(Type.String({ description: 'Pi session for a reply.' })),
     }),

@@ -4,7 +4,7 @@ import { openCanvas } from './canvas'
 
 export const TOOL_NAME = 'design_canvas'
 export const TOOL_DESCRIPTION =
-  'Reads and answers design canvas comments, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, resolve, approve, check, lint, rules, doctor. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. On a large page it can stop at its time limit, and then it says which call checks the rest. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
+  'Reads and answers design canvas comments, asks structured questions, approves boards, checks boards, lints the design folder, prints the active design rules, and checks the project. Actions: open, page, comments, reply, ask, resolve, approve, check, lint, rules, doctor. ask sends a batch of structured questions with optional recommended options to a thread. approve marks a board (or every board of a page) as approved on the canvas when confirmed in chat. check renders a board (or every board of a page) in headless Chromium and returns errors, warnings and a screenshot path to look at, after the format and layout problems of the design folder. On a large page it can stop at its time limit, and then it says which call checks the rest. lint lists the format and layout problems of the board files and design/canvas.json. rules prints the active design rules, checks (with defaults) and exceptions. doctor checks the project rules, git setup and config. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.'
 
 export const TOOL_MATCH = /^mcp__.*__design_canvas$/
 
@@ -13,7 +13,7 @@ export const TOOL_SCHEMA = {
   properties: {
     action: {
       type: 'string',
-      enum: ['open', 'page', 'comments', 'reply', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
+      enum: ['open', 'page', 'comments', 'reply', 'ask', 'resolve', 'approve', 'check', 'lint', 'rules', 'doctor'],
     },
     page: { type: 'string', description: 'Page id, for open, page, comments, approve and check.' },
     board: { type: 'string', description: 'Board name, for open, approve and check.' },
@@ -24,9 +24,34 @@ export const TOOL_SCHEMA = {
       enum: ['draft', 'queued', 'delivered', 'resolved'],
       description: 'Filter for comments.',
     },
-    id: { type: 'string', description: 'Comment id, for reply and resolve.' },
+    id: { type: 'string', description: 'Comment id, for reply, ask and resolve.' },
     body: { type: 'string', description:
-        'Reply text, for reply and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.' },
+        'Reply text, for reply, ask and resolve. Reply in at most three short sentences. Put long detail in the board or a file and link to it, not in the reply.' },
+    questions: {
+      type: 'array',
+      description: 'Structured questions for ask: [{ id, prompt, options: [{ id, label, recommended? }], allowFreeText? }].',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          prompt: { type: 'string' },
+          allowFreeText: { type: 'boolean' },
+          options: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                label: { type: 'string' },
+                recommended: { type: 'boolean' },
+              },
+              required: ['id', 'label'],
+            },
+          },
+        },
+        required: ['id', 'prompt', 'options'],
+      },
+    },
   },
   required: ['action'],
 }
@@ -124,7 +149,7 @@ function optional(args: Record<string, unknown>, key: string): string | undefine
 }
 
 export async function runTool($: Engine, args: Record<string, unknown>): Promise<string> {
-  const id = args.action === 'reply' || args.action === 'resolve' ? need(args, 'id') : ''
+  const id = args.action === 'reply' || args.action === 'ask' || args.action === 'resolve' ? need(args, 'id') : ''
   switch (args.action) {
     case 'open': {
       const page = optional(args, 'page')
@@ -143,6 +168,17 @@ export async function runTool($: Engine, args: Record<string, unknown>): Promise
         body: { body: need(args, 'body'), author: 'claude', session: await $.session.id() },
       })
       return `Replied to ${id}.`
+    case 'ask': {
+      if (!Array.isArray(args.questions) || args.questions.length === 0) {
+        throw new CanvasError('ask needs a non-empty questions array')
+      }
+      const body = optional(args, 'body') ?? 'Asking questions'
+      await api($, `/api/comments/${id}/reply`, {
+        method: 'POST',
+        body: { body, author: 'claude', session: await $.session.id(), questions: args.questions },
+      })
+      return `Asked ${args.questions.length} ${args.questions.length === 1 ? 'question' : 'questions'} on ${id}.`
+    }
     case 'resolve': {
       const body = optional(args, 'body')
       if (body) {

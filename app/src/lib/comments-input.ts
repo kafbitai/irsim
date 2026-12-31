@@ -1,6 +1,6 @@
 import { IMAGE_ID, imagePath } from './comment-images'
 import type { NewComment } from './comments-store'
-import type { CommentView } from './comments-types'
+import type { CommentView, QuestionAnswer, QuestionItem } from './comments-types'
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -68,6 +68,100 @@ const parseView = (value: unknown): CommentView | string | undefined => {
     scrollX: Math.round(value.scrollX),
     scrollY: Math.round(value.scrollY),
   }
+}
+
+export const MAX_QUESTIONS = 12
+const MAX_OPTIONS = 8
+const MAX_QUESTION_TEXT = 500
+const MAX_OPTION_LABEL = 160
+const MAX_ANSWER_TEXT = 1000
+
+/** Parses a list of structured questions sent by an agent. Always normalized without answers/status. */
+export const parseQuestions = (value: unknown): QuestionItem[] | string | undefined => {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_QUESTIONS) {
+    return `questions must be an array of 1 to ${MAX_QUESTIONS} items`
+  }
+  const seenIds = new Set<string>()
+  const parsed: QuestionItem[] = []
+  for (const entry of value) {
+    if (!isRecord(entry)) return 'each question must be an object'
+    const { id, prompt, options, allowFreeText } = entry
+    if (!isText(id) || id.length > 64) return 'each question needs a short id'
+    if (seenIds.has(id)) return `duplicate question id: ${id}`
+    seenIds.add(id)
+    if (!isText(prompt) || prompt.length > MAX_QUESTION_TEXT) {
+      return `each question needs a prompt of up to ${MAX_QUESTION_TEXT} characters`
+    }
+    if (!Array.isArray(options) || options.length > MAX_OPTIONS) {
+      return `question options must be an array of up to ${MAX_OPTIONS} items`
+    }
+    const seenOpts = new Set<string>()
+    const parsedOpts: QuestionItem['options'] = []
+    let recommendedCount = 0
+    for (const opt of options) {
+      if (!isRecord(opt)) return 'each option must be an object'
+      if (!isText(opt.id) || opt.id.length > 64) return 'each option needs a short id'
+      if (seenOpts.has(opt.id)) return `duplicate option id: ${opt.id}`
+      seenOpts.add(opt.id)
+      if (!isText(opt.label) || opt.label.length > MAX_OPTION_LABEL) {
+        return `each option needs a label of up to ${MAX_OPTION_LABEL} characters`
+      }
+      if (opt.recommended !== undefined && typeof opt.recommended !== 'boolean') {
+        return 'option recommended must be a boolean'
+      }
+      if (opt.recommended) recommendedCount += 1
+      if (recommendedCount > 1) return 'a question can have at most one recommended option'
+      parsedOpts.push({
+        id: opt.id.trim(),
+        label: opt.label.trim(),
+        ...(opt.recommended ? { recommended: true } : {}),
+      })
+    }
+    if (allowFreeText !== undefined && typeof allowFreeText !== 'boolean') {
+      return 'allowFreeText must be a boolean'
+    }
+    parsed.push({
+      id: id.trim(),
+      prompt: prompt.trim(),
+      options: parsedOpts,
+      ...(allowFreeText !== undefined ? { allowFreeText } : {}),
+    })
+  }
+  return parsed
+}
+
+/** Parses user answers submitted for a waiting question batch. */
+export const parseQuestionAnswers = (value: unknown): QuestionAnswer[] | string | undefined => {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_QUESTIONS) {
+    return `answers must be an array of 1 to ${MAX_QUESTIONS} items`
+  }
+  const seen = new Set<string>()
+  const parsed: QuestionAnswer[] = []
+  for (const entry of value) {
+    if (!isRecord(entry)) return 'each answer must be an object'
+    const { questionId, optionId, text, skipped } = entry
+    if (!isText(questionId) || questionId.length > 64) return 'each answer needs a questionId'
+    if (seen.has(questionId)) return `duplicate answer for question: ${questionId}`
+    seen.add(questionId)
+    if (optionId !== undefined && (!isText(optionId) || optionId.length > 64)) {
+      return 'optionId must be text'
+    }
+    if (text !== undefined && (typeof text !== 'string' || text.length > MAX_ANSWER_TEXT)) {
+      return `answer text must be up to ${MAX_ANSWER_TEXT} characters`
+    }
+    if (skipped !== undefined && typeof skipped !== 'boolean') {
+      return 'skipped must be a boolean'
+    }
+    parsed.push({
+      questionId: questionId.trim(),
+      ...(optionId !== undefined ? { optionId: optionId.trim() } : {}),
+      ...(text !== undefined && text.trim() !== '' ? { text: text.trim() } : {}),
+      ...(skipped ? { skipped: true } : {}),
+    })
+  }
+  return parsed
 }
 
 export const parseNewComment = (body: Record<string, unknown>): NewComment | string => {

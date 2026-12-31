@@ -154,9 +154,18 @@ export const searchData = object({
 
 const commentStatus = oneOf('draft', 'queued', 'delivered', 'resolved')
 const view = object({ width: number(), height: number(), preset: text({ minLength: 1, maxLength: 32 }), scrollX: number(), scrollY: number() })
+const questionOption = object({ id: id(), label: id() }, { recommended: flag() })
+const questionItem = object({ id: id(), prompt: id(), options: list(questionOption) }, { allowFreeText: flag() })
+const questionAnswer = object({ questionId: id() }, { optionId: id(), text: text(), skipped: flag() })
+const questionBatch = object(
+  { status: oneOf('waiting', 'answered'), questions: list(questionItem) },
+  { answers: list(questionAnswer), answeredAt: text() },
+)
+export const settings = object({ questionMode: oneOf('auto', 'interview') })
+export const settingsEdit = object({}, { questionMode: oneOf('auto', 'interview') })
 export const reply = object(
   { author: oneOf('claude', 'user'), body: text(), at: text(), seen: flag() },
-  { images: list(text()), session: text(), agent },
+  { images: list(text()), session: text(), agent, questions: questionBatch },
 )
 export const comment = object(
   {
@@ -182,7 +191,10 @@ export const newComment = object(
   { images: images(), view },
 )
 export const commentEdit = object({}, { body: id(), status: oneOf('resolved'), images: images(), sessionId: id() })
-export const newReply = object({ author: oneOf('user'), body: id() }, { images: images() })
+export const newReply = object(
+  { author: oneOf('user'), body: id() },
+  { images: images(), answers: list(questionAnswer), replyAt: id() },
+)
 export const sendInput = object({ sessionId: id() }, { page: id(), ids: list(id(), { minItems: 1 }) })
 export const sent = object({ batch: nullable(text()), count: count() })
 export const created = object({ id: id() })
