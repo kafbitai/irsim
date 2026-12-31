@@ -59,6 +59,7 @@ export async function POST(
       is_draft: ['a draft is edited, not replied to', 409],
       no_session: ['the comment has no session to receive a reply', 409],
       not_draft: ['the comment is not a draft', 409],
+      already_delivered: ['This prompt was already delivered to the agent.', 409],
     } as const
     const [error, status] = refusal[result.reason]
     return Response.json({ error }, { status })

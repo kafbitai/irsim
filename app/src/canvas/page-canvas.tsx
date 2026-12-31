@@ -1937,6 +1937,10 @@ export function PageCanvas({
                 narrow
                 focusSignal={askFocus}
                 optionsSignal={variantsOpen}
+                comments={comments.comments}
+                scopeOf={scopeOf}
+                onEditQueued={comments.edit}
+                onDeleteQueued={comments.remove}
                 onClearScope={clearScope}
               />
             }
@@ -1954,6 +1958,10 @@ export function PageCanvas({
                     scope={composerScope}
                     narrow
                     sessionNote={false}
+                    comments={comments.comments}
+                    scopeOf={scopeOf}
+                    onEditQueued={comments.edit}
+                    onDeleteQueued={comments.remove}
                     onClearScope={clearScope}
                     onSent={(id) => {
                       if (id) setActiveComment(id)

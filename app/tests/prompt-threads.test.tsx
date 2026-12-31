@@ -112,15 +112,15 @@ describe('prompt threads', () => {
     expect(text).toContain('   NEW You: The cart too')
   })
 
-  it('deletes a prompt only while no agent has it and its session has ended', async () => {
+  it('deletes a prompt only while no agent has it yet', async () => {
     const id = await ask()
-    expect((await DELETE(json({}), at(id))).status).toBe(409)
     await claim('s1')
     await removeSession('s1')
-    expect((await DELETE(json({}), at(id))).status).toBe(409)
+    const denied = await DELETE(json({}), at(id))
+    expect(denied.status).toBe(409)
+    expect((await denied.json()).error).toContain('already delivered')
     await upsertSession({ id: 's1', label: 's', cwd: '/s' })
     const second = await ask()
-    await removeSession('s1')
     expect((await DELETE(json({}), at(second))).status).toBe(200)
     expect((await listComments()).map((one) => one.id)).toEqual([id])
   })
@@ -137,10 +137,11 @@ describe('prompt threads', () => {
     await reportTurn('s1', { limited: {} })
     const id = await ask()
     expect((await claim('s1')).comments).toEqual([])
-    expect((await DELETE(json({}), at(id))).status).toBe(409)
     expect((await listComments({ page: 'sales' }))[0]?.status).toBe('queued')
+    expect((await PATCH(json({ body: 'Updated while limited' }), at(id))).status).toBe(200)
     await reportTurn('s1', { replied: true })
     expect((await claim('s1')).comments.map((comment) => comment.id)).toEqual([id])
+    expect((await DELETE(json({}), at(id))).status).toBe(409)
   })
 
   it('sends a prompt that a limited agent holds to the session it moves to', async () => {
