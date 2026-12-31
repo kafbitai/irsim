@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Thread panel: all states</title>
+<!-- Source: canvas/comments/thread-panel.tsx. Overview sheet of all seven desktop states of CanvasThreadNext on a single canvas background, plus a side-by-side comparison showing optional proposed step rows (extras="future") that require new harness data. Prop theme. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
+body{margin:0}
+.tns-root{--popover:#ffffff;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play-solid:#2563eb;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe;font-family:'Geist', system-ui, sans-serif;color:var(--foreground);font-size:13px;line-height:20px}
+.tns-root.dark{--popover:#1b1b1d;--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--play-solid:#2563eb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="tns-root {{themeClass}}" style="box-sizing:border-box;width:100%;min-height:1820px;padding:24px;background:var(--canvas)">
+<div style="display:grid;grid-template-columns:repeat(4,340px);gap:32px 20px">
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="list" device="desktop" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">List</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Draft batch, scannable sent rows, queued prompt strip, composer, and resolved footer.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="working" device="desktop" request="open" extras="today" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Working (today's data)</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Pinned request with thumbnails, live editing line (PR #198), and initial reply.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="working" device="desktop" request="open" extras="future" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Working (with proposed steps)</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Optional folded step rows with durations. Needs new harness step events.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="finished" device="desktop" request="closed" extras="today" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Finished</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Collapsed pinned request, reply, updated boards card, Resolve and Approve and build.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="limit" device="desktop" request="open" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Usage limit</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Warning banner with reset time, Try now button, and session retarget picker.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="questions" device="desktop" request="open" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Questions</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Interactive QuestionCard (PR #195) with Recommended pills, Other answer, and Skip.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="offline" device="desktop" request="open" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Offline</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Browser-saved banner, Sending and Not sent yet badges, failed reply Retry, Copy, Discard.</div></figcaption>
+</figure>
+
+<figure style="margin:0;width:340px;display:flex;flex-direction:column;gap:8px">
+<div style="width:340px;height:820px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;overflow:hidden"><import name="CanvasThreadNext" view="empty" device="desktop" theme="{{theme}}" hint-size="340px,820px"></import></div>
+<figcaption style="padding:0 4px"><div style="font-weight:600">Empty</div><div style="font-size:12px;line-height:16px;color:var(--muted-foreground)">Centered empty state with keyboard hint and docked prompt composer.</div></figcaption>
+</figure>
+
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":1468,"height":1820}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const theme = this.props.theme === 'dark' ? 'dark' : 'light'
+    return {
+      theme,
+      themeClass: theme === 'dark' ? 'dark' : '',
+    }
+  }
+}
+</script>
+</body>
+</html>

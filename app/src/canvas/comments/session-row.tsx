@@ -51,6 +51,7 @@ export function SessionRow({
   sessionId,
   onPick,
   compact = false,
+  pill = false,
   opens,
   hint,
 }: {
@@ -59,6 +60,8 @@ export function SessionRow({
   sessionId: string | null
   onPick: (id: string) => void
   compact?: boolean
+  /** Compact inline pill for narrow phone headers: 44px tap target around a 28px pill. */
+  pill?: boolean
   opens?: 'up' | 'down'
   hint?: boolean
 }) {
@@ -73,6 +76,17 @@ export function SessionRow({
 
   if (sessions.length === 0) {
     if (!loaded) return null
+    if (pill) {
+      return (
+        <span
+          role="status"
+          title="Run /irsim in your coding agent"
+          className="inline-flex h-7 max-w-36 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-2.5 text-xs font-medium text-muted-foreground"
+        >
+          <span className="truncate">No session</span>
+        </span>
+      )
+    }
     return (
       <div
         role="status"
@@ -124,7 +138,7 @@ export function SessionRow({
 
   return (
     <div
-      className="relative @container"
+      className={pill ? 'relative flex min-w-0 shrink items-center' : 'relative @container'}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
@@ -140,40 +154,56 @@ export function SessionRow({
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center gap-2.5 border-0 bg-control px-2.5 text-start rounded-md ${compact ? 'py-[5px]' : 'py-2'} text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`}
+        className={
+          pill
+            ? 'group inline-flex min-h-11 max-w-40 min-w-0 shrink cursor-pointer items-center border-0 bg-transparent p-0 text-start text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50'
+            : `flex w-full items-center gap-2.5 border-0 bg-control px-2.5 text-start rounded-md ${compact ? 'py-[5px]' : 'py-2'} text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`
+        }
       >
-        {current ? <AgentLogo agent={current.agent} /> : null}
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-[13px] leading-5 font-medium">
-            {current ? current.title : 'Pick a session'}
+        {pill ? (
+          <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-control px-2.5 group-hover:bg-accent">
+            {current ? <AgentLogo agent={current.agent} /> : null}
+            <span className="min-w-0 truncate text-xs font-medium">
+              {current ? current.title : 'Pick session'}
+            </span>
+            <ChevronsUpDown aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
           </span>
-          {current && !compact ? <Branch branch={current.branch} limit={current.limit} listening /> : null}
-        </span>
-        {compact && current?.limit ? (
-          <span title={sessionLimitText(current.limit)} className="flex shrink-0">
-            <Badge size="sm" tone="warning" className="@max-[219.99px]:hidden">
-              Usage limit
-            </Badge>
-            <CircleAlert
-              role="img"
-              aria-label="Usage limit"
-              className="hidden size-4 text-warning-foreground @max-[219.99px]:block"
-            />
-          </span>
-        ) : null}
-        {several ? (
-          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
-            {sessions.length}
-          </span>
-        ) : null}
-        <ChevronsUpDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+        ) : (
+          <>
+            {current ? <AgentLogo agent={current.agent} /> : null}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-[13px] leading-5 font-medium">
+                {current ? current.title : 'Pick a session'}
+              </span>
+              {current && !compact ? <Branch branch={current.branch} limit={current.limit} listening /> : null}
+            </span>
+            {compact && current?.limit ? (
+              <span title={sessionLimitText(current.limit)} className="flex shrink-0">
+                <Badge size="sm" tone="warning" className="@max-[219.99px]:hidden">
+                  Usage limit
+                </Badge>
+                <CircleAlert
+                  role="img"
+                  aria-label="Usage limit"
+                  className="hidden size-4 text-warning-foreground @max-[219.99px]:block"
+                />
+              </span>
+            ) : null}
+            {several ? (
+              <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
+                {sessions.length}
+              </span>
+            ) : null}
+            <ChevronsUpDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          </>
+        )}
       </button>
       {open ? (
         <ul
           id={listId}
           role="listbox"
           aria-label="Agent sessions"
-          className={`absolute inset-x-0 z-menu ${openUp ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'} m-0 flex list-none flex-col gap-0.5 rounded-xl border border-border bg-card p-1 shadow-[0_14px_36px_rgba(20,22,26,0.14)]`}
+          className={`absolute ${pill ? 'end-0 w-64 max-w-[calc(100vw-24px)]' : 'inset-x-0'} z-menu ${openUp ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'} m-0 flex list-none flex-col gap-0.5 rounded-xl border border-border bg-card p-1 shadow-[0_14px_36px_rgba(20,22,26,0.14)]`}
         >
           {sessions.map((session, index) => (
             <li

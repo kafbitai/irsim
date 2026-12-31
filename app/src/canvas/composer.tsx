@@ -1,7 +1,7 @@
 'use client'
 
 import { OfflineNote } from './offline-note'
-import { ArrowUp, Check, Clock, History, Pencil, X } from 'lucide-react'
+import { ArrowUp, Check, ChevronRight, Clock, History, Pencil, X } from 'lucide-react'
 import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { Comment } from '../lib/comments-types'
 import { PRESETS } from '../lib/variant-presets'
@@ -187,6 +187,8 @@ export const AgentComposer = memo(function AgentComposer({
   page,
   scope,
   narrow = false,
+  foldQueued = false,
+  inlineSession,
   sessionNote = true,
   sessionPicker,
   focusSignal = 0,
@@ -201,6 +203,10 @@ export const AgentComposer = memo(function AgentComposer({
   page: string
   scope: ComposerScope
   narrow?: boolean
+  /** Fold queued prompts into a single 44px bar on phone until tapped. */
+  foldQueued?: boolean
+  /** Compact agent session pill rendered alongside the scope chip on narrow phone layouts. */
+  inlineSession?: React.ReactNode
   sessionNote?: boolean
   /** Optional "Sends to" session picker placed inside the prompt box. */
   sessionPicker?: React.ReactNode
@@ -230,6 +236,7 @@ export const AgentComposer = memo(function AgentComposer({
   const [error, setError] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [queuedOpen, setQueuedOpen] = useState(false)
   const [editingQueuedId, setEditingQueuedId] = useState<string | null>(null)
   const [busyQueuedId, setBusyQueuedId] = useState<string | null>(null)
   const [replacedDraft, setReplacedDraft] = useState<string | null>(null)
@@ -743,59 +750,92 @@ export const AgentComposer = memo(function AgentComposer({
 
   const queuedStrip =
     !inlinePicker && queuedPrompts.length > 0 && !isEditingQueued ? (
-      <div
-        role="region"
-        aria-label="Queued prompts"
-        className="flex flex-col overflow-hidden rounded-[10px] border border-border bg-panel"
-      >
-        {queuedPrompts.length === 1 ? (
-          <div className="flex items-center gap-2 py-1 ps-2.5 pe-1">
-            <span className={QUEUED_BADGE}>
-              <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
-              1 Queued
-            </span>
-            <span
-              dir="auto"
-              title={queuedPrompts[0]!.body}
-              className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-foreground"
+      foldQueued && !queuedOpen ? (
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-label={`${queuedPrompts.length} queued, tap to review`}
+          onClick={() => setQueuedOpen(true)}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-border bg-panel px-3 text-start text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="flex min-w-0 items-center gap-2 text-xs">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-agent" />
+            <span className="shrink-0 font-semibold tabular-nums">{queuedPrompts.length} queued</span>
+            <span className="truncate text-muted-foreground">Tap to review</span>
+          </span>
+          <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+        </button>
+      ) : (
+        <div
+          role="region"
+          aria-label="Queued prompts"
+          className="flex flex-col overflow-hidden rounded-[10px] border border-border bg-panel"
+        >
+          {foldQueued ? (
+            <button
+              type="button"
+              aria-expanded={true}
+              onClick={() => setQueuedOpen(false)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border-0 bg-secondary px-3 text-start text-xs text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
-              {queuedPrompts[0]!.body}
-            </span>
-            {queuedActions(queuedPrompts[0]!)}
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-2 bg-secondary px-2.5 py-1.5">
               <span className={QUEUED_BADGE}>
                 <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
                 {queuedPrompts.length} Queued
               </span>
-              {narrow ? null : (
-                <span className="text-[11px] text-muted-foreground">
-                  Sends when the agent is free
-                </span>
-              )}
+              <span className="text-[11px] font-medium text-muted-foreground">Hide</span>
+            </button>
+          ) : null}
+          {!foldQueued && queuedPrompts.length === 1 ? (
+            <div className="flex items-center gap-2 py-1 ps-2.5 pe-1">
+              <span className={QUEUED_BADGE}>
+                <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
+                1 Queued
+              </span>
+              <span
+                dir="auto"
+                title={queuedPrompts[0]!.body}
+                className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-foreground"
+              >
+                {queuedPrompts[0]!.body}
+              </span>
+              {queuedActions(queuedPrompts[0]!)}
             </div>
-            <div className="flex max-h-[114px] flex-col overflow-y-auto pointer-coarse:max-h-[160px]">
-              {queuedPrompts.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-1.5 border-t border-border py-1 ps-2.5 pe-1"
-                >
-                  <span
-                    dir="auto"
-                    title={item.body}
-                    className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-foreground"
-                  >
-                    {item.body}
+          ) : (
+            <>
+              {foldQueued ? null : (
+                <div className="flex items-center justify-between gap-2 bg-secondary px-2.5 py-1.5">
+                  <span className={QUEUED_BADGE}>
+                    <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
+                    {queuedPrompts.length} Queued
                   </span>
-                  {queuedActions(item)}
+                  {narrow ? null : (
+                    <span className="text-[11px] text-muted-foreground">
+                      Sends when the agent is free
+                    </span>
+                  )}
                 </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+              )}
+              <div className="flex max-h-[114px] flex-col overflow-y-auto pointer-coarse:max-h-[160px]">
+                {queuedPrompts.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-1.5 border-t border-border py-1 ps-2.5 pe-1"
+                  >
+                    <span
+                      dir="auto"
+                      title={item.body}
+                      className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-foreground"
+                    >
+                      {item.body}
+                    </span>
+                    {queuedActions(item)}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )
     ) : null
 
   return (
@@ -837,11 +877,14 @@ export const AgentComposer = memo(function AgentComposer({
             <div
               role="group"
               aria-label={`Ask about ${names.names.join(', ')}`}
-              className="flex min-w-0 items-center gap-1.5 px-2 pb-1.5"
+              className="flex min-w-0 items-center justify-between gap-1.5 px-2 pb-1"
             >
-              <ScopeChip scope={names} max={1} large onRemove={removeContext} />
+              <div className="flex min-w-0 flex-1 items-center">
+                <ScopeChip scope={names} max={1} large onRemove={removeContext} />
+              </div>
+              {inlineSession ? <div className="flex min-w-0 max-w-[55%] shrink items-center">{inlineSession}</div> : null}
             </div>
-            <div className="flex items-center gap-1.5 px-1.5 pb-1.5">
+            <div className="flex flex-nowrap items-center gap-1 px-1.5 pb-1.5">
               {modeSwitch}
               {historyButton}
               {attach}

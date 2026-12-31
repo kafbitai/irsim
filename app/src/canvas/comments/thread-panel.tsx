@@ -2,10 +2,11 @@
 
 import { OfflineNote } from '../offline-note'
 import { Button, IconButton } from '../../ui'
-import { ChevronRight, Send, X } from '../../ui/icons'
+import { ChevronLeft, ChevronRight, MessageSquare, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
 import type { OfflineOp } from '../offline-queue'
+import type { LayoutMode } from '../use-layout-mode'
 import { CommentCard } from './comment-card'
 import { groupComments, resolvedHeading, sendLabel, waitsForEndedSession } from './model'
 import { useServerDown } from '../use-server-status'
@@ -33,6 +34,10 @@ type Props = {
   viewport?: { width: number; height: number } | null
   /** Opens a thread without moving the canvas. */
   onOpen: (id: string) => void
+  /** Returns from an open thread back to the thread list. */
+  onBack?: (() => void) | undefined
+  /** Current responsive layout mode (`phone` folds Resolved into the list and hides the separate session row). */
+  layoutMode?: LayoutMode | undefined
   /** The prompt box above the session row. The play view has none. */
   composer?: ReactNode
   /** What a prompt was about, with the titles of the page. */
@@ -50,9 +55,9 @@ type Props = {
 }
 
 /**
- * The end-side panel: the page's comments and prompts as Draft (with the primary Send button in
- * its header row) and Sent, then the composer and "Sends to" session row, and Resolved pinned to
- * the bottom.
+ * The end-side panel: the page's comments and prompts as a scannable Draft/Sent list or a focused
+ * open-thread view with `< Threads` back navigation and a collapsible pinned request. On phone,
+ * Resolved folds into the end of the scrollable list and the composer carries the inline session pill.
  */
 export function ThreadPanel({
   comments,
@@ -63,6 +68,8 @@ export function ThreadPanel({
   onLocate,
   viewport = null,
   onOpen,
+  onBack,
+  layoutMode = 'desktop',
   composer,
   scopeOf,
   titleOf,
@@ -77,6 +84,8 @@ export function ThreadPanel({
   const groups = groupComments(comments)
   const session = useSession()
   const [sending, setSending] = useState(false)
+  const isPhone = layoutMode === 'phone'
+  const activeComment = onBack && activeId ? comments.find((comment) => comment.id === activeId) ?? null : null
   // Oldest first, so a new prompt appears next to the composer it came from.
   const sections = [
     ['Draft', groups.draft.toReversed()],
@@ -89,12 +98,13 @@ export function ThreadPanel({
     setLastActive(activeId)
     if (groups.resolved.some((comment) => comment.id === activeId)) setResolvedOpen(true)
   }
-  const card = (comment: Comment) => (
+  const card = (comment: Comment, variant: 'card' | 'row' | 'thread' = 'card') => (
     <CommentCard
       key={comment.id}
       comment={comment}
       number={numbers.get(comment.id) ?? 0}
       active={activeId === comment.id}
+      variant={variant}
       scope={scopeOf?.(comment)}
       boardTitle={titleOf?.(comment.board) ?? comment.board}
       onOpen={onOpen}
@@ -143,84 +153,151 @@ export function ThreadPanel({
     setSending(false)
   }
 
+  const resolvedSection = resolvedTitle ? (
+    <section
+      aria-label="Resolved"
+      className={
+        isPhone
+          ? 'flex shrink-0 flex-col border-t border-border'
+          : 'flex max-h-[42%] shrink-0 flex-col border-t border-border'
+      }
+    >
+      <button
+        type="button"
+        aria-expanded={resolvedOpen}
+        onClick={() => setResolvedOpen((open) => !open)}
+        className="flex h-11 w-full shrink-0 cursor-pointer items-center justify-between gap-1.5 border-0 bg-transparent px-4 text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <span>{resolvedTitle}</span>
+        <ChevronRight
+          aria-hidden="true"
+          className={`size-4 shrink-0 ${resolvedOpen ? 'rotate-90' : ''}`}
+        />
+      </button>
+      {resolvedOpen ? (
+        <ul
+          className={
+            isPhone
+              ? 'm-0 flex list-none flex-col gap-0 border-t border-border p-0'
+              : 'm-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto px-4 pt-0 pb-4'
+          }
+        >
+          {groups.resolved.map((comment) => card(comment, onBack ? 'row' : 'card'))}
+        </ul>
+      ) : null}
+    </section>
+  ) : null
+
+  const activeNumber = activeComment ? (numbers.get(activeComment.id) ?? 0) : 0
+  const activeTag = activeComment
+    ? activeComment.prompt
+      ? `Prompt P${activeNumber}`
+      : `Pin #${activeNumber}`
+    : ''
+
   const body = (
     <>
-      <div ref={list} className="flex min-h-24 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      {activeComment ? (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-2 py-1.5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
+          >
+            <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+            Threads
+          </button>
+          <span className="me-2 inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-2 text-[11px] font-semibold tabular-nums text-muted-foreground">
+            {activeTag}
+          </span>
+        </div>
+      ) : null}
+      <div
+        ref={list}
+        className={
+          activeComment
+            ? 'flex min-h-24 flex-1 flex-col gap-3 overflow-y-auto p-3'
+            : onBack
+              ? 'flex min-h-24 flex-1 flex-col overflow-y-auto'
+              : 'flex min-h-24 flex-1 flex-col gap-4 overflow-y-auto p-4'
+        }
+      >
         {comments.length === 0 ? (
-          <p className="m-0 text-sm text-muted-foreground">
-            Press C, then click an element in a board to comment on it.
-            {composer ? ' Or write a prompt below.' : ''}
-          </p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+            <span className="grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground">
+              <MessageSquare aria-hidden="true" className="size-5" />
+            </span>
+            <p className="m-0 text-sm font-semibold text-foreground">No threads yet</p>
+            <p className="m-0 max-w-56 text-xs leading-5 text-muted-foreground">
+              Press C and click an element on a board to comment
+              {composer ? ', or write a prompt below.' : '.'}
+            </p>
+          </div>
         ) : null}
         {!hideOfflineBanner && comments.length > 0 ? (
-          <OfflineNote className="rounded-lg bg-warning px-2.5 py-2 text-warning-foreground">
-            irsim is not answering. New comments and replies are kept in this browser and sent when it runs again.
-          </OfflineNote>
+          <div className={onBack && !activeComment ? 'px-4 pt-3' : ''}>
+            <OfflineNote className="rounded-lg bg-warning px-2.5 py-2 text-warning-foreground">
+              irsim is not answering. New comments and replies are kept in this browser and sent when it runs again.
+            </OfflineNote>
+          </div>
         ) : null}
-        {sections.map(([title, list]) =>
-          list.length === 0 ? null : (
-            <section key={title} className="flex flex-col gap-2">
-              <div
-                className={
-                  title === 'Draft'
-                    ? 'sticky -top-4 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 py-2'
-                    : 'flex items-center justify-between gap-2'
-                }
-              >
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">
-                  {title} ({list.length})
-                </h3>
-                {title === 'Draft' ? (
-                  <Button
-                    size="sm"
-                    icon={<Send className="size-3.5" />}
-                    disabled={!session.sessionId || serverDown}
-                    pending={sending}
-                    onClick={sendDrafts}
-                  >
-                    {sendLabel(list.filter((item) => !commentOps?.has(item.id)).length || list.length)}
-                  </Button>
-                ) : null}
-              </div>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {list.map(card)}
-              </ul>
-            </section>
-          ),
+        {activeComment ? (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {card(activeComment, 'thread')}
+          </ul>
+        ) : (
+          sections.map(([title, sectionList]) =>
+            sectionList.length === 0 ? null : (
+              <section key={title} className={onBack ? 'flex flex-col' : 'flex flex-col gap-2'}>
+                <div
+                  className={
+                    title === 'Draft'
+                      ? onBack
+                        ? 'sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-2'
+                        : 'sticky -top-4 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 py-2'
+                      : onBack
+                        ? 'flex items-center justify-between gap-2 border-b border-border px-4 py-2'
+                        : 'flex items-center justify-between gap-2'
+                  }
+                >
+                  <h3 className="m-0 text-xs font-semibold text-muted-foreground">
+                    {title} ({sectionList.length})
+                  </h3>
+                  {title === 'Draft' ? (
+                    <Button
+                      size="sm"
+                      icon={<Send className="size-3.5" />}
+                      disabled={!session.sessionId || serverDown}
+                      pending={sending}
+                      onClick={sendDrafts}
+                    >
+                      {sendLabel(sectionList.filter((item) => !commentOps?.has(item.id)).length || sectionList.length)}
+                    </Button>
+                  ) : null}
+                </div>
+                <ul className={onBack ? 'm-0 flex list-none flex-col p-0' : 'm-0 flex list-none flex-col gap-2 p-0'}>
+                  {sectionList.map((comment) => card(comment, onBack ? 'row' : 'card'))}
+                </ul>
+              </section>
+            ),
+          )
         )}
-        {error ? <p className="m-0 text-xs text-destructive">{error}</p> : null}
+        {!activeComment && isPhone ? resolvedSection : null}
+        {error ? (
+          <p className={`m-0 text-xs text-destructive ${onBack && !activeComment ? 'px-4 py-2' : ''}`}>
+            {error}
+          </p>
+        ) : null}
       </div>
       <SendFooter
         sessions={session.sessions}
         loaded={session.loaded}
         sessionId={session.sessionId}
         composer={composer}
+        hideSession={isPhone && Boolean(composer)}
         onPick={session.pick}
       />
-      {resolvedTitle ? (
-        <section
-          aria-label="Resolved"
-          className="flex max-h-[42%] shrink-0 flex-col border-t border-border"
-        >
-          <button
-            type="button"
-            aria-expanded={resolvedOpen}
-            onClick={() => setResolvedOpen((open) => !open)}
-            className="flex h-11 w-full shrink-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-4 text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-          >
-            {resolvedTitle}
-            <ChevronRight
-              aria-hidden="true"
-              className={`size-4 shrink-0 ${resolvedOpen ? 'rotate-90' : ''}`}
-            />
-          </button>
-          {resolvedOpen ? (
-            <ul className="m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto px-4 pt-0 pb-4">
-              {groups.resolved.map(card)}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
+      {isPhone ? null : resolvedSection}
     </>
   )
 
