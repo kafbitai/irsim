@@ -35,9 +35,7 @@ export function ScopeChip({
 }: {
   scope: ScopeNames
   max?: number
-  /** The composer chip, as high as the controls beside it. */
   large?: boolean
-  /** Take the free width of the row. */
   fill?: boolean
   onRemove?: (() => void) | undefined
 }) {

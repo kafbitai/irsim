@@ -67,7 +67,7 @@ class Component extends BoardLogic {
       board: [target || 'Dialog'],
       boards: ['Button', 'Dialog', 'Table'],
       'boards-rtl': ['المخزون', 'الشركة', 'الفواتير'],
-      'board-long': ['الرئيسية v3 · النوافذ المضيئة · الصفحة كاملة للجوال'],
+      'board-long': ['قائمة الفواتير والمدفوعات · العرض الكامل للجوال'],
     }[scope] || ['All pages']
     const kind = scope === 'section' ? 'section' : scope === 'board' || scope === 'boards' || scope === 'board-long' || rtl ? 'board' : 'page'
     const shown = names.slice(0, tight ? 1 : 2)

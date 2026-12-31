@@ -1141,10 +1141,10 @@ export function PageCanvas({
       }),
     [manifest.title, selection.names, titles, selectedBoard, activeSection],
   )
-  const clearScope = () => {
+  const clearScope = useCallback(() => {
     dispatch({ type: 'select', name: null })
     setSelectedSection(null)
-  }
+  }, [])
   const scopeOf = (comment: Comment) =>
     comment.prompt &&
     promptNames(comment.prompt, {

@@ -154,8 +154,9 @@ function OptionsMenu({
 
 /**
  * The prompt box that talks to the agent session: the prompt, then what it is about, Attach,
- * Options and Send. `narrow` shows one name and icon buttons. When `sessionPicker` is given (on the Pages list), it uses the two-part layout with
- * the scope chip, Attach, "Sends to", and Send below the text field (and "Sends to" on its own
+ * Options and Send. `narrow` shows one name and icon buttons, and Send keeps its label while it
+ * generates variants. When `sessionPicker` is given (on the Pages list), it uses the two-part layout
+ * with the scope chip, Attach, "Sends to", and Send below the text field (and "Sends to" on its own
  * bottom row on narrow screens). `sessionNote` is off where a session row beside it says the same.
  */
 export const AgentComposer = memo(function AgentComposer({
@@ -178,7 +179,6 @@ export const AgentComposer = memo(function AgentComposer({
   focusSignal?: number
   optionsSignal?: number
   onSent?: (threadId: string | null) => void
-  /** Clears the canvas selection, so the prompt is about the page. */
   onClearScope?: () => void
 }) {
   const { loaded, sessionId, sessions } = useSession()
