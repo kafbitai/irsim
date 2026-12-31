@@ -353,6 +353,21 @@ describe('automatic Codex wake when usage limit resets', () => {
     expect(execFileMock).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps wokenAt when reportTurn records a limited turn whose resetsAt has already passed', async () => {
+    await queueComment()
+    const pastReset = new Date(nowMs - 5 * MINUTE).toISOString()
+    await reportTurn(CODEX, { limited: { resetsAt: pastReset } }, nowMs)
+    await syncResetWake(CODEX)
+    expect(execFileMock).toHaveBeenCalledTimes(1)
+    expect((await getSessionForWake(CODEX, nowMs))?.wokenAt).toBeDefined()
+
+    await reportTurn(CODEX, { limited: { resetsAt: pastReset } }, nowMs)
+    expect((await getSessionForWake(CODEX, nowMs))?.wokenAt).toBeDefined()
+
+    await syncResetWake(CODEX)
+    expect(execFileMock).toHaveBeenCalledTimes(1)
+  })
+
   it('prevents duplicate wakes across wakeForQueued and manual retry, and clears wakeError on success', async () => {
     failCodex('codex: temporary error')
     const resetsAt = new Date(BASE + 2 * MINUTE).toISOString()
