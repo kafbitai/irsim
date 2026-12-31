@@ -1,5 +1,6 @@
 import { bad, readBody } from '../../../../../lib/comments-input'
 import { reportTurn } from '../../../../../lib/comments-store'
+import { endEditing } from '../../../../../lib/editing-store'
 import { cancelResetWake, syncResetWake } from '../../../../../lib/wake-codex'
 
 export const dynamic = 'force-dynamic'
@@ -26,6 +27,7 @@ export async function POST(
     finished: finished === true,
     ...(tried === true ? { tried: 'agent' } : {}),
   })
+  if (limited || finished === true) endEditing(id)
   if (ok) {
     if (limited) void syncResetWake(id)
     else if (replied === true || tried === true) cancelResetWake(id)

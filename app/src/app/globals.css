@@ -205,6 +205,36 @@ body {
   }
 }
 
+@keyframes agent-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.agent-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 22px 3px color-mix(in srgb, var(--agent) 34%, transparent);
+  animation: agent-breathe 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+:root[data-theme='dark'] .agent-glow {
+  box-shadow: 0 0 28px 4px color-mix(in srgb, var(--agent) 45%, transparent);
+}
+[data-device-simple] .agent-glow {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-glow {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
 /* Unlayered, so it beats the text size utilities: iOS zooms the page on a focused field under 16 px. */
 @media (width < 431px) {
   input,

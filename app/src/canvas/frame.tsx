@@ -3,6 +3,8 @@
 import { type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GAP } from '../lib/board-placement.mjs'
 import { deviceBodyOf } from '../lib/device-frame'
+import { AgentLogo } from '../ui/agent-logo'
+import type { BoardAgentState } from './agent-state'
 import type { ApprovalState } from './approvals/use-approvals'
 import { BOARD_FRAME, postToFrame } from './board-frame'
 import { isTouchDevice } from './touch'
@@ -75,6 +77,11 @@ export const Frame = memo(function Frame({
   onJumpComment,
   reload,
   approval,
+  agentState = null,
+  changesHref,
+  onSeeChanges,
+  onRetryLimit,
+  offline = false,
   linkRole = 'no',
   thumbRev,
   thumbOpens,
@@ -104,6 +111,11 @@ export const Frame = memo(function Frame({
   onJumpComment?: (name: string, targetY: number) => void
   reload: number
   approval?: ApprovalState | undefined
+  agentState?: BoardAgentState | null
+  changesHref?: string | undefined
+  onSeeChanges?: ((name: string) => void) | undefined
+  onRetryLimit?: ((sessionId: string) => void) | undefined
+  offline?: boolean
   linkRole?: 'no' | 'yes' | 'other'
   thumbRev: number
   thumbOpens: number
@@ -418,8 +430,37 @@ export const Frame = memo(function Frame({
       ) : null}
     </div>
   )
-  const pressName = (event: { shiftKey: boolean }) =>
-    commenting ? onComment(board.name) : onSelect(board.name, event.shiftKey)
+  const isEditing = agentState?.kind === 'editing'
+  const isStopped = agentState?.kind === 'stopped'
+  const isUpdated = agentState?.kind === 'updated'
+  const isOfflineUpdated = agentState?.kind === 'offline'
+  const isQueued = agentState?.kind === 'queued'
+  const isSent = agentState?.kind === 'sent'
+  const agentRingStyle = (() => {
+    if (!agentState) return null
+    const inset = selected && isEditing ? -4 : -2
+    const border = isEditing
+      ? '1.5px solid var(--agent)'
+      : isStopped
+        ? '1.5px solid var(--highlight)'
+        : isUpdated
+          ? '1px solid color-mix(in srgb, var(--agent) 65%, transparent)'
+          : isQueued
+            ? '1px dashed var(--muted-foreground)'
+            : null
+    if (!border) return null
+    return { inset, border }
+  })()
+  const agentNoteColor = isEditing || isSent
+    ? 'text-agent'
+    : isStopped
+      ? 'text-warning-foreground'
+      : 'text-muted-foreground'
+  const pressName = (event: { shiftKey: boolean }) => {
+    if (isUpdated && !commenting) onSeeChanges?.(board.name)
+    if (commenting) onComment(board.name)
+    else onSelect(board.name, event.shiftKey)
+  }
   const onNameBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
   }
@@ -474,12 +515,28 @@ export const Frame = memo(function Frame({
           type="button"
           data-frame-title=""
           onClick={pressName}
-          className={`pointer-events-auto flex min-w-0 items-baseline gap-2 overflow-hidden pb-1.5 text-start text-xs whitespace-nowrap text-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring frame-name-cramped:pointer-events-none frame-name-cramped:opacity-0 ${
+          className={`pointer-events-auto flex min-w-0 items-center gap-2 overflow-hidden pb-1.5 text-start text-xs whitespace-nowrap text-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring frame-name-cramped:pointer-events-none frame-name-cramped:opacity-0 ${
+            isEditing ? 'mb-1 h-7 rounded-lg bg-agent-tint px-2 pb-0' : ''
+          } ${
             commenting ? 'cursor-crosshair' : 'cursor-pointer'
           } ${board.interactive && !playing ? '@max-[200px]:max-w-[calc(100%-32px)]! @max-[119.99px]:max-w-full!' : ''}`}
           style={{ maxInlineSize: labelMaxInline(board.width) }}
         >
-          {board.interactive ? (
+          {isEditing ? (
+            <span className="flex shrink-0 items-center" aria-hidden="true">
+              {agentState.agents.map((agent, idx) => (
+                <span
+                  key={agent}
+                  className={`inline-flex size-[22px] items-center justify-center rounded-full bg-panel ${
+                    idx > 0 ? '-ms-[7px] ring-[1.5px] ring-agent-tint' : agentState.agents.length > 1 ? 'ring-[1.5px] ring-agent-tint' : ''
+                  }`}
+                >
+                  <AgentLogo agent={agent} size={14} />
+                </span>
+              ))}
+            </span>
+          ) : null}
+          {board.interactive && !isEditing ? (
             <span
               role="img"
               aria-label="Prototype"
@@ -535,7 +592,18 @@ export const Frame = memo(function Frame({
           >
             {board.title}
           </span>
-          {linkRole === 'yes' && body ? (
+          {agentState ? (
+            <span
+              role="status"
+              data-agent-state={agentState.kind}
+              className={`flex min-w-0 items-center gap-1 overflow-hidden text-xs whitespace-nowrap tabular-nums ${agentNoteColor} @max-[200px]:hidden`}
+            >
+              <span className="min-w-0 truncate">{agentState.label}</span>
+              {isEditing ? (
+                <span className="shrink-0">&middot; {agentState.elapsed}</span>
+              ) : null}
+            </span>
+          ) : linkRole === 'yes' && body ? (
             <span className="shrink-0 text-muted-foreground">{body.spec.label}</span>
           ) : (
             <span className="min-w-0 shrink-[10000] truncate text-muted-foreground">
@@ -543,7 +611,46 @@ export const Frame = memo(function Frame({
             </span>
           )}
         </button>
-        {board.interactive || playing ? (
+        {isUpdated && changesHref ? (
+          <a
+            href={changesHref}
+            onClick={(event) => {
+              event.stopPropagation()
+              onSeeChanges?.(board.name)
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            className="pointer-events-auto ms-auto mb-1 inline-flex h-6 shrink-0 items-center rounded-md border border-border-strong bg-panel px-2 text-xs font-medium whitespace-nowrap text-foreground no-underline hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring frame-name-cramped:invisible"
+          >
+            See changes
+          </a>
+        ) : isOfflineUpdated ? (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="pointer-events-auto ms-auto mb-1 inline-flex h-6 shrink-0 cursor-not-allowed items-center rounded-md border border-border bg-control px-2 text-xs font-medium whitespace-nowrap text-muted-foreground opacity-50 frame-name-cramped:invisible"
+          >
+            See changes
+          </button>
+        ) : isStopped ? (
+          <button
+            type="button"
+            disabled={offline}
+            aria-disabled={offline || undefined}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (!offline) onRetryLimit?.(agentState.sessionId)
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            className={`pointer-events-auto ms-auto mb-1 inline-flex h-6 shrink-0 items-center rounded-md border px-2 text-xs font-medium whitespace-nowrap frame-name-cramped:invisible ${
+              offline
+                ? 'cursor-not-allowed border-border bg-control text-muted-foreground opacity-50'
+                : 'cursor-pointer border-border-strong bg-panel text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring'
+            }`}
+          >
+            Try again
+          </button>
+        ) : board.interactive || playing ? (
           <FramePlay
             name={board.name}
             title={board.title}
@@ -604,7 +711,48 @@ export const Frame = memo(function Frame({
         height={fullPage ? fullHeight : board.height}
         playing={playing}
         aura={
-          notChanged ? (
+          isEditing ? (
+            <>
+              <div
+                aria-hidden="true"
+                className="agent-glow"
+                style={
+                  body && !fullPage
+                    ? {
+                        inset: 'auto',
+                        left: body.outer.x,
+                        top: body.outer.y,
+                        width: body.outer.width,
+                        height: body.outer.height,
+                        borderRadius: body.outer.radius,
+                      }
+                    : undefined
+                }
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute rounded-[14px]"
+                style={{
+                  inset: selected ? -4 : -2,
+                  border: '1.5px solid var(--agent)',
+                }}
+              />
+              <span
+                role="img"
+                aria-label={`${agentState.label} ${agentState.elapsed}`}
+                className="device-outline pointer-events-none absolute -top-[7px] -right-[7px] size-2.5 rounded-full border-2 border-canvas bg-agent"
+              />
+            </>
+          ) : agentRingStyle ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute rounded-[14px]"
+              style={{
+                inset: agentRingStyle.inset,
+                border: agentRingStyle.border,
+              }}
+            />
+          ) : notChanged ? (
             <div
               className="aura"
               style={
