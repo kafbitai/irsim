@@ -1,4 +1,4 @@
-import type { PromptScope } from '../lib/comments-types'
+import type { Comment, PromptScope } from '../lib/comments-types'
 import type { AskScope } from './page-requests'
 
 export type ComposerScope =
@@ -78,3 +78,51 @@ export const canGenerate = (input: {
   presets: number
   pending: boolean
 }): boolean => input.sessionId !== null && input.presets > 0 && !input.pending
+
+export const ALREADY_DELIVERED_MESSAGE =
+  'This prompt was already delivered to the agent and can no longer be edited or removed.'
+
+/** True for a prompt sent from the composer that has not been claimed or replied to yet. */
+export const isQueuedPrompt = (
+  comment: Pick<Comment, 'prompt' | 'status' | 'replies'>,
+): boolean =>
+  comment.prompt !== undefined && comment.status === 'queued' && comment.replies.length === 0
+
+/** Queued prompts waiting for delivery on `page`, oldest first so the next to send is on top. */
+export const queuedPromptsOf = (
+  comments: readonly Comment[],
+  page?: string,
+): Comment[] =>
+  comments
+    .filter((comment) => isQueuedPrompt(comment) && (page === undefined || comment.page === page))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+
+/** Recent sent prompts, newest first, deduplicated by trimmed body text. */
+export const recentPromptsOf = (
+  comments: readonly Comment[],
+  limit = 5,
+): Comment[] => {
+  const ordered = comments
+    .filter(
+      (comment) =>
+        comment.prompt !== undefined &&
+        comment.status !== 'draft' &&
+        !isQueuedPrompt(comment) &&
+        comment.body.trim() !== '',
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+  const seen = new Set<string>()
+  const picked: Comment[] = []
+  for (const comment of ordered) {
+    const key = comment.body.trim()
+    if (seen.has(key)) continue
+    seen.add(key)
+    picked.push(comment)
+    if (picked.length >= limit) break
+  }
+  return picked
+}
+
+/** True when a server error message reports that a queued prompt was already delivered. */
+export const isAlreadyDeliveredError = (message: string): boolean =>
+  message.toLowerCase().includes('already delivered')

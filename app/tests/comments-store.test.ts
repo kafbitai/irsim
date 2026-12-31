@@ -687,3 +687,63 @@ describe('release', () => {
     expect((await claim('s2')).count).toBe(0)
   })
 })
+
+describe('queued prompt edit and delete race', () => {
+  let dir: string
+  const saved = process.env.IRSIM_DATA_DIR
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'canvas-data-'))
+    process.env.IRSIM_DATA_DIR = dir
+  })
+  afterEach(() => {
+    if (saved === undefined) delete process.env.IRSIM_DATA_DIR
+    else process.env.IRSIM_DATA_DIR = saved
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('edits and deletes a queued prompt while its session is live', async () => {
+    await upsertSession({ id: 's1', label: 'app', cwd: '/work' })
+    const created = await createPrompt({
+      page: 'sales',
+      body: 'Original queued prompt',
+      sessionId: 's1',
+      prompt: { scope: 'page' },
+    })
+    if (typeof created === 'string') throw new Error(created)
+
+    const edited = await updateComment(created.id, { body: 'Updated queued prompt' })
+    expect(edited.ok).toBe(true)
+    if (edited.ok) expect(edited.value.body).toBe('Updated queued prompt')
+
+    const removed = await deleteComment(created.id)
+    expect(removed.ok).toBe(true)
+    expect(await listComments({ page: 'sales' })).toHaveLength(0)
+  })
+
+  it('refuses editing or deleting a prompt that was just claimed and leaves the delivered prompt intact', async () => {
+    await upsertSession({ id: 's1', label: 'app', cwd: '/work' })
+    const created = await createPrompt({
+      page: 'sales',
+      body: 'Original queued prompt',
+      sessionId: 's1',
+      prompt: { scope: 'page' },
+    })
+    if (typeof created === 'string') throw new Error(created)
+
+    const [claimed, editResult, deleteResult] = await Promise.all([
+      claim('s1'),
+      updateComment(created.id, { body: 'Late edit attempt' }),
+      deleteComment(created.id),
+    ])
+
+    expect(claimed.comments.map((one) => one.id)).toEqual([created.id])
+    expect(editResult).toEqual({ ok: false, reason: 'already_delivered' })
+    expect(deleteResult).toEqual({ ok: false, reason: 'already_delivered' })
+
+    const after = (await listComments({ page: 'sales' })).find((one) => one.id === created.id)
+    expect(after).toBeDefined()
+    expect(after?.status).toBe('delivered')
+    expect(after?.body).toBe('Original queued prompt')
+  })
+})

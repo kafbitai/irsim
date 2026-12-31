@@ -1,8 +1,9 @@
 'use client'
 
 import { OfflineNote } from './offline-note'
-import { ArrowUp, History } from 'lucide-react'
-import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
+import { ArrowUp, Check, Clock, History, Pencil, X } from 'lucide-react'
+import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from 'react'
+import type { Comment } from '../lib/comments-types'
 import { PRESETS } from '../lib/variant-presets'
 import { Button, Textarea, cn } from '../ui'
 import { ChevronDown, ImagePlus, MessageCircleQuestion, SlidersHorizontal } from '../ui/icons'
@@ -13,18 +14,23 @@ import { composerLimitText } from './comments/limit'
 import { usePastedImages } from './comments/use-pasted-images'
 import { useSession } from './comments/use-session'
 import {
+  ALREADY_DELIVERED_MESSAGE,
   COMPOSER_PLACEHOLDER,
   type ComposerScope,
+  type ScopeNames,
   askScope,
   canGenerate,
   canSend,
+  isAlreadyDeliveredError,
   NO_SESSION_HINT,
+  queuedPromptsOf,
+  recentPromptsOf,
   scopeNames,
 } from './composer-model'
 import { projectUrl } from './project'
 import { useServerDown } from './use-server-status'
 import { useKept, useKeptRestored } from './kept-drafts'
-import { ScopeChip } from './scope-names'
+import { ScopeChip, ScopeLabel } from './scope-names'
 import { sendAsk } from './page-requests'
 import { generateLabel, togglePreset } from './variants/variants-model'
 
@@ -153,12 +159,29 @@ function OptionsMenu({
   )
 }
 
+const formatAge = (iso: string): string => {
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000))
+  if (seconds < 60) return 'now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
+}
+
+const QUEUED_ROW_BTN =
+  'inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:min-w-11'
+
+const QUEUED_BADGE =
+  'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-agent-tint px-2 py-0.5 text-[11px] font-semibold leading-4 whitespace-nowrap text-agent'
+
 /**
- * The prompt box that talks to the agent session: the prompt, then what it is about, Attach,
- * Options and Send. `narrow` shows one name and icon buttons, and Send keeps its label while it
- * generates variants. When `sessionPicker` is given (on the Pages list), it uses the two-part layout
- * with the scope chip, Attach, "Sends to", and Send below the text field (and "Sends to" on its own
- * bottom row on narrow screens). `sessionNote` is off where a session row beside it says the same.
+ * The prompt box that talks to the agent session: queued prompts strip above, then the prompt,
+ * what it is about, Question mode, Recent prompts, Attach, Options and Send. `narrow` puts the
+ * scope chip on its own compact row above the icon action row so board names stay readable and
+ * touch targets stay 44px on coarse pointers. When `sessionPicker` is given (on the Pages list),
+ * it uses the two-part layout with the scope chip, Attach, "Sends to", and Send below the text
+ * field. `sessionNote` is off where a session row beside it says the same.
  */
 export const AgentComposer = memo(function AgentComposer({
   page,
@@ -168,6 +191,10 @@ export const AgentComposer = memo(function AgentComposer({
   sessionPicker,
   focusSignal = 0,
   optionsSignal = 0,
+  comments,
+  scopeOf,
+  onEditQueued,
+  onDeleteQueued,
   onSent,
   onClearScope,
 }: {
@@ -179,6 +206,14 @@ export const AgentComposer = memo(function AgentComposer({
   sessionPicker?: React.ReactNode
   focusSignal?: number
   optionsSignal?: number
+  /** Page comments used to show queued prompts and recent sent prompts. */
+  comments?: readonly Comment[]
+  /** Scope label helper for items inside the Recent prompts popover. */
+  scopeOf?: ((comment: Comment) => ScopeNames | undefined) | undefined
+  /** Edits a queued prompt before the agent claims it. */
+  onEditQueued?: ((id: string, body: string, images: string[]) => Promise<void>) | undefined
+  /** Removes a queued prompt before the agent claims it. */
+  onDeleteQueued?: ((id: string) => Promise<void>) | undefined
   onSent?: (threadId: string | null) => void
   onClearScope?: () => void
 }) {
@@ -194,8 +229,31 @@ export const AgentComposer = memo(function AgentComposer({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [editingQueuedId, setEditingQueuedId] = useState<string | null>(null)
+  const [busyQueuedId, setBusyQueuedId] = useState<string | null>(null)
+  const [replacedDraft, setReplacedDraft] = useState<string | null>(null)
+  const savedDraftRef = useRef<{ text: string; images: string[] }>({ text: '', images: [] })
   const [variants, setVariants] = useKept('prompt:variants', { on: false, chosen: [] as string[] })
   const { chosen } = variants
+
+  const queuedPrompts = useMemo(
+    () => (comments ? queuedPromptsOf(comments, page) : []),
+    [comments, page],
+  )
+  const recentPrompts = useMemo(
+    () => (comments ? recentPromptsOf(comments, 5) : []),
+    [comments],
+  )
+  const isEditingQueued = editingQueuedId !== null
+
+  // If the queued prompt being edited disappears (e.g. claimed while editing), notify and keep text.
+  useEffect(() => {
+    if (editingQueuedId === null) return
+    if (queuedPrompts.some((item) => item.id === editingQueuedId)) return
+    setEditingQueuedId(null)
+    setError(ALREADY_DELIVERED_MESSAGE)
+  }, [editingQueuedId, queuedPrompts])
 
   const field = useRef<HTMLTextAreaElement>(null)
   const focused = useRef(focusSignal)
@@ -214,17 +272,106 @@ export const AgentComposer = memo(function AgentComposer({
   const inlinePicker = Boolean(sessionPicker)
   const names = scopeNames(scope)
   const board = scope.kind === 'board' ? scope.name : null
-  const generating = variants.on && board !== null
+  const generating = !isEditingQueued && variants.on && board !== null
   const ready =
     !serverDown &&
-    (generating
-      ? canGenerate({ sessionId, presets: chosen.length, pending })
-      : canSend({ text, sessionId, uploading: pasted.uploading, pending }))
+    (isEditingQueued
+      ? text.trim() !== '' && pasted.uploading === 0 && !pending
+      : generating
+        ? canGenerate({ sessionId, presets: chosen.length, pending })
+        : canSend({ text, sessionId, uploading: pasted.uploading, pending }))
+
+  const startEditQueued = (item: Comment) => {
+    setError(null)
+    setReplacedDraft(null)
+    setHistoryOpen(false)
+    if (editingQueuedId === null) {
+      savedDraftRef.current = { text, images: [...pasted.images] }
+    }
+    setEditingQueuedId(item.id)
+    setText(item.body)
+    pasted.reset(item.images)
+    field.current?.focus()
+  }
+
+  const cancelEditQueued = () => {
+    setEditingQueuedId(null)
+    setText(savedDraftRef.current.text)
+    pasted.reset(savedDraftRef.current.images)
+    setError(null)
+    field.current?.focus()
+  }
+
+  const removeQueued = async (item: Comment) => {
+    if (!onDeleteQueued || serverDown || busyQueuedId !== null) return
+    setBusyQueuedId(item.id)
+    setError(null)
+    try {
+      await onDeleteQueued(item.id)
+      if (editingQueuedId === item.id) {
+        setEditingQueuedId(null)
+        setText(savedDraftRef.current.text)
+        pasted.reset(savedDraftRef.current.images)
+      }
+    } catch (failure) {
+      const msg = failure instanceof Error ? failure.message : String(failure)
+      setError(isAlreadyDeliveredError(msg) ? ALREADY_DELIVERED_MESSAGE : msg)
+    } finally {
+      setBusyQueuedId(null)
+    }
+  }
+
+  const chooseRecentPrompt = (item: Comment) => {
+    setHistoryOpen(false)
+    setError(null)
+    if (editingQueuedId !== null) {
+      setEditingQueuedId(null)
+    }
+    const previous = text
+    if (previous.trim() !== '' && previous.trim() !== item.body.trim()) {
+      setReplacedDraft(previous)
+    } else {
+      setReplacedDraft(null)
+    }
+    setText(item.body)
+    field.current?.focus()
+  }
+
+  const undoReplacedDraft = () => {
+    if (replacedDraft === null) return
+    setText(replacedDraft)
+    setReplacedDraft(null)
+    field.current?.focus()
+  }
 
   const submit = async () => {
-    if (!ready || sessionId === null) return
+    if (!ready) return
+    if (isEditingQueued && editingQueuedId !== null) {
+      if (!onEditQueued) return
+      setPending(true)
+      setError(null)
+      try {
+        await onEditQueued(editingQueuedId, text.trim(), pasted.images)
+        setEditingQueuedId(null)
+        setText(savedDraftRef.current.text)
+        pasted.reset(savedDraftRef.current.images)
+      } catch (failure) {
+        const msg = failure instanceof Error ? failure.message : String(failure)
+        if (isAlreadyDeliveredError(msg)) {
+          setEditingQueuedId(null)
+          setError(ALREADY_DELIVERED_MESSAGE)
+        } else {
+          setError(msg)
+        }
+      } finally {
+        setPending(false)
+      }
+      return
+    }
+    if (sessionId === null) return
     setPending(true)
     setError(null)
+    setReplacedDraft(null)
     try {
       let threadId: string | null = null
       if (generating && board !== null) {
@@ -308,9 +455,9 @@ export const AgentComposer = memo(function AgentComposer({
         iconOnly={narrow}
       />
     ) : null
-  const sendLabel = generating ? generateLabel(chosen.length) : 'Send'
+  const sendLabel = isEditingQueued ? 'Save' : generating ? generateLabel(chosen.length) : 'Send'
   const noSession = loaded && sessionId === null
-  const sendWord = !narrow || generating
+  const sendWord = !narrow || generating || isEditingQueued
   const removeContext =
     onClearScope && names.kind !== 'page'
       ? () => {
@@ -387,6 +534,70 @@ export const AgentComposer = memo(function AgentComposer({
     </div>
   )
   const modeSwitch = narrow ? compactModeButton() : segmentedModeSwitch()
+  const historyButton =
+    recentPrompts.length > 0 && !inlinePicker ? (
+      <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={historyOpen}
+            aria-label="Recent prompts"
+            title="Recent prompts"
+            disabled={isEditingQueued}
+            className={cn(
+              QUIET_BUTTON,
+              'disabled:cursor-not-allowed disabled:opacity-50',
+              historyOpen && 'bg-accent text-foreground',
+            )}
+          >
+            <History size={16} aria-hidden="true" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          dir="ltr"
+          lang="en"
+          side="top"
+          align="start"
+          sideOffset={10}
+          collisionPadding={12}
+          role="menu"
+          aria-label="Recent prompts"
+          className="flex w-72 max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[10px] border border-border bg-popover p-0 text-popover-foreground shadow-lg"
+        >
+          <div className="flex items-center justify-between gap-2 px-2.5 py-2">
+            <span className="text-xs font-semibold text-foreground">Recent prompts</span>
+            {narrow ? null : (
+              <span className="text-[11px] text-muted-foreground">Click to edit and resend</span>
+            )}
+          </div>
+          <div className="flex max-h-60 flex-col overflow-y-auto">
+            {recentPrompts.map((item) => {
+              const itemScope = scopeOf?.(item)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => chooseRecentPrompt(item)}
+                  className="flex min-h-11 w-full cursor-pointer flex-col items-stretch justify-center gap-0.5 border-0 border-t border-border bg-transparent px-2.5 py-1.5 text-start text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1 font-medium">
+                      {itemScope ? <ScopeLabel scope={itemScope} max={1} /> : <span>Prompt</span>}
+                    </span>
+                    <span className="shrink-0 tabular-nums">{formatAge(item.createdAt)}</span>
+                  </span>
+                  <span dir="auto" className="truncate text-[13px] leading-[18px] text-foreground">
+                    {item.body}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+    ) : null
   const attach = (
     <>
       {fileInput}
@@ -419,7 +630,11 @@ export const AgentComposer = memo(function AgentComposer({
       )}
     >
       {sendWord || inlinePicker ? <span>{sendLabel}</span> : null}
-      <ArrowUp size={16} aria-hidden="true" className="size-4" />
+      {isEditingQueued ? (
+        <Check size={16} aria-hidden="true" className="size-4" />
+      ) : (
+        <ArrowUp size={16} aria-hidden="true" className="size-4" />
+      )}
     </Button>
   )
   const strip = (
@@ -433,7 +648,7 @@ export const AgentComposer = memo(function AgentComposer({
   const hasStrip = pasted.images.length > 0 || pasted.uploading > 0 || Boolean(pasted.message)
 
   const restoredRow =
-    restored && text.trim() !== '' ? (
+    restored && text.trim() !== '' && !isEditingQueued && replacedDraft === null ? (
       <div className="flex items-center justify-between gap-2 px-3 pt-2 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <History size={12} aria-hidden="true" />
@@ -445,19 +660,156 @@ export const AgentComposer = memo(function AgentComposer({
             setText('')
             clearRestored()
           }}
-          className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+          className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:px-2"
         >
           Clear
         </button>
       </div>
     ) : null
 
+  const replacedRow =
+    replacedDraft !== null && !isEditingQueued ? (
+      <div
+        role="status"
+        className="flex items-center justify-between gap-2 border-b border-border bg-secondary px-3 py-1 text-[11px] text-muted-foreground first:rounded-t-[11px]"
+      >
+        <span>Replaced your draft.</span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={undoReplacedDraft}
+            className="cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-[11px] font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11 pointer-coarse:px-2.5"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss undo notice"
+            onClick={() => setReplacedDraft(null)}
+            className="inline-flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    ) : null
+
+  const editingHeader = isEditingQueued ? (
+    <div className="flex items-center justify-between gap-2 rounded-t-[11px] border-b border-border bg-agent-tint ps-3 pe-1.5 py-1">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-agent">
+        <Pencil size={12} aria-hidden="true" />
+        Editing queued prompt
+      </span>
+      <button
+        type="button"
+        onClick={cancelEditQueued}
+        className="inline-flex h-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-2 text-xs font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11 pointer-coarse:px-3"
+      >
+        Cancel
+      </button>
+    </div>
+  ) : null
+
+  const queuedActions = (item: Comment) => (
+    <div className="flex shrink-0 items-center gap-0.5">
+      {onEditQueued ? (
+        <button
+          type="button"
+          aria-label="Edit queued prompt"
+          title="Edit queued prompt"
+          disabled={serverDown || busyQueuedId !== null}
+          onClick={() => startEditQueued(item)}
+          className={QUEUED_ROW_BTN}
+        >
+          <Pencil size={14} aria-hidden="true" />
+          {narrow ? null : <span>Edit</span>}
+        </button>
+      ) : null}
+      {onDeleteQueued ? (
+        <button
+          type="button"
+          aria-label="Remove queued prompt"
+          title="Remove queued prompt"
+          disabled={serverDown || busyQueuedId !== null}
+          onClick={() => void removeQueued(item)}
+          className={QUEUED_ROW_BTN}
+        >
+          <X size={14} aria-hidden="true" />
+          {narrow ? null : <span>Remove</span>}
+        </button>
+      ) : null}
+    </div>
+  )
+
+  const queuedStrip =
+    !inlinePicker && queuedPrompts.length > 0 && !isEditingQueued ? (
+      <div
+        role="region"
+        aria-label="Queued prompts"
+        className="flex flex-col overflow-hidden rounded-[10px] border border-border bg-panel"
+      >
+        {queuedPrompts.length === 1 ? (
+          <div className="flex items-center gap-2 py-1 ps-2.5 pe-1">
+            <span className={QUEUED_BADGE}>
+              <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
+              1 Queued
+            </span>
+            <span
+              dir="auto"
+              title={queuedPrompts[0]!.body}
+              className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-foreground"
+            >
+              {queuedPrompts[0]!.body}
+            </span>
+            {queuedActions(queuedPrompts[0]!)}
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-2 bg-secondary px-2.5 py-1.5">
+              <span className={QUEUED_BADGE}>
+                <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
+                {queuedPrompts.length} Queued
+              </span>
+              {narrow ? null : (
+                <span className="text-[11px] text-muted-foreground">
+                  Sends when the agent is free
+                </span>
+              )}
+            </div>
+            <div className="flex max-h-[114px] flex-col overflow-y-auto pointer-coarse:max-h-[160px]">
+              {queuedPrompts.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-1.5 border-t border-border py-1 ps-2.5 pe-1"
+                >
+                  <span
+                    dir="auto"
+                    title={item.body}
+                    className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-foreground"
+                  >
+                    {item.body}
+                  </span>
+                  {queuedActions(item)}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    ) : null
+
   return (
     <div dir="ltr" lang="en" className="flex flex-col gap-1.5">
+      {queuedStrip}
       <section
         aria-label="Ask the agent"
-        className="flex flex-col rounded-xl border border-border-strong bg-background focus-within:border-ring"
+        className={cn(
+          'flex flex-col rounded-xl border bg-background',
+          isEditingQueued ? 'border-agent' : 'border-border-strong focus-within:border-ring',
+        )}
       >
+        {editingHeader}
+        {replacedRow}
         {restoredRow}
         {inlinePicker ? (
           <>
@@ -478,6 +830,25 @@ export const AgentComposer = memo(function AgentComposer({
               {send}
             </div>
           </>
+        ) : narrow ? (
+          <>
+            {textarea}
+            {hasStrip ? <div className="flex flex-col gap-1.5 px-3 pt-1.5 pb-2">{strip}</div> : null}
+            <div
+              role="group"
+              aria-label={`Ask about ${names.names.join(', ')}`}
+              className="flex min-w-0 items-center gap-1.5 px-2 pb-1.5"
+            >
+              <ScopeChip scope={names} max={1} large onRemove={removeContext} />
+            </div>
+            <div className="flex items-center gap-1.5 px-1.5 pb-1.5">
+              {modeSwitch}
+              {historyButton}
+              {attach}
+              {options}
+              {send}
+            </div>
+          </>
         ) : (
           <>
             {textarea}
@@ -488,9 +859,10 @@ export const AgentComposer = memo(function AgentComposer({
                 aria-label={`Ask about ${names.names.join(', ')}`}
                 className="flex min-w-24 flex-[1_1_6rem] items-center gap-1.5"
               >
-                <ScopeChip scope={names} max={narrow ? 1 : 2} large fill={narrow} onRemove={removeContext} />
+                <ScopeChip scope={names} max={2} large onRemove={removeContext} />
               </div>
               {modeSwitch}
+              {historyButton}
               {attach}
               {options}
               {send}

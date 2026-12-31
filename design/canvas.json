@@ -2932,6 +2932,60 @@
           "section": "agent-composer"
         },
         {
+          "name": "CanvasComposerQueued",
+          "title": "Canvas composer: queued prompt",
+          "x": 24250,
+          "y": 15159,
+          "width": 640,
+          "height": 360,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerQueuedDark",
+          "title": "Canvas composer: queued prompt, dark",
+          "x": 24734,
+          "y": 14079,
+          "width": 640,
+          "height": 360,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerQueuedPhone",
+          "title": "Canvas composer: queued prompt, phone",
+          "x": 24852,
+          "y": 13579,
+          "width": 390,
+          "height": 320,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerQueuedMultiple",
+          "title": "Canvas composer: multiple queued prompts",
+          "x": 24970,
+          "y": 15159,
+          "width": 288,
+          "height": 380,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerHistory",
+          "title": "Canvas composer: recent prompts",
+          "x": 23310,
+          "y": 15479,
+          "width": 640,
+          "height": 380,
+          "section": "agent-composer"
+        },
+        {
+          "name": "CanvasComposerHistoryPhone",
+          "title": "Canvas composer: recent prompts, phone",
+          "x": 22574,
+          "y": 15499,
+          "width": 390,
+          "height": 380,
+          "section": "agent-composer"
+        },
+        {
           "name": "CanvasQuestionCard",
           "title": "Question card",
           "x": -3074,

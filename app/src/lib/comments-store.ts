@@ -412,7 +412,10 @@ export const createPrompt = (
     return thread
   })
 
-export type Refusal = 'not_draft' | 'is_draft' | 'no_session'
+export type Refusal = 'not_draft' | 'is_draft' | 'no_session' | 'already_delivered'
+
+const isQueuedPrompt = (comment: Comment): boolean =>
+  comment.prompt !== undefined && comment.status === 'queued' && comment.replies.length === 0
 
 export type Change<T> = { ok: true; value: T } | { ok: false; reason: 'not_found' | Refusal }
 
@@ -466,7 +469,9 @@ export const updateComment = async (
   let dropped: string[] = []
   const result = await mutateOne(id, async (comment) => {
     const editing = patch.body !== undefined || patch.images !== undefined
-    if (editing && comment.status !== 'draft') return 'not_draft'
+    if (editing && comment.status !== 'draft' && !isQueuedPrompt(comment)) {
+      return comment.prompt !== undefined ? 'already_delivered' : 'not_draft'
+    }
     // A draft gets its session when it is sent; only a sent comment can move to another session.
     if (patch.sessionId !== undefined && comment.status === 'draft') return 'is_draft'
     const images = patch.images ?? comment.images
@@ -576,18 +581,18 @@ export const addReply = async (
   })
 }
 
-/** Deletes a draft, or a prompt that no agent received and whose session has ended. */
-export const deleteComment = (id: string, now = Date.now()): Promise<Change<string>> =>
+/** Deletes a draft, or a queued prompt that no agent has received yet. */
+export const deleteComment = (id: string): Promise<Change<string>> =>
   enqueue(async () => {
     const all = await readComments()
     const current = all.find((comment) => comment.id === id)
     if (!current) return { ok: false, reason: 'not_found' }
-    const unsent =
-      current.prompt !== undefined &&
-      current.status === 'queued' &&
-      current.replies.length === 0 &&
-      !(await isSessionLive(current.sessionId ?? '', now))
-    if (current.status !== 'draft' && !unsent) return { ok: false, reason: 'not_draft' }
+    if (current.status !== 'draft' && !isQueuedPrompt(current)) {
+      return {
+        ok: false,
+        reason: current.prompt !== undefined ? 'already_delivered' : 'not_draft',
+      }
+    }
     await writeList(
       'comments.json',
       all.filter((comment) => comment.id !== id),
