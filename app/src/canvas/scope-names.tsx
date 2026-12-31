@@ -1,4 +1,5 @@
-import { BoxSelect, File, RectangleHorizontal } from '../ui/icons'
+import { cn } from '../ui'
+import { BoxSelect, File, RectangleHorizontal, X } from '../ui/icons'
 import type { ScopeNames } from './composer-model'
 
 const ICON = { page: File, section: BoxSelect, board: RectangleHorizontal } as const
@@ -25,15 +26,43 @@ export function ScopeLabel({ scope, max }: { scope: ScopeNames; max: number }) {
   )
 }
 
-export function ScopeChip({ scope }: { scope: ScopeNames }) {
-  const rest = scope.names.length - 2
+export function ScopeChip({
+  scope,
+  max = 2,
+  large = false,
+  fill = false,
+  onRemove,
+}: {
+  scope: ScopeNames
+  max?: number
+  large?: boolean
+  fill?: boolean
+  onRemove?: (() => void) | undefined
+}) {
+  const rest = scope.names.length - max
   return (
     <>
       <span
         title={scope.names.join(', ')}
-        className="inline-flex h-5.5 min-w-0 items-center gap-1 rounded-md border border-border-strong bg-card ps-1.5 pe-2 text-xs font-medium text-foreground"
+        className={cn(
+          'inline-flex min-w-0 items-center gap-1 rounded-md border border-border-strong bg-card ps-1.5 pe-2 text-xs font-medium text-foreground',
+          large ? 'h-7 ps-2 pointer-coarse:h-11' : 'h-5.5',
+          fill && 'flex-1',
+          onRemove && 'pe-0.5',
+        )}
       >
-        <ScopeLabel scope={scope} max={2} />
+        <ScopeLabel scope={scope} max={max} />
+        {onRemove ? (
+          <button
+            type="button"
+            aria-label="Remove context"
+            title="Ask about the page instead"
+            onClick={onRemove}
+            className="ms-auto inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-8"
+          >
+            <X aria-hidden="true" className="size-3" />
+          </button>
+        ) : null}
       </span>
       {rest > 0 ? <span className="shrink-0 text-xs font-medium text-foreground">+{rest}</span> : null}
     </>

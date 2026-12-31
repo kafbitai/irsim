@@ -48,6 +48,7 @@ export {
   Scan,
   Search as SearchIcon,
   Send,
+  SlidersHorizontal,
   Smartphone,
   SmilePlus,
   Sparkles,
