@@ -16,8 +16,8 @@ export function useEditing() {
   const [updatedBoards, setUpdatedBoards] = useState<ReadonlySet<string>>(() => new Set())
   const [now, setNow] = useState(() => Date.now())
 
-  const refetch = useCallback(() => {
-    fetch(localUrl('/editing'), { cache: 'no-store' })
+  const load = useCallback((signal?: AbortSignal) => {
+    fetch(localUrl('/editing'), { cache: 'no-store', ...(signal ? { signal } : {}) })
       .then(async (response) => {
         if (!response.ok) return
         const data = (await response.json()) as { boards?: EditingSnapshot }
@@ -29,22 +29,17 @@ export function useEditing() {
       .catch(() => undefined)
   }, [])
 
+  const refetch = useCallback(() => load(), [load])
+
   useMountEffect(() => {
     const controller = new AbortController()
-    fetch(localUrl('/editing'), { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return
-        const data = (await response.json()) as { boards?: EditingSnapshot }
-        if (data.boards && typeof data.boards === 'object') {
-          setEditing(data.boards)
-          setNow(Date.now())
-        }
-      })
-      .catch(() => undefined)
+    load(controller.signal)
     return () => controller.abort()
   })
 
-  const hasActiveEdits = Object.values(editing).some((entries) => entries.length > 0)
+  const hasActiveEdits = Object.values(editing).some((entries) =>
+    entries.some((entry) => entry.expiresAt > now),
+  )
 
   // Tick every second only while at least one board is actively being edited.
   useEffect(() => {

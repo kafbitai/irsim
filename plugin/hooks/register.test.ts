@@ -940,4 +940,62 @@ test('reports editing start on board write and clears on turn.complete', async (
     { state: 'start', boards: ['Leads'] },
     { state: 'end' },
   ])
+  await $.tool.call({ tool: 'Read', file_path: '/work/design/Leads.html' })
+  expect(editingCalls()).toHaveLength(2)
+})
+
+test('throttles editing heartbeat and stops on StopFailure and session.end', async ($, on) => {
+  const w = world(on)
+  on('tool.call', () => ({ result: 'ok' }))
+  on('classic.StopFailure', () => ({}))
+  on('session.end', (_, e) => e)
+  await $.session.start({ cwd: '/work/design-app', surface: 'terminal', isInteractive: true })
+  const editingCalls = () =>
+    w.calls
+      .filter((call) => call.path === `/api/sessions/${SESSION}/editing`)
+      .map((call) => call.body)
+
+  await writeDesign($, '/work/design/Leads.html')
+  // Immediate follow-up tool call is throttled by the 15s window.
+  await $.tool.call({ tool: 'Read', file_path: '/work/design/Leads.html' })
+  expect(editingCalls()).toEqual([{ state: 'start', boards: ['Leads'] }])
+
+  // Subagent StopFailure does not clear the main session editing state.
+  await $.classic.StopFailure({ ...stopFailure('overloaded', 'busy'), agent_id: 'sub-1' } as never)
+  expect(editingCalls()).toHaveLength(1)
+
+  await $.classic.StopFailure(stopFailure('overloaded', 'busy'))
+  expect(editingCalls()).toEqual([
+    { state: 'start', boards: ['Leads'] },
+    { state: 'end' },
+  ])
+
+  await $.tool.call({ tool: 'Read', file_path: '/work/design/Leads.html' })
+  expect(editingCalls()).toHaveLength(2)
+
+  await writeDesign($, '/work/design/Leads.html')
+  await $.session.end({ sessionId: SESSION, reason: 'other' } as never)
+  expect(editingCalls().at(-1)).toEqual({ state: 'end' })
+
+  await $.tool.call({ tool: 'Read', file_path: '/work/design/Leads.html' })
+  expect(editingCalls()).toHaveLength(4)
+})
+
+test('Write and Edit succeed immediately when the irsim server is down', async ($, on) => {
+  on('session.start', (_, e) => e)
+  on('command.register', () => ({ value: undefined }))
+  on('tool.register', () => ({ value: undefined }))
+  on('session.id', () => ({ value: SESSION }))
+  on('session.cwd', () => ({ value: '/work/design-app' }))
+  on('store.get', () => ({ value: undefined }))
+  on('fs.exists', (_, e) => ({ value: e.path === '/work/.irsim.json' }))
+  on('fs.read', () => ({ value: '{"designDir":"design"}' }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '3232\n', stderr: '', isStdoutTruncated: false } }))
+  on('tool.call', () => ({ result: 'ok' }))
+  on('http.fetch', () => {
+    throw new Error('ECONNREFUSED')
+  })
+  await $.session.start({ cwd: '/work/design-app', surface: 'terminal', isInteractive: true })
+  const res = await writeDesign($, '/work/design/Leads.html')
+  expect(res).toEqual({ result: 'ok' })
 })

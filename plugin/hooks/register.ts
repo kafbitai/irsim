@@ -206,8 +206,10 @@ export const register: Register = (on) => {
 
   on('classic.StopFailure', async ($, e, next) => {
     await reportFailure($, e)
-    const sessionId = await $.session.id().catch(() => null)
-    if (sessionId) clearEditing($, sessionId)
+    if (e.agent_id === undefined) {
+      const sessionId = await $.session.id().catch(() => null)
+      if (sessionId) clearEditing($, sessionId)
+    }
     return next(e)
   })
 
