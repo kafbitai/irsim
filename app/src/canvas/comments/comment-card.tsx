@@ -465,7 +465,7 @@ export function CommentCard({
               }
               else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void sendReply()
             }}
-            className="min-h-12 text-sm focus-visible:ring-0 pointer-coarse:text-base"
+            className="min-h-12 text-sm focus-visible:ring-0 max-[430px]:text-base pointer-coarse:text-base"
           />
           <ImageStrip
             images={replyPasted.images}

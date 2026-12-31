@@ -315,7 +315,7 @@ export const AgentComposer = memo(function AgentComposer({
       disabled={!ready}
       pending={pending}
       onClick={() => void submit()}
-      className="h-8 shrink-0 gap-1.5 rounded-lg ps-3 pe-2.5 text-[13px] font-medium pointer-coarse:h-11"
+      className="h-8 shrink-0 gap-1.5 rounded-sm ps-3 pe-2.5 text-[13px] font-medium pointer-coarse:h-11"
     >
       <span>{sendLabel}</span>
       <ArrowUp size={16} aria-hidden="true" className="size-4" />
