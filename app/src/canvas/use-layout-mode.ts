@@ -53,9 +53,14 @@ export function openNarrowRightDrawer(
   }
 }
 
-export function isMinimapVisible(mode: LayoutMode, minimap: boolean): boolean {
-  return mode !== 'phone' && minimap
-}
+export const isMinimapVisible = (mode: LayoutMode, minimap: boolean): boolean =>
+  mode !== 'phone' && minimap
+
+export type ToolPlacement = 'top-bar' | 'bottom-bar'
+
+/** Single place that chooses whether the canvas tools live in the top bar or the bottom bar. */
+export const toolPlacementFor = (mode: LayoutMode): ToolPlacement =>
+  mode === 'phone' ? 'bottom-bar' : 'top-bar'
 
 export function hasOpenNarrowDrawer(state: NarrowDrawerState): boolean {
   return state.sidebarShown || state.rightOpen

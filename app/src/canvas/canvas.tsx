@@ -37,15 +37,31 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 /** `/p/<pageId>` is that page's canvas; `?play=canvas|full` plays `?board=`. */
-export function PageRoute({ pageId }: { pageId: string }) {
+export function PageRoute({
+  pageId,
+  projectName,
+  branchName,
+}: {
+  pageId: string
+  projectName?: string | undefined
+  branchName?: string | undefined
+}) {
   return (
     <Shell>
-      <PageData key={pageId} pageId={pageId} />
+      <PageData key={pageId} pageId={pageId} projectName={projectName} branchName={branchName} />
     </Shell>
   )
 }
 
-function PageData({ pageId }: { pageId: string }) {
+function PageData({
+  pageId,
+  projectName,
+  branchName,
+}: {
+  pageId: string
+  projectName?: string | undefined
+  branchName?: string | undefined
+}) {
   const params = useSearchParams()
   const board = params.get('board')
   const play = params.get('play')
@@ -79,6 +95,8 @@ function PageData({ pageId }: { pageId: string }) {
           pages={pages.status === 'ready' ? pages.data : []}
           focus={board}
           play={play === 'full' || play === 'canvas' ? play : null}
+          projectName={projectName}
+          branchName={branchName}
         />
       </KeepDrafts>
     )
