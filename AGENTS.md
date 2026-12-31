@@ -15,6 +15,10 @@ Its source is `bin/lib/preview/`, not `app/src/canvas/`, and the rules for board
 The page `devices` (`/p/devices`) holds the `CanvasDevice*` boards, a proposal for device sizes and mockups on the canvas.
 It has no app code yet, so those boards have no row in the table below.
 The page `clusters` (`/p/clusters`) holds the `CanvasClusters*` boards, the names of clusters on the canvas after an arrange.
+The page `redesign` (`/p/redesign`) holds the `CanvasNext*` boards, a proposal for the tokens, the editor layout and the state of a frame while an agent works.
+It has no app code yet, so those boards have no row in the table below.
+The boards of the app stay as they are until the app code changes.
+The proposed font is in `design/shared/`, with its licence.
 
 List the boards of a folder with its prefix, for example `ls design/CanvasChange*`.
 To find the boards of one file, search for its path below `app/src/`, for example `rg -l 'canvas/minimap.tsx' design`.

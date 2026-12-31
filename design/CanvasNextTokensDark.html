@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Next: tokens, dark</title>
+<!-- Proposal, no app code yet. A fixed state of CanvasNextTokens. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet><style>body{margin:0}</style></helmet>
+<div dir="ltr" lang="en" style="width:100%;height:100vh;overflow:hidden">
+<import name="CanvasNextTokens" theme="{{theme}}" hint-size="1100px,660px"></import>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"$preview":{"width":1100,"height":660}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { theme: this.props.theme === 'dark' ? 'dark' : 'light' }
+  }
+}
+</script>
+</body>
+</html>

@@ -5944,6 +5944,126 @@
           "section": "devices-convert"
         }
       ]
+    },
+    {
+      "id": "redesign",
+      "title": "Canvas redesign",
+      "icon": "sparkles",
+      "sections": [
+        {
+          "id": "redesign-tokens",
+          "title": "1. Tokens, buttons, type"
+        },
+        {
+          "id": "redesign-editor",
+          "title": "2. Editor layout"
+        },
+        {
+          "id": "redesign-agent",
+          "title": "3. Agent at work"
+        }
+      ],
+      "boards": [
+        {
+          "name": "CanvasNextTokens",
+          "title": "Tokens",
+          "x": 0,
+          "y": 0,
+          "width": 1100,
+          "height": 660,
+          "section": "redesign-tokens"
+        },
+        {
+          "name": "CanvasNextTokensDark",
+          "title": "Tokens, dark",
+          "x": 1160,
+          "y": 0,
+          "width": 1100,
+          "height": 660,
+          "section": "redesign-tokens"
+        },
+        {
+          "name": "CanvasNextApp",
+          "title": "Desktop",
+          "x": 0,
+          "y": 900,
+          "width": 1440,
+          "height": 900,
+          "section": "redesign-editor"
+        },
+        {
+          "name": "CanvasNextAppDark",
+          "title": "Desktop, dark",
+          "x": 1500,
+          "y": 900,
+          "width": 1440,
+          "height": 900,
+          "section": "redesign-editor"
+        },
+        {
+          "name": "CanvasNextAppPhone",
+          "title": "Phone",
+          "x": 0,
+          "y": 1860,
+          "width": 390,
+          "height": 844,
+          "section": "redesign-editor"
+        },
+        {
+          "name": "CanvasNextAppPhoneDark",
+          "title": "Phone, dark",
+          "x": 450,
+          "y": 1860,
+          "width": 390,
+          "height": 844,
+          "section": "redesign-editor"
+        },
+        {
+          "name": "CanvasNextAppPhoneAgent",
+          "title": "Phone, agent sheet",
+          "x": 900,
+          "y": 1860,
+          "width": 390,
+          "height": 844,
+          "section": "redesign-editor"
+        },
+        {
+          "name": "CanvasNextAppPhoneAgentDark",
+          "title": "Phone, agent sheet, dark",
+          "x": 1350,
+          "y": 1860,
+          "width": 390,
+          "height": 844,
+          "section": "redesign-editor"
+        },
+        {
+          "name": "CanvasNextFrameStates",
+          "title": "Agent states",
+          "x": 0,
+          "y": 2860,
+          "width": 1536,
+          "height": 680,
+          "section": "redesign-agent"
+        },
+        {
+          "name": "CanvasNextFrameStatesDark",
+          "title": "Agent states, dark",
+          "x": 1600,
+          "y": 2860,
+          "width": 1536,
+          "height": 680,
+          "section": "redesign-agent"
+        },
+        {
+          "name": "CanvasNextFrame",
+          "title": "One frame",
+          "x": 0,
+          "y": 3600,
+          "width": 360,
+          "height": 240,
+          "section": "redesign-agent"
+        }
+      ]
     }
   ],
   "overrides": {

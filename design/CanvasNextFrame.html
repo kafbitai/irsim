@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Next: frame and agent state</title>
+<!-- Proposal, no app code yet. Replaces canvas/frame.tsx name bar and the .aura ring of app/globals.css. Prop state: idle, queued (comment not delivered yet), sent (a delivered comment or prompt names the board), working (needs a new report from the write hook of the agent), updated (the board file changed), stopped (usage limit), selected (selected and working), far (zoomed out under 25%). Prop screen: the sample screen. Props width, height. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
+body{margin:0}
+.nx-root{--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--accent:#f4f4f2;--border:#e4e4e0;--input:#8a8f98;--ring:#14161a;--primary:#14161a;--highlight:#f2a33a;--surface:#fafaf8;--shell:#efefed;--agent:#5a34f4;--muted-foreground:#5a606b;--primary-foreground:#ffffff;--border-strong:#d6d7d2;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent-tint:#eeebfe;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info-foreground:#1e4e8c;--play-solid:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--nx-font:'Geist', system-ui, sans-serif;font-family:var(--nx-font);color:var(--foreground);font-size:13px;line-height:20px}
+.nx-root.dark{--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--popover:#1b1b1d;--secondary:#222224;--muted:#222224;--accent:#222224;--border:#2a2a2c;--input:#6b6c71;--ring:#ededeb;--primary:#ededeb;--highlight:#f2a33a;--surface:#161616;--shell:#161616;--agent:#a594ff;--muted-foreground:#a1a1a6;--primary-foreground:#14161a;--border-strong:#3a3a3d;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent-tint:#211d36;--warning:#3b2a14;--warning-foreground:#f3b66f;--info-foreground:#93bcf0;--play-solid:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2}
+.nx-root.sys{--nx-font:system-ui, sans-serif}
+.nx-root button{font-family:var(--nx-font)}
+@keyframes nx-breathe{0%,100%{opacity:.55}50%{opacity:1}}
+.nx-glow{position:absolute;inset:0;border-radius:12px;box-shadow:0 0 22px 3px color-mix(in srgb,var(--agent) 34%,transparent);animation:nx-breathe 2.8s ease-in-out infinite;pointer-events:none}
+.nx-root.dark .nx-glow{box-shadow:0 0 28px 4px color-mix(in srgb,var(--agent) 45%,transparent)}
+@media (prefers-reduced-motion:reduce){.nx-glow{animation:none;opacity:.8}}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="nx-root {{root}}" style="box-sizing:border-box;position:relative;width:{{w}}px;height:{{boxH}}px;padding:0;">
+<sc-if value="{{named}}" hint-placeholder-val="{{true}}">
+<div style="position:absolute;left:16px;top:8px;z-index:1;width:{{fw}}px;display:flex;align-items:center;gap:8px;box-sizing:border-box;height:28px;padding:0 {{barPad}}px;border-radius:8px;background:{{barBg}};white-space:nowrap">
+<sc-if value="{{mark}}" hint-placeholder-val="{{false}}"><import name="CanvasAgentMark" agent="claude-code" size="24" theme="{{theme}}" hint-size="24px,24px"></import></sc-if>
+<span style="font-weight:550;flex-shrink:0">{{title}}</span>
+<span role="status" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-variant-numeric:tabular-nums;color:{{noteColor}}">{{note}}</span>
+<sc-if value="{{action}}" hint-placeholder-val="{{false}}"><button type="button" style="height:24px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--panel);color:var(--foreground);font-size:12px;font-weight:550;cursor:pointer">{{actionLabel}}</button></sc-if>
+<sc-if value="{{play}}" hint-placeholder-val="{{true}}"><span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:550;color:var(--info-foreground)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><polygon points="6 3 20 12 6 21 6 3"/></svg>Play</span></sc-if>
+</div>
+</sc-if>
+<div style="position:absolute;left:16px;top:{{top}}px;width:{{fw}}px;height:{{fh}}px">
+<sc-if value="{{glow}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" class="nx-glow"></div></sc-if>
+<div style="position:absolute;inset:0;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px color-mix(in srgb,var(--mock-ink) 14%,transparent)"><sc-if value="{{checkout}}" hint-placeholder-val="{{true}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:14px"><span>Checkout</span><span>$48.00</span></div><div style="height:13%;width:100%;flex-shrink:0;border-radius:6px;background:var(--mock-bg)"></div><div style="display:flex;gap:4%;height:13%;flex-shrink:0"><div style="flex:1;border-radius:6px;background:var(--mock-bg)"></div><div style="flex:1;border-radius:6px;background:var(--mock-bg)"></div></div><div style="height:8px;width:62%;flex-shrink:0;border-radius:4px;background:var(--mock-line)"></div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Pay now</div></div></sc-if><sc-if value="{{cart}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:14px"><span>Your cart</span><span>2 items</span></div><div style="display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px"><span style="width:36px;height:36px;border-radius:8px;background:var(--mock-bg);border:1px solid var(--mock-line)"></span><span style="flex:1">Canvas tote</span><span style="font-weight:600">$30.00</span></div><div style="display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px"><span style="width:36px;height:36px;border-radius:8px;background:var(--mock-bg);border:1px solid var(--mock-line)"></span><span style="flex:1">Notebook</span><span style="font-weight:600">$18.00</span></div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Go to checkout</div></div></sc-if><sc-if value="{{confirmed}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="align-self:center;width:48px;height:48px;flex-shrink:0;border-radius:50%;background:var(--mock-bg);display:flex;align-items:center;justify-content:center;font-size:22px">&#10003;</div><div style="text-align:center;font-weight:600;font-size:15px">Thank you</div><div style="text-align:center;font-size:12px">Your order is on the way.</div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Track order</div></div></sc-if><sc-if value="{{error}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:14px"><span>Payment failed</span><span></span></div><div style="font-size:12px">The card was declined. Try another card.</div><div style="height:18%;width:100%;flex-shrink:0;border-radius:6px;background:var(--mock-bg)"></div><div style="height:8px;width:45%;flex-shrink:0;border-radius:4px;background:var(--mock-line)"></div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Try another card</div></div></sc-if></div>
+<div aria-hidden="true" style="position:absolute;inset:{{ringInset}}px;border-radius:14px;border:{{ring}};pointer-events:none"></div>
+<sc-if value="{{selected}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position:absolute;inset:0;border-radius:12px;border:2px solid var(--ring);pointer-events:none"></div></sc-if>
+<sc-if value="{{dot}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Claude Code is editing" style="position:absolute;right:-7px;top:-7px;width:10px;height:10px;border-radius:50%;background:var(--agent);border:2px solid var(--canvas)"></span></sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"font":{"editor":"enum","default":"geist","options":["geist","system"]},"state":{"editor":"enum","default":"working","options":["idle","queued","sent","working","updated","stopped","selected","far"]},"screen":{"editor":"enum","default":"checkout","options":["checkout","cart","confirmed","error"]},"width":{"editor":"number","default":360},"height":{"editor":"number","default":240},"$preview":{"width":360,"height":240}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const theme = this.props.theme === 'dark' ? 'dark' : 'light'
+    const font = this.props.font === 'system' ? 'system' : 'geist'
+    const root = (theme === 'dark' ? 'dark ' : '') + (font === 'system' ? 'sys' : '')
+    const s = this.props.state || 'idle'
+    const screen = this.props.screen || 'checkout'
+    const w = Number(this.props.width) || 360
+    const h = Number(this.props.height) || 240
+    const far = s === 'far'
+    const fw = w - 32
+    const fh = far ? h - 32 : h - 60
+    const table = {
+      idle: ['', 'var(--muted-foreground)', '1px solid var(--border-strong)'],
+      queued: ['Queued for Claude Code', 'var(--muted-foreground)', '1px dashed var(--muted-foreground)'],
+      sent: ['Sent to Claude Code', 'var(--agent)', '1px solid var(--border-strong)'],
+      working: ['Claude Code editing \u00b7 0:42', 'var(--agent)', '1.5px solid var(--agent)'],
+      selected: ['Claude Code editing \u00b7 0:42', 'var(--agent)', '1.5px solid var(--agent)'],
+      updated: ['Updated just now', 'var(--muted-foreground)', '1px solid color-mix(in srgb, var(--agent) 65%, transparent)'],
+      stopped: ['Usage limit \u00b7 resets 14:00', 'var(--warning-foreground)', '1.5px solid var(--highlight)'],
+      far: ['', 'var(--agent)', '2px solid var(--agent)'],
+    }
+    const [note, noteColor, ring] = table[s] || table.idle
+    const busy = s === 'working' || s === 'selected'
+    return {
+      root, theme, w, boxH: h, fw, fh,
+      title: ({ cart: 'Cart', confirmed: 'Order confirmed', error: 'Payment error' })[screen] || 'Checkout',
+      checkout: screen === 'checkout', cart: screen === 'cart', confirmed: screen === 'confirmed', error: screen === 'error',
+      note: s === 'idle' ? '' : note, noteColor, ring,
+      named: !far, top: far ? 16 : 44,
+      ringInset: s === 'selected' ? -4 : -2,
+      barPad: 8, barBg: busy ? 'var(--agent-tint)' : 'var(--canvas)',
+      mark: busy, glow: busy, dot: far, selected: s === 'selected',
+      play: s === 'idle' || s === 'sent' || s === 'queued',
+      action: s === 'updated' || s === 'stopped',
+      actionLabel: s === 'stopped' ? 'Try again' : 'See changes',
+    }
+  }
+}
+</script>
+</body>
+</html>
