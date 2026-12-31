@@ -51,7 +51,7 @@ export function ReadSkillDialog({
       {text.error ? (
         <div>
           <FieldError id="read-skill-error">{text.error}</FieldError>
-          <LinkButton className="mt-1" onClick={text.retry}>
+          <LinkButton className="mt-1" disabled={serverDown} onClick={text.retry}>
             Try again
           </LinkButton>
         </div>

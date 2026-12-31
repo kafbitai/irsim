@@ -360,11 +360,12 @@ function SearchPanel({
               <button
                 ref={retryRef}
                 type="button"
+                disabled={offline}
                 onClick={() => {
                   inputRef.current?.focus()
                   load()
                 }}
-                className="h-8 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:h-11"
+                className="h-8 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 max-sm:h-11"
               >
                 Try again
               </button>

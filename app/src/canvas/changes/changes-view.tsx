@@ -225,7 +225,7 @@ export function ChangesView({
             </Message>
           ) : pair && heatFailure !== null ? (
             <Message title="The heat map could not be made" text={heatFailure}>
-              <button type="button" className={`${ACTION} mt-2`} onClick={() => retry(pair)}>
+              <button type="button" className={`${ACTION} mt-2 disabled:opacity-50`} disabled={serverDown} onClick={() => retry(pair)}>
                 Try again
               </button>
             </Message>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react'
 import { Button, cn } from '../../ui'
 import { DialogLayer } from '../../ui/menu-layer'
@@ -119,13 +120,14 @@ export function LoadError({
   reason: string
   onRetry: () => void
 }) {
+  const serverDown = useServerDown()
   return (
     <div className="mt-6">
       <Blank
         role="alert"
         title={`Could not load the ${what}`}
         actions={
-          <Btn tone="solid" onClick={onRetry}>
+          <Btn tone="solid" disabled={serverDown} onClick={onRetry}>
             Try again
           </Btn>
         }

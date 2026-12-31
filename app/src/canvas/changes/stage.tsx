@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeSide } from '../../lib/changes-types'
 import { BOARD_FRAME } from '../board-frame'
@@ -74,6 +75,7 @@ export function Stage({
   onReady: (ready: boolean) => void
   children?: ReactNode | ((scale: number) => ReactNode)
 }) {
+  const serverDown = useServerDown()
   const [space, setSpace] = useState<Box>({ width: 0, height: 0 })
   const [attempt, setAttempt] = useState(0)
   const [reports, setReports] = useState<Record<string, FrameReport>>({})
@@ -137,7 +139,7 @@ export function Stage({
     >
       {failure ? (
         <Message title={failure.title} text={failure.text}>
-          <button type="button" className={`${ACTION} mt-2`} onClick={() => setAttempt((count) => count + 1)}>
+          <button type="button" className={`${ACTION} mt-2 disabled:opacity-50`} disabled={serverDown} onClick={() => setAttempt((count) => count + 1)}>
             Try again
           </button>
         </Message>
