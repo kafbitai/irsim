@@ -103,7 +103,13 @@ export const recentPromptsOf = (
   limit = 5,
 ): Comment[] => {
   const ordered = comments
-    .filter((comment) => comment.prompt !== undefined && !isQueuedPrompt(comment) && comment.body.trim() !== '')
+    .filter(
+      (comment) =>
+        comment.prompt !== undefined &&
+        comment.status !== 'draft' &&
+        !isQueuedPrompt(comment) &&
+        comment.body.trim() !== '',
+    )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
   const seen = new Set<string>()
   const picked: Comment[] = []

@@ -582,7 +582,7 @@ export const addReply = async (
 }
 
 /** Deletes a draft, or a queued prompt that no agent has received yet. */
-export const deleteComment = (id: string, _now = Date.now()): Promise<Change<string>> =>
+export const deleteComment = (id: string): Promise<Change<string>> =>
   enqueue(async () => {
     const all = await readComments()
     const current = all.find((comment) => comment.id === id)

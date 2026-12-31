@@ -544,7 +544,12 @@ export const AgentComposer = memo(function AgentComposer({
             aria-expanded={historyOpen}
             aria-label="Recent prompts"
             title="Recent prompts"
-            className={cn(QUIET_BUTTON, historyOpen && 'bg-accent text-foreground')}
+            disabled={isEditingQueued}
+            className={cn(
+              QUIET_BUTTON,
+              'disabled:cursor-not-allowed disabled:opacity-50',
+              historyOpen && 'bg-accent text-foreground',
+            )}
           >
             <History size={16} aria-hidden="true" />
           </button>
