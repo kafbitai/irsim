@@ -17,6 +17,7 @@ export const PHONE_CHECK_IDS = new Set([
   'tight-targets',
   'tiny-text',
   'covered-content',
+  'input-zoom',
 ])
 
 export const RTL_CHECK_IDS = new Set(['rtl-side', 'rtl-text'])

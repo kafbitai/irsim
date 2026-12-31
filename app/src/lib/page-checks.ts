@@ -30,6 +30,9 @@ export const PAGE_CHECK_CODES = [
   'ragged-inset',
   'crushed-bar',
   'rounded-sticky',
+  'nested-radius',
+  'line-measure',
+  'input-zoom',
   'sideways-scroll',
   'wrapped-label',
   'covered-content',
@@ -716,6 +719,8 @@ export const runPageChecks = async (
     'ragged-inset': levels['ragged-inset'] !== 'off',
     'crushed-bar': levels['crushed-bar'] !== 'off',
     'rounded-sticky': levels['rounded-sticky'] !== 'off',
+    'nested-radius': levels['nested-radius'] !== 'off',
+    'line-measure': levels['line-measure'] !== 'off',
   }
   if (Object.values(clutterFlags).some(Boolean)) {
     findings.push(
@@ -731,6 +736,7 @@ export const runPageChecks = async (
     'covered-content': levels['covered-content'] !== 'off',
     'tight-targets': levels['tight-targets'] !== 'off',
     'tiny-text': levels['tiny-text'] !== 'off',
+    'input-zoom': levels['input-zoom'] !== 'off',
   }
   if (Object.values(phoneFlags).some(Boolean) && (opts.width === undefined || opts.width <= 430)) {
     findings.push(

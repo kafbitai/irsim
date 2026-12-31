@@ -112,6 +112,8 @@ const CLUTTER_AND_MOTION = new Set([
   'ragged-inset',
   'crushed-bar',
   'rounded-sticky',
+  'nested-radius',
+  'line-measure',
 ])
 
 const codeOf = (line: string): string => line.split(':')[0] ?? ''
@@ -526,6 +528,46 @@ describe('clutter, spacing, defects and motion page checks', () => {
       const res = await check(name, 640, 420, ['light', 'dark'])
       expect(filterLines(res.warnings, ['rounded-sticky']), name).toEqual([])
     }
+  }, 30_000)
+
+  it('reports nested-radius on a mismatched inner corner and stays quiet on matching or distant corners', async () => {
+    const nested = (name: string, padding: number, inner: number) =>
+      add(
+        name,
+        wrapBoard(`<div class="outer"><div class="inner">Item</div></div>`, {
+          css:
+            `.outer{padding:${padding}px;border-radius:40px;background:#e5e7eb;width:300px}` +
+            `.inner{height:96px;border-radius:${inner}px;background:#fff}`,
+        }),
+      )
+    nested('NestedRadiusBad', 8, 40)
+    nested('NestedRadiusGood', 8, 32)
+    nested('NestedRadiusFar', 28, 40)
+
+    const bad = await check('NestedRadiusBad', 360, 220, ['light'])
+    const hits = filterLines(bad.warnings, ['nested-radius'])
+    expect(hits.map(codeOf)).toEqual(['nested-radius'])
+    expect(hits[0]).toContain('32 px inner radius')
+
+    for (const name of ['NestedRadiusGood', 'NestedRadiusFar']) {
+      const res = await check(name, 360, 220)
+      expect(filterLines(res.warnings, ['nested-radius']), name).toEqual([])
+    }
+  }, 30_000)
+
+  it('notes line-measure on long or tight paragraphs and stays quiet on a readable one', async () => {
+    const paragraph = `<p>${'The library lends tools to members for one week at a time. '.repeat(8)}</p>`
+    add('LineMeasureBad', wrapBoard(paragraph, { width: 900, css: `p{margin:0;line-height:16px}` }))
+    add('LineMeasureGood', wrapBoard(paragraph, { css: `p{margin:0;max-width:460px;line-height:21px}` }))
+
+    const bad = await check('LineMeasureBad', 900, 220, ['light'])
+    const notes = filterLines(bad.notes, ['line-measure'])
+    expect(notes).toHaveLength(2)
+    expect(notes[0]).toContain('characters per line')
+    expect(notes[1]).toContain('line height of 1.14')
+
+    const good = await check('LineMeasureGood', 640, 420)
+    expect(filterLines(good.notes, ['line-measure'])).toEqual([])
   }, 30_000)
 
   it('reports ragged-inset when a row label is shifted without a leading visual and stays quiet with icons', async () => {

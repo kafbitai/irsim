@@ -58,6 +58,10 @@ bun test --isolate
 
 `bin/irsim serve` in a source checkout runs `next dev` in `app/`. It watches the checkout: after a pull, checkout, merge, rebase or reset moves `HEAD`, it stops `next dev`, runs `bun install` when `app/bun.lock` is newer than `app/node_modules`, clears the dev cache `app/.next/dev`, and starts `next dev` again, and open tabs reload once. A new commit does not restart it. Without this, a running dev server keeps a cache of the old files and answers each page load with "HMR hash mismatch", so the page reloads in a loop. `irsim serve --fresh` clears the dev cache before it starts. `scripts/build-release.sh` builds `dist/irsim-<version>-<os>-<arch>.tar.gz` for the host platform. Pushing a tag `v<version>` builds all four platforms and attaches them to the release.
 
+## Credits
+
+Some of irsim's design rules start from ideas in [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, Emil Kowalski) and in skills listed on [ui-skills.com](https://www.ui-skills.com/), among them `jakubkrehel/skills` and `ibelick/skills` for nested corners, line length, field text size, tabular numerals and field errors. These are ideas rewritten in our own words. No text or code was copied.
+
 ## License
 
 irsim is licensed under AGPL-3.0-only, see [LICENSE](LICENSE). Only the project protocol in `app/src/protocol/` is under MIT, see [its LICENSE](app/src/protocol/LICENSE).

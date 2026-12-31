@@ -183,6 +183,21 @@ describe('phone page checks', () => {
     }
   }, 30_000)
 
+  it('reports input-zoom on phone fields under 16 px and ignores larger fields and wide boards', async () => {
+    const field = (size: number) => `<input aria-label="Email" style="font-size:${size}px">`
+    boards.set('InputZoomBad', wrapBoard(field(14)))
+    boards.set('InputZoomGood', wrapBoard(field(16)))
+    boards.set('InputZoomWide', wrapBoard(field(14), { width: 640 }))
+
+    const bad = await check('InputZoomBad', 360, 200, ['light'])
+    const hits = filterLines(bad.warnings, 'input-zoom')
+    expect(hits).toHaveLength(1)
+    expect(hits[0]).toContain('14 px')
+
+    expect(filterLines((await check('InputZoomGood', 360, 200, ['light'])).warnings, 'input-zoom')).toEqual([])
+    expect(filterLines((await check('InputZoomWide', 640, 200, ['light'])).warnings, 'input-zoom')).toEqual([])
+  }, 30_000)
+
   it('reports covered-content when a fixed bar covers content at scroll end or start', async () => {
     for (const name of ['CoveredContentBadEn', 'CoveredContentBadAr']) {
       const res = await check(name, 360, 240)

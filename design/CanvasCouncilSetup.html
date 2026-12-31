@@ -97,7 +97,7 @@ body{margin:0}
 <button type="button" class="su-btn" style="align-self:flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add a criterion</button>
 </section>
 <sc-if value="{{showRules}}"><section class="su-sec" aria-label="Project rules">
-<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 class="su-h">Project rules</h2><span class="su-m">33 checks in design/rules.json · 19 exceptions</span></div>
+<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 class="su-h">Project rules</h2><span class="su-m">36 checks in design/rules.json · 25 exceptions</span></div>
 <div class="su-rules-card">
 <div class="su-rules-top">
 <button type="button" role="switch" aria-checked="true" aria-label="Include project rules as judging criteria" class="su-sw"><i></i></button>
@@ -186,8 +186,8 @@ class Component extends BoardLogic {
       showRules: this.props.rules === 'on',
       ruleGroups: [
         { label: 'Lint checks', count: '2', note: 'Tokens, light and dark theme', on: 'true', cls: 'on' },
-        { label: 'Rendered page checks', count: '23', note: 'Contrast, focus, accessible names, tap targets, spacing', on: 'true', cls: 'on' },
-        { label: 'Phone checks', count: '6', note: 'Nav bars, sideways scroll, wrapped labels, touch targets', on: 'true', cls: 'on' },
+        { label: 'Rendered page checks', count: '25', note: 'Contrast, focus, accessible names, tap targets, spacing', on: 'true', cls: 'on' },
+        { label: 'Phone checks', count: '7', note: 'Nav bars, sideways scroll, wrapped labels, touch targets', on: 'true', cls: 'on' },
         { label: 'RTL checks', count: '2', note: 'Logical sides, direction, alignment, Arabic letter spacing', on: 'false', cls: '' },
       ],
       cost: blocked ? 'No judge runs yet' : climb ? `At most ${count * 10} judge runs and 4 build turns` : `${count} judge runs`,
