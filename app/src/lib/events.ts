@@ -1,3 +1,4 @@
+import type { ActivitySnapshot } from './activity-store'
 import { designDir } from './design-dir'
 import type { EditingSnapshot } from './editing-store'
 import { watchDesign } from './watch-design.mjs'
@@ -9,6 +10,7 @@ export type CanvasEvent =
   | { event: 'thumb'; data: { board: string; ok: boolean } }
   | { event: 'council'; data: { id: string } }
   | { event: 'editing'; data: { boards: EditingSnapshot } }
+  | { event: 'activity'; data: { sessions: ActivitySnapshot } }
   | { event: 'canvas'; data: Record<string, never> }
   | { event: 'shared'; data: Record<string, never> }
   | { event: 'kept'; data: { page: string; boards: KeptBoard[] } }

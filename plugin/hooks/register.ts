@@ -12,11 +12,14 @@ const SESSION_CONTEXT =
 const LINT_REPORTS_PER_SESSION = 2
 const EDITING_HEARTBEAT_MS = 15_000
 const WRITE_TOOLS = /^(Write|Edit|MultiEdit)$/
+const READ_TOOLS = /^(Read|Glob|Grep)$/
 const BOARD_FILE = /^([A-Za-z][A-Za-z0-9]*)(?:\.dc)?\.html$/
 const designWrites = new Map<string, Set<string>>()
 const editingSessions = new Set<string>()
 const lastEditingHeartbeat = new Map<string, number>()
+const activeTurns = new Map<string, string>()
 const lintReports = new Map<string, number>()
+let turnSeq = 0
 let designFolder: string | null = null
 let irsimProject = false
 
@@ -82,6 +85,101 @@ const sendEditing = (
   void api($, `/api/sessions/${encodeURIComponent(sessionId)}/editing`, {
     method: 'POST',
     body,
+  }).catch(() => undefined)
+}
+
+type ActivityStep = {
+  kind: 'edit' | 'read' | 'check' | 'tool'
+  label: string
+  board?: string
+  durationMs: number
+  added?: number
+  removed?: number
+  at: string
+}
+
+const countLines = (value: unknown): number =>
+  typeof value === 'string' && value.length > 0 ? value.split('\n').length : 0
+
+const lineCountsOfWrite = (tool: string, input: Record<string, unknown>): { added?: number; removed?: number } => {
+  if (tool === 'Edit') {
+    const added = countLines(input.new_string)
+    const removed = countLines(input.old_string)
+    return { ...(added > 0 ? { added } : {}), ...(removed > 0 ? { removed } : {}) }
+  }
+  if (tool === 'MultiEdit' && Array.isArray(input.edits)) {
+    let added = 0
+    let removed = 0
+    for (const item of input.edits) {
+      if (typeof item !== 'object' || item === null) continue
+      const edit = item as Record<string, unknown>
+      added += countLines(edit.new_string)
+      removed += countLines(edit.old_string)
+    }
+    return { ...(added > 0 ? { added } : {}), ...(removed > 0 ? { removed } : {}) }
+  }
+  if (tool === 'Write') {
+    const added = countLines(input.content)
+    return added > 0 ? { added } : {}
+  }
+  return {}
+}
+
+/**
+ * Builds a sanitized activity step with allowlisted labels only.
+ * Never includes file contents, command text, secrets, or paths outside the project root.
+ */
+const activityStepForTool = (
+  tool: string,
+  input: Record<string, unknown>,
+  durationMs: number,
+  at: string,
+): ActivityStep | null => {
+  const safeDuration = Math.max(0, Math.round(durationMs))
+  if (WRITE_TOOLS.test(tool)) {
+    const board = boardOfPath(input.file_path)
+    const counts = lineCountsOfWrite(tool, input)
+    return {
+      kind: 'edit',
+      label: board ?? 'Updated file',
+      ...(board ? { board } : {}),
+      durationMs: safeDuration,
+      ...counts,
+      at,
+    }
+  }
+  if (READ_TOOLS.test(tool)) {
+    const board = boardOfPath(input.file_path)
+    return {
+      kind: 'read',
+      label: board ? `Read ${board}` : 'Read files',
+      ...(board ? { board } : {}),
+      durationMs: safeDuration,
+      at,
+    }
+  }
+  if (tool === 'Bash') {
+    return { kind: 'check', label: 'Ran check', durationMs: safeDuration, at }
+  }
+  if (TOOL_MATCH.test(tool)) {
+    return { kind: 'tool', label: 'Canvas check', durationMs: safeDuration, at }
+  }
+  return null
+}
+
+const turnIdOf = (sessionId: string): string => {
+  let id = activeTurns.get(sessionId)
+  if (!id) {
+    id = `t${++turnSeq}`
+    activeTurns.set(sessionId, id)
+  }
+  return id
+}
+
+const sendActivity = ($: Engine, sessionId: string, step: ActivityStep): void => {
+  void api($, `/api/sessions/${encodeURIComponent(sessionId)}/activity`, {
+    method: 'POST',
+    body: { turnId: turnIdOf(sessionId), steps: [step] },
   }).catch(() => undefined)
 }
 
@@ -165,6 +263,7 @@ export const register: Register = (on) => {
   })
 
   on('tool.call', { tool: /./ }, async ($, e, next) => {
+    const started = Date.now()
     // A subagent can run on another model, whose answers say nothing about the limit of this one.
     if (e.agentId === undefined) await reportWorking($)
     const sessionId = await $.session.id().catch(() => null)
@@ -175,7 +274,14 @@ export const register: Register = (on) => {
         sendEditing($, sessionId, { state: 'heartbeat' })
       }
     }
-    return next(e)
+    const result = await next(e)
+    if (e.agentId === undefined && sessionId && irsimProject) {
+      const input = e as unknown as Record<string, unknown>
+      const toolName = typeof input.tool === 'string' ? input.tool : ''
+      const step = activityStepForTool(toolName, input, Date.now() - started, new Date().toISOString())
+      if (step) sendActivity($, sessionId, step)
+    }
+    return result
   })
 
   on('tool.call', { tool: WRITE_TOOLS }, async ($, e, next) => {
@@ -200,7 +306,11 @@ export const register: Register = (on) => {
   })
 
   on('turn.start', async ($, e, next) => {
-    if (e.agentId === undefined) setTurnRunning(true)
+    if (e.agentId === undefined) {
+      setTurnRunning(true)
+      const sessionId = await $.session.id().catch(() => null)
+      if (sessionId) activeTurns.set(sessionId, `t${++turnSeq}`)
+    }
     return next(e)
   })
 
@@ -229,6 +339,7 @@ export const register: Register = (on) => {
   on('session.end', async ($, e, next) => {
     stopPolling($)
     clearEditing($, e.sessionId)
+    activeTurns.delete(e.sessionId)
     designWrites.delete(e.sessionId)
     lintReports.delete(e.sessionId)
     await $.store.delete(listenKey(e.sessionId)).catch(() => undefined)

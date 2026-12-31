@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Thread panel: next</title>
-<!-- Source: canvas/comments/thread-panel.tsx, canvas/comments/comment-card.tsx, canvas/comments/prompt-parts.tsx, canvas/comments/question-card.tsx, canvas/comments/session-row.tsx, canvas/comments/limit.ts. Props: theme (light, dark), view (list, working, finished, limit, questions, offline, empty), device (desktop, tablet, phone), request (open, closed), extras (today, future). Default extras="today" renders strictly from data irsim has today (PR #195 questions, PR #198 editing and updated status, PR #199 queued prompts). Setting extras="future" adds clearly labeled proposed rows (folded step durations, diff counts) for side-by-side review. -->
+<!-- Source: canvas/comments/thread-panel.tsx, canvas/comments/comment-card.tsx, canvas/comments/prompt-parts.tsx, canvas/comments/question-card.tsx, canvas/comments/session-row.tsx, canvas/comments/limit.ts, canvas/use-activity.ts, lib/activity-store.ts. Props: theme (light, dark), view (list, working, finished, limit, questions, offline, empty), device (desktop, tablet, phone), request (open, closed), extras (today, future). Default extras="today" renders without activity rows (non-Claude-Code harnesses); extras="future" shows folded step rows and diff counts reported by Claude Code plugin hooks. -->
 <script src="./support.js"></script>
 </head>
 <body>
