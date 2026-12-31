@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Offline queue: phone server strips</title>
+<!-- Source: canvas/server-strip.tsx, canvas/offline-note.tsx. Narrow (390px) phone server strip states: stopped, sending, and failed. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; flex-direction: column; gap: 16px; width: 100%; min-height: 100vh; box-sizing: border-box; padding: 16px 0; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<section style="display: flex; flex-direction: column; gap: 6px;">
+<span style="padding: 0 16px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Server stopped</span>
+<import name="CanvasServerStopped" narrow="yes" state="stopped" theme="{{theme}}" hint-size="390px,84px"></import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 6px;">
+<span style="padding: 0 16px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Sending saved items</span>
+<import name="CanvasServerStopped" narrow="yes" state="sending" theme="{{theme}}" hint-size="390px,76px"></import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 6px;">
+<span style="padding: 0 16px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Saved item failed</span>
+<import name="CanvasServerStopped" narrow="yes" state="failed" theme="{{theme}}" hint-size="390px,84px"></import>
+</section>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":360}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme === 'dark' ? 'dark' : 'light',
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+    }
+  }
+}
+</script>
+</body>
+</html>

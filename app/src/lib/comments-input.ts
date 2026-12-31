@@ -43,6 +43,13 @@ export const hasUnknownImage = async (ids: string[]): Promise<boolean> =>
   (await Promise.all(ids.map(imagePath))).some((path) => path === null)
 
 const MAX_PRESET = 32
+const OP_ID = /^[A-Za-z0-9._:-]{1,128}$/
+
+export const parseOpId = (value: unknown): string | undefined | { error: string } => {
+  if (value === undefined) return undefined
+  if (typeof value === 'string' && OP_ID.test(value)) return value
+  return { error: 'opId must be a short identifier' }
+}
 
 const parseView = (value: unknown): CommentView | string | undefined => {
   if (value === undefined) return undefined
@@ -96,6 +103,8 @@ export const parseNewComment = (body: Record<string, unknown>): NewComment | str
   if (typeof images === 'string') return images
   const view = parseView(body.view)
   if (typeof view === 'string') return view
+  const opId = parseOpId(body.opId)
+  if (typeof opId === 'object') return opId.error
   return {
     page,
     board,
@@ -106,5 +115,6 @@ export const parseNewComment = (body: Record<string, unknown>): NewComment | str
     body: body.body,
     images,
     ...(view ? { view } : {}),
+    ...(opId ? { opId } : {}),
   }
 }

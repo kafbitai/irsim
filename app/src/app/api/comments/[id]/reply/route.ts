@@ -1,4 +1,4 @@
-import { bad, hasUnknownImage, isText, parseImages, readBody } from '../../../../../lib/comments-input'
+import { bad, hasUnknownImage, isText, parseImages, parseOpId, readBody } from '../../../../../lib/comments-input'
 import { addReply } from '../../../../../lib/comments-store'
 import { cancelResetWake, wakeForQueued } from '../../../../../lib/wake-codex'
 
@@ -17,12 +17,15 @@ export async function POST(
   const images = author === 'user' ? parseImages(body.images) : []
   if (typeof images === 'string') return bad(images)
   if (await hasUnknownImage(images)) return bad('unknown image')
+  const opId = parseOpId(body.opId)
+  if (typeof opId === 'object') return bad(opId.error)
   const { id } = await params
   const result = await addReply(id, {
     author,
     body: body.body,
     ...(images.length > 0 ? { images } : {}),
     ...(author === 'claude' && isText(body.session) ? { session: body.session } : {}),
+    ...(opId ? { opId } : {}),
   })
   if (!result.ok) {
     const refusal = {

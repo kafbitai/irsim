@@ -1,7 +1,7 @@
 'use client'
 
 import { OfflineNote } from './offline-note'
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp, History } from 'lucide-react'
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
 import { PRESETS } from '../lib/variant-presets'
 import { Button, Textarea, cn } from '../ui'
@@ -23,7 +23,7 @@ import {
 } from './composer-model'
 import { projectUrl } from './project'
 import { useServerDown } from './use-server-status'
-import { useKept } from './kept-drafts'
+import { useKept, useKeptRestored } from './kept-drafts'
 import { ScopeChip } from './scope-names'
 import { sendAsk } from './page-requests'
 import { generateLabel, togglePreset } from './variants/variants-model'
@@ -188,6 +188,7 @@ export const AgentComposer = memo(function AgentComposer({
   const serverDown = useServerDown()
   const picker = useRef<HTMLInputElement>(null)
   const [text, setText] = useKept('prompt', '')
+  const [restored, clearRestored] = useKeptRestored('prompt')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -358,12 +359,33 @@ export const AgentComposer = memo(function AgentComposer({
   )
   const hasStrip = pasted.images.length > 0 || pasted.uploading > 0 || Boolean(pasted.message)
 
+  const restoredRow =
+    restored && text.trim() !== '' ? (
+      <div className="flex items-center justify-between gap-2 px-3 pt-2 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <History size={12} aria-hidden="true" />
+          Restored after reload
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setText('')
+            clearRestored()
+          }}
+          className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+        >
+          Clear
+        </button>
+      </div>
+    ) : null
+
   return (
     <div dir="ltr" lang="en" className="flex flex-col gap-1.5">
       <section
         aria-label="Ask the agent"
         className="flex flex-col rounded-xl border border-border-strong bg-background focus-within:border-ring"
       >
+        {restoredRow}
         {inlinePicker ? (
           <>
             {textarea}
@@ -408,7 +430,7 @@ export const AgentComposer = memo(function AgentComposer({
       <OfflineNote className="px-1">
         {text.trim() === ''
           ? 'irsim is not answering. Send and Attach are off.'
-          : 'Your text stays here. You can send it when irsim runs again.'}
+          : 'Your text stays in this browser. You can send it when irsim runs again.'}
       </OfflineNote>
       {noSession && sessionNote && !serverDown ? (
         <p role="status" className="m-0 px-1 text-xs text-muted-foreground">

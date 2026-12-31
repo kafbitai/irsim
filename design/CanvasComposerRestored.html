@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Canvas composer: restored text</title>
+<!-- Source: canvas/composer.tsx, canvas/kept-drafts.tsx, canvas/offline-note.tsx. AgentComposer with typed text restored after a reload, with a subtle indicator and Clear action. Prop server: running (Send enabled) or stopped (Send disabled with offline note). -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--popover:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa}
+.cv-root button[aria-disabled="true"]{opacity:0.5;cursor:not-allowed}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: 100vh; padding: 20px; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<section aria-label="Ask the agent" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--ring); border-radius: 12px; background: var(--background);">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px 0 12px;">
+<span role="status" style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted-foreground);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Restored after reload</span>
+<button type="button" style="display: inline-flex; align-items: center; height: 22px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 11px; font-weight: 500; cursor: pointer;">Clear</button>
+</div>
+<div role="textbox" dir="auto" aria-multiline="true" aria-label="Prompt for the agent" style="box-sizing: border-box; min-height: 48px; padding: 6px 12px 8px; font-size: 14px; line-height: 20px; color: var(--foreground);">Tighten the table spacing and keep the primary action aligned to the right.</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 6px 6px;">
+<div role="group" aria-label="Ask about Confirmation dialog" style="display: flex; flex: 1 1 96px; align-items: center; gap: 6px; min-width: 96px;">
+<span style="display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 2px 0 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 500;">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="20" height="12" x="2" y="6" rx="2"/></svg>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Confirmation dialog</span>
+<button type="button" aria-label="Remove context" style="margin-left: auto; display: inline-grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+</span>
+</div>
+<button type="button" aria-label="Attach images" aria-disabled="{{ariaOff}}" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; height: 32px; min-width: 32px; box-sizing: border-box; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); cursor: pointer; padding: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></button>
+<button type="button" aria-label="Send" aria-disabled="{{ariaOff}}" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: auto; height: 32px; min-width: 32px; box-sizing: border-box; border: 0; border-radius: 6px; background: var(--primary); color: var(--primary-foreground); cursor: pointer; padding: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+</div>
+</section>
+<sc-if value="{{isStopped}}" hint-placeholder-val="{{false}}">
+<p role="status" style="margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">Your text stays in this browser. You can send it when irsim runs again.</p>
+</sc-if>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"server":{"editor":"enum","default":"stopped","options":["stopped","running"]},"$preview":{"width":360,"height":220}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const isStopped = this.props.server !== 'running'
+    return {
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      isStopped,
+      ariaOff: isStopped ? 'true' : 'false',
+    }
+  }
+}
+</script>
+</body>
+</html>

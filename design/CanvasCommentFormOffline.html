@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Offline queue: comment form</title>
+<!-- Source: canvas/comments/comment-form.tsx, canvas/offline-note.tsx, canvas/kept-drafts.tsx. Comment form while irsim is not answering: Save stays enabled to keep the comment in this browser, a subtle indicator shows text restored after reload, and Generate variants and Send to the active agent stay disabled. Prop narrow: yes adapts padding and 44px touch targets for a phone sheet. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+body{margin:0}
+.cv-card{container-type:inline-size}
+.cv-short{display:none}
+@container (max-width: 315px){.cv-long{display:none}.cv-short{display:inline}}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb}
+.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa}
+@media (max-width:430px){.cv-field{font-size:16px!important}}
+.cv-root button[aria-disabled="true"]{opacity:0.5;cursor:not-allowed}
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: {{outerPad}}; background: var(--cv-bg, var(--shell)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div role="dialog" aria-label="New comment" class="cv-card" style="display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: {{cardMax}}; min-width: 0; box-sizing: border-box; padding: {{cardPad}}; border: {{cardBorder}}; border-radius: {{cardRadius}}; background: var(--card); box-shadow: {{cardShadow}};">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;">
+<code dir="ltr" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted-foreground);">design/CanvasSidebar.html:25</code>
+<span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 20px; padding: 0 7px; border-radius: 9999px; background: var(--muted); color: var(--muted-foreground); font-size: 11px; font-weight: 500; white-space: nowrap;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Restored</span>
+</div>
+<div class="cv-field" role="textbox" aria-multiline="true" aria-label="Comment" style="box-sizing: border-box; min-height: 84px; padding: 10px 12px; border: 1px solid var(--input); border-radius: 10px; font-size: {{fieldFont}}; line-height: 20px; color: var(--foreground);">Make the board list easier to scan and tighten the row padding.</div>
+<p role="status" style="margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warning); color: var(--warning-foreground); font-size: 12px; line-height: 16px;">irsim is not answering. Saved comments are kept in this browser and sent when it runs again.</p>
+<div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;">
+<button type="button" aria-pressed="false" aria-disabled="true" aria-label="Generate variants from this note" title="Generate variants is unavailable while irsim is not answering" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: {{btnH}}; height: {{btnH}}; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--muted-foreground); font: inherit;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg></button>
+<span style="flex: 1;"></span>
+<button type="button" title="Cancel" style="display: inline-flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; height: {{btnH}}; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; cursor: pointer;"><span class="cv-long">Cancel</span><span class="cv-short">Cancel</span></button>
+<button type="button" title="Save (Ctrl+Enter)" style="display: inline-flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; height: {{btnH}}; padding: 0 14px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; cursor: pointer;"><span class="cv-long">{{saveLong}}</span><span class="cv-short">Save</span></button>
+</div>
+<label style="display: flex; align-items: flex-start; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); cursor: not-allowed; opacity: 0.6;">
+<span role="checkbox" aria-checked="false" aria-disabled="true" style="display: inline-grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; box-sizing: border-box; border: 1px solid var(--input); border-radius: 4px; background: transparent;"></span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+<span style="font-size: 13px; line-height: 20px; color: var(--foreground);">Send to the active agent</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--muted-foreground);">Unavailable while irsim is not answering. Saved comments stay in this browser.</span>
+</span>
+</label>
+</div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"narrow":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":368,"height":420}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    const isNarrow = this.props.narrow === 'yes'
+    return {
+      themeClass: this.props.theme === 'dark' ? 'dark' : '',
+      outerPad: isNarrow ? '0' : '24px',
+      cardMax: isNarrow ? '100%' : '344px',
+      cardPad: isNarrow ? '16px' : '12px',
+      cardBorder: isNarrow ? '0' : '1px solid var(--border)',
+      cardRadius: isNarrow ? '0' : '14px',
+      cardShadow: isNarrow ? 'none' : '0 14px 36px rgba(20,22,26,0.14)',
+      btnH: isNarrow ? '44px' : '32px',
+      fieldFont: isNarrow ? '16px' : '14px',
+      saveLong: isNarrow ? 'Save' : 'Save (Ctrl+Enter)',
+    }
+  }
+}
+</script>
+</body>
+</html>

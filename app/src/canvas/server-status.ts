@@ -1,4 +1,5 @@
 import { projectUrl } from './project'
+import { setProjectRoot } from './project-identity'
 
 export const probeServerHealth = async (fetcher: typeof fetch = fetch): Promise<boolean> => {
   try {
@@ -6,7 +7,10 @@ export const probeServerHealth = async (fetcher: typeof fetch = fetch): Promise<
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     })
-    return response.ok
+    if (!response.ok) return false
+    const body = (await response.json().catch(() => null)) as { root?: unknown } | null
+    if (typeof body?.root === 'string') setProjectRoot(body.root)
+    return true
   } catch {
     return false
   }

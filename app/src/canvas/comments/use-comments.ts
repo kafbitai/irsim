@@ -1,8 +1,16 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  isLikelyNetworkError,
+  mergeOfflineComments,
+  newOpId,
+  offlineQueue,
+} from '../offline-queue'
 import { projectUrl } from '../project'
+import { serverConnection } from '../server-status'
 import { useMountEffect } from '../use-mount-effect'
+import { useOfflineQueue } from '../use-offline-queue'
 import type { Comment, NewComment } from './types'
 
 async function request(method: string, url: string, body?: unknown): Promise<unknown> {
@@ -46,13 +54,14 @@ export async function uploadImage(file: Blob): Promise<string> {
 }
 
 /**
- * The comments of one page, newest first. `refetch` is stable and ignores a response that a later
- * request has overtaken. Every write refetches; a failed write sets `error` and rethrows.
+ * The comments of one page, newest first, merged with any unsent offline comments and replies.
+ * `refetch` is stable and ignores a response that a later request has overtaken.
  */
 export function useComments(pageId: string) {
-  const [comments, setComments] = useState<Comment[]>([])
+  const [serverComments, setServerComments] = useState<Comment[]>([])
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(0)
+  const { ops } = useOfflineQueue()
 
   const refetch = useCallback(async () => {
     const ticket = ++latest.current
@@ -62,15 +71,24 @@ export function useComments(pageId: string) {
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const data = (await response.json()) as Comment[]
-      if (ticket === latest.current) setComments(Array.isArray(data) ? data : [])
+      if (ticket === latest.current) setServerComments(Array.isArray(data) ? data : [])
     } catch (failure) {
-      if (ticket === latest.current) setError(String((failure as Error)?.message ?? failure))
+      if (ticket === latest.current && !serverConnection.isDown()) {
+        setError(String((failure as Error)?.message ?? failure))
+      }
     }
   }, [pageId])
 
   useMountEffect(() => {
     void refetch()
   })
+
+  useEffect(() => offlineQueue.onSynced(() => void refetch()), [refetch])
+
+  const merged = useMemo(
+    () => mergeOfflineComments(serverComments, ops, pageId),
+    [serverComments, ops, pageId],
+  )
 
   const write = useCallback(
     async (method: string, url: string, body?: unknown, onResult?: (result: unknown) => void) => {
@@ -93,31 +111,140 @@ export function useComments(pageId: string) {
 
   const actions = {
     create: async (input: NewComment, sendTo: string | null = null): Promise<string | null> => {
+      const opId = input.opId ?? newOpId()
+      const payload = { ...input, opId }
+      const queue = async () => {
+        setError(null)
+        await offlineQueue.enqueue({
+          opId,
+          page: pageId,
+          kind: 'comment.create',
+          payload: input as unknown as Record<string, unknown>,
+        })
+        return null
+      }
+      if (serverConnection.isDown()) return queue()
       let id: unknown
-      await write('POST', projectUrl('comments.create'), input, (created) => {
-        id = (created as { id?: unknown } | null)?.id
-      })
+      try {
+        await write('POST', projectUrl('comments.create'), payload, (created) => {
+          id = (created as { id?: unknown } | null)?.id
+        })
+      } catch (failure) {
+        if (isLikelyNetworkError(failure)) return queue()
+        throw failure
+      }
       if (!sendTo || typeof id !== 'string') return null
       return sendOne(id, sendTo).then(
         () => null,
         (failure: unknown) => String((failure as Error)?.message ?? failure),
       )
     },
-    edit: (id: string, body: string, images: string[]) =>
-      write('PATCH', projectUrl('comments.edit', { comment: id }), { body, images }),
-    resolve: (id: string) => write('PATCH', projectUrl('comments.edit', { comment: id }), { status: 'resolved' }),
-    reply: (id: string, body: string, images: string[] = []) =>
-      write('POST', projectUrl('comments.reply', { comment: id }), {
+    edit: async (id: string, body: string, images: string[]) => {
+      if (merged.commentOps.has(id)) {
+        await offlineQueue.updateQueued(id, (op) => ({
+          ...op,
+          payload: { ...op.payload, body, images },
+        }))
+        return
+      }
+      const queue = async () => {
+        setError(null)
+        await offlineQueue.enqueue({
+          page: pageId,
+          kind: 'comment.edit',
+          targetId: id,
+          payload: { body, images },
+        })
+      }
+      if (serverConnection.isDown()) return queue()
+      try {
+        await write('PATCH', projectUrl('comments.edit', { comment: id }), { body, images })
+      } catch (failure) {
+        if (isLikelyNetworkError(failure)) return queue()
+        throw failure
+      }
+    },
+    resolve: async (id: string) => {
+      const queue = async () => {
+        setError(null)
+        await offlineQueue.enqueue({
+          page: pageId,
+          kind: 'comment.resolve',
+          targetId: id,
+          payload: { status: 'resolved' },
+        })
+      }
+      if (serverConnection.isDown()) return queue()
+      try {
+        await write('PATCH', projectUrl('comments.edit', { comment: id }), { status: 'resolved' })
+      } catch (failure) {
+        if (isLikelyNetworkError(failure)) return queue()
+        throw failure
+      }
+    },
+    reply: async (id: string, body: string, images: string[] = []) => {
+      const opId = newOpId()
+      const payload = {
         author: 'user',
         body,
         ...(images.length > 0 ? { images } : {}),
-      }),
-    remove: (id: string) => write('DELETE', projectUrl('comments.delete', { comment: id })),
-    send: (sessionId: string) => write('POST', projectUrl('comments.send'), { sessionId, page: pageId }),
+      }
+      const queue = async () => {
+        setError(null)
+        await offlineQueue.enqueue({
+          opId,
+          page: pageId,
+          kind: 'comment.reply',
+          targetId: id,
+          payload,
+        })
+      }
+      if (serverConnection.isDown()) return queue()
+      try {
+        await write('POST', projectUrl('comments.reply', { comment: id }), { ...payload, opId })
+      } catch (failure) {
+        if (isLikelyNetworkError(failure)) return queue()
+        throw failure
+      }
+    },
+    remove: async (id: string) => {
+      if (merged.commentOps.has(id)) {
+        await offlineQueue.discard(id)
+        return
+      }
+      const queue = async () => {
+        setError(null)
+        await offlineQueue.enqueue({
+          page: pageId,
+          kind: 'comment.delete',
+          targetId: id,
+          payload: {},
+        })
+      }
+      if (serverConnection.isDown()) return queue()
+      try {
+        await write('DELETE', projectUrl('comments.delete', { comment: id }))
+      } catch (failure) {
+        if (isLikelyNetworkError(failure)) return queue()
+        throw failure
+      }
+    },
+    send: (sessionId: string) =>
+      write('POST', projectUrl('comments.send'), { sessionId, page: pageId }),
     sendOne,
     retarget: (id: string, sessionId: string) =>
       write('PATCH', projectUrl('comments.edit', { comment: id }), { sessionId }),
+    retryOp: (opId: string) => offlineQueue.retry(opId),
+    discardOp: (opId: string) => offlineQueue.discard(opId),
   }
 
-  return { comments, error, refetch, uploadImage, ...actions }
+  return {
+    comments: merged.comments,
+    commentOps: merged.commentOps,
+    replyOps: merged.replyOps,
+    error,
+    refetch,
+    uploadImage,
+    ...actions,
+  }
 }

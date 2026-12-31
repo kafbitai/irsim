@@ -3776,6 +3776,105 @@
           "width": 1280,
           "height": 1201,
           "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasServerOfflineSending",
+          "title": "Offline queue: sending strip",
+          "x": -556,
+          "y": 9158,
+          "width": 960,
+          "height": 48,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasServerOfflineFailed",
+          "title": "Offline queue: failed strip",
+          "x": -556,
+          "y": 9286,
+          "width": 960,
+          "height": 48,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasServerOfflinePhone",
+          "title": "Offline queue: phone server strips",
+          "x": -556,
+          "y": 9414,
+          "width": 390,
+          "height": 360,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasThreadOffline",
+          "title": "Canvas comments panel: offline queue",
+          "x": -86,
+          "y": 9414,
+          "width": 360,
+          "height": 820,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasThreadOfflineQueue",
+          "title": "Offline queue: threads queued",
+          "x": 354,
+          "y": 9414,
+          "width": 360,
+          "height": 820,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasThreadOfflineSending",
+          "title": "Offline queue: threads sending",
+          "x": -556,
+          "y": 9854,
+          "width": 360,
+          "height": 820,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasThreadOfflineFailed",
+          "title": "Offline queue: threads failed",
+          "x": -86,
+          "y": 10314,
+          "width": 360,
+          "height": 820,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasCommentFormOffline",
+          "title": "Offline queue: comment form",
+          "x": 354,
+          "y": 10314,
+          "width": 368,
+          "height": 420,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasComposerRestored",
+          "title": "Canvas composer: restored text",
+          "x": -1596,
+          "y": 9505,
+          "width": 360,
+          "height": 220,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppMobileThreadOffline",
+          "title": "Offline queue: mobile thread sheet",
+          "x": -556,
+          "y": 10754,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasAppMobileCommentOffline",
+          "title": "Offline queue: mobile comment sheet",
+          "x": -76,
+          "y": 11813,
+          "width": 390,
+          "height": 844,
+          "section": "app-screens-stopped"
         }
       ]
     },

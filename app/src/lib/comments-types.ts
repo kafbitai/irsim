@@ -10,6 +10,8 @@ export type Reply = {
   images?: string[]
   session?: string
   agent?: AgentId
+  /** Client-generated key so retrying a lost reply response does not create a duplicate. */
+  opId?: string
 }
 
 export type CommentView = {
@@ -48,6 +50,8 @@ export type Comment = {
    * `line` is 0 and `rect` has no size, so a client that knows only comments still reads it.
    */
   prompt?: PromptScope
+  /** Client-generated key so retrying a lost create response does not create a duplicate. */
+  opId?: string
   createdAt: string
 }
 
