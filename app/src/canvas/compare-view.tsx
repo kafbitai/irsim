@@ -1,5 +1,7 @@
 'use client'
 
+import { ServerStrip } from './server-strip'
+import { useServerDown } from './use-server-status'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -107,6 +109,7 @@ function Column({
   onChoose: () => void
 }) {
   const [box, setBox] = useState({ width: 0, height: 0 })
+  const serverDown = useServerDown()
   const frame = useRef<HTMLIFrameElement>(null)
   const settled = useRef(false)
   const confirmId = useId()
@@ -186,7 +189,8 @@ function Column({
           {differencesHref ? (
             <Link
               href={differencesHref}
-              className="shrink-0 font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring"
+              inert={serverDown}
+              className="shrink-0 font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-ring inert:opacity-50"
             >
               Show differences
             </Link>
@@ -249,7 +253,7 @@ function Column({
             >
               Cancel
             </Button>
-            <Button size="sm" pending={disabled} onClick={onChoose}>
+            <Button size="sm" pending={disabled} disabled={disabled || serverDown} onClick={onChoose}>
               {confirm.action}
             </Button>
           </div>
@@ -261,7 +265,7 @@ function Column({
           size="sm"
           className="max-w-full self-center"
           style={{ width: shown > 0 ? shown : '100%' }}
-          disabled={disabled}
+          disabled={disabled || serverDown}
           onClick={onAsk}
         >
           {base ? 'Keep original' : 'Choose'}
@@ -280,6 +284,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
   const [error, setError] = useState<string | null>(null)
   /** The board whose Choose or Keep original waits for its confirmation. */
   const [asking, setAsking] = useState<string | null>(null)
+  const serverDown = useServerDown()
 
   // Syncs with localStorage, an external system: the stored width applies after hydration.
   useEffect(() => {
@@ -328,9 +333,10 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-shell">
+      <ServerStrip />
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-card px-4">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={back}>
+        <Button asChild variant="ghost" size="sm" className="inert:opacity-50">
+          <Link href={back} inert={serverDown}>
             <ChevronLeft className="size-4" />
             Back to canvas
           </Link>
@@ -360,7 +366,7 @@ function Compare({ manifest, base }: { manifest: PageManifest; base: ManifestBoa
           variant="secondary"
           size="sm"
           className="text-destructive"
-          disabled={pending}
+          disabled={pending || serverDown}
           onClick={() => (confirmOf(base) ? setAsking(base.name) : void choose(base.name))}
         >
           Discard variants

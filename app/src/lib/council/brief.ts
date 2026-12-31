@@ -8,7 +8,8 @@ const MAX_META_FIELD = 300
 const sanitizeMeta = (value: string, maxLen = MAX_META_FIELD): string =>
   value
     .replaceAll(/<\/?project_rules\b[^>]*>/gi, '')
-    .replaceAll(/[\x00-\x1F\x7F]+/g, ' ')
+    .replaceAll(/[<>]/g, '')
+    .replaceAll(/\p{Cc}+/gu, ' ')
     .replaceAll(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen)

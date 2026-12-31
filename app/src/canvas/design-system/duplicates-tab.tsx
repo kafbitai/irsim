@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { type ReactNode, useState } from 'react'
 import type { ComponentEntry } from '../../lib/design-system'
 import type { Duplicate, DuplicatesOverview } from '../../lib/duplicates'
@@ -80,6 +81,7 @@ export function DuplicatesTab({
   onSend: () => void
   onCopyRequest: () => void
 }) {
+  const serverDown = useServerDown()
   const [showIgnored, setShowIgnored] = useState(false)
   const { duplicates, ignored, scannedBoards } = data
   const titleOf = ({ component }: Duplicate) =>
@@ -152,7 +154,7 @@ export function DuplicatesTab({
                   {isSent ? (
                     <span className="text-[13px] text-muted-foreground">Waiting for agent</span>
                   ) : (
-                    <Btn tone="quiet" aria-label={`Ignore ${one.title}`} onClick={() => onIgnore(one)}>
+                    <Btn tone="quiet" aria-label={`Ignore ${one.title}`} disabled={serverDown} onClick={() => onIgnore(one)}>
                       Ignore
                     </Btn>
                   )}
@@ -180,7 +182,7 @@ export function DuplicatesTab({
             ) : (
               <Btn
                 tone="solid"
-                disabled={chosen.length === 0 || agent !== 'ready'}
+                disabled={chosen.length === 0 || agent !== 'ready' || serverDown}
                 pending={sending}
                 onClick={onSend}
                 className="max-sm:basis-full"
@@ -208,7 +210,7 @@ export function DuplicatesTab({
             <li key={one.id} className={ROW}>
               <ElementPreview id={one.id} />
               <Text duplicate={one} component={titleOf(one)} />
-              <Btn aria-label={`Restore ${one.title}`} onClick={() => onRestore(one)}>
+              <Btn aria-label={`Restore ${one.title}`} disabled={serverDown} onClick={() => onRestore(one)}>
                 Restore
               </Btn>
             </li>

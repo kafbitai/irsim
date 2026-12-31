@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useServerDown } from '../use-server-status'
 import { useState } from 'react'
 import type { ComponentUse } from '../../lib/design-system'
 import { cn } from '../../ui'
@@ -22,6 +23,7 @@ export function BoardLinks({
 }) {
   const [all, setAll] = useState(false)
   if (boards.length === 0) return null
+  const serverDown = useServerDown()
   const visible = all ? boards : boards.slice(0, shown)
   return (
     <>
@@ -34,7 +36,8 @@ export function BoardLinks({
             {board.pageId ? (
               <Link
                 href={boardHref(board.pageId, board.name)}
-                className="flex min-w-0 flex-1 items-center gap-2 text-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                inert={serverDown}
+                className="flex min-w-0 flex-1 items-center gap-2 text-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-ring inert:opacity-50"
               >
                 <span className="min-w-0 flex-1 truncate">{board.title}</span>
                 <span className="max-w-28 truncate text-xs text-muted-foreground">{board.pageTitle}</span>

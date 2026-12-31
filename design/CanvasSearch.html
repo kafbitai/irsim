@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas search</title>
-<!-- Source: canvas/search-dialog.tsx. States loading, firstUse and error. Prop phone: a Close button and no shortcut footer. -->
+<!-- Source: canvas/search-dialog.tsx. States loading, firstUse and error. Prop phone: a Close button and no shortcut footer. Prop server: stopped turns off the rows that would leave the page and says so. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -23,6 +23,7 @@ body{margin:0}
 <sc-if value="{{desktop}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--muted-foreground);">Esc</span></sc-if>
 <sc-if value="{{phone}}" hint-placeholder-val="{{false}}"><button type="button" style="flex-shrink: 0; height: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 500;">Close</button></sc-if>
 </div>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground);">irsim is not answering. Only boards on this page and local actions open.</p></sc-if>
 <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 8px; overflow: hidden;">
 <sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
 <div role="alert" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--destructive-tint);">
@@ -39,7 +40,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; height: 28px; box-sizing: border-box; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">{{item.label}}</div>
 </sc-if>
 <sc-if value="{{item.isRow}}" hint-placeholder-val="{{true}}">
-<div style="display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px; border-radius: 10px; background: {{item.bg}};">
+<div style="display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px; border-radius: 10px; background: {{item.bg}}; opacity: {{item.op}};">
 <span style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--muted-foreground);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg></span>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--foreground);">{{item.title}}</span>
 <span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted-foreground);">{{item.sub}}</span>
@@ -62,7 +63,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"results","options":["results","recent","empty","loading","firstUse","error"]},"phone":{"editor":"enum","default":"no","options":["no","yes"]},"$preview":{"width":640,"height":520}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"results","options":["results","recent","empty","loading","firstUse","error"]},"phone":{"editor":"enum","default":"no","options":["no","yes"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":640,"height":520}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { state, theme } = this.props
@@ -75,7 +76,7 @@ class Component extends BoardLogic {
     }
     const group = (label, rows) => [
       { isHeader: true, isRow: false, label },
-      ...rows.map((row) => ({ isHeader: false, isRow: true, bg: 'transparent', icon: icons[row.kind], title: row.title, sub: row.sub || '', meta: row.meta || '' })),
+      ...rows.map((row) => ({ isHeader: false, isRow: true, op: this.props.server === 'stopped' && ['section', 'page', 'action'].includes(row.kind) && row.title !== 'Settings' ? 0.5 : 1, bg: 'transparent', icon: icons[row.kind], title: row.title, sub: row.sub || '', meta: row.meta || '' })),
     ]
     let items = []
     if (state === 'results') {
@@ -117,8 +118,10 @@ class Component extends BoardLogic {
     if (state === 'firstUse') items[1].bg = 'var(--secondary)'
     const phone = this.props.phone === 'yes'
     if (phone) items = items.map((item) => ({ ...item, meta: item.icon === icons.action ? '' : item.meta }))
+    const stopped = this.props.server === 'stopped'
     const query = { results: 'sec', recent: '', empty: 'zzq', error: 'orders' }[state] || ''
     return {
+      stopped,
       themeClass: theme === 'dark' ? 'dark' : '',
       items,
       queryText: query || (phone ? 'Search' : 'Search boards, components, sections, pages, actions'),

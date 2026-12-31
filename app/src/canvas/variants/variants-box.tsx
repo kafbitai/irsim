@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { Button } from '../../ui'
 import type { ManifestBoard } from '../types'
@@ -8,9 +9,10 @@ import { compareHref } from './variants-model'
 const HEADING = 'm-0 text-xs font-normal text-muted-foreground'
 
 function CompareLink({ page, base, label }: { page: string; base: string; label: string }) {
+  const serverDown = useServerDown()
   return (
-    <Button asChild variant="secondary" size="sm" className="self-start">
-      <Link href={compareHref(page, base)}>{label}</Link>
+    <Button asChild variant="secondary" size="sm" className="self-start inert:opacity-50">
+      <Link href={compareHref(page, base)} inert={serverDown}>{label}</Link>
     </Button>
   )
 }

@@ -1,5 +1,7 @@
 'use client'
 
+import { OfflineNote } from './offline-note'
+import { useServerDown } from './use-server-status'
 import { memo } from 'react'
 import { Check } from 'lucide-react'
 import { Button, cn } from '../ui'
@@ -50,6 +52,7 @@ const folderUnder = (root: string, folder: string): string =>
 
 function Version({ update }: { update: ReturnType<typeof useUpdate> }) {
   const { info, notice, phase, error, restartFailed, check, start } = update
+  const serverDown = useServerDown()
   const version = info?.running ?? notice?.version ?? null
   const kind = phase !== 'idle' ? phase : (notice?.kind ?? 'idle')
   const headline =
@@ -100,7 +103,7 @@ function Version({ update }: { update: ReturnType<typeof useUpdate> }) {
           />
         ) : null}
         {actionable ? (
-          <Button size="sm" onClick={start} className="h-7.5 px-2.5 text-xs">
+          <Button size="sm" onClick={start} disabled={serverDown} className="h-7.5 px-2.5 text-xs">
             {label}
           </Button>
         ) : null}
@@ -108,6 +111,7 @@ function Version({ update }: { update: ReturnType<typeof useUpdate> }) {
           <Button
             variant="secondary"
             size="sm"
+            disabled={serverDown}
             onClick={() => void check()}
             className="h-7.5 px-2.5 text-xs"
           >
@@ -115,6 +119,7 @@ function Version({ update }: { update: ReturnType<typeof useUpdate> }) {
           </Button>
         ) : null}
       </div>
+      <OfflineNote>irsim is not answering. Restart and update checks are off.</OfflineNote>
     </section>
   )
 }
@@ -349,6 +354,7 @@ export const SettingsDialog = memo(function SettingsDialog({
 function SettingsPanel({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const update = useUpdate()
   const doctor = useDoctor()
+  const serverDown = useServerDown()
   const report = doctor.state.status === 'ready' ? doctor.state.report : null
   const running = doctor.state.status === 'running'
   const unavailable = doctor.state.status === 'unavailable'
@@ -408,6 +414,7 @@ function SettingsPanel({ onOpenChange }: { onOpenChange: (open: boolean) => void
                   size="sm"
                   pending={running}
                   pendingLabel="Running"
+                  disabled={serverDown}
                   onClick={() => void doctor.run()}
                   className="h-7 px-2.5 text-xs"
                 >
@@ -415,6 +422,7 @@ function SettingsPanel({ onOpenChange }: { onOpenChange: (open: boolean) => void
                 </Button>
               )}
             </div>
+            <OfflineNote>irsim is not answering. The doctor runs on its computer.</OfflineNote>
             {unavailable ? (
               <div className="flex flex-col gap-2 rounded-[10px] border border-border bg-warning p-2.5 text-warning-foreground">
                 <div className="text-[13px] font-medium">This canvas cannot run the doctor.</div>

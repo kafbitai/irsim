@@ -1,5 +1,6 @@
 'use client'
 
+import { useServerDown } from '../use-server-status'
 import { useState } from 'react'
 import type { ComponentsOverview, LibrarySection } from '../../lib/design-system'
 import { plural } from './model'
@@ -16,6 +17,7 @@ export function SectionsDialog({
   onClose: () => void
   onSaved: (data: ComponentsOverview) => void
 }) {
+  const serverDown = useServerDown()
   const [chosen, setChosen] = useState(
     () => new Set(sections.filter((section) => section.chosen).map((section) => section.key)),
   )
@@ -24,6 +26,7 @@ export function SectionsDialog({
   const manyPages = new Set(sections.map((section) => section.page)).size > 1
 
   const save = async () => {
+    if (serverDown) return
     setSaving(true)
     try {
       onSaved(
@@ -44,7 +47,7 @@ export function SectionsDialog({
       footer={
         <>
           <Btn onClick={onClose}>Cancel</Btn>
-          <Btn tone="solid" pending={saving} onClick={() => void save()}>
+          <Btn tone="solid" pending={saving} disabled={serverDown} onClick={() => void save()}>
             Save
           </Btn>
         </>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Changes: before / after</title>
-<!-- Source: canvas/changes/changes-view.tsx, canvas/changes/stage.tsx, canvas/changes/changes-route.tsx, canvas/changes/model.ts, canvas/changes/use-heat.ts, canvas/changes/heat-layer.tsx, canvas/changes/compare-menu.tsx, canvas/changes/pairs.ts, canvas/changes/round-changes.tsx, canvas/segments.tsx, lib/heat-field.ts. Props: view (toggle, fade, heat), area, side, fade, state, list, size, with (main, approval, variant, board, round, site) and menu. with="site" is the hosted review of bin/lib/preview/ and has no heat map and no menu. -->
+<!-- Source: canvas/changes/changes-view.tsx, canvas/changes/stage.tsx, canvas/changes/changes-route.tsx, canvas/changes/model.ts, canvas/changes/use-heat.ts, canvas/changes/heat-layer.tsx, canvas/changes/compare-menu.tsx, canvas/changes/pairs.ts, canvas/changes/round-changes.tsx, canvas/segments.tsx, lib/heat-field.ts. Props: view (toggle, fade, heat), area, side, fade, state, list, size, with (main, approval, variant, board, round, site) and menu. with="site" is the hosted review of bin/lib/preview/ and has no heat map and no menu. Prop server: stopped shows the strip and turns off Back to canvas. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -55,12 +55,14 @@ body{margin:0}
 @keyframes ch-pulse{50%{opacity:0.45}}
 .ch-load{animation:ch-pulse 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.ch-load{animation:none}}
+.is-off .ch-back{opacity:.5}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}} {{offClass}}">
 <div class="{{rootClass}}" ref="{{keepRoot}}">
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><import name="CanvasServerStopped" theme="{{theme}}" hint-size="100%,48px"></import></sc-if>
 <header class="ch-head">
-<a class="ch-btn ch-back" href="{{backHref}}" aria-label="{{backLabel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>{{backLabel}}</span></sc-if></a>
+<a aria-disabled="{{ariaOff}}" class="ch-btn ch-back" href="{{backHref}}" aria-label="{{backLabel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>{{backLabel}}</span></sc-if></a>
 <h1 style="position:relative;margin:0;min-width:0;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600"><sc-if value="{{wide}}">{{title}}</sc-if><sc-if value="{{phone}}"><button type="button" class="ch-btn" aria-haspopup="dialog" aria-expanded="{{listExpanded}}" onClick="{{toggleList}}" aria-label="{{title}}, show the changed boards" style="border-color:transparent;background:transparent;padding:0 8px;font-size:16px;font-weight:600">{{title}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{listOpen}}"><div role="dialog" aria-label="Changed boards" style="position:absolute;left:0;top:48px;z-index:20;width:320px;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--popover);box-shadow:0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1);font-size:14px;font-weight:400;white-space:normal"><sc-for list="{{groups}}" as="g"><h2 class="ch-h" style="padding:8px 8px 4px">{{g.label}}</h2><sc-for list="{{g.items}}" as="i"><button type="button" class="ch-item" aria-current="{{i.on}}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
 <sc-if value="{{hasHidden}}"><p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">{{hiddenText}}</p></sc-if>
 </div></sc-if></sc-if></h1>
@@ -122,7 +124,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","noHeat","failed","resized","new","removed","unchanged","noApproval"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"with":{"editor":"enum","default":"main","options":["main","approval","variant","board","round","site"]},"menu":{"editor":"enum","default":"closed","options":["closed","open"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"names":{"editor":"enum","default":"all","options":["all","some"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"view":{"editor":"enum","default":"toggle","options":["toggle","fade","heat"]},"side":{"editor":"enum","default":"after","options":["before","after"]},"fade":{"editor":"enum","default":"50","options":["0","50","100"]},"area":{"editor":"enum","default":"0","options":["0","1","5"]},"state":{"editor":"enum","default":"ready","options":["ready","rendering","noBaseline","same","noHeat","failed","resized","new","removed","unchanged","noApproval"]},"size":{"editor":"enum","default":"desktop","options":["desktop","phone"]},"list":{"editor":"enum","default":"closed","options":["closed","open"]},"with":{"editor":"enum","default":"main","options":["main","approval","variant","board","round","site"]},"menu":{"editor":"enum","default":"closed","options":["closed","open"]},"proposal":{"editor":"enum","default":"no","options":["no","yes"]},"names":{"editor":"enum","default":"all","options":["all","some"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":1440,"height":900}}'>
 // Squares of 16 px that differ between the two renders of CanvasChangeSample, as column.row.level.
 // Level 1 to 4 is the share of changed pixels in the square, in quarters.
 // HEAT_MASK is the soft field built from CELLS by heatField().
@@ -203,7 +205,11 @@ class Component extends BoardLogic {
     const next = true
     const unnamed = this.props.names === 'some'
     const side0 = ready || single || same || state === 'noHeat'
+    const stopped = this.props.server === 'stopped'
     return {
+      stopped,
+      ariaOff: this.props.server === 'stopped' ? 'true' : 'false',
+      offClass: stopped ? 'is-off' : '',
       themeClass: theme === 'dark' ? 'dark' : '',
       theme,
       rootClass: phone ? 'ch ch-phone' : 'ch',
