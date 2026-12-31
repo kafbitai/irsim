@@ -5,6 +5,7 @@ import { Button, IconButton } from '../../ui'
 import { ChevronLeft, ChevronRight, MessageSquare, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
+import type { EditingSnapshot } from '../../lib/editing-store'
 import type { OfflineOp } from '../offline-queue'
 import type { LayoutMode } from '../use-layout-mode'
 import { CommentCard } from './comment-card'
@@ -38,6 +39,14 @@ type Props = {
   onBack?: (() => void) | undefined
   /** Current responsive layout mode (`phone` folds Resolved into the list and hides the separate session row). */
   layoutMode?: LayoutMode | undefined
+  /** Active board editing reports from `/api/editing` and SSE (never guessed). */
+  editing?: EditingSnapshot | undefined
+  /** Boards changed by the file watcher since the user last looked. */
+  updatedBoards?: ReadonlySet<string> | undefined
+  /** Current clock in ms for elapsed editing timers. */
+  now?: number | undefined
+  /** Focuses a board from the updated-boards card inside an open thread. */
+  onOpenBoard?: ((boardName: string) => void) | undefined
   /** The prompt box above the session row. The play view has none. */
   composer?: ReactNode
   /** What a prompt was about, with the titles of the page. */
@@ -70,6 +79,10 @@ export function ThreadPanel({
   onOpen,
   onBack,
   layoutMode = 'desktop',
+  editing,
+  updatedBoards,
+  now,
+  onOpenBoard,
   composer,
   scopeOf,
   titleOf,
@@ -85,6 +98,7 @@ export function ThreadPanel({
   const session = useSession()
   const [sending, setSending] = useState(false)
   const isPhone = layoutMode === 'phone'
+  const isTouch = layoutMode === 'phone' || layoutMode === 'tablet'
   const activeComment = onBack && activeId ? comments.find((comment) => comment.id === activeId) ?? null : null
   // Oldest first, so a new prompt appears next to the composer it came from.
   const sections = [
@@ -130,6 +144,11 @@ export function ThreadPanel({
       replyOps={replyOps}
       onRetryOp={onRetryOp}
       onDiscardOp={onDiscardOp}
+      editing={editing}
+      updatedBoards={updatedBoards}
+      now={now}
+      onOpenBoard={onOpenBoard}
+      touchTargets={isTouch}
     />
   )
 
@@ -202,7 +221,9 @@ export function ThreadPanel({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11 ${
+              isTouch ? 'min-h-11' : 'h-8'
+            }`}
           >
             <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
             Threads
@@ -270,6 +291,7 @@ export function ThreadPanel({
                       disabled={!session.sessionId || serverDown}
                       pending={sending}
                       onClick={sendDrafts}
+                      className={isTouch ? 'min-h-11 px-3.5' : 'pointer-coarse:min-h-11'}
                     >
                       {sendLabel(sectionList.filter((item) => !commentOps?.has(item.id)).length || sectionList.length)}
                     </Button>
