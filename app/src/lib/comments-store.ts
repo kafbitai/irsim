@@ -219,7 +219,7 @@ export const reportTurn = (id: string, report: TurnReport, now = Date.now()): Pr
       const { resetsAt } = report.limited
       limit = { at: new Date(now).toISOString(), ...(resetsAt ? { resetsAt } : {}), comments: pending }
       wakeError = undefined
-      wokenAt = undefined
+      if (isLimitActive(limit, now)) wokenAt = undefined
     } else if (report.replied) {
       limit = undefined
       wakeError = undefined
