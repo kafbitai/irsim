@@ -10,14 +10,15 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a}
-.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.cv-root.dark{--pick:#14161a;--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--device:#14161a;--device-edge:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cs-spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--info-foreground);animation:cs-spin 0.8s linear infinite;flex-shrink:0}
 @keyframes cs-spin{to{transform:rotate(360deg)}}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: 20px; background: var(--cv-bg, var(--shell)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: 20px; background: var(--cv-bg, var(--shell)); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <div role="dialog" aria-modal="true" aria-label="Settings" style="display: flex; flex-direction: column; width: 600px; max-height: 780px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
 <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: 52px; box-sizing: border-box; padding: 0 16px; border-bottom: 1px solid var(--border);">
 <span style="flex: 1; font-size: 15px; font-weight: 600;">Settings</span>
@@ -27,7 +28,7 @@ body{margin:0}
 
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <div style="font-size: 12px; font-weight: 600; color: var(--muted-foreground);">irsim</div>
-<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);">
+<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);">
 <div style="flex: 1; min-width: 0;">
 <div style="font-size: 13px; font-weight: 500;">{{versionTitle}}</div>
 <div style="margin-top: 2px; font-size: 12px; color: {{versionColor}};">{{versionDetail}}</div>
@@ -36,10 +37,10 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--info-foreground);"><span class="cs-spin"></span></div>
 </sc-if>
 <sc-if value="{{showUpdate}}" hint-placeholder-val="{{true}}">
-<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{action}}</button>
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{action}}</button>
 </sc-if>
 <sc-if value="{{showCheck}}" hint-placeholder-val="{{true}}">
-<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Check for updates</button>
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Check for updates</button>
 </sc-if>
 </div>
 <sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">irsim is not answering. Restart and update checks are off.</p></sc-if>
@@ -48,7 +49,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <div style="font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Appearance</div>
 <div style="display: flex; align-items: center; gap: 8px;">
-<div style="display: flex; gap: 2px; box-sizing: border-box; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);">
+<div style="display: flex; gap: 2px; box-sizing: border-box; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);">
 <sc-for list="{{themes}}" as="item">
 <button type="button" aria-pressed="{{item.on}}" style="height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: {{item.bg}}; color: {{item.color}}; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">{{item.label}}</button>
 </sc-for>
@@ -68,7 +69,7 @@ body{margin:0}
 </label>
 <div style="display: flex; align-items: center; gap: 8px;">
 <span style="font-size: 13px; color: var(--foreground);">Move in steps</span>
-<div role="group" aria-label="Move in steps" style="display: flex; gap: 2px; box-sizing: border-box; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);">
+<div role="group" aria-label="Move in steps" style="display: flex; gap: 2px; box-sizing: border-box; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);">
 <sc-for list="{{stepItems}}" as="item">
 <button type="button" aria-pressed="{{item.on}}" style="height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: {{item.bg}}; color: {{item.color}}; font: inherit; font-size: 12px; cursor: pointer;">{{item.label}}</button>
 </sc-for>
@@ -94,7 +95,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 10px;">
 <span style="flex: 1; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Health</span>
 <sc-if value="{{canRun}}" hint-placeholder-val="{{true}}">
-<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">
+<button aria-disabled="{{ariaOff}}" type="button" style="opacity: {{offOpacity}}; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">
 <sc-if value="{{running}}" hint-placeholder-val="{{false}}"><span class="cs-spin"></span></sc-if>
 <span>{{runLabel}}</span>
 </button>
@@ -105,7 +106,7 @@ body{margin:0}
 <div style="font-size: 12px; color: var(--muted-foreground);">Checks the project rules, the git setup and the config. Run it after a fresh clone or when something looks wrong.</div>
 </sc-if>
 <sc-if value="{{unavailable}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--warning); color: var(--warning-foreground);">
+<div style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--warning); color: var(--warning-foreground);">
 <div style="font-size: 13px; font-weight: 500;">This canvas cannot run the doctor.</div>
 <div style="font-size: 12px;">It was started without the irsim launcher. Start it with <code style="font-family: ui-monospace, monospace;">irsim serve</code>, or run the check in a terminal.</div>
 </div>
@@ -115,7 +116,7 @@ body{margin:0}
 <span style="width: 6px; height: 6px; border-radius: 50%; background: {{summaryDot}};"></span>
 <span>{{summary}}</span>
 </div>
-<div style="display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; height: 232px; padding: 8px 12px; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--card);">
+<div style="display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; height: 232px; padding: 8px 12px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--card);">
 <sc-for list="{{checks}}" as="row">
 <sc-if value="{{row.isGroup}}" hint-placeholder-val="{{false}}">
 <div style="margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted-foreground);">{{row.title}}</div>

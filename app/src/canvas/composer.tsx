@@ -352,7 +352,7 @@ export const AgentComposer = memo(function AgentComposer({
       aria-label="Question mode"
       title="Choose whether the agent picks tradeoffs automatically or interviews first"
       className={cn(
-        'inline-flex shrink-0 items-center rounded-lg border border-border bg-secondary p-0.5',
+        'inline-flex shrink-0 items-center gap-1 border-0 p-0',
         className,
       )}
     >
@@ -362,10 +362,10 @@ export const AgentComposer = memo(function AgentComposer({
         disabled={serverDown}
         onClick={() => void setQuestionMode('auto')}
         className={cn(
-          'inline-flex h-[26px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
+          'inline-flex h-7 cursor-pointer items-center justify-center rounded-md border-0 px-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
           !interview
-            ? 'border-border-strong bg-card font-semibold text-foreground'
-            : 'border-transparent bg-transparent font-medium text-muted-foreground',
+            ? 'bg-control font-semibold text-foreground'
+            : 'bg-transparent font-medium text-muted-foreground',
         )}
       >
         Auto
@@ -376,10 +376,10 @@ export const AgentComposer = memo(function AgentComposer({
         disabled={serverDown}
         onClick={() => void setQuestionMode('interview')}
         className={cn(
-          'inline-flex h-[26px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
+          'inline-flex h-7 cursor-pointer items-center justify-center rounded-md border-0 px-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
           interview
-            ? 'border-border-strong bg-card font-semibold text-foreground'
-            : 'border-transparent bg-transparent font-medium text-muted-foreground',
+            ? 'bg-control font-semibold text-foreground'
+            : 'bg-transparent font-medium text-muted-foreground',
         )}
       >
         Interview

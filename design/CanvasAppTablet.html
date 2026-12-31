@@ -10,12 +10,14 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2}
-.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--play:#60a5fa}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--rented:#f1ecfa;--rented-foreground:#4f2d8a;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.cv-root.dark{--pick:#14161a;--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--device:#14161a;--device-edge:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--rented:#281f3b;--rented-foreground:#bda7ec;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--play:#60a5fa;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
+.cv-root :focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--canvas); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <!-- Tablet TopBar (48px: drawer toggle, breadcrumb, compact search button, Approve button, inspector toggle, more) -->
 <header aria-label="Top bar" style="position: relative; z-index: 20; display: flex; align-items: center; gap: 8px; height: 48px; flex-shrink: 0; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--card);">
 <button type="button" aria-label="Show sidebar" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--foreground);">
@@ -27,12 +29,12 @@ body{margin:0}
 <span style="font-weight: 500;">Components</span>
 </nav>
 <div style="display: flex; flex: 1; min-width: 0; justify-content: center;">
-<button type="button" aria-label="Search boards, sections and actions" style="display: flex; align-items: center; gap: 8px; width: 100%; max-width: 240px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--muted-foreground); font-size: 13px; text-align: left;">
+<button type="button" aria-label="Search boards, sections and actions" style="display: flex; align-items: center; gap: 8px; width: 100%; max-width: 240px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--muted-foreground); font-size: 13px; text-align: left;">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
 <span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Search</span>
 </button>
 </div>
-<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; flex-shrink: 0; padding: 0 12px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; font-weight: 500;">
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; flex-shrink: 0; padding: 0 12px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; font-weight: 500;">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
 Approve all (3)
 </button>
@@ -46,7 +48,7 @@ Approve all (3)
 </header>
 
 <!-- Full-bleed Canvas Viewport (both side drawers closed by default on <1024px) -->
-<div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--surface); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px;">
+<div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--canvas); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px;">
 <!-- Artboard 1 -->
 <div style="position: absolute; left: 40px; top: 88px; display: flex; align-items: flex-end; width: 320px; height: 28px; box-sizing: border-box; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--foreground);">
 <div style="display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; padding-bottom: 6px; overflow: hidden;">

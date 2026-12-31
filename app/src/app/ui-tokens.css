@@ -1,5 +1,5 @@
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --background: #ffffff;
   --foreground: #14161a;
   --card: #ffffff;
@@ -32,6 +32,11 @@
   --highlight-foreground: #14161a;
   --shell: #efefed;
   --surface: #fafaf8;
+  --canvas: #efefed;
+  --panel: #ffffff;
+  --control: #f1f1ef;
+  --agent: #5a34f4;
+  --agent-tint: #eeebfe;
   --border: #e4e4e0;
   --border-strong: #d6d7d2;
   --device: #14161a;
@@ -50,9 +55,9 @@
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
   --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -86,6 +91,11 @@
   --color-highlight-foreground: var(--highlight-foreground);
   --color-shell: var(--shell);
   --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-control: var(--control);
+  --color-agent: var(--agent);
+  --color-agent-tint: var(--agent-tint);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-device: var(--device);

@@ -10,13 +10,14 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.cg-root{--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--success-foreground:#1b6b3a;--warning-foreground:#8a4a0b;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--ring:#14161a}
-.cg-root.dark{--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--success-foreground:#86d6a6;--warning-foreground:#f3b66f;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--ring:#ecece8}
+.cg-root{--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--success-foreground:#1b6b3a;--warning-foreground:#8a4a0b;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--ring:#14161a;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.cg-root.dark{--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted-foreground:#a1a1a6;--border:#2a2a2c;--border-strong:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--success-foreground:#86d6a6;--warning-foreground:#f3b66f;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--ring:#ededeb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cg-btn{display:inline-flex;align-items:center;gap:6px;height:var(--cg-btn,28px);box-sizing:border-box;margin:0;padding:0 var(--cg-btn-x,10px);border:1px solid var(--border-strong);border-radius:8px;background:var(--card);color:var(--foreground);font:inherit;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cg-root {{themeClass}}" style="position: relative; box-sizing: border-box; width: 100%; min-height: var(--cg-h, 100vh); padding: var(--cg-pad, 88px 64px 64px); background: var(--cg-bg, var(--surface)); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 12px; line-height: 16px;">
+<div dir="ltr" lang="en" class="cg-root {{themeClass}}" style="position: relative; box-sizing: border-box; width: 100%; min-height: var(--cg-h, 100vh); padding: var(--cg-pad, 88px 64px 64px); background: var(--cg-bg, var(--surface)); color: var(--foreground); font-family: 'Geist', system-ui, sans-serif; font-size: 12px; line-height: 16px;">
 <div style="position: relative; width: {{w}}px; height: {{h}}px;">
 <sc-if value="{{device}}">
 <div style="--cd-h: 0px; --cd-pad: 0px; --cd-bg: transparent;"><import name="CanvasDevice" device="{{kind}}" turn="{{turn}}" scale="{{scale}}" detail="{{detail}}" page="{{page}}" fluid="{{fluid}}" bar="{{bar}}" mark="{{mark}}" scroll="{{at}}" on-moved="{{moved}}" theme="{{theme}}" hint-size="195px,422px"></import></div>

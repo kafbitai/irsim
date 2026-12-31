@@ -10,15 +10,16 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.dc-root{--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--shell:#efefed;--surface:#fafaf8;--ring:#14161a}
-.dc-root.dark{--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--shell:#0b0c0d;--surface:#121315;--ring:#ecece8}
+.dc-root{--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--shell:#efefed;--surface:#fafaf8;--ring:#14161a;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.dc-root.dark{--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--border:#2a2a2c;--border-strong:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--shell:#161616;--surface:#161616;--ring:#ededeb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .dc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;box-sizing:border-box;margin:0;padding:0 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .dc-btn-secondary{border:1px solid var(--border-strong);background:var(--background);color:var(--foreground)}
 .dc-btn-primary{border:1px solid transparent;background:var(--primary);color:var(--primary-foreground)}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="dc-root {{themeClass}}" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 100vh; padding: 32px; background: var(--shell); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 14px;">
+<div dir="ltr" lang="en" class="dc-root {{themeClass}}" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 100vh; padding: 32px; background: var(--shell); color: var(--foreground); font-family: 'Geist', system-ui, sans-serif; font-size: 14px;">
 <div role="dialog" aria-modal="true" aria-labelledby="dc-title" aria-describedby="dc-desc" style="display: flex; flex-direction: column; width: 100%; max-width: 480px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(20,22,26,0.18);">
 <div style="padding: 20px 20px 12px;">
 <h2 id="dc-title" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Resize {{count}} tall boards to their device?</h2>

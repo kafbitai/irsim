@@ -10,9 +10,10 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.cp-root{--foreground:#14161a;--popover:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--shell:#efefed;--ring:#14161a}
-.cp-root.dark{--foreground:#ecece8;--popover:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--shell:#0b0c0d;--ring:#ecece8}
+.cp-root{--foreground:#14161a;--popover:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--shell:#efefed;--ring:#14161a;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.cp-root.dark{--foreground:#ededeb;--popover:#1b1b1d;--secondary:#222224;--muted-foreground:#a1a1a6;--border:#2a2a2c;--border-strong:#3a3a3d;--shell:#161616;--ring:#ededeb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cp-seg{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
 .cp-seg.on{background:var(--secondary);color:var(--foreground);font-weight:600}
 .cp-tile{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;margin:0;padding:10px 4px 9px;border:0;border-radius:10px;background:transparent;color:var(--foreground);font:inherit;text-align:center;cursor:pointer}
@@ -20,7 +21,7 @@ body{margin:0}
 .cp-tile.off{cursor:default}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cp-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cp-h, 100vh); padding: var(--cp-pad, 24px); background: var(--cp-bg, var(--shell)); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 13px;">
+<div dir="ltr" lang="en" class="cp-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cp-h, 100vh); padding: var(--cp-pad, 24px); background: var(--cp-bg, var(--shell)); color: var(--foreground); font-family: 'Geist', system-ui, sans-serif; font-size: 13px;">
 <div role="dialog" aria-label="{{heading}}" style="box-sizing: border-box; width: 100%; padding: {{pad}}; border: {{edge}}; border-radius: 14px; background: var(--popover); box-shadow: {{shadow}};">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 12px 8px;">
 <h2 style="margin: 0; font-size: 14px; font-weight: 600;">{{heading}}</h2>

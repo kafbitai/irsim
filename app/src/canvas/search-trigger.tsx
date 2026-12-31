@@ -46,7 +46,7 @@ export function SearchTrigger({
       aria-label={SEARCH_LABEL}
       onClick={onClick}
       className={cn(
-        'flex h-8 w-full max-w-105 cursor-pointer items-center gap-2 rounded-lg border border-border bg-background ps-2.5 pe-2 text-start text-[13px] text-muted-foreground',
+        'flex h-8 w-full max-w-105 cursor-pointer items-center gap-2 rounded-md border-0 bg-control ps-2.5 pe-2 text-start text-[13px] text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring',
         className,
       )}
     >

@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('contextmenu', block)
   })
   return (
-    <div dir="ltr" lang="en" className="min-h-screen bg-surface text-foreground">
+    <div dir="ltr" lang="en" className="min-h-screen bg-canvas text-foreground">
       <Suspense fallback={null}>{children}</Suspense>
     </div>
   )

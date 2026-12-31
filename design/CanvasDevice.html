@@ -10,14 +10,15 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.cd-root{--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--shell:#efefed;--ring:#14161a;--pick:#14161a;--cd-glow:rgba(20,22,26,0.34)}
-.cd-root.dark{--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted-foreground:#a3a7ae;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--shell:#0b0c0d;--ring:#ecece8;--pick:#14161a;--cd-glow:rgba(0,0,0,0.7)}
+.cd-root{--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--shell:#efefed;--ring:#14161a;--pick:#14161a;--cd-glow:rgba(20,22,26,0.34);--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.cd-root.dark{--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted-foreground:#a1a1a6;--border:#2a2a2c;--border-strong:#3a3a3d;--device:#14161a;--device-edge:#3a3a3d;--shell:#161616;--ring:#ededeb;--pick:#14161a;--cd-glow:rgba(0,0,0,0.7);--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cd-scroll{scrollbar-width:none}
 .cd-scroll::-webkit-scrollbar{display:none}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cd-root {{themeClass}}" style="box-sizing: border-box; min-height: var(--cd-h, 100vh); padding: var(--cd-pad, 72px 32px 32px); background: var(--cd-bg, var(--shell)); font-family: system-ui, sans-serif;">
+<div dir="ltr" lang="en" class="cd-root {{themeClass}}" style="box-sizing: border-box; min-height: var(--cd-h, 100vh); padding: var(--cd-pad, 72px 32px 32px); background: var(--cd-bg, var(--shell)); font-family: 'Geist', system-ui, sans-serif;">
 <div style="position: relative; width: {{boxW}}px; height: {{boxH}}px;">
 <div style="position: absolute; left: 0; top: 0; width: {{w}}px; height: {{h}}px; transform: scale({{scale}}); transform-origin: 0 0;">
 <sc-for list="{{buttons}}" as="b"><div aria-hidden="true" style="position: absolute; left: {{b.x}}px; top: {{b.y}}px; width: {{b.w}}px; height: {{b.h}}px; border-radius: 3px; background: color-mix(in srgb, var(--device-edge) 70%, var(--device));"></div></sc-for>

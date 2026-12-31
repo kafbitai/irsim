@@ -10,19 +10,20 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2}
-.cv-root.dark{--pick:#14161a;--background:#111214;--foreground:#ecece8;--card:#1a1b1e;--secondary:#26272b;--muted:#26272b;--muted-foreground:#a3a7ae;--accent:#26272b;--border:#2d2e33;--border-strong:#3b3c42;--device:#14161a;--device-edge:#3b3c42;--primary:#ecece8;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#0b0c0d;--surface:#121315;--input:#666b74;--ring:#ecece8;--popover:#1a1b1e;--play:#60a5fa}
+.cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--popover:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.cv-root.dark{--pick:#14161a;--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--device:#14161a;--device-edge:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--popover:#1b1b1d;--play:#60a5fa;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cv-root input::placeholder{color:var(--muted-foreground);opacity:1}
 @media (max-width:430px){.cv-field{font-size:16px!important}}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: var(--cv-pad, 16px); background: var(--cv-bg, var(--surface)); font-family: system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
+<div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: var(--cv-pad, 16px); background: var(--cv-bg, var(--surface)); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <div style="display: flex; flex-direction: column; gap: 6px;">
 <p style="margin: 0; padding: 0 2px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground);">{{heading}}</p>
 
 <sc-if value="{{isInteractive}}" hint-placeholder-val="{{true}}">
-<section aria-label="Asking questions" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: hidden;">
+<section aria-label="Asking questions" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden;">
 <sc-for list="{{questions}}" as="q">
 <div style="display: flex; flex-direction: column; gap: {{qGap}}; padding: {{qPad}}; border-top: {{q.topBorder}};">
 <p style="margin: 0; font-size: {{promptSize}}; line-height: {{promptLine}}; font-weight: 500; color: {{q.promptColor}};">{{q.prompt}}</p>
@@ -71,7 +72,7 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{isAnswered}}" hint-placeholder-val="{{false}}">
-<section aria-label="Asked questions" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: hidden;">
+<section aria-label="Asked questions" style="display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden;">
 <sc-for list="{{answeredItems}}" as="item">
 <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-top: {{item.topBorder}};">
 <p style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">{{item.prompt}}</p>

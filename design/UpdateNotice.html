@@ -10,14 +10,15 @@
 <board>
 <helmet>
 <style>
+@font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
-.un-root{--pick:#14161a;--card:#ffffff;--fg:#14161a;--muted:#5a606b;--secondary:#f4f4f2;--border:#e4e4e0;--primary:#14161a;--primary-fg:#ffffff;--info:#e8f0fb;--info-fg:#1e4e8c;--danger:#9a2a1a;--shell:#efefed}
-.un-root.dark{--pick:#14161a;--card:#1a1b1e;--fg:#ecece8;--muted:#a3a7ae;--secondary:#26272b;--border:#2d2e33;--primary:#ecece8;--primary-fg:#14161a;--info:#14263e;--info-fg:#93bcf0;--danger:#ff8f80;--shell:#0b0c0d}
+.un-root{--pick:#14161a;--card:#ffffff;--fg:#14161a;--muted:#5a606b;--secondary:#f4f4f2;--border:#e4e4e0;--primary:#14161a;--primary-fg:#ffffff;--info:#e8f0fb;--info-fg:#1e4e8c;--danger:#9a2a1a;--shell:#efefed;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
+.un-root.dark{--pick:#14161a;--card:#0f0f10;--fg:#ededeb;--muted:#a1a1a6;--secondary:#222224;--border:#2a2a2c;--primary:#ededeb;--primary-fg:#14161a;--info:#14263e;--info-fg:#93bcf0;--danger:#ff8f80;--shell:#161616;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .un-spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--info-fg);animation:un-spin 0.8s linear infinite;flex-shrink:0}
 @keyframes un-spin{to{transform:rotate(360deg)}}
 </style>
 </helmet>
-<div dir="ltr" lang="en" class="un-root {{themeClass}}" style="display: flex; width: 100%; min-height: 100vh; background: var(--shell); font-family: system-ui, sans-serif; color: var(--fg); font-size: 14px;">
+<div dir="ltr" lang="en" class="un-root {{themeClass}}" style="display: flex; width: 100%; min-height: 100vh; background: var(--shell); font-family: 'Geist', system-ui, sans-serif; color: var(--fg); font-size: 14px;">
 <aside style="display: flex; flex-direction: column; gap: 12px; width: 288px; box-sizing: border-box; padding: 12px; background: var(--card); border-right: 1px solid var(--border);">
 <nav style="display: flex; flex-direction: column;">
 <div style="padding: 6px 8px; border-radius: 8px; color: var(--muted);">All pages</div>
@@ -28,7 +29,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0 -4px;">
 <sc-for list="{{boards}}" as="board"><div style="padding: 6px 8px; border-radius: 8px;">{{board}}</div></sc-for>
 </div>
-<section aria-label="irsim update" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);">
+<section aria-label="irsim update" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);">
 <div style="display: flex; align-items: flex-start; gap: 8px;">
 <div style="flex: 1; min-width: 0;">
 <div style="font-weight: 600; font-size: 13px;">{{headline}}</div>
@@ -50,7 +51,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{hasAction}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; align-items: center; gap: 8px;">
-<button type="button" aria-disabled="{{ariaOff}}" style="opacity: {{actionOpacity}}; height: 34px; padding: 0 12px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-fg); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">{{action}}</button>
+<button type="button" aria-disabled="{{ariaOff}}" style="opacity: {{actionOpacity}}; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-fg); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;">{{action}}</button>
 <sc-if value="{{hasNotes}}" hint-placeholder-val="{{true}}">
 <a href="#" style="font-size: 12px; color: var(--muted);">Release notes</a>
 </sc-if>

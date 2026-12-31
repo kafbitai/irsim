@@ -28,7 +28,7 @@ import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
 import { useServerDown } from './use-server-status'
 import { useTheme } from './use-theme'
 
-const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border p-0'
+const ICON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md border p-0'
 
 /**
  * The bar above the sidebar and the canvas: the sidebar toggle, the page name, the search field,
@@ -121,7 +121,7 @@ export const TopBar = memo(function TopBar({
   return (
     <header
       aria-label="Top bar"
-      className="relative flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card px-3"
+      className="relative flex h-12 shrink-0 items-center gap-2 border-b border-border bg-panel px-3"
     >
       <button
         type="button"
@@ -189,7 +189,7 @@ export const TopBar = memo(function TopBar({
                 type="button"
                 disabled={!ready || total === 0}
                 onClick={() => void run(toApprove)}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-0 bg-primary px-3 text-[13px] font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
               >
                 <Check size={16} aria-hidden="true" />
                 {approveLabel(total, narrow)}
@@ -241,7 +241,7 @@ export const TopBar = memo(function TopBar({
           aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
           aria-pressed={inspectorOpen}
           onClick={onToggleInspector}
-          className={`relative ${ICON} border-border bg-background text-foreground hover:bg-accent`}
+          className={`relative ${ICON} border-0 bg-control text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
         >
           <PanelRight size={16} aria-hidden="true" />
           {hasSelection && !inspectorOpen ? (
