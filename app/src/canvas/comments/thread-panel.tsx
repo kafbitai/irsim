@@ -154,6 +154,7 @@ export function ThreadPanel({
       now={now}
       onOpenBoard={onOpenBoard}
       touchTargets={isTouch}
+      textLocates={!isPhone}
     />
   )
 

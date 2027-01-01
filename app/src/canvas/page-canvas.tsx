@@ -147,6 +147,7 @@ import { ViewControls } from './view-controls'
 import { readMinimap, writeMinimap, readSidebar, writeSidebar} from './view-storage'
 import {
   closeNarrowDrawers,
+  drawersAfterReveal,
   hasOpenNarrowDrawer,
   isNarrowLayout,
   type LayoutMode,
@@ -1227,7 +1228,7 @@ export function PageCanvas({
     camera,
     isLive: (name) =>
       mounts.state.entries[name]?.report?.state === 'ready' && isVisible(mounts.state, name),
-    // A phone shows the canvas once its drawer closes, so only a tablet keeps clear of it.
+    // The drawer of a phone closes in `locate`, so only a tablet keeps clear of it.
     edges: revealEdges(layoutMode === 'phone', layoutMode === 'tablet' ? DRAWER_WIDTH : 0),
     onFound: setFoundComment,
     onMissing: (comment) =>
@@ -1258,6 +1259,12 @@ export function PageCanvas({
       return
     }
     revealComment(comment, board)
+    const next = drawersAfterReveal(layoutMode, rightTab)
+    if (!next) return
+    setSidebarShown(next.sidebarShown)
+    setRightOpen(next.rightOpen)
+    // The clicked button goes away with the drawer.
+    camera.focusViewport()
   }
   // Read through a ref so `commentOnBoard` stays stable while a drag changes `byName`, and the memoized frames do not re-render.
   const latestByName = useRef(byName)

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   closeNarrowDrawers,
+  drawersAfterReveal,
   hasOpenNarrowDrawer,
   isMinimapVisible,
   isNarrowLayout,
@@ -44,6 +45,16 @@ describe('layoutModeForWidth', () => {
 })
 
 describe('narrow drawer transitions', () => {
+  test('a shown comment closes the drawer that covers the canvas of a phone, and leaves the others', () => {
+    expect(drawersAfterReveal(layoutModeForWidth(390), 'comments')).toEqual({
+      sidebarShown: false,
+      rightOpen: false,
+      rightTab: 'comments',
+    })
+    expect(drawersAfterReveal(layoutModeForWidth(820), 'comments')).toBeNull()
+    expect(drawersAfterReveal(layoutModeForWidth(1440), 'comments')).toBeNull()
+  })
+
   test('switches between sidebar and unified right drawer mutually exclusively and switches tabs', () => {
     const closed = { sidebarShown: false, rightOpen: false, rightTab: 'inspector' as const }
 

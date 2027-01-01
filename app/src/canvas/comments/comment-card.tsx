@@ -115,6 +115,8 @@ type Props = {
   onOpenBoard?: ((boardName: string) => void) | undefined
   /** Enforce 44px minimum touch targets on tablet and phone. */
   touchTargets?: boolean | undefined
+  /** False where a reveal closes the panel: a tap on the text then only reads, and the title reveals. */
+  textLocates?: boolean | undefined
 }
 
 /** One comment: where it points, what was said, the replies, and the actions its status allows. */
@@ -149,6 +151,7 @@ export function CommentCard({
   now,
   onOpenBoard,
   touchTargets = false,
+  textLocates = true,
 }: Props) {
   const serverDown = useServerDown()
   const [editing, setEditing] = useState(false)
@@ -386,7 +389,7 @@ export function CommentCard({
     <li
       id={`comment-${comment.id}`}
       onClick={(event) => {
-        if (window.getSelection()?.toString()) return
+        if (!textLocates || window.getSelection()?.toString()) return
         if (!(event.target as Element).closest('button, a, input, textarea, select, [data-reply]')) {
           onLocate(comment)
         }
