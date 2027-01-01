@@ -879,7 +879,6 @@ export function CommentCard({
       {wantsReply && !replying ? (
         <button
           type="button"
-          data-unfaded
           onClick={() => {
             setReplyClicked(true)
             onOpen(comment.id)
@@ -893,7 +892,7 @@ export function CommentCard({
         </button>
       ) : null}
       {wantsReply && replying ? (
-        <div data-unfaded className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {open && onRetarget ? (
             <CommentSession
               sessions={sessions}
