@@ -52,11 +52,14 @@ describe('status and meta text', () => {
     for (const one of classes) expect(one).not.toMatch(/\bbg-|\brounded|\bborder/)
   })
 
-  it('uses full-strength text for the dim statuses of a resolved thread, which is faded', () => {
+  it('uses dim text at full opacity for a resolved thread instead of fading it', () => {
     const resolved = comment({ status: 'resolved' })
     for (const variant of ['row', 'card'] as const) {
-      expect(card(resolved, { variant })).toContain('data-[tone=neutral]:text-foreground')
-      expect(card(comment({}), { variant })).not.toContain('data-[tone=neutral]:text-foreground')
+      const html = card(resolved, { variant })
+      expect(html).not.toContain('opacity-70')
+      expect(html).toContain('text-muted-foreground')
+      expect(html).not.toMatch(/(?<!hover:)text-foreground/)
+      expect(card(comment({}), { variant })).toMatch(/(?<!hover:)text-foreground/)
     }
   })
 

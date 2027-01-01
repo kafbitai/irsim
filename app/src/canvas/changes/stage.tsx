@@ -4,6 +4,7 @@ import { useServerDown } from '../use-server-status'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeSide } from '../../lib/changes-types'
 import { BOARD_FRAME } from '../board-frame'
+import { LoaderCircle } from '../../ui/icons'
 import { type Box, failureOf, fitScale, type FrameReport, reportOf, type SideNames, stageOf, themedSrc } from './model'
 
 const SETTLE_MS = 15_000
@@ -175,8 +176,11 @@ export function Stage({
             </div>
           ) : (
             <div role="status" className="absolute inset-0 flex items-center justify-center bg-card text-sm text-muted-foreground">
-              <span className="animate-pulse motion-reduce:animate-none">
-                {before && after ? names ? 'Rendering both boards' : 'Rendering both versions' : 'Rendering'}
+              <span className="flex items-center gap-2">
+                <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+                <span>
+                  {before && after ? names ? 'Rendering both boards' : 'Rendering both versions' : 'Rendering'}
+                </span>
               </span>
             </div>
           )}

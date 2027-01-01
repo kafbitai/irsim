@@ -55,7 +55,7 @@ function Pending({
         {name}
       </span>
       <span
-        className={`flex items-center gap-0 text-xs whitespace-nowrap motion-reduce:animate-none [@container_(width>=160px)_and_(height>=80px)]:gap-1.5 ${active ? 'animate-pulse' : ''}`}
+        className="flex items-center gap-0 text-xs whitespace-nowrap [@container_(width>=160px)_and_(height>=80px)]:gap-1.5"
       >
         <LoaderCircle
           aria-hidden="true"
