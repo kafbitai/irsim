@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { agentOf } from './agents'
 import { keepApproved } from './approved-versions'
 import { imagePath, removeImages } from './comment-images'
 import type {
@@ -138,7 +139,7 @@ const touched = (ids: string[]): void => emit({ event: 'comments', data: { ids }
  * A session as stored: `pending` are the comments it took since its last finished turn, and
  * `wokenAt` is when Codex got a wake that no claim has followed yet.
  */
-type StoredSession = Omit<Session, 'limit' | 'tried'> & {
+type StoredSession = Omit<Session, 'limit' | 'tried' | 'working'> & {
   limit?: StoredLimit | undefined
   pending?: string[] | undefined
   wokenAt?: string | undefined
@@ -164,7 +165,8 @@ export const listSessions = async (now = Date.now()): Promise<Session[]> => {
     comments.filter((comment) => comment.status === 'queued' && comment.sessionId === id).length
   return sessions
     .filter((session) => isLive(session, now))
-    .map(({ pending: _pending, wokenAt: _wokenAt, limit, ...session }): Session => {
+    .map(({ pending = [], wokenAt: _wokenAt, limit, ...stored }): Session => {
+      const session = { ...stored, working: pending }
       if (!isLimitKnown(limit, now)) return session
       const { tried, ...rest } = limit
       return tried
@@ -191,13 +193,19 @@ const upsert = (
   return [...sessions.filter((session) => session.id !== next.id), entry]
 }
 
+/** Registers a session. A call that names no agent keeps the agent and the label of a known session. */
 export const upsertSession = (
   input: Omit<Session, 'lastSeen'>,
   now = Date.now(),
 ): Promise<Session> =>
   enqueue(async () => {
-    await writeList('sessions.json', upsert(await readList<StoredSession>('sessions.json'), input, now))
-    return { ...input, lastSeen: new Date(now).toISOString() }
+    const sessions = await readList<StoredSession>('sessions.json')
+    const known = input.agent ? undefined : sessions.find((session) => session.id === input.id)
+    const next = known?.agent
+      ? { ...input, agent: known.agent, label: known.label }
+      : { ...input, agent: agentOf(input.agent) }
+    await writeList('sessions.json', upsert(sessions, next, now))
+    return { ...next, lastSeen: new Date(now).toISOString() }
   })
 
 export type TurnReport = {
@@ -336,17 +344,28 @@ export const listCodexSessionsForWake = async (
     .map((session) => ({ id: session.id, resetsAt: session.limit?.resetsAt }))
 }
 
+const withAgents = (comments: Comment[], sessions: readonly Session[]): Comment[] => {
+  const agents = new Map(sessions.map((session) => [session.id, session.agent]))
+  return comments.map((comment) => {
+    const agent = comment.sessionId ? agents.get(comment.sessionId) : undefined
+    return agent && agent !== comment.agent ? { ...comment, agent } : comment
+  })
+}
+
 export const removeSession = (id: string): Promise<boolean> =>
   enqueue(async () => {
     const sessions = await readList<Session>('sessions.json')
     const rest = sessions.filter((session) => session.id !== id)
     if (rest.length === sessions.length) return false
+    const comments = await readComments()
+    if (comments.some((comment) => comment.sessionId === id))
+      await writeList('comments.json', withAgents(comments, sessions.filter((session) => session.id === id)))
     await writeList('sessions.json', rest)
     return true
   })
 
 export const listComments = async (filter: CommentFilter = {}): Promise<Comment[]> => {
-  const all = await readComments()
+  const all = withAgents(await readComments(), await readList<Session>('sessions.json'))
   return all
     .filter(
       (comment) =>
@@ -478,8 +497,9 @@ export const updateComment = async (
     dropped = comment.images.filter((image) => !images.includes(image))
     const moves = patch.sessionId !== undefined && patch.sessionId !== comment.sessionId
     const moved = moves && (await isHeldByLimit(comment)) ? requeue(comment) : comment
+    const { agent, ...kept } = moved
     return {
-      ...moved,
+      ...(moves || !agent ? kept : { ...kept, agent }),
       body: patch.body ?? comment.body,
       images,
       status: patch.status ?? moved.status,

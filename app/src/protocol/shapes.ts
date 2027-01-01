@@ -184,7 +184,7 @@ export const comment = object(
     replies: list(reply),
     createdAt: text(),
   },
-  { reopened: flag(), view, prompt: object({ scope }, { boards: list(text()), section: text() }) },
+  { agent, reopened: flag(), view, prompt: object({ scope }, { boards: list(text()), section: text() }) },
 )
 export const newComment = object(
   { page: id(), board: id(), file: id(), line: count(), element, rect: object(area), body: id() },
@@ -206,6 +206,7 @@ export const session = object(
     branch: text(),
     agent,
     limit: object({ at: text(), comments: list(text()) }, { resetsAt: text(), queued: count() }),
+    working: list(text()),
     tried: object({ by: oneOf('agent', 'prompt'), comments: list(text()) }),
     wakeError: object({ at: text(), message: text() }),
   },

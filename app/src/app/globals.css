@@ -255,6 +255,26 @@ body {
   }
 }
 
+@keyframes agent-twinkle {
+  0%,
+  70%,
+  100% {
+    opacity: 0.2;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.agent-dot {
+  animation: agent-twinkle var(--dot-time) ease-in-out var(--dot-delay) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-dot {
+    animation: none;
+    opacity: var(--dot-still);
+  }
+}
+
 /* Unlayered, so it beats the text size utilities: iOS zooms the page on a focused field under 16 px. */
 @media (width < 431px) {
   input,

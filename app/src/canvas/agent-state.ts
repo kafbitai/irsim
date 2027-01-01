@@ -18,6 +18,8 @@ export type BoardAgentState =
       startedAt: string
       label: string
       elapsed: string
+      /** The sessions that edit the board besides the first one. */
+      extraCount: number
     }
   | {
       kind: 'updated'
@@ -31,11 +33,15 @@ export type BoardAgentState =
       kind: 'sent'
       agent: AgentId
       label: string
+      /** False when the session ended, finished its turn without an answer, or the server is down. */
+      active: boolean
     }
   | {
       kind: 'queued'
       agent: AgentId
       label: string
+      /** False when the session ended or the server is down. */
+      active: boolean
     }
 
 /** Formats elapsed milliseconds as `M:SS`, clamping negative values to `0:00`. */
@@ -172,8 +178,9 @@ export function activityForComment({
   return { steps: picked.steps, totalDurationMs, boardDiffs }
 }
 
-const agentForSession = (sessionId: string | null, sessions: readonly Session[]): AgentId =>
-  sessions.find((session) => session.id === sessionId)?.agent ?? 'claude-code'
+/** The agent of a comment's session. The server names it on the comment when the session is no longer live. */
+const agentForComment = (comment: Comment, sessions: readonly Session[]): AgentId =>
+  sessions.find((session) => session.id === comment.sessionId)?.agent ?? comment.agent ?? 'other'
 
 /**
  * Resolves the single highest-priority agent state to display on a board frame.
@@ -204,7 +211,7 @@ export function resolveBoardAgentState({
   for (const comment of boardComments) {
     const limit = commentLimit(comment, sessions)
     if (limit && comment.sessionId) {
-      const agent = agentForSession(comment.sessionId, sessions)
+      const agent = agentForComment(comment, sessions)
       const label = limit.resetsAt
         ? `Usage limit \u00b7 resets ${resetTime(limit.resetsAt, now)}`
         : 'Usage limit'
@@ -244,6 +251,7 @@ export function resolveBoardAgentState({
       startedAt: first.startedAt,
       label,
       elapsed,
+      extraCount,
     }
   }
 
@@ -253,18 +261,24 @@ export function resolveBoardAgentState({
       : { kind: 'updated', label: 'Updated just now' }
   }
 
+  const sessionOf = (comment: Comment) => sessions.find((session) => session.id === comment.sessionId)
+  const nameOf = (agent: AgentId) => (agent === 'other' ? 'the agent' : agentName(agent))
+
   const sent = boardComments.find(
     (comment) => comment.status === 'delivered' && comment.replies.at(-1)?.author !== 'claude',
   )
   if (sent) {
-    const agent = agentForSession(sent.sessionId, sessions)
-    return { kind: 'sent', agent, label: `Sent to ${agentName(agent)}` }
+    const agent = agentForComment(sent, sessions)
+    const session = sessionOf(sent)
+    const active = !serverDown && session !== undefined && (session.working?.includes(sent.id) ?? true)
+    return { kind: 'sent', agent, label: `Sent to ${nameOf(agent)}`, active }
   }
 
   const queued = boardComments.find((comment) => comment.status === 'queued')
   if (queued) {
-    const agent = agentForSession(queued.sessionId, sessions)
-    return { kind: 'queued', agent, label: `Queued for ${agentName(agent)}` }
+    const agent = agentForComment(queued, sessions)
+    const active = !serverDown && sessionOf(queued) !== undefined
+    return { kind: 'queued', agent, label: `Queued for ${nameOf(agent)}`, active }
   }
 
   return null

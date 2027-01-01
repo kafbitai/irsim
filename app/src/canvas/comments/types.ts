@@ -42,6 +42,7 @@ export type Comment = {
   images: string[]
   status: CommentStatus
   sessionId: string | null
+  agent?: AgentId
   batch: string | null
   replies: Reply[]
   view?: CommentView
@@ -59,6 +60,7 @@ export type Session = {
   agent?: AgentId
   limit?: SessionLimit
   tried?: SessionTry | undefined
+  working?: string[]
   wakeError?: WakeError | undefined
 }
 

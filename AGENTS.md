@@ -30,7 +30,7 @@ A comment under the `<title>` of a board names its source files and describes it
 | `app/src/canvas/design-system/` | `CanvasDesignSystem*` |
 | `app/src/canvas/variants/` | `CanvasInspector*`, and `CanvasComposerOptions` |
 | `app/src/lib/` (`json-problem.ts`, `council/`) | `CanvasLoadError*`, `CanvasCouncil*` |
-| `app/src/ui/` | `Canvas*IconPicker*`, `CanvasSession*`, and `CanvasAgentMark` |
+| `app/src/ui/` | `Canvas*IconPicker*`, `CanvasSession*`, `CanvasFrameAgentState*`, and `CanvasAgentMark` |
 | `app/src/app/` (`ui-tokens.css`, `globals.css`) | the token block in every `Canvas*` and `UpdateNotice*` board |
 | `bin/lib/preview/` | `HostedReview*`, and `CanvasChanges` |
 

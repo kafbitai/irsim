@@ -306,7 +306,12 @@ const register = async (port, { agent, session, cwd }, env = process.env) => {
   const root = env.IRSIM_ROOT || projectRoot(cwd)
   return request(port, '/api/sessions', {
     method: 'POST',
-    body: { id: session, label: labelFor(root, session, agent), cwd, agent: normalizeAgent(agent) },
+    body: {
+      id: session,
+      label: labelFor(root, session, agent),
+      cwd,
+      ...(agent ? { agent: normalizeAgent(agent) } : {}),
+    },
   })
 }
 

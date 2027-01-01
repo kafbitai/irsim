@@ -4077,16 +4077,16 @@
           "x": 11076,
           "y": 3079,
           "width": 1536,
-          "height": 1020,
+          "height": 1300,
           "section": "frames-agent-states"
         },
         {
           "name": "CanvasFrameAgentStatesDark",
           "title": "Frame: agent states, dark",
           "x": 10636,
-          "y": 4179,
+          "y": 4459,
           "width": 1536,
-          "height": 1020,
+          "height": 1300,
           "section": "frames-agent-states"
         },
         {

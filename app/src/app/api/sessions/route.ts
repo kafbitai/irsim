@@ -23,6 +23,6 @@ export async function POST(request: Request): Promise<Response> {
     return bad('id must be text, label and cwd must be strings')
   }
   return Response.json(
-    await upsertSession({ id, label, cwd, agent: agentOf(agent) }),
+    await upsertSession({ id, label, cwd, ...(agent ? { agent: agentOf(agent) } : {}) }),
   )
 }

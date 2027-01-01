@@ -69,6 +69,8 @@ export type Comment = {
   images: string[]
   status: CommentStatus
   sessionId: string | null
+  /** The agent of `sessionId`. It stays known after the session ends. */
+  agent?: AgentId
   batch: string | null
   replies: Reply[]
   reopened?: boolean
@@ -94,6 +96,8 @@ export type Session = {
   /** Set while the agent is at its plan's usage limit. No limit means none is known. */
   limit?: SessionLimit
   tried?: SessionTry
+  /** The comments it took since its last finished turn. */
+  working?: string[]
   wakeError?: WakeError | undefined
 }
 

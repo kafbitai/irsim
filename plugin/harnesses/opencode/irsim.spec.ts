@@ -100,4 +100,19 @@ describe('opencode irsim plugin', () => {
     expect(lines.some((line) => line.startsWith('bridge claim'))).toBe(true)
     expect(lines.some((line) => line.startsWith('bridge release'))).toBe(false)
   })
+
+  it('names OpenCode in every design_canvas call, so open registers the session with its agent', async () => {
+    type Tool = { name: string; execute: (input: object, context: { sessionID: string }) => Promise<unknown> }
+    const tools: Tool[] = []
+    dispose = (await plugin.setup({
+      location: { directory: dir },
+      command: { transform: async () => undefined },
+      tool: {
+        transform: async (edit: (editor: { add: (tool: Tool) => void }) => void) => edit({ add: (tool) => tools.push(tool) }),
+      },
+      session: {},
+    })) as () => void
+    await tools[0]!.execute({ action: 'open' }, { sessionID: SESSION })
+    expect(readFileSync(log, 'utf8')).toContain('--action open --agent opencode')
+  })
 })
