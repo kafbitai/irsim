@@ -72,7 +72,7 @@ const writeRecent = (entry: Recent) => {
   } catch {}
 }
 
-const rowKey = (row: Row) => `${row.kind}:${row.key}`
+export const rowKey = (row: Row) => `${row.kind}:${row.page ?? ''}:${row.key}`
 
 const sectionKey = (section: SearchSection) => `${section.page}:${section.id}`
 

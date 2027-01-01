@@ -26,22 +26,24 @@ export function useSearchLoad(offline: boolean): { status: SearchStatus; retry: 
     }
     const controller = new AbortController()
     let again: ReturnType<typeof setTimeout> | undefined
+    const slow = setTimeout(() => setStatus('slow'), SLOW_MS)
     const load = () => {
       fetch(projectUrl('search'), { signal: controller.signal, cache: 'no-store' })
         .then((response) => (response.ok ? (response.json() as Promise<SearchData>) : Promise.reject(new Error('search'))))
         .then((data) => {
           if (controller.signal.aborted) return
+          clearTimeout(slow)
           knownSearch.answer(data)
           setStatus('ready')
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
+          clearTimeout(slow)
           setStatus(error instanceof TypeError ? 'offline' : 'failed')
           again = setTimeout(load, RETRY_MS)
         })
     }
     load()
-    const slow = setTimeout(() => setStatus((current) => (current === 'loading' ? 'slow' : current)), SLOW_MS)
     return () => {
       controller.abort()
       clearTimeout(again)

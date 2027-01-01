@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createKnownSearch } from '../src/canvas/known-search'
-import { searchGroups, worksOffline } from '../src/canvas/search-dialog'
+import { rowKey, searchGroups, worksOffline } from '../src/canvas/search-dialog'
 import type { ManifestBoard, PageManifest, PageSummary } from '../src/canvas/types'
 
 const board = (name: string, extra: Partial<ManifestBoard> = {}): ManifestBoard => ({
@@ -54,5 +54,13 @@ describe('known search', () => {
     expect(known.data().boards.map((one) => one.name)).toEqual(['Orders', 'OrderRow'])
     expect(known.data().sections.map((one) => one.id)).toEqual(['flow'])
     expect(known.data().pages.map((one) => one.id)).toEqual(['shop'])
+  })
+  it('gives a board that stands on two pages two rows the arrow keys can tell apart', () => {
+    const known = createKnownSearch()
+    known.page(shop)
+    known.page({ ...shop, id: 'copy', title: 'Copy', sections: [] })
+    const rows = searchGroups('orders', known.data(), handlers).flatMap((group) => group.rows)
+    expect(rows.filter((row) => row.kind === 'board' && row.key === 'Orders')).toHaveLength(2)
+    expect(new Set(rows.map(rowKey)).size).toBe(rows.length)
   })
 })

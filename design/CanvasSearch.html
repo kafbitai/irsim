@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas search</title>
-<!-- Source: canvas/search-dialog.tsx. State loading: the placeholder rows share one pulse (class skeleton-pulse in app/globals.css), so they move together, and stand still under reduced motion. State firstUse: nothing recent. State slow: the server takes longer than 3 s, so the rows come from what the browser has loaded until the answer arrives. State error: the answer failed, so the rows come from what the browser has loaded, with Try again. Prop server: stopped searches what the browser has loaded, lists the rows that open first, and turns off the rows that would leave the page: dim icon and dim text, still in the order of the arrow keys. Prop phone: a Close button and no shortcut footer. -->
+<!-- Source: canvas/search-dialog.tsx, canvas/use-search-load.ts (the states) and canvas/known-search.ts (what the browser has loaded). State loading: the placeholder rows share one pulse (class skeleton-pulse in app/globals.css), so they move together, and stand still under reduced motion. State firstUse: nothing recent. State slow: the server takes longer than 3 s, so the rows come from what the browser has loaded until the answer arrives. State error: the answer failed, so the rows come from what the browser has loaded, with Try again. Prop server: stopped searches what the browser has loaded, lists the rows that open first, and turns off the rows that would leave the page: dim icon and dim text, still in the order of the arrow keys. Prop phone: a Close button and no shortcut footer. -->
 <script src="./support.js"></script>
 </head>
 <body>

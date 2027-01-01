@@ -67,6 +67,15 @@ describe('useSearchLoad', () => {
     await settle()
     expect(seen.status).toBe('ready')
   })
+
+  it('says so when a new answer is slow, also when an earlier one is known', async () => {
+    knownSearch.answer(answer)
+    answerWith(() => new Promise(() => {}))
+    root.render(createElement(Probe, { offline: false }))
+    expect(seen.status).toBe('ready')
+    await new Promise((done) => setTimeout(done, 3100))
+    expect(seen.status).toBe('slow')
+  })
 })
 
 describe('SearchSkeleton', () => {
