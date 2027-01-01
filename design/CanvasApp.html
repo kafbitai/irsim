@@ -21,7 +21,7 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--canvas); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
-<import name="CanvasTopBar" approve="{{approve}}" theme="{{theme}}" page="Components" tool="{{tool}}" sessions="{{sessions}}" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
+<import name="CanvasTopBar" approve="{{approve}}" theme="{{theme}}" page="Components" sessions="{{sessions}}" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
 </div>
 <sc-if value="{{stopped}}" hint-placeholder-val="{{false}}">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
@@ -39,9 +39,7 @@ body{margin:0}
 </sc-if>
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-width: 0; align-self: stretch; overflow: hidden; background-color: var(--canvas); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: {{gridSize}}px {{gridSize}}px; background-position: {{gridPos}};">
 <sc-for list="{{sections}}" as="sec">
-<div style="position: absolute; left: {{sec.x}}px; top: {{sec.y}}px; width: {{sec.w}}px; height: {{sec.h}}px; box-sizing: border-box; border: 1px solid {{sec.border}}; border-radius: {{sec.r}}px; background: {{sec.bg}};">
-<div style="position: absolute; left: 0; bottom: 100%; display: flex; align-items: center; max-width: 100%; margin-bottom: 6px;"><span style="display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: {{sec.pillText}};">{{sec.title}}</span><span style="flex-shrink: 0; font-size: 12px; color: var(--muted-foreground);">{{sec.count}}</span></span></div>
-</div>
+<div style="position: absolute; left: {{sec.x}}px; top: {{sec.y}}px; width: {{sec.w}}px; height: {{sec.h}}px; box-sizing: border-box; border: 1px solid {{sec.line}}; border-radius: 0 12px 12px 12px; background: {{sec.bg}};"><div style="position: absolute; left: -1px; bottom: 100%; display: flex; max-width: calc(100% - 12px);"><span style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 6px 6px 0 0; background: {{sec.tab}}; color: var(--background); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600;">{{sec.title}}</span><span style="flex-shrink: 0; font-size: 12px; font-weight: 400; color: color-mix(in srgb, var(--background) 82%, {{sec.tab}});">{{sec.count}}</span><span aria-hidden="true" style="position: absolute; left: 100%; bottom: 0; width: 6px; height: 6px; background: radial-gradient(circle at 100% 0, transparent 5.5px, {{sec.tab}} 6px);"></span></span></div></div>
 </sc-for>
 <sc-for list="{{frames}}" as="f">
 <sc-if value="{{f.named}}" hint-placeholder-val="{{true}}">
@@ -92,9 +90,9 @@ body{margin:0}
 <span role="img" aria-label="{{mark.label}}" title="{{mark.label}}" style="position: absolute; left: {{mark.x}}px; top: {{mark.y}}px; width: 10px; height: 10px; box-sizing: border-box; border: 1px solid var(--card); border-radius: 50%; background: {{mark.color}};"></span>
 </sc-for>
 <sc-if value="{{dense}}" hint-placeholder-val="{{false}}">
-<sc-for list="{{areas}}" as="area"><div style="position: absolute; left: {{area.x}}px; top: {{area.y}}px; width: {{area.w}}px; height: {{area.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 6px; background: {{area.bg}};"></div></sc-for>
+<sc-for list="{{areas}}" as="area"><div style="position: absolute; left: {{area.x}}px; top: {{area.y}}px; width: {{area.w}}px; height: {{area.h}}px; box-sizing: border-box; border: 1px solid {{area.line}}; border-radius: {{area.corner}} 6px 6px 6px; background: {{area.bg}};"></div></sc-for>
 <sc-for list="{{blocks}}" as="block"><div style="position: absolute; left: {{block.x}}px; top: {{block.y}}px; width: {{block.w}}px; height: {{block.h}}px; box-sizing: border-box; border: 1px solid var(--mock-line); border-top: 3px solid var(--mock-ink); border-radius: 2px; background: var(--mock-card);"></div></sc-for>
-<sc-for list="{{labels}}" as="label"><span style="position: absolute; left: {{label.x}}px; top: {{label.y}}px; display: inline-flex; align-items: center; gap: 6px; height: 22px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); font-size: 12px; font-weight: 600; white-space: nowrap;">{{label.title}}<span style="font-weight: 400; color: var(--muted-foreground);">{{label.count}}</span></span></sc-for>
+<sc-for list="{{labels}}" as="label"><div style="position: absolute; left: {{label.x}}px; top: {{label.y}}px; display: flex;"><span style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 22px; box-sizing: border-box; padding: 0 8px; border-radius: 6px 6px 0 0; background: {{label.tab}}; color: var(--background); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600;">{{label.title}}</span><span style="flex-shrink: 0; font-size: 12px; font-weight: 400; color: color-mix(in srgb, var(--background) 82%, {{label.tab}});">{{label.count}}</span><span aria-hidden="true" style="position: absolute; left: 100%; bottom: 0; width: 6px; height: 6px; background: radial-gradient(circle at 100% 0, transparent 5.5px, {{label.tab}} 6px);"></span></span></div></sc-for>
 <div aria-hidden="true" style="position: absolute; left: {{focus.x}}px; top: {{focus.y}}px; width: 38px; height: 27px; box-sizing: border-box; border: 2px solid var(--ring); border-radius: 4px;"></div>
 <div style="position: absolute; left: {{focus.x}}px; top: {{focus.chipY}}px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 12px; white-space: nowrap;"><span style="font-weight: 500;">Order detail</span><span style="color: var(--muted-foreground);">OrderDetail</span></div>
 </sc-if>
@@ -130,8 +128,9 @@ body{margin:0}
 <sc-if value="{{marquee}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" style="position: absolute; left: 250px; top: 140px; width: 270px; height: 160px; box-sizing: border-box; border: 1px solid var(--ring); background: color-mix(in srgb, var(--ring) 8%, transparent); pointer-events: none;"></div>
 </sc-if>
+<div style="position: absolute; z-index: 6; left: 50%; top: 12px; width: 260px; margin-left: -130px; --cv-h: 42px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="{{tool}}" server="{{server}}" size="default" hint-size="260px,42px"></import></div>
 <sc-if value="{{playing}}" hint-placeholder-val="{{false}}">
-<div style="position: absolute; left: 50%; top: 16px; width: 460px; margin-left: -230px; --cv-h: 36px; --cv-bg: transparent;">
+<div style="position: absolute; left: 50%; top: 76px; width: 460px; margin-left: -230px; --cv-h: 36px; --cv-bg: transparent;">
 <import name="CanvasFocusBar" theme="{{theme}}" heading="Confirmation dialog" hint-size="380px,40px"></import>
 </div>
 </sc-if>
@@ -170,6 +169,19 @@ body{margin:0}
 </div>
 </board>
 <script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"overview","options":["overview","selected","zoomedOut","thumbnailsLoading","playing","commenting","toast","marquee","snapping","snappingSection","multi","undoToast","arrangeBefore","arranged","arrangeNone","arrangeUndone","kept","keptSeveral","search","sections","settings","canvasMenu","inspectorEmpty","inspectorCollapsed","fitPage","fitPageDense","emptyStart","emptyStartNoSession"]},"update":{"editor":"enum","default":"none","options":["none","available"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"submenu":{"editor":"enum","default":"none","options":["none","page","view"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"browser":{"editor":"enum","default":"found","options":["found","missing"]},"approve":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":948}}'>
+const TONES = {
+  gray: ['var(--secondary)', 'var(--muted-foreground)'],
+  blue: ['var(--info)', 'var(--info-foreground)'],
+  green: ['var(--success)', 'var(--success-foreground)'],
+  amber: ['var(--warning)', 'var(--warning-foreground)'],
+  purple: ['var(--rented)', 'var(--rented-foreground)'],
+  red: ['var(--destructive-tint)', 'var(--destructive)'],
+}
+// A top level section has a light tint. A sub-section has its line and its tab only.
+const tone = (color, sub) => {
+  const [tint, ink] = TONES[color] || TONES.gray
+  return { bg: sub ? 'transparent' : TONES[color] && color !== 'gray' ? `color-mix(in srgb, ${tint} 60%, var(--canvas))` : tint, line: `color-mix(in srgb, ${ink} ${sub ? 55 : 30}%, transparent)`, tab: ink }
+}
 class Component extends BoardLogic {
   renderVals() {
     const { theme, update, sidebar } = this.props
@@ -231,9 +243,9 @@ class Component extends BoardLogic {
       const dragging = state === 'snappingSection'
       const ry = dragging ? 496 : 460
       sections = [
-        { x: 356, y: 110, w: 488, h: 300, title: 'Checkout flow', count: '2 boards', r: 12, bg: 'var(--secondary)', pillText: 'var(--foreground)', border: 'var(--border-strong)' },
-        { x: 596, y: 162, w: 228, h: 224, title: 'Details', count: '1 board', r: 10, bg: 'var(--info)', pillText: 'var(--info-foreground)', border: 'var(--border-strong)' },
-        { x: 356, y: ry, w: 436, h: 232, title: 'Reports', count: '2 boards', r: 12, bg: 'var(--success)', pillText: 'var(--success-foreground)', border: dragging ? 'var(--ring)' : 'var(--border-strong)' },
+        { x: 356, y: 110, w: 488, h: 300, title: 'Checkout flow', count: '2 boards', ...tone('gray') },
+        { x: 596, y: 162, w: 228, h: 224, title: 'Details', count: '1 board', ...tone('blue', true) },
+        { x: 356, y: ry, w: 436, h: 232, title: 'Reports', count: '2 boards', ...tone('green'), ...(dragging ? { line: 'var(--ring)' } : {}) },
       ]
       const member = dragging ? 'selectedMany' : 'live'
       frames = [
@@ -245,10 +257,10 @@ class Component extends BoardLogic {
         frame(584, ry + 64, 188, 140, 'Tab bar', 'Tabs', member, false, false),
       ]
     } else if (arranging) {
-      const area = (x, y, w, h, title, count, tint) => ({ x, y, w, h, title, count, r: title === 'Details' ? 10 : 12, bg: `var(--${tint})`, pillText: tint === 'secondary' ? 'var(--foreground)' : `var(--${tint}-foreground)`, border: 'var(--border-strong)' })
+      const area = (x, y, w, h, title, count, color) => ({ x, y, w, h, title, count, ...tone(color, title === 'Details') })
       sections = tidied
-        ? [area(24, 94, 298, 476, 'Checkout flow', '2 boards', 'secondary'), area(56, 320, 234, 218, 'Details', '1 board', 'info'), area(362, 94, 444, 208, 'Reports', '2 boards', 'success')]
-        : [area(24, 94, 520, 320, 'Checkout flow', '2 boards', 'secondary'), area(278, 164, 234, 218, 'Details', '1 board', 'info'), area(38, 414, 604, 258, 'Reports', '2 boards', 'success')]
+        ? [area(24, 94, 298, 476, 'Checkout flow', '2 boards', 'gray'), area(56, 320, 234, 218, 'Details', '1 board', 'blue'), area(362, 94, 444, 208, 'Reports', '2 boards', 'green')]
+        : [area(24, 94, 520, 320, 'Checkout flow', '2 boards', 'gray'), area(278, 164, 234, 218, 'Details', '1 board', 'blue'), area(38, 414, 604, 258, 'Reports', '2 boards', 'green')]
       const at = (before, after) => (tidied ? after : before)
       frames = [
         frame(56, 150, 200, 130, 'Confirmation dialog', 'Dialog', 'live', true, false),
@@ -259,8 +271,8 @@ class Component extends BoardLogic {
         frame(...at([560, 380], [244, 610]), 260, 180, 'Data table', 'Table', 'live', false, true),
       ]
     } else if (state === 'fitPage') {
-      const area = (x, y, w, h, title, count, tint) => ({ x, y, w, h, title, count, r: 12, bg: `var(--${tint})`, pillText: tint === 'secondary' ? 'var(--foreground)' : `var(--${tint}-foreground)`, border: 'var(--border-strong)' })
-      sections = [area(168, 120, 368, 244, 'Checkout flow', '4 boards', 'secondary'), area(576, 120, 368, 244, 'Account', '4 boards', 'info'), area(168, 408, 552, 128, 'Orders', '3 boards', 'success'), area(168, 580, 184, 128, 'Emails', '1 board', 'warning')]
+      const area = (x, y, w, h, title, count, color) => ({ x, y, w, h, title, count, ...tone(color) })
+      sections = [area(168, 120, 368, 244, 'Checkout flow', '4 boards', 'gray'), area(576, 120, 368, 244, 'Account', '4 boards', 'blue'), area(168, 408, 552, 128, 'Orders', '3 boards', 'green'), area(168, 580, 184, 128, 'Emails', '1 board', 'amber')]
       const cells = [[40, 136], [218, 136], [40, 250], [218, 250], [448, 136], [626, 136], [448, 250], [626, 250], [40, 424], [218, 424], [396, 424], [40, 596]]
       frames = cells.map(([x, y], index) => frame(x + 144, y, 160, 100, `Board ${index}`, ['Dialog', 'Table', 'Card'][index % 3], 'thumbnail', false, false))
     } else if (!['emptyStart', 'fitPageDense'].includes(state)) {
@@ -284,18 +296,18 @@ class Component extends BoardLogic {
     const denseView = { dense: state === 'fitPageDense', areas: [], blocks: [], labels: [], focus: { x: 0, y: 0, chipY: 0 } }
     if (denseView.dense) {
       const groups = [
-        ['App screens', 36, 104, 15, [30, 19], 'secondary', [9, 20]], ['Frames', 610, 104, 9, [22, 15], 'info', [14]], ['Sidebar', 880, 104, 8, [9, 25], 'warning', []],
-        ['Comments', 36, 310, 13, [10, 28], 'destructive-tint', [18]], ['Design system page', 320, 310, 12, [30, 19], 'secondary', [16, 30]], ['Bars', 800, 310, 7, [30, 6], 'info', []],
-        ['Phone', 36, 520, 14, [9, 19], 'success', []], ['Cloud', 320, 520, 10, [30, 19], 'warning', [12]], ['Emails', 700, 520, 9, [16, 19], 'success', []],
+        ['App screens', 36, 104, 15, [30, 19], 'gray', [9, 20]], ['Frames', 610, 104, 9, [22, 15], 'blue', [14]], ['Sidebar', 880, 104, 8, [9, 25], 'amber', []],
+        ['Comments', 36, 310, 13, [10, 28], 'red', [18]], ['Design system page', 320, 310, 12, [30, 19], 'gray', [16, 30]], ['Bars', 800, 310, 7, [30, 6], 'blue', []],
+        ['Phone', 36, 520, 14, [9, 19], 'green', []], ['Cloud', 320, 520, 10, [30, 19], 'amber', [12]], ['Emails', 700, 520, 9, [16, 19], 'green', []],
       ]
       const counts = [54, 33, 23, 38, 47, 21, 27, 19, 15]
       groups.forEach(([title, x, y, columns, [w, h], tint, inner], index) => {
         const count = counts[index]
         const rows = Math.ceil(count / columns)
-        denseView.areas.push({ x: x - 6, y: y - 6, w: columns * (w + 6) + 6, h: rows * (h + 7) + 5, bg: `var(--${tint})` })
-        inner.forEach((from) => { const row = Math.floor(from / columns); denseView.areas.push({ x: x - 3, y: y - 3 + row * (h + 7), w: Math.min(columns, 6) * (w + 6), h: h + 6, bg: 'var(--card)' }) })
+        denseView.areas.push({ x: x - 6, y: y - 6, w: columns * (w + 6) + 6, h: rows * (h + 7) + 5, corner: '0', ...tone(tint) })
+        inner.forEach((from) => { const row = Math.floor(from / columns); denseView.areas.push({ x: x - 3, y: y - 3 + row * (h + 7), w: Math.min(columns, 6) * (w + 6), h: h + 6, corner: '6px', ...tone('gray', true) }) })
         for (let k = 0; k < count; k += 1) denseView.blocks.push({ x: x + (k % columns) * (w + 6), y: y + Math.floor(k / columns) * (h + 7), w, h })
-        denseView.labels.push({ x: x - 6, y: y - 32, title, count })
+        denseView.labels.push({ x: x - 6, y: y - 28, title, count, tab: tone(tint).tab })
       })
       denseView.focus = { x: 320 + 5 * 36 - 4, y: 310 + 26 - 4, chipY: 310 + 26 - 40 }
     }

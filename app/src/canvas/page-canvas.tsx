@@ -157,7 +157,6 @@ import {
   TABLET_MAX_WIDTH,
   toggleNarrowRightDrawer,
   toggleNarrowSidebar,
-  toolPlacementFor,
   useLayoutMode,
 } from './use-layout-mode'
 
@@ -1746,7 +1745,6 @@ export function PageCanvas({
   }, [only, boards, selection.names.length, commenting, fullPageBoard, layoutMode, deviceHint])
   const emptyPins = useMemo<number[]>(() => [], [])
   const emptySelection = useMemo<string[]>(() => [], [])
-  const toolPlacement = toolPlacementFor(layoutMode)
   return (
     <div className="flex h-screen flex-col">
       <TopBar
@@ -1771,11 +1769,6 @@ export function PageCanvas({
         onUndo={undo}
         onRedo={redo}
         onArrange={arrangePage}
-        tool={tool}
-        onTool={pickTool}
-        playBoards={ordered}
-        onPlay={playFull}
-        toolPlacement={toolPlacement}
       />
       <ServerStrip onOpenThreads={() => openRightDrawer('comments')} />
       <BrowserNotice />
@@ -1988,16 +1981,14 @@ export function PageCanvas({
         {empty ? (
           <EmptyPage page={manifest.id} title={manifest.title} scope={composerScope} phone={layoutMode === 'phone'} focusSignal={askFocus} />
         ) : null}
-        {toolPlacement === 'bottom-bar' ? (
-          <Toolbar
-            tool={tool}
-            onTool={pickTool}
-            boards={ordered}
-            onPlay={playFull}
-            layoutMode={layoutMode}
-            serverDown={serverDown}
-          />
-        ) : null}
+        <Toolbar
+          tool={tool}
+          onTool={pickTool}
+          boards={ordered}
+          onPlay={playFull}
+          layoutMode={layoutMode}
+          serverDown={serverDown}
+        />
         {playingOnCanvas ? (
           <FocusBar
             title={selectedBoard?.title || playingOnCanvas}

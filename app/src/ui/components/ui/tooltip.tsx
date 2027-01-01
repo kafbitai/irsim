@@ -55,4 +55,16 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+/** A small square turned on its corner, half under the tooltip. `className` gives it the fill and the border of the tooltip. */
+function TooltipArrow({ className }: { className?: string }) {
+  return (
+    <TooltipPrimitive.Arrow asChild width={8} height={4}>
+      <span
+        data-slot="tooltip-arrow"
+        className={cn('block size-2 -translate-y-1/2 rotate-45 rounded-br-[2px] border-r border-b', className)}
+      />
+    </TooltipPrimitive.Arrow>
+  )
+}
+
+export { Tooltip, TooltipArrow, TooltipContent, TooltipProvider, TooltipTrigger }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas section</title>
-<!-- Source: canvas/section-layer.tsx, canvas/context-menu.tsx (prop menu). -->
+<!-- A top level section is a tinted card with a thin line and a tab in its color. A sub-section has the line and the tab only, so no card is drawn in a card. Source: canvas/section-layer.tsx, canvas/section-paint.tsx, canvas/section-colors.ts, canvas/context-menu.tsx (prop menu). -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -17,21 +17,21 @@ body{margin:0}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: 72px 40px 40px; background: var(--cv-bg, var(--shell)); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<div style="position: relative; box-sizing: border-box; width: {{areaW}}px; height: {{areaH}}px; margin-bottom: {{areaBelow}}px; border: {{borderWidth}}px solid {{borderColor}}; border-radius: {{areaR}}px; background: {{areaBg}}; cursor: {{cursor}};">
-<div style="position: absolute; z-index: 2; left: 0; bottom: 100%; display: {{pillDisplay}}; align-items: center; gap: 8px; max-width: 100%; margin-bottom: 6px; transform: scale({{labelScale}}); transform-origin: left bottom;">
+<div style="position: relative; box-sizing: border-box; width: {{areaW}}px; height: {{areaH}}px; margin-bottom: {{areaBelow}}px; border: {{borderWidth}}px solid {{borderColor}}; border-radius: {{areaCorner}} {{areaR}}px {{areaR}}px {{areaR}}px; background: {{areaBg}}; cursor: {{cursor}};">
+<div style="position: absolute; z-index: 2; left: -{{borderWidth}}px; bottom: 100%; display: {{pillDisplay}}; align-items: flex-end; gap: 14px; max-width: calc(100% - 12px); transform: scale({{labelScale}}); transform-origin: left bottom;">
 <sc-if value="{{renaming}}" hint-placeholder-val="{{false}}">
-<span class="cv-field" role="textbox" aria-label="Section name" style="display: inline-flex; align-items: center; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--ring); border-radius: 6px; background: var(--background); font-size: 13px; font-weight: 600;">{{title}}<span aria-hidden="true" style="width: 1px; height: 14px; margin-left: 1px; background: var(--foreground);"></span></span>
+<span class="cv-field" role="textbox" aria-label="Section name" style="display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--ring); border-radius: 6px 6px 0 0; background: var(--background); font-size: 13px; font-weight: 600;">{{title}}<span aria-hidden="true" style="width: 1px; height: 14px; margin-left: 1px; background: var(--foreground);"></span></span>
 </sc-if>
 <sc-if value="{{notRenaming}}" hint-placeholder-val="{{true}}">
-<span style="display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid {{pillBorder}}; border-radius: 6px; background: var(--card); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: {{titleSize}}px; font-weight: 600; color: {{pillText}};">{{title}}</span><sc-if value="{{showCount}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; font-size: 12px; color: var(--muted-foreground);">{{countLabel}}</span></sc-if></span>
+<span style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 6px 6px 0 0; background: {{tab}}; color: var(--background); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: {{titleSize}}px; font-weight: 600;">{{title}}</span><sc-if value="{{showCount}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; font-size: 12px; font-weight: 400; color: color-mix(in srgb, var(--background) 82%, {{tab}});">{{countLabel}}</span></sc-if><span aria-hidden="true" style="position: absolute; left: 100%; bottom: 0; width: 6px; height: 6px; background: radial-gradient(circle at 100% 0, transparent 5.5px, {{tab}} 6px);"></span></span>
 </sc-if>
 <sc-if value="{{variants}}" hint-placeholder-val="{{false}}">
-<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; box-sizing: border-box; margin: 0; padding: 0 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"></path><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"></path><path d="M12 2v20"></path></svg>Compare</button>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 24px; box-sizing: border-box; margin: 0 0 4px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"></path><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"></path><path d="M12 2v20"></path></svg>Compare</button>
 </sc-if>
 </div>
 <sc-for list="{{subs}}" as="sub">
-<div style="position: absolute; left: {{sub.x}}px; top: {{sub.y}}px; width: {{sub.w}}px; height: {{sub.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: {{subR}}px; background: {{sub.bg}};">
-<div style="position: absolute; z-index: 1; left: 0; bottom: 100%; display: flex; align-items: center; max-width: 100%; margin-bottom: 6px; transform: scale({{labelScale}}); transform-origin: left bottom;"><span style="display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: {{titleSize}}px; font-weight: 600; color: {{sub.pillText}};">{{sub.title}}</span><sc-if value="{{showCount}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; font-size: 12px; color: var(--muted-foreground);">{{sub.countLabel}}</span></sc-if></span></div>
+<div style="position: absolute; left: {{sub.x}}px; top: {{sub.y}}px; width: {{sub.w}}px; height: {{sub.h}}px; box-sizing: border-box; border: 1px solid {{sub.line}}; border-radius: {{subCorner}} {{subR}}px {{subR}}px {{subR}}px; background: {{sub.bg}};">
+<sc-if value="{{showCount}}" hint-placeholder-val="{{true}}"><div style="position: absolute; z-index: 1; left: -1px; bottom: 100%; display: flex; align-items: flex-end; max-width: calc(100% - 12px);"><span style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 6px 6px 0 0; background: {{sub.tab}}; color: var(--background); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600;">{{sub.title}}</span><span style="flex-shrink: 0; font-size: 12px; font-weight: 400; color: color-mix(in srgb, var(--background) 82%, {{sub.tab}});">{{sub.countLabel}}</span><span aria-hidden="true" style="position: absolute; left: 100%; bottom: 0; width: 6px; height: 6px; background: radial-gradient(circle at 100% 0, transparent 5.5px, {{sub.tab}} 6px);"></span></span></div></sc-if>
 </div>
 </sc-for>
 <sc-for list="{{frames}}" as="f">
@@ -58,6 +58,19 @@ body{margin:0}
 </div>
 </board>
 <script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"color":{"editor":"enum","default":"gray","options":["gray","blue","green","amber","purple","red"]},"nested":{"editor":"enum","default":"none","options":["none","child"]},"state":{"editor":"enum","default":"default","options":["default","hover","renaming","variants","selected","drop"]},"zoom":{"editor":"enum","default":"normal","options":["normal","far"]},"menu":{"editor":"enum","default":"none","options":["none","frames","section","part","mixed"]},"submenu":{"editor":"enum","default":"none","options":["none","section","copy"]},"$preview":{"width":900,"height":640}}'>
+const TONES = {
+  gray: ['var(--secondary)', 'var(--muted-foreground)'],
+  blue: ['var(--info)', 'var(--info-foreground)'],
+  green: ['var(--success)', 'var(--success-foreground)'],
+  amber: ['var(--warning)', 'var(--warning-foreground)'],
+  purple: ['var(--rented)', 'var(--rented-foreground)'],
+  red: ['var(--destructive-tint)', 'var(--destructive)'],
+}
+// A top level section has a light tint. A sub-section has its line and its tab only.
+const tone = (color, sub) => {
+  const [tint, ink] = TONES[color] || TONES.gray
+  return { bg: sub ? 'transparent' : TONES[color] && color !== 'gray' ? `color-mix(in srgb, ${tint} 60%, var(--canvas))` : tint, line: `color-mix(in srgb, ${ink} ${sub ? 55 : 30}%, transparent)`, tab: ink }
+}
 class Component extends BoardLogic {
   renderVals() {
     const { state, theme, submenu } = this.props
@@ -88,25 +101,17 @@ class Component extends BoardLogic {
     if (menu === 'frames' || menu === 'section' || menu === 'mixed') frames.forEach((f) => { f.sel = true })
     if (menu === 'mixed') frames.push({ x: 64, y: 540, w: 300, h: 180, title: 'Error banner', name: 'ErrorBanner', badge: false, sel: true })
     const nested = this.props.nested === 'child' && !variants
-    const palette = {
-      gray: ['var(--secondary)', 'var(--foreground)'],
-      blue: ['var(--info)', 'var(--info-foreground)'],
-      green: ['var(--success)', 'var(--success-foreground)'],
-      amber: ['var(--warning)', 'var(--warning-foreground)'],
-      purple: ['var(--rented)', 'var(--rented-foreground)'],
-      red: ['var(--destructive-tint)', 'var(--destructive)'],
-    }
-    const [areaBg, pillText] = palette[this.props.color] || palette.gray
+    const own = tone(this.props.color, false)
     const sc = (n) => Math.round(n * k)
     const subDefs = nested
       ? [
-          { x: 32, y: 64, w: 360, h: 424, title: 'Errors', bg: 'var(--info)', pillText: 'var(--info-foreground)', frame: { x: 64, y: 136, w: 296, h: 220, title: 'Error dialog', name: 'DialogError', badge: false } },
-          { x: 428, y: 64, w: 360, h: 424, title: 'Empty states', bg: 'var(--card)', pillText: 'var(--foreground)', frame: { x: 460, y: 136, w: 296, h: 220, title: 'No results', name: 'EmptyState', badge: false } },
+          { x: 32, y: 64, w: 360, h: 424, title: 'Errors', color: 'green', frame: { x: 64, y: 136, w: 296, h: 220, title: 'Error dialog', name: 'DialogError', badge: false } },
+          { x: 428, y: 64, w: 360, h: 424, title: 'Empty states', color: 'blue', frame: { x: 460, y: 136, w: 296, h: 220, title: 'No results', name: 'EmptyState', badge: false } },
         ]
       : []
     if (nested) frames.length = 0
     if (nested) subDefs.forEach((d) => frames.push(d.frame))
-    const subs = subDefs.map((d) => ({ x: sc(d.x), y: sc(d.y), w: sc(d.w), h: sc(d.h), title: d.title, bg: d.bg, pillText: d.pillText, countLabel: '1 board' }))
+    const subs = subDefs.map((d) => ({ x: sc(d.x), y: sc(d.y), w: sc(d.w), h: sc(d.h), title: d.title, ...tone(d.color, true), countLabel: '1 board' }))
     const scaled = frames.map((f) => ({ ...f, outline: f.sel && menu !== 'section' ? '2px solid var(--ring)' : '1px solid var(--border)', opacity: f.dragged ? 0.9 : 1, shadow: f.dragged ? '0 14px 36px rgba(20,22,26,0.14)' : 'none', x: Math.round(f.x * k), y: Math.round(f.y * k), w: Math.round(f.w * k), h: Math.round(f.h * k) }))
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -123,8 +128,10 @@ class Component extends BoardLogic {
       countLabel: nested ? `${subs.length} sections` : `${frames.filter((f) => !f.dragged && f.y < 480).length} boards`,
       subs,
       subR: far ? 3 : 10,
-      areaBg: menu === 'frames' ? 'transparent' : areaBg,
-      pillText,
+      areaBg: menu === 'frames' ? 'transparent' : own.bg,
+      tab: own.tab,
+      areaCorner: menu === 'frames' ? '12px' : '0',
+      subCorner: far ? '3px' : '0',
       frames: scaled,
       areaW: Math.round(820 * k),
       areaH: Math.round((nested ? 520 : 480) * k),
@@ -134,11 +141,10 @@ class Component extends BoardLogic {
       labelScale: far ? 0.8 : 1,
       titleSize: far ? 11.7 : 13,
       showCount: !far,
-      pillBorder: state === 'hover' || state === 'selected' ? 'var(--ring)' : 'var(--border)',
       variants: variants && !far,
       renaming: state === 'renaming',
       notRenaming: state !== 'renaming',
-      borderColor: menu === 'frames' ? 'transparent' : state === 'hover' || state === 'selected' || menu === 'section' || drop ? 'var(--ring)' : 'var(--border-strong)',
+      borderColor: menu === 'frames' ? 'transparent' : state === 'hover' || state === 'selected' || menu === 'section' || drop ? 'var(--ring)' : own.line,
       borderWidth: drop ? 2 : 1,
       handlesShown: (state === 'selected' || menu === 'section') && !far,
       handles: [

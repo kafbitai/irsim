@@ -31,6 +31,8 @@ import {
 
 const DRAG_THRESHOLD = 3
 const LABEL_Z_BASE = 50
+/** The tab ends before the round top right corner of its area. */
+const TAB_CORNER = 12
 
 const rectOf = ({ x, y, width, height }: Rect): Rect => ({ x, y, width, height })
 const same = (a: Rect, b: Rect) =>
@@ -62,7 +64,7 @@ function RenameField({ title, onDone }: { title: string; onDone: (title: string 
       onKeyDown={onKeyDown}
       onBlur={(event) => finish(event.currentTarget.value)}
       onPointerDown={(event) => event.stopPropagation()}
-      className="pointer-events-auto h-[26px] w-48 max-w-full rounded-[6px] border border-ring bg-background px-2 text-[13px] font-semibold text-foreground outline-none"
+      className="pointer-events-auto h-full w-48 max-w-full rounded-t-[6px] border border-ring bg-background px-2 text-[13px] font-semibold text-foreground outline-none"
     />
   )
 }
@@ -105,9 +107,10 @@ const HANDLES: { handle: Handle; left: string; top: string; cursor: string }[] =
 ]
 
 /**
- * The sections, in one layer under the frames: a tinted rectangle with a border, and a label pill
- * above its top left corner. The label paints above the frames, a parent label above its sub-section
- * labels, and its screen size grows slightly with zoom (`--label-scale`).
+ * The sections, in one layer under the frames. `SectionPaint` draws the area: a light tinted card for
+ * a top level section, and only a line for a sub-section. This layer draws the label, a tab in the
+ * section's color that stands on the top left corner. The label paints above the frames, a parent
+ * label above its sub-section labels, and its screen size grows slightly with zoom (`--label-scale`).
  * Parents come before their sub-sections. Only the label takes the pointer. A click selects the
  * member boards, Shift adds them, a drag moves them all with one commit, and a double click renames
  * the section.
@@ -279,11 +282,7 @@ export const SectionLayer = memo(function SectionLayer({
         const selectedHere = selectedSection === section.id
         const active = selectedHere || hovered === section.id
         const variants = section.variantOf !== undefined
-        // A sub-section with no color of its own reads on top of its parent's tint.
-        const plain = placed.color === null && depth > 0
-        const tone = plain
-          ? { area: 'var(--card)', text: 'var(--foreground)' }
-          : SECTION_TONES[placed.color ?? 'gray']
+        const color = SECTION_TONES[placed.color ?? 'gray'].dot
         const subs = sections.filter((candidate) => candidate.section.parent === section.id).length
         const count =
           placed.own === 0 && subs > 0
@@ -302,13 +301,13 @@ export const SectionLayer = memo(function SectionLayer({
             }}
           >
             <div
-              className={`absolute flex origin-bottom-left items-center gap-2 ${
+              className={`absolute flex origin-bottom-left items-end gap-3.5 ${
                 depth > 0 && !selectedHere ? 'in-data-labels-off:invisible' : ''
               }`}
               style={{
-                insetInlineStart: 'calc(var(--inv, 1) * 1px)',
-                bottom: 'calc(100% + var(--inv, 1) * 7px)',
-                maxWidth: `calc(var(--k, 1) * ${bounds.width}px)`,
+                insetInlineStart: 0,
+                bottom: '100%',
+                maxWidth: `calc((var(--k, 1) * ${bounds.width}px - ${TAB_CORNER}px) / var(--label-scale, 1))`,
                 height: SECTION_LABEL,
                 transform: 'scale(calc(var(--inv, 1) * var(--label-scale, 1)))',
                 zIndex: LABEL_Z_BASE + (maxDepth - depth),
@@ -320,10 +319,10 @@ export const SectionLayer = memo(function SectionLayer({
                 <span
                   data-section-label=""
                   data-section-id={section.id}
-                  className={`pointer-events-auto box-border flex h-full min-w-0 items-center gap-2 rounded-[6px] border border-solid bg-card px-2 ${
+                  className={`pointer-events-auto box-border relative flex h-full min-w-0 items-center gap-2 rounded-t-[6px] px-2 text-background ${
                     movable ? 'cursor-move' : 'cursor-grab'
                   }`}
-                  style={{ borderColor: active ? 'var(--ring)' : 'var(--border)' }}
+                  style={{ background: color, boxShadow: active ? 'inset 0 0 0 1px var(--ring)' : undefined }}
                   onPointerDown={(event) => press(event, placed)}
                   onPointerEnter={() => onHover(section.id)}
                   onPointerLeave={() => onHover(null)}
@@ -332,20 +331,24 @@ export const SectionLayer = memo(function SectionLayer({
                   <span
                     dir="auto"
                     className="truncate text-[13px] in-data-zoomed-out:text-[11.7px] font-semibold whitespace-nowrap"
-                    style={{ color: tone.text }}
                   >
                     {section.title}
                   </span>
-                  <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground in-data-zoomed-out:hidden">
+                  <span className="shrink-0 text-xs whitespace-nowrap opacity-80 in-data-zoomed-out:hidden">
                     {count}
                   </span>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute start-full bottom-0 size-1.5"
+                    style={{ background: `radial-gradient(circle at 100% 0, transparent 5.5px, ${color} 6px)` }}
+                  />
                 </span>
               )}
               {variants ? (
                 <Link
                   href={`/p/${encodeURIComponent(pageId)}/compare/${encodeURIComponent(section.variantOf ?? '')}`}
                   onPointerDown={(event) => event.stopPropagation()}
-                  className="pointer-events-auto inline-flex h-[26px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="pointer-events-auto mb-1 inline-flex h-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <svg
                     width="12"

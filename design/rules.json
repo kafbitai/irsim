@@ -54,25 +54,25 @@
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppMobile:64",
+      "match": "CanvasAppMobile:66",
       "reason": "Known baseline: sample dialog body stays light in dark state board; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppMobile:68",
+      "match": "CanvasAppMobile:70",
       "reason": "Known baseline: sample dialog Delete button contrast; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppTablet:62",
+      "match": "CanvasAppTablet:40",
       "reason": "Known baseline: sample dialog body stays light in the dark theme; fix with a paired UI PR."
     },
     {
       "check": "text-contrast",
       "board": "*",
-      "match": "CanvasAppTablet:66",
+      "match": "CanvasAppTablet:44",
       "reason": "Known baseline: sample dialog Delete button contrast in the dark theme; fix with a paired UI PR."
     },
     {
@@ -120,7 +120,7 @@
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasTopBar:27",
+      "match": "CanvasTopBar:40",
       "reason": "Known baseline: dimmed Approve all and build button styled with opacity only; fix in a paired UI PR."
     }
   ]

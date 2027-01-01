@@ -23,11 +23,9 @@ import {
 } from './approvals/pending'
 import { SessionRow } from './comments/session-row'
 import { useSession } from './comments/use-session'
-import type { PlacedBoard } from './geometry'
 import { sendPageRequest } from './page-requests'
 import { SEARCH_LABEL } from './search-trigger'
-import { PlayMenu, ToolGroup, type Tool } from './toolbar'
-import { isNarrowLayout, type LayoutMode, type ToolPlacement } from './use-layout-mode'
+import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
 import { useServerDown } from './use-server-status'
 import { useTheme } from './use-theme'
 
@@ -67,11 +65,11 @@ function useBranchFits(enabled: boolean, title: string, branch: string | undefin
 }
 
 /**
- * The bar above the sidebar and the canvas: sidebar toggle, canvas tools (when placed in the top
- * bar), project or page name with an optional branch pill (desktop only, hidden first when space is
- * short), search icon, Play menu, listening agent session (desktop only; inside More on tablet and
- * phone), `Approve N` (with full accessible label and tooltip), inspector toggle (narrow only), and
- * the More menu.
+ * The bar above the sidebar and the canvas: sidebar toggle, project or page name with an optional
+ * branch pill (desktop only, hidden first when space is short), search icon, listening agent session
+ * (desktop only; inside More on tablet and phone), `Approve N` (with full accessible label and
+ * tooltip), inspector toggle (narrow only), and the More menu. The tools float over the canvas, see
+ * `toolbar.tsx`.
  */
 export const TopBar = memo(function TopBar({
   pageTitle,
@@ -96,11 +94,6 @@ export const TopBar = memo(function TopBar({
   inspectorOpen = true,
   hasSelection = false,
   onToggleInspector,
-  tool = 'move',
-  onTool,
-  playBoards = [],
-  onPlay,
-  toolPlacement = 'top-bar',
 }: {
   pageTitle: string
   projectName?: string | undefined
@@ -124,11 +117,6 @@ export const TopBar = memo(function TopBar({
   inspectorOpen?: boolean
   hasSelection?: boolean
   onToggleInspector?: () => void
-  tool?: Tool
-  onTool?: (tool: Tool) => void
-  playBoards?: PlacedBoard[]
-  onPlay?: (name: string) => void
-  toolPlacement?: ToolPlacement
 }) {
   const { theme, toggle: toggleTheme } = useTheme()
   const session = useSession()
@@ -144,7 +132,6 @@ export const TopBar = memo(function TopBar({
   const ready = Boolean(session.sessionId) && !busy && !serverDown
   const phone = layoutMode === 'phone'
   const narrow = isNarrowLayout(layoutMode)
-  const toolsInTopBar = toolPlacement === 'top-bar' && Boolean(onTool) && Boolean(onPlay)
   const iconBtn = narrow
     ? 'inline-flex size-11 shrink-0 items-center justify-center rounded-md border-0 p-0'
     : 'inline-flex size-8 shrink-0 items-center justify-center rounded-md border-0 p-0'
@@ -198,17 +185,6 @@ export const TopBar = memo(function TopBar({
         >
           <PanelLeft size={16} aria-hidden="true" />
         </button>
-        {toolsInTopBar && onTool ? (
-          <>
-            <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border sm:mx-1" />
-            <ToolGroup
-              tool={tool}
-              onTool={onTool}
-              size={narrow ? 'touch' : 'default'}
-              serverDown={serverDown}
-            />
-          </>
-        ) : null}
       </div>
 
       <div
@@ -262,15 +238,6 @@ export const TopBar = memo(function TopBar({
         >
           <Search size={16} aria-hidden="true" />
         </button>
-        {toolsInTopBar && onPlay ? (
-          <PlayMenu
-            boards={playBoards}
-            onPlay={onPlay}
-            size={narrow ? 'touch' : 'default'}
-            align="end"
-            filled
-          />
-        ) : null}
         {!narrow ? (
           <div className="w-[220px] shrink-0">
             <SessionRow
