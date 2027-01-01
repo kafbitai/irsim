@@ -1,12 +1,16 @@
 import { type BoardEdit, type CanvasEdit, MAX_SECTION_DEPTH, onlyExisting, SECTION_PAD } from '../lib/canvas-layout'
 import { type Device, type DeviceTurn, drawnBoardRect } from '../lib/device-frame'
-import { boundsOf, type Rect, TITLE_BAR } from './geometry'
+import { boundsOf, LABELS_MIN_SCALE, type Rect, TITLE_BAR } from './geometry'
 import { tidyMembers } from './tidy'
 import type { CanvasSection } from './types'
 
 export { SECTION_PAD }
-/** The label pill is 26 screen pixels high and sits outside the area, above its top left corner. */
-export const SECTION_LABEL = 26
+/** The label tab is 24 screen pixels high and stands on the top left corner of the area, outside it. */
+export const SECTION_LABEL = 24
+
+/** Zoomed out, the labels of sub-sections are hidden, except the one of the selected section. */
+export const isLabelShown = (depth: number, selected: boolean, k: number) =>
+  depth === 0 || selected || k >= LABELS_MIN_SCALE
 
 type Member = Rect & {
   name: string
@@ -40,7 +44,7 @@ export type PlacedSection = {
   depth: number
   /** Boards the section holds itself, not in its sub-sections. */
   own: number
-  /** The section's own color; `null` for none: gray at the top level, `--card` in a parent. */
+  /** The section's own color; `null` for none, drawn gray. */
   color: NonNullable<CanvasSection['color']> | null
 }
 

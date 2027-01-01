@@ -35,26 +35,12 @@ body{margin:0}
 </button>
 </header>
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px; --cg-h: 0px; --cg-pad: 0px; --cg-bg: transparent;">
-<div style="position: absolute; left: 79px; top: 84px; --cg-btn: 44px; --cg-btn-x: 14px;"><import name="CanvasDeviceFrame" device="phone" scale="0.58" state="selected" at="720" theme="{{theme}}" hint-size="234px,506px"></import></div>
+<div style="position: absolute; left: 91px; top: 130px; --cg-btn: 44px; --cg-btn-x: 14px;"><import name="CanvasDeviceFrame" device="phone" scale="0.52" state="selected" at="720" theme="{{theme}}" hint-size="234px,506px"></import></div>
 <sc-if value="{{hint}}"><div role="status" style="position: absolute; z-index: 6; left: 16px; right: 16px; bottom: 84px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 13px; line-height: 18px; text-align: center; white-space: nowrap;">One finger scrolls the board, two move the canvas.</div></sc-if>
-<div style="position: absolute; z-index: 7; left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;">
+<div style="position: absolute; z-index: 7; left: 50%; top: 12px; width: 260px; margin-left: -130px; --cv-h: 54px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="hand" server="running" size="touch" hint-size="260px,54px"></import></div>
+<div style="position: absolute; z-index: 7; right: 12px; bottom: 16px; display: flex; align-items: center; gap: 8px; pointer-events: none;">
 <div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
-<button type="button" aria-label="Hand (H)" aria-pressed="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--secondary); color: var(--foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-</button>
-<button type="button" aria-label="Move (V)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
-</button>
-<button type="button" aria-label="Comment (C)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-</button>
-<div aria-hidden="true" style="width: 1px; height: 22px; margin: 0 2px; background: var(--border);"></div>
-<button type="button" aria-label="Play an artboard" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-</button>
-</div>
-<div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
-<button type="button" aria-label="Zoom menu" style="display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">
+<button type="button" aria-label="Zoom menu" style="display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font-family: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">
 {{zoom}}
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </button>

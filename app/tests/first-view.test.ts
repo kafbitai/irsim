@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fitPage, layoutOf, nameRooms, pageInView, type PlacedBoard } from '../src/canvas/geometry'
+import { SECTION_LABEL } from '../src/canvas/sections'
 
 const board = (name: string, x: number, y: number, width = 400, height = 300): PlacedBoard => ({
   name,
@@ -43,6 +44,15 @@ describe('fitPage', () => {
     const view = fitPage({ all, boards }, size, false)
     expect(view.y + all.y * view.k).toBeGreaterThanOrEqual(100)
     expect(view.y + (all.y + all.height) * view.k).toBeLessThanOrEqual(size.height - 72 + 0.001)
+  })
+
+  it('keeps the page and the tab of its first section clear of the taller toolbar of a phone', () => {
+    const phone = { width: 390, height: 700 }
+    const { all, boards } = layoutOf([board('A', 0, 0, 1440, 6000)])
+    const view = fitPage({ all, boards }, phone, true)
+    const toolbarBottom = 12 + 54
+    expect(view.y + all.y * view.k).toBeGreaterThanOrEqual(toolbarBottom + SECTION_LABEL)
+    expect(view.y + (all.y + all.height) * view.k).toBeLessThanOrEqual(phone.height - 16 - 54)
   })
 
   it('shows an empty page at 100%', () => {

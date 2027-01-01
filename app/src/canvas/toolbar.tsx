@@ -1,6 +1,6 @@
 'use client'
 
-import { memo } from 'react'
+import { type FocusEvent, memo, type ReactElement } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -8,17 +8,46 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  IconButton,
 } from '../ui'
+import { Tooltip, TooltipArrow, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/components/ui/tooltip'
 import { Hand, MessageSquare, MousePointer2, Play } from '../ui/icons'
 import type { PlacedBoard } from './geometry'
-import type { LayoutMode } from './use-layout-mode'
+import { isNarrowLayout, type LayoutMode } from './use-layout-mode'
 
 export type Tool = 'move' | 'hand' | 'comment'
-export type ToolSize = 'default' | 'touch'
 
 const FLOATING = 'shadow-[0_14px_36px_rgba(20,22,26,0.14)]'
 const GROUP_LABEL = 'px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground'
+
+const TIP = 'border-foreground bg-foreground text-background dark:border-border-strong dark:bg-card dark:text-foreground'
+
+const toolClass = (active: boolean, touch: boolean) =>
+  `${touch ? 'size-11' : 'size-8'} rounded-full p-0 ${
+    active
+      ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+  }`
+const iconClass = (touch: boolean) => (touch ? 'size-[18px]' : 'size-4')
+
+/** A menu that closes gives the focus back to its button, which must not open the tooltip after a click. */
+const keepClosedOnPointerFocus = (event: FocusEvent<HTMLElement>) => {
+  if (!event.target.matches(':focus-visible')) event.preventDefault()
+}
+
+/** The name and the shortcut of a tool, below it: on hover, and at once on keyboard focus. A touch does not open it. */
+function ToolTip({ label, children }: { label: string; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild onFocus={keepClosedOnPointerFocus}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="bottom" lang="en" dir="ltr" className={`border py-1.5 font-medium ${TIP}`}>
+        {label}
+        <TooltipArrow className={TIP} />
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 function PlayGroup({
   label,
@@ -45,38 +74,31 @@ function PlayGroup({
 }
 
 /** Play menu: every board of the page, prototypes first. A pick plays it full screen. */
-export const PlayMenu = memo(function PlayMenu({
+function PlayMenu({
   boards,
   onPlay,
-  size = 'default',
-  align = 'center',
-  filled = false,
+  touch,
 }: {
   boards: PlacedBoard[]
   onPlay: (name: string) => void
-  size?: ToolSize
-  align?: 'start' | 'center' | 'end'
-  filled?: boolean
+  touch: boolean
 }) {
   const prototypes = boards.filter((board) => board.interactive)
   const others = boards.filter((board) => !board.interactive)
-  const dim = size === 'touch' ? 'size-11' : 'size-8'
-  const iconSize = size === 'touch' ? 'size-[18px]' : 'size-4'
-  const bg = filled ? 'bg-control text-foreground hover:bg-accent' : 'text-muted-foreground hover:text-foreground'
+  const empty = boards.length === 0
   return (
     <DropdownMenu dir="ltr">
-      <DropdownMenuTrigger asChild disabled={boards.length === 0}>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Play an artboard"
-          title={boards.length === 0 ? 'This page has no artboards to play yet.' : 'Play an artboard'}
-          className={`${dim} shrink-0 rounded-md border-0 p-0 ${bg} aria-expanded:text-foreground`}
-        >
-          <Play className={iconSize} />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent lang="en" align={align} className="max-h-[60vh] min-w-64 max-w-96">
+      <ToolTip label={empty ? 'This page has no artboards to play yet.' : 'Play an artboard'}>
+        {/* A disabled button gets no pointer events, so the tooltip is on the element around it. */}
+        <span className="inline-flex shrink-0">
+          <DropdownMenuTrigger asChild disabled={empty}>
+            <Button variant="ghost" size="icon" aria-label="Play an artboard" className={toolClass(false, touch)}>
+              <Play className={iconClass(touch)} />
+            </Button>
+          </DropdownMenuTrigger>
+        </span>
+      </ToolTip>
+      <DropdownMenuContent lang="en" align="center" className="max-h-[60vh] min-w-64 max-w-96">
         {prototypes.length > 0 ? (
           <PlayGroup label="Prototypes" boards={prototypes} onPlay={onPlay} />
         ) : null}
@@ -87,13 +109,7 @@ export const PlayMenu = memo(function PlayMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}, (before, after) =>
-  before.onPlay === after.onPlay &&
-  before.size === after.size &&
-  before.align === after.align &&
-  before.filled === after.filled &&
-  sameBoardEntries(before.boards, after.boards),
-)
+}
 
 /** What the Play menu shows of a board. A drag gives every render a new list with the same entries. */
 export const sameBoardEntries = (a: PlacedBoard[], b: PlacedBoard[]) =>
@@ -109,59 +125,22 @@ export const sameBoardEntries = (a: PlacedBoard[], b: PlacedBoard[]) =>
       )
     }))
 
-/** Reusable Move (`V`), Hand (`H`) and Comment (`C`) tool group, shared by the top bar and the phone bottom bar. */
-export const ToolGroup = memo(function ToolGroup({
-  tool,
-  onTool,
-  size = 'default',
-  serverDown = false,
-}: {
-  tool: Tool
-  onTool: (tool: Tool) => void
-  size?: ToolSize
-  serverDown?: boolean
-}) {
-  const dim = size === 'touch' ? 'size-11' : 'size-8'
-  const iconSize = size === 'touch' ? 'size-[18px]' : 'size-4'
-  const active = 'bg-control text-foreground'
-  const inactive = 'text-muted-foreground hover:bg-accent hover:text-foreground'
-  return (
-    <div role="group" aria-label="Canvas tools" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-      <IconButton
-        label="Move (V)"
-        icon={<MousePointer2 className={iconSize} />}
-        aria-pressed={tool === 'move'}
-        className={`${dim} rounded-md border-0 ${tool === 'move' ? active : inactive}`}
-        onClick={() => onTool('move')}
-      />
-      <IconButton
-        label="Hand (H)"
-        icon={<Hand className={iconSize} />}
-        aria-pressed={tool === 'hand'}
-        className={`${dim} rounded-md border-0 ${tool === 'hand' ? active : inactive}`}
-        onClick={() => onTool('hand')}
-      />
-      <IconButton
-        label="Comment (C)"
-        icon={<MessageSquare className={iconSize} />}
-        aria-pressed={tool === 'comment'}
-        className={`${dim} rounded-md border-0 ${tool === 'comment' ? active : inactive} ${serverDown ? 'opacity-50' : ''}`}
-        onClick={() => onTool(tool === 'comment' ? 'move' : 'comment')}
-      />
-    </div>
-  )
-})
+const TOOLS: { tool: Tool; label: string; Icon: typeof Hand }[] = [
+  { tool: 'move', label: 'Move (V)', Icon: MousePointer2 },
+  { tool: 'hand', label: 'Hand (H)', Icon: Hand },
+  { tool: 'comment', label: 'Comment (C)', Icon: MessageSquare },
+]
 
 /**
- * Floating bottom toolbar holding Move (`V`), Hand (`H`), Comment (`C`) and Play.
- * Rendered when `toolPlacementFor(layoutMode)` returns `'bottom-bar'` (phone by default).
+ * The tools Move (`V`), Hand (`H`) and Comment (`C`) and the Play menu, floating over the canvas at
+ * its top centre at every width. A tablet and a phone get 44px targets.
  */
 export const Toolbar = memo(function Toolbar({
   tool,
   onTool,
   boards,
   onPlay,
-  layoutMode = 'phone',
+  layoutMode = 'desktop',
   serverDown = false,
 }: {
   tool: Tool
@@ -172,18 +151,35 @@ export const Toolbar = memo(function Toolbar({
   layoutMode?: LayoutMode
   serverDown?: boolean
 }) {
-  const touch = layoutMode !== 'desktop'
-  const position =
-    layoutMode === 'phone' ? 'bottom-4 start-3' : 'start-1/2 bottom-4 -translate-x-1/2'
+  const touch = isNarrowLayout(layoutMode)
   return (
-    <div
-      className={`absolute ${position} z-controls flex items-center gap-0.5 rounded-xl border border-border bg-card p-1 ${FLOATING}`}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <ToolGroup tool={tool} onTool={onTool} size={touch ? 'touch' : 'default'} serverDown={serverDown} />
-      <div aria-hidden="true" className="mx-0.5 h-[22px] w-px bg-border" />
-      <PlayMenu boards={boards} onPlay={onPlay} size={touch ? 'touch' : 'default'} align="center" />
-    </div>
+    <TooltipProvider delayDuration={300}>
+      <div
+        role="group"
+        aria-label="Canvas tools"
+        lang="en"
+        dir="ltr"
+        className={`absolute start-1/2 top-3 z-controls flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card p-1 ${FLOATING}`}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        {TOOLS.map(({ tool: name, label, Icon }) => (
+          <ToolTip key={name} label={label}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={label}
+              aria-pressed={tool === name}
+              className={`${toolClass(tool === name, touch)} ${name === 'comment' && serverDown ? 'opacity-50' : ''}`}
+              onClick={() => onTool(name === 'comment' && tool === 'comment' ? 'move' : name)}
+            >
+              <Icon className={iconClass(touch)} />
+            </Button>
+          </ToolTip>
+        ))}
+        <div aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
+        <PlayMenu boards={boards} onPlay={onPlay} touch={touch} />
+      </div>
+    </TooltipProvider>
   )
 }, (before, after) =>
   before.tool === after.tool &&

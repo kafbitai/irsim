@@ -425,6 +425,19 @@
           "section": "app-screens-interaction"
         },
         {
+          "name": "CanvasAppSectionsDark",
+          "board": "CanvasAppSections",
+          "props": {
+            "theme": "dark"
+          },
+          "title": "Canvas app: sections, dark",
+          "x": -1321,
+          "y": 2232,
+          "width": 1440,
+          "height": 948,
+          "section": "app-screens-interaction"
+        },
+        {
           "name": "CanvasAppToast",
           "title": "Canvas app: toast",
           "x": 2366,
@@ -735,6 +748,19 @@
           "title": "Canvas section: sub-sections",
           "x": 13028,
           "y": 896,
+          "width": 900,
+          "height": 640,
+          "section": "sections-section-states"
+        },
+        {
+          "name": "CanvasSectionNestedDark",
+          "board": "CanvasSectionNested",
+          "props": {
+            "theme": "dark"
+          },
+          "title": "Canvas section: sub-sections, dark",
+          "x": 14988,
+          "y": 1616,
           "width": 900,
           "height": 640,
           "section": "sections-section-states"
@@ -1123,27 +1149,54 @@
         },
         {
           "name": "CanvasToolbar",
-          "title": "Canvas toolbar (phone)",
+          "title": "Canvas toolbar",
           "x": 3887,
           "y": 13643,
           "width": 260,
-          "height": 60,
+          "height": 100,
           "section": "bars-search-and-controls-toolbar-and-focus-bar"
         },
         {
           "name": "CanvasToolbarComment",
           "title": "Toolbar: comment tool",
           "x": 3887,
-          "y": 13771,
-          "width": 220,
-          "height": 48,
+          "y": 13823,
+          "width": 260,
+          "height": 100,
+          "section": "bars-search-and-controls-toolbar-and-focus-bar"
+        },
+        {
+          "name": "CanvasToolbarTip",
+          "title": "Toolbar: name and shortcut on hover",
+          "x": 4227,
+          "y": 13643,
+          "width": 260,
+          "height": 100,
+          "section": "bars-search-and-controls-toolbar-and-focus-bar"
+        },
+        {
+          "name": "CanvasToolbarTipDark",
+          "title": "Toolbar: name and shortcut on hover, dark",
+          "x": 4347,
+          "y": 13899,
+          "width": 260,
+          "height": 100,
+          "section": "bars-search-and-controls-toolbar-and-focus-bar"
+        },
+        {
+          "name": "CanvasToolbarTouch",
+          "title": "Toolbar: tablet and phone",
+          "x": 3887,
+          "y": 14019,
+          "width": 300,
+          "height": 80,
           "section": "bars-search-and-controls-toolbar-and-focus-bar"
         },
         {
           "name": "CanvasFocusBar",
           "title": "Canvas focus bar",
           "x": 3887,
-          "y": 13899,
+          "y": 14179,
           "width": 380,
           "height": 40,
           "section": "bars-search-and-controls-toolbar-and-focus-bar"

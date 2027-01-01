@@ -11,7 +11,6 @@ import {
   TABLET_MAX_WIDTH,
   toggleNarrowRightDrawer,
   toggleNarrowSidebar,
-  toolPlacementFor,
 } from '../src/canvas/use-layout-mode'
 
 describe('layoutModeForWidth', () => {
@@ -35,12 +34,6 @@ describe('layoutModeForWidth', () => {
     expect(isMinimapVisible(layoutModeForWidth(640), true)).toBe(true)
     expect(isMinimapVisible(layoutModeForWidth(639), true)).toBe(false)
     expect(isMinimapVisible(layoutModeForWidth(640), true)).toBe(true)
-  })
-
-  test('toolPlacementFor puts tools in the top bar on desktop and tablet, and bottom bar on phone', () => {
-    expect(toolPlacementFor('desktop')).toBe('top-bar')
-    expect(toolPlacementFor('tablet')).toBe('top-bar')
-    expect(toolPlacementFor('phone')).toBe('bottom-bar')
   })
 })
 

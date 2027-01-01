@@ -18,9 +18,9 @@ body{margin:0}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--canvas); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
-<!-- Tablet TopBar (52px, tools in top bar, 44px touch targets, session picker in More, Approve N, inspector toggle, more) -->
+<!-- Tablet TopBar (52px, 44px touch targets, session picker in More, Approve N, inspector toggle, more) -->
 <div style="flex-shrink: 0; height: 52px; --cv-h: 52px; --cv-bg: transparent;">
-<import name="CanvasTopBar" theme="{{theme}}" layout="tablet" page="Components" project="irsim" branch="" tool="move" sessions="one" pending="3" sidebar="hidden" server="running" menu="closed" hint-size="768px,52px"></import>
+<import name="CanvasTopBar" theme="{{theme}}" layout="tablet" page="Components" project="irsim" branch="" sessions="one" pending="3" sidebar="hidden" server="running" menu="closed" hint-size="768px,52px"></import>
 </div>
 
 <!-- Full-bleed Canvas Viewport (both side drawers closed by default on <1024px) -->
@@ -67,6 +67,9 @@ body{margin:0}
 <span style="flex: 4; font-weight: 500;">Empty states</span><span style="flex: 2;">Draft</span><span style="flex: 2;">Lina</span>
 </div>
 </div>
+
+<!-- The tools, centred at the top of the canvas -->
+<div style="position: absolute; z-index: 6; left: 50%; top: 12px; width: 260px; margin-left: -130px; --cv-h: 54px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="move" server="running" size="touch" hint-size="260px,54px"></import></div>
 
 <!-- Bottom-right Zoom Bar (minimap off by default on tablet) -->
 <div style="position: absolute; right: 16px; bottom: 16px; width: 200px; --cv-h: 44px; --cv-bg: transparent;">

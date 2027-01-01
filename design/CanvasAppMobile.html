@@ -49,7 +49,7 @@ body{margin:0}
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: var(--canvas); background-image: radial-gradient(circle, color-mix(in srgb, var(--border-strong) 100%, transparent) 1px, transparent 1.5px); background-size: 20px 20px; background-position: 10px 10px;">
 <sc-if value="{{showBoards}}" hint-placeholder-val="{{true}}">
 <!-- Artboard 1: Selected card preview -->
-<div style="position: absolute; left: 24px; top: 36px; display: flex; align-items: flex-end; width: 342px; height: 28px; box-sizing: border-box; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--foreground);">
+<div style="position: absolute; left: 24px; top: 92px; display: flex; align-items: flex-end; width: 342px; height: 28px; box-sizing: border-box; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--foreground);">
 <div style="display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; padding-bottom: 6px; overflow: hidden;">
 <span role="img" aria-label="Prototype" style="flex-shrink: 0; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--play);"></span>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500;">Confirmation dialog</span>
@@ -57,7 +57,7 @@ body{margin:0}
 </div>
 <span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 24px; box-sizing: border-box; margin-bottom: 4px; padding: 0 8px 0 6px; border-radius: 8px; color: var(--info-foreground); font-weight: 500;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Play</span>
 </div>
-<div style="position: absolute; left: 24px; top: 64px; width: 342px; height: 248px; box-sizing: border-box; overflow: hidden; border: 2px solid var(--ring); border-radius: 12px; background: var(--mock-card); box-shadow: 0 8px 24px rgba(20,22,26,0.08);">
+<div style="position: absolute; left: 24px; top: 120px; width: 342px; height: 248px; box-sizing: border-box; overflow: hidden; border: 2px solid var(--ring); border-radius: 12px; background: var(--mock-card); box-shadow: 0 8px 24px rgba(20,22,26,0.08);">
 <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--mock-ink);">
 <div style="display: flex; align-items: center; justify-content: space-between;">
 <span style="font-size: 15px; font-weight: 600;">Delete project?</span>
@@ -73,13 +73,13 @@ body{margin:0}
 </div>
 
 <!-- Artboard 2: Partially visible below to show scrollable/pannable canvas -->
-<div style="position: absolute; left: 24px; top: 348px; display: flex; align-items: flex-end; width: 342px; height: 28px; box-sizing: border-box; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--foreground);">
+<div style="position: absolute; left: 24px; top: 404px; display: flex; align-items: flex-end; width: 342px; height: 28px; box-sizing: border-box; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--foreground);">
 <div style="display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; padding-bottom: 6px; overflow: hidden;">
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500;">Settings table</span>
 <span style="flex-shrink: 0; color: var(--muted-foreground);">SettingsTable</span>
 </div>
 </div>
-<div style="position: absolute; left: 24px; top: 376px; width: 342px; height: 240px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--mock-card); color: var(--mock-ink); font-size: 12px;">
+<div style="position: absolute; left: 24px; top: 432px; width: 342px; height: 240px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--mock-card); color: var(--mock-ink); font-size: 12px;">
 <div style="display: flex; align-items: center; height: 38px; padding: 0 14px; background: var(--mock-bg); border-bottom: 1px solid var(--mock-line); font-weight: 600;">
 <span style="flex: 4;">Name</span><span style="flex: 2;">Status</span><span style="flex: 2;">Owner</span>
 </div>
@@ -97,7 +97,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{fitPage}}" hint-placeholder-val="{{false}}">
 <sc-for list="{{areas}}" as="area">
-<div style="position: absolute; left: {{area.x}}px; top: {{area.y}}px; width: {{area.w}}px; height: {{area.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 12px; background: {{area.bg}};"><span style="position: absolute; left: -1px; bottom: 100%; display: inline-flex; align-items: center; gap: 8px; height: 26px; box-sizing: border-box; margin-bottom: 6px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap; font-size: 13px; font-weight: 600; color: {{area.color}};">{{area.title}}<span style="font-size: 12px; font-weight: 400; color: var(--muted-foreground);">{{area.count}}</span></span></div>
+<div style="position: absolute; left: {{area.x}}px; top: {{area.y}}px; width: {{area.w}}px; height: {{area.h}}px; box-sizing: border-box; border: 1px solid {{area.line}}; border-radius: 0 12px 12px 12px; background: {{area.bg}};"><div style="position: absolute; left: -1px; bottom: 100%; display: flex; max-width: calc(100% - 12px);"><span style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 6px 6px 0 0; background: {{area.tab}}; color: var(--background); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600;">{{area.title}}</span><span style="flex-shrink: 0; font-size: 12px; font-weight: 400; color: color-mix(in srgb, var(--background) 82%, {{area.tab}});">{{area.count}}</span><span aria-hidden="true" style="position: absolute; left: 100%; bottom: 0; width: 6px; height: 6px; background: radial-gradient(circle at 100% 0, transparent 5.5px, {{area.tab}} 6px);"></span></span></div></div>
 </sc-for>
 <sc-for list="{{thumbs}}" as="thumb">
 <div style="position: absolute; left: {{thumb.x}}px; top: {{thumb.y}}px; width: 100px; height: 62px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--mock-line); border-radius: 6px; background: var(--mock-card);"><div style="height: 10px; background: var(--mock-ink);"></div><div style="width: 55%; height: 5px; margin: 8px 8px 0; border-radius: 2px; background: var(--mock-bar);"></div><div style="width: 75%; height: 5px; margin: 5px 8px 0; border-radius: 2px; background: var(--mock-bar);"></div></div>
@@ -116,25 +116,12 @@ body{margin:0}
 </section>
 </sc-if>
 
-<!-- Bottom thumb-zone floating controls: Touch Toolbar (left, 44px targets) + Compact Zoom Pill (right, 44px target) -->
-<div style="position: absolute; left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;">
+<!-- The tools, centred at the top of the canvas (44px targets) -->
+<div style="position: absolute; z-index: 6; left: 50%; top: 12px; width: 260px; margin-left: -130px; --cv-h: 54px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="hand" server="{{server}}" size="touch" hint-size="260px,54px"></import></div>
+<!-- Compact zoom pill at the bottom right (44px target) -->
+<div style="position: absolute; right: 12px; bottom: 16px; display: flex; align-items: center; gap: 8px; pointer-events: none;">
 <div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
-<button type="button" aria-label="Move (V)" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
-</button>
-<button type="button" aria-label="Hand (H)" aria-pressed="true" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: var(--control); color: var(--foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-</button>
-<button type="button" aria-label="Comment (C)" aria-pressed="false" style="opacity: {{commentOpacity}}; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-</button>
-<div aria-hidden="true" style="width: 1px; height: 22px; margin: 0 2px; background: var(--border);"></div>
-<button type="button" aria-label="Play an artboard" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-</button>
-</div>
-<div style="pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 12px 32px rgba(20,22,26,0.14);">
-<button type="button" aria-label="Zoom menu" style="display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">
+<button type="button" aria-label="Zoom menu" style="display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font-family: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">
 {{zoom}}
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </button>
@@ -185,6 +172,19 @@ body{margin:0}
 </div>
 </board>
 <script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"drawer":{"editor":"enum","default":"none","options":["none","sidebar","inspector","thread","more"]},"prompts":{"editor":"enum","default":"none","options":["none","queued","delivered","replied","failed"]},"threads":{"editor":"enum","default":"open","options":["open","resolved"]},"toast":{"editor":"enum","default":"none","options":["none","arranged","kept"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"page":{"editor":"enum","default":"boards","options":["boards","fit","empty","emptyNoSession"]},"browser":{"editor":"enum","default":"found","options":["found","missing"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":390,"height":844}}'>
+const TONES = {
+  gray: ['var(--secondary)', 'var(--muted-foreground)'],
+  blue: ['var(--info)', 'var(--info-foreground)'],
+  green: ['var(--success)', 'var(--success-foreground)'],
+  amber: ['var(--warning)', 'var(--warning-foreground)'],
+  purple: ['var(--rented)', 'var(--rented-foreground)'],
+  red: ['var(--destructive-tint)', 'var(--destructive)'],
+}
+// A top level section has a light tint. A sub-section has its line and its tab only.
+const tone = (color, sub) => {
+  const [tint, ink] = TONES[color] || TONES.gray
+  return { bg: sub ? 'transparent' : TONES[color] && color !== 'gray' ? `color-mix(in srgb, ${tint} 60%, var(--canvas))` : tint, line: `color-mix(in srgb, ${ink} ${sub ? 55 : 30}%, transparent)`, tab: ink }
+}
 class Component extends BoardLogic {
   renderVals() {
     const drawer = this.props.drawer || 'none'
@@ -207,9 +207,9 @@ class Component extends BoardLogic {
       emptyComposer: this.props.page === 'emptyNoSession' ? 'nosession' : 'empty',
       zoom: { fit: '10%', empty: '100%', emptyNoSession: '100%' }[this.props.page] || '65%',
       areas: [
-        { x: 74, y: 104, w: 242, h: 164, title: 'Checkout flow', count: '4 boards', bg: 'var(--secondary)', color: 'var(--foreground)' },
-        { x: 74, y: 316, w: 242, h: 164, title: 'Account', count: '4 boards', bg: 'var(--info)', color: 'var(--info-foreground)' },
-        { x: 74, y: 528, w: 242, h: 90, title: 'Orders', count: '2 boards', bg: 'var(--success)', color: 'var(--success-foreground)' },
+        { x: 74, y: 104, w: 242, h: 164, title: 'Checkout flow', count: '4 boards', ...tone('gray') },
+        { x: 74, y: 316, w: 242, h: 164, title: 'Account', count: '4 boards', ...tone('blue') },
+        { x: 74, y: 528, w: 242, h: 90, title: 'Orders', count: '2 boards', ...tone('green') },
       ],
       thumbs: [118, 192, 330, 404, 542].flatMap((y) => [{ x: 88, y }, { x: 202, y }]),
       showSidebar,

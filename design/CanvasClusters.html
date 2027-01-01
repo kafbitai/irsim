@@ -19,19 +19,20 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="cz-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--surface); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <sc-if value="{{wide}}" hint-placeholder-val="{{true}}">
-<div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;"><import name="CanvasTopBar" theme="{{theme}}" page="Plant shop" tool="move" sessions="one" pending="0" menu="closed" sidebar="hidden" hint-size="1440px,48px"></import></div>
+<div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;"><import name="CanvasTopBar" theme="{{theme}}" page="Plant shop" sessions="one" pending="0" menu="closed" sidebar="hidden" hint-size="1440px,48px"></import></div>
 </sc-if>
 <div style="position: relative; display: flex; flex: 1; min-height: 0;">
 <div role="application" aria-label="Design canvas" style="position: relative; flex: 1; min-width: 0; overflow: hidden; background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.5px); background-size: 22px 22px; background-position: 10px 10px;">
 <sc-for list="{{sections}}" as="sec">
-<div style="position: absolute; left: {{sec.x}}px; top: {{sec.y}}px; width: {{sec.w}}px; height: {{sec.h}}px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 6px; background: {{sec.bg}};"></div>
-<span style="position: absolute; z-index: 4; left: {{sec.x}}px; top: {{sec.labelY}}px; display: inline-flex; align-items: center; height: 22px; box-sizing: border-box; padding: 0 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); white-space: nowrap; font-size: 11.7px; font-weight: 600; color: {{sec.ink}};">{{sec.title}}</span>
+<div style="position: absolute; left: {{sec.x}}px; top: {{sec.y}}px; width: {{sec.w}}px; height: {{sec.h}}px; box-sizing: border-box; border: 1px solid {{sec.line}}; border-radius: 0 12px 12px 12px; background: {{sec.bg}};"></div>
+<div style="position: absolute; z-index: 4; left: {{sec.x}}px; top: {{sec.labelY}}px; display: flex;"><span style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 22px; box-sizing: border-box; padding: 0 8px; border-radius: 6px 6px 0 0; background: {{sec.tab}}; color: var(--background); white-space: nowrap;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11.7px; font-weight: 600;">{{sec.title}}</span><span aria-hidden="true" style="position: absolute; left: 100%; bottom: 0; width: 6px; height: 6px; background: radial-gradient(circle at 100% 0, transparent 5.5px, {{sec.tab}} 6px);"></span></span></div>
 </sc-for>
 <sc-for list="{{frames}}" as="f"><div class="cz-frame" style="left: {{f.x}}px; top: {{f.y}}px; width: {{f.w}}px; height: {{f.h}}px; border-radius: {{f.r}}px; outline: {{f.outline}};"></div></sc-for>
 <sc-for list="{{titles}}" as="t"><div style="position: absolute; left: {{t.x}}px; top: {{t.y}}px; width: {{t.w}}px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500;">{{t.name}}</div></sc-for>
 <sc-if value="{{hasBox}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position: absolute; left: {{box.x}}px; top: {{box.y}}px; width: {{box.w}}px; height: {{box.h}}px; box-sizing: border-box; border: 1px dashed var(--ring);"></div></sc-if>
 <sc-for list="{{names}}" as="n"><button type="button" aria-label="{{n.label}}" aria-pressed="{{n.pressed}}" style="position: absolute; z-index: 3; left: {{n.x}}px; top: {{n.y}}px; display: inline-flex; align-items: center; gap: 6px; max-width: {{n.max}}px; height: 18px; box-sizing: border-box; margin: 0; padding: 0 4px; border: 0; border-radius: 4px; background: {{n.bg}}; color: {{n.ink}}; font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; cursor: pointer;"><span dir="auto" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">{{n.name}}</span><sc-if value="{{n.counted}}" hint-placeholder-val="{{false}}"><span style="min-width: 0; flex-shrink: 10000; overflow: hidden; text-overflow: ellipsis; color: {{n.countInk}};">{{n.count}}</span></sc-if></button></sc-for>
 <sc-if value="{{hasTip}}" hint-placeholder-val="{{false}}"><div role="tooltip" style="position: absolute; z-index: 6; left: {{tip.x}}px; top: {{tip.y}}px; max-width: 320px; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; line-height: 17px;">{{tip.text}}</div></sc-if>
+<div style="position: absolute; z-index: 8; left: 50%; top: 12px; width: 260px; margin-left: -130px; --cv-h: 54px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasToolbar" theme="{{theme}}" tool="move" server="running" size="{{toolSize}}" hint-size="260px,54px"></import></div>
 <sc-if value="{{wide}}" hint-placeholder-val="{{true}}">
 <div style="position: absolute; z-index: 8; right: 16px; bottom: 12px; width: 200px; --cv-h: 46px; --cv-bg: transparent;"><import name="CanvasZoomBar" theme="{{theme}}" zoom="{{zoom}}" minimap="off" menu="closed" hint-size="260px,200px"></import></div>
 </sc-if>
@@ -52,6 +53,19 @@ const MANY = {"box":[0,-48,64190,41938],"list":[["Login",0,0,1440,900,2,4],["Sig
 const LONG = { Checkout: 'Checkout with delivery address, card payment and the review', 'Gift Card': 'Gift cards for the spring campaign and members' }
 const TITLE_BAR = 48
 const NAME = 18
+const TONES = {
+  gray: ['var(--secondary)', 'var(--muted-foreground)'],
+  blue: ['var(--info)', 'var(--info-foreground)'],
+  green: ['var(--success)', 'var(--success-foreground)'],
+  amber: ['var(--warning)', 'var(--warning-foreground)'],
+  purple: ['var(--rented)', 'var(--rented-foreground)'],
+  red: ['var(--destructive-tint)', 'var(--destructive)'],
+}
+// A top level section has a light tint. A sub-section has its line and its tab only.
+const tone = (color, sub) => {
+  const [tint, ink] = TONES[color] || TONES.gray
+  return { bg: sub ? 'transparent' : TONES[color] && color !== 'gray' ? `color-mix(in srgb, ${tint} 60%, var(--canvas))` : tint, line: `color-mix(in srgb, ${ink} ${sub ? 55 : 30}%, transparent)`, tab: ink }
+}
 class Component extends BoardLogic {
   clusters(state) {
     if (state === 'many') {
@@ -70,8 +84,8 @@ class Component extends BoardLogic {
     const view = { width: wide ? 1396 : 390, height: wide ? 900 : 700 }
     const [bx, by, bw, bh] = (state === 'many' ? MANY : state === 'sections' ? SECTIONS : PAGE).box
     const pad = wide ? 48 : 24
-    const top = wide ? 100 : 64
-    const below = wide ? 72 : 92
+    const top = wide ? 100 : 112
+    const below = 72
     const k = near ? 0.35 : Math.min((view.width - pad * 2) / bw, (view.height - top - below) / bh)
     const ox = near ? -900 : (view.width - bw * k) / 2 - bx * k
     const oy = near ? 170 : top + (view.height - top - below - bh * k) / 2 - by * k
@@ -108,11 +122,12 @@ class Component extends BoardLogic {
     })
     const chosen = clusters.find((c) => c.name === picked)
     const hovered = state === 'long' ? clusters.find((c) => c.name === LONG['Gift Card']) : null
-    const sections = areas.map((area, at) => ({ ...area, labelY: area.y - 29, bg: at ? 'var(--info)' : 'var(--secondary)', ink: at ? 'var(--info-foreground)' : 'var(--foreground)' }))
+    const sections = areas.map((area, at) => ({ ...area, labelY: area.y - 22, ...tone(at ? 'blue' : 'gray') }))
     return {
       theme,
       themeClass: theme === 'dark' ? 'dark' : '',
       wide,
+      toolSize: wide ? 'default' : 'touch',
       zoom: String(Math.max(1, Math.round(k * 100))),
       sections,
       names,

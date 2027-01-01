@@ -115,9 +115,9 @@ export function fitRect(rect: Rect, size: Size, padding: number | Insets = 48): 
 /** The view of an empty page, and of a page at 100% that starts at the top left. */
 export const ORIGIN: View = { x: 0, y: 0, k: 1 }
 
-/** The bars over the canvas: the toolbar at the top, or on a phone at the bottom, and the zoom controls. */
+/** The bars over the canvas: the toolbar at the top and the zoom controls at the bottom. The toolbar of a phone is 12 px taller. */
 const PAGE_INSETS: Insets = { top: 100, bottom: 72, side: 48 }
-const PHONE_PAGE_INSETS: Insets = { top: 64, bottom: 92, side: 24 }
+const PHONE_PAGE_INSETS: Insets = { top: 112, bottom: 80, side: 24 }
 
 /** The whole page, clear of the bars over the canvas. An empty page is shown at 100%. */
 export const fitPage = ({ boards, all }: Layout, size: Size, phone: boolean): View =>

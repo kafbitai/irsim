@@ -4,7 +4,7 @@ import { memo, useEffect, useRef } from 'react'
 import type { Camera } from './camera'
 import type { Rect } from './geometry'
 import { SECTION_TONES } from './section-colors'
-import type { PlacedSection } from './sections'
+import { isLabelShown, type PlacedSection } from './sections'
 import { useTheme } from './use-theme'
 
 const RADIUS = 12
@@ -89,26 +89,30 @@ export const SectionPaint = memo(function SectionPaint({
         const w = rect.width * view.k
         const h = rect.height * view.k
         if (x > size.width || y > size.height || x + w < 0 || y + h < 0) continue
-        const plain = placed.color === null && depth > 0
-        const area = plain ? 'var(--card)' : SECTION_TONES[placed.color ?? 'gray'].area
+        const tone = SECTION_TONES[placed.color ?? 'gray']
         const dropping = now.dropTarget === section.id
         const active = dropping || now.selected === section.id || now.hovered === section.id
         const line = dropping ? 2 : 1
         const radius = Math.min(RADIUS, w / 2, h / 2)
-        context.beginPath()
-        context.roundRect(x, y, w, h, radius)
-        context.fillStyle = resolve(area)
-        context.fill()
+        // The label tab stands on the top left corner, so that corner is square while the tab shows.
+        const corners = (size: number) =>
+          isLabelShown(depth, now.selected === section.id, view.k) ? [0, size, size, size] : size
+        if (depth === 0) {
+          context.beginPath()
+          context.roundRect(x, y, w, h, corners(radius))
+          context.fillStyle = resolve(tone.area)
+          context.fill()
+        }
         context.beginPath()
         context.roundRect(
           x + line / 2,
           y + line / 2,
           Math.max(0, w - line),
           Math.max(0, h - line),
-          Math.max(0, radius - line / 2),
+          corners(Math.max(0, radius - line / 2)),
         )
         context.lineWidth = line
-        context.strokeStyle = resolve(active ? 'var(--ring)' : 'var(--border-strong)')
+        context.strokeStyle = resolve(active ? 'var(--ring)' : depth === 0 ? tone.line : tone.subLine)
         context.stroke()
       }
     }
