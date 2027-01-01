@@ -12,11 +12,13 @@ import { copyImage, copyPlainText, downloadBlob } from './clipboard'
 import { DeviceConvertDialog } from './device-convert-dialog'
 import {
   type ConvertCandidate,
+  type ConvertProjectSummary,
   buildConvertEdits,
   findTallDeviceBoards,
   hasSeenConvertPrompt,
   markConvertPromptSeen,
 } from '../lib/device-convert'
+import type { PageEditBatchItem, ResizeAllResult } from '../lib/resize-all-pages'
 import { deviceCopyNote, fullPageCopyState, type ImageCopyMode } from '../lib/device-image'
 import {
   deviceLinkRole,
@@ -310,16 +312,44 @@ export function PageCanvas({
   const [fullPageBoard, setFullPageBoard] = useState<string | null>(null)
   const [deviceHint, setDeviceHint] = useState<'desktop' | 'touch' | null>(null)
   const [convertCandidates, setConvertCandidates] = useState<ConvertCandidate[]>([])
+  const [convertProjectSummary, setConvertProjectSummary] = useState<ConvertProjectSummary | null>(null)
+  const [resizingAll, setResizingAll] = useState(false)
+  const [resizeAllError, setResizeAllError] = useState<string | null>(null)
+  const [resizeAllHistory, setResizeAllHistory] = useState<{
+    message: string
+    label: string
+    before: PageEditBatchItem[]
+    after: PageEditBatchItem[]
+    mode: 'undo' | 'redo'
+  } | null>(null)
   const [, setContentWidthRev] = useState(0)
   const { loaded: sessionsLoaded, sessionId, sessions, pick: pickSession } = useSession()
-  const convertProjectKey = `${manifest.projectKey ?? 'local'}:${manifest.id}`
+  const convertProjectKey = manifest.projectKey ?? 'local'
   useEffect(() => {
     if (hasSeenConvertPrompt(convertProjectKey)) return
     const found = findTallDeviceBoards(manifest.boards)
     if (found.length > 0) setConvertCandidates(found)
   }, [convertProjectKey, manifest.boards])
+  useEffect(() => {
+    if (convertCandidates.length === 0) {
+      setConvertProjectSummary(null)
+      setResizeAllError(null)
+      return
+    }
+    let cancelled = false
+    fetch(localUrl('/canvas/resize-all'), { cache: 'no-store' })
+      .then((res) => (res.ok ? (res.json() as Promise<ConvertProjectSummary>) : null))
+      .then((data) => {
+        if (!cancelled && data) setConvertProjectSummary(data)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [convertCandidates.length])
   const dismissConvert = useCallback(() => {
     markConvertPromptSeen(convertProjectKey)
+    setResizeAllError(null)
     setConvertCandidates([])
   }, [convertProjectKey])
   const {
@@ -595,8 +625,99 @@ export function PageCanvas({
         ? 'resize 1 tall board'
         : `resize ${convertCandidates.length} tall boards`
     editSections(label, before, after)
+    setResizeAllError(null)
     setConvertCandidates([])
   }, [convertCandidates, convertProjectKey, editSections])
+  const resizeAllPages = useCallback(async () => {
+    if (resizingAll) return
+    setResizingAll(true)
+    setResizeAllError(null)
+    try {
+      const response = await fetch(localUrl('/canvas/resize-all'), {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+      })
+      const raw = (await response.json().catch(() => null)) as
+        | ResizeAllResult
+        | { error?: string }
+        | null
+      if (!response.ok || !raw || !('resizedBoards' in raw)) {
+        const message = raw && 'error' in raw ? raw.error : undefined
+        setResizeAllError(
+          typeof message === 'string'
+            ? message
+            : `Could not resize all pages (HTTP ${response.status})`,
+        )
+        return
+      }
+      const data: ResizeAllResult = raw
+      markConvertPromptSeen(convertProjectKey)
+      setConvertCandidates([])
+      const boardsWord = data.resizedBoards === 1 ? 'board' : 'boards'
+      const pagesWord = data.resizedPages === 1 ? 'page' : 'pages'
+      const arrangedWord = data.arrangedPages === 1 ? 'page' : 'pages'
+      const label =
+        data.resizedBoards > 0
+          ? `resize ${data.resizedBoards} ${boardsWord} across ${data.resizedPages} ${pagesWord}`
+          : 'arrange all pages'
+      const parts: string[] = []
+      if (data.resizedBoards > 0) {
+        parts.push(`Resized ${data.resizedBoards} ${boardsWord} across ${data.resizedPages} ${pagesWord}`)
+      } else {
+        parts.push('No tall boards needed resizing')
+      }
+      if (data.arrangedPages > 0) {
+        parts.push(`arranged ${data.arrangedPages} ${arrangedWord}`)
+      }
+      const message = parts.join(' and ')
+      if (data.before.length > 0) {
+        setResizeAllHistory({
+          message,
+          label,
+          before: data.before,
+          after: data.after,
+          mode: 'undo',
+        })
+      } else {
+        setResizeAllHistory(null)
+      }
+      setNotice(message, 'info', undefined, data.before.length > 0)
+      router.refresh()
+    } catch (failure) {
+      setResizeAllError(String((failure as Error)?.message ?? failure))
+    } finally {
+      setResizingAll(false)
+    }
+  }, [convertProjectKey, resizingAll, router, setNotice])
+  const toggleResizeAllHistory = useCallback(async () => {
+    if (!resizeAllHistory) return
+    const direction = resizeAllHistory.mode
+    const edits = direction === 'undo' ? resizeAllHistory.before : resizeAllHistory.after
+    try {
+      const response = await fetch(localUrl('/canvas/resize-all'), {
+        method: 'PATCH',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pages: edits }),
+      })
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => null)) as { error?: string } | null
+        setNotice(detail?.error ?? `Could not ${direction} resize all`, 'error')
+        return
+      }
+      const message = `${direction === 'undo' ? 'Undid' : 'Redid'} ${resizeAllHistory.label}`
+      setResizeAllHistory({
+        ...resizeAllHistory,
+        message,
+        mode: direction === 'undo' ? 'redo' : 'undo',
+      })
+      setNotice(message, 'info', undefined, true)
+      router.refresh()
+    } catch (failure) {
+      setNotice(String((failure as Error)?.message ?? failure), 'error')
+    }
+  }, [resizeAllHistory, router, setNotice])
   const placedSectionList = useMemo(
     () => placedSections(sections, boards),
     [sections, boards],
@@ -1882,11 +2003,22 @@ export function PageCanvas({
               />
             )
           }
+          const isResizeAllToast =
+            resizeAllHistory !== null && toast?.message === resizeAllHistory.message && !entry
           return (
             <Toast
               message={toast?.message ?? null}
               tone={toast?.tone ?? 'error'}
-              onUndo={entry && !serverDown ? () => void edit.undo(entry).then(report) : undefined}
+              onUndo={
+                isResizeAllToast && !serverDown
+                  ? () => void toggleResizeAllHistory()
+                  : entry && !serverDown
+                    ? () => void edit.undo(entry).then(report)
+                    : undefined
+              }
+              actionLabel={
+                isResizeAllToast && resizeAllHistory.mode === 'redo' ? 'Redo' : 'Undo'
+              }
               raised={layoutMode === 'phone'}
             />
           )
@@ -2140,7 +2272,11 @@ export function PageCanvas({
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <DeviceConvertDialog
         candidates={convertCandidates}
+        projectSummary={convertProjectSummary}
+        resizingAll={resizingAll}
+        error={resizeAllError}
         onConfirm={confirmConvert}
+        onResizeAll={() => void resizeAllPages()}
         onDismiss={dismissConvert}
       />
       {fullBoard ? (

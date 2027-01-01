@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Convert tall device boards</title>
-<!-- Source: app/src/canvas/device-convert-dialog.tsx, app/src/lib/device-convert.ts, app/src/canvas/page-canvas.tsx. Asked once per project when old phone or tablet boards are taller than their device. Shows each board with its current and target size. Prop state: ask (the list with Convert and Not now). Prop theme: light or dark. -->
+<!-- Source: app/src/canvas/device-convert-dialog.tsx, app/src/lib/device-convert.ts, app/src/lib/resize-all-pages.ts, app/src/canvas/page-canvas.tsx. Asked once per project when old phone or tablet boards are taller than their device. Shows each board on the current page with its current and target size, a scope line for Resize all across all pages with algorithmic auto layout, and Not now, Resize boards, and Resize all actions. Prop theme: light or dark. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -14,13 +14,13 @@
 body{margin:0}
 .dc-root{--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--border:#e4e4e0;--border-strong:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--shell:#efefed;--surface:#fafaf8;--ring:#14161a;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
 .dc-root.dark{--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--border:#2a2a2c;--border-strong:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--shell:#161616;--surface:#161616;--ring:#ededeb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
-.dc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;box-sizing:border-box;margin:0;padding:0 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.dc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;box-sizing:border-box;margin:0;padding:0 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .dc-btn-secondary{border:1px solid var(--border-strong);background:var(--background);color:var(--foreground)}
 .dc-btn-primary{border:1px solid transparent;background:var(--primary);color:var(--primary-foreground)}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="dc-root {{themeClass}}" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 100vh; padding: 32px; background: var(--shell); color: var(--foreground); font-family: 'Geist', system-ui, sans-serif; font-size: 14px;">
-<div role="dialog" aria-modal="true" aria-labelledby="dc-title" aria-describedby="dc-desc" style="display: flex; flex-direction: column; width: 100%; max-width: 480px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(20,22,26,0.18);">
+<div role="dialog" aria-modal="true" aria-labelledby="dc-title" aria-describedby="dc-desc" style="display: flex; flex-direction: column; width: 100%; max-width: 520px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(20,22,26,0.18);">
 <div style="padding: 20px 20px 12px;">
 <h2 id="dc-title" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Resize {{count}} tall boards to their device?</h2>
 <p id="dc-desc" style="margin: 6px 0 0; font-size: 13px; line-height: 19px; color: var(--muted-foreground);">These phone and tablet boards are taller than their device screen. Resizing them lets each page scroll inside the device. Nothing in the boards is deleted, and you can undo this change.</p>
@@ -36,17 +36,19 @@ body{margin:0}
 </div>
 </sc-for>
 </div>
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 20px;">
+<p style="margin: 12px 20px 0; font-size: 12px; line-height: 17px; color: var(--muted-foreground);">Resize all covers 7 tall boards on 3 pages (5 phone, 2 tablet), then auto-layouts all 6 pages as one undoable action.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 20px;">
 <span style="font-size: 12px; color: var(--muted-foreground);">Asked once for this project.</span>
-<div style="display: flex; align-items: center; gap: 8px;">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <button type="button" class="dc-btn dc-btn-secondary">Not now</button>
-<button type="button" class="dc-btn dc-btn-primary">Resize boards</button>
+<button type="button" class="dc-btn dc-btn-secondary">Resize boards</button>
+<button type="button" class="dc-btn dc-btn-primary">Resize all (7)</button>
 </div>
 </div>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":560,"height":420}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":600,"height":460}}'>
 const ROWS = [
   { title: 'Shop home', device: 'Phone', from: '390 × 1840', to: '390 × 844' },
   { title: 'All plants', device: 'Phone', from: '390 × 2420', to: '390 × 844' },

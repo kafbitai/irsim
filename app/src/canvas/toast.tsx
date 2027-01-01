@@ -7,8 +7,8 @@ const NOTICE_MS = 4000
 export const UNDO_NOTICE_MS = 8000
 
 export type Tone = 'error' | 'info'
-/** `entry` is the history entry that the Undo button of the notice reverts. */
-export type Notice = { message: string; tone: Tone; entry?: Entry | undefined }
+/** `entry` is the history entry that the Undo button of the notice reverts. `undoable` extends the display duration for actions with a custom Undo or Redo button. */
+export type Notice = { message: string; tone: Tone; entry?: Entry | undefined; undoable?: boolean | undefined }
 
 /** A message for `Toast` that clears itself after four seconds, or eight with an Undo button. The tone defaults to `error`. */
 export function useNotice() {
@@ -16,12 +16,15 @@ export function useNotice() {
   // Clears the message on a timer, an external system.
   useEffect(() => {
     if (!notice) return
-    const timer = window.setTimeout(() => setNotice(null), notice.entry ? UNDO_NOTICE_MS : NOTICE_MS)
+    const timer = window.setTimeout(
+      () => setNotice(null),
+      notice.entry || notice.undoable ? UNDO_NOTICE_MS : NOTICE_MS,
+    )
     return () => window.clearTimeout(timer)
   }, [notice])
   const show = useCallback(
-    (message: string | null, tone: Tone = 'error', entry?: Entry) =>
-      setNotice(message === null ? null : { message, tone, entry }),
+    (message: string | null, tone: Tone = 'error', entry?: Entry, undoable?: boolean) =>
+      setNotice(message === null ? null : { message, tone, entry, undoable }),
     [],
   )
   return [notice, show] as const
@@ -99,11 +102,13 @@ export function Toast({
   message,
   tone = 'error',
   onUndo,
+  actionLabel = 'Undo',
   raised = false,
 }: {
   message: string | null
   tone?: Tone
   onUndo?: (() => void) | undefined
+  actionLabel?: string
   raised?: boolean
 }) {
   if (!message) return null
@@ -115,7 +120,7 @@ export function Toast({
       }`}
     >
       <span>{message}</span>
-      {onUndo ? <ToastButton onClick={onUndo}>Undo</ToastButton> : null}
+      {onUndo ? <ToastButton onClick={onUndo}>{actionLabel}</ToastButton> : null}
     </div>
   )
 }

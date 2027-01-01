@@ -6448,17 +6448,17 @@
           "title": "Convert tall device boards",
           "x": 0,
           "y": 10868,
-          "width": 560,
-          "height": 420,
+          "width": 600,
+          "height": 460,
           "section": "devices-convert"
         },
         {
           "name": "CanvasDeviceConvertDark",
           "title": "Convert tall device boards, dark",
-          "x": 640,
+          "x": 680,
           "y": 10868,
-          "width": 560,
-          "height": 420,
+          "width": 600,
+          "height": 460,
           "section": "devices-convert"
         }
       ]
