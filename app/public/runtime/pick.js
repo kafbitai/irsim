@@ -28,6 +28,68 @@ const MAX_PATH = 4
 const stampedAt = (target) => (target instanceof Element ? target.closest('[data-irsim-at]') : null)
 
 /**
+ * @param {Element} el
+ * @returns {boolean}
+ */
+const isOverlay = (el) => el.localName === 'canvas' || el.getAttribute('aria-hidden') === 'true'
+
+/**
+ * @param {DOMRect} box
+ * @param {number} x
+ * @param {number} y
+ * @returns {boolean}
+ */
+const containsPoint = (box, x, y) =>
+  box.width > 0 &&
+  box.height > 0 &&
+  x >= box.left &&
+  x <= box.left + box.width &&
+  y >= box.top &&
+  y <= box.top + box.height
+
+/**
+ * When a runtime-injected overlay (for example a `<canvas>` effect) covers stamped elements,
+ * look through it via `elementsFromPoint` first, and if it sits over a `visibility: hidden`
+ * stamped sibling it replaced, pick the deepest hidden element under the pointer.
+ *
+ * @param {Event} event
+ * @returns {Element | null}
+ */
+const targetAt = (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return null
+  if (target.hasAttribute('data-irsim-at')) return target
+  const fallback = stampedAt(target)
+  const { clientX, clientY } = /** @type {MouseEvent} */ (event)
+  if (typeof clientX !== 'number' || typeof clientY !== 'number') return fallback
+  if (typeof document.elementsFromPoint === 'function') {
+    for (const node of document.elementsFromPoint(clientX, clientY)) {
+      if (node === target) continue
+      if (node === fallback) break
+      if (node.hasAttribute('data-irsim-at') && (!fallback || fallback.contains(node))) return node
+    }
+  }
+  const parent = target.parentElement
+  if (
+    parent &&
+    isOverlay(target) &&
+    typeof getComputedStyle === 'function' &&
+    getComputedStyle(parent).visibility !== 'hidden'
+  ) {
+    /** @type {Element | null} */
+    let best = null
+    for (const candidate of parent.querySelectorAll('[data-irsim-at]')) {
+      if (candidate === target || (fallback && !fallback.contains(candidate))) continue
+      if (getComputedStyle(candidate).visibility !== 'hidden') continue
+      if (!containsPoint(candidate.getBoundingClientRect(), clientX, clientY)) continue
+      if (!best || best.contains(candidate)) best = candidate
+    }
+    if (best) return best
+  }
+  return fallback
+}
+
+/**
  * @param {Element} element
  * @returns {string}
  */
@@ -110,7 +172,7 @@ export const createPicker = (post, scrolled) => {
 
   /** @param {Event} event */
   const onMove = (event) => {
-    const next = stampedAt(event.target)
+    const next = targetAt(event)
     if (next !== hovered) showOutline(next)
   }
 
@@ -118,7 +180,7 @@ export const createPicker = (post, scrolled) => {
   const onClick = (event) => {
     event.preventDefault()
     event.stopPropagation()
-    const element = stampedAt(event.target)
+    const element = targetAt(event)
     if (element) post('pick', detailsOf(element, scrolled()))
   }
 
