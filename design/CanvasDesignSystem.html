@@ -76,9 +76,9 @@ body{margin:0}
 .ds-blank p{max-width:440px}
 .ds-acts{display:flex;align-items:center;gap:8px}
 .ds-blank .ds-acts{margin-top:12px}
-.ds-sk{border-radius:6px;background:var(--muted);animation:ds-p 1.4s ease-in-out infinite}
-@keyframes ds-p{50%{opacity:.5}}
-@media (prefers-reduced-motion:reduce){.ds-sk{animation:none}}
+.ds-sk{border-radius:6px;background:var(--border-strong);animation:ds-p 1.8s ease-in-out infinite}
+@keyframes ds-p{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ds-sk{animation:none;opacity:.7}}
 .ds-veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,22,26,.36)}
 .ds-dlg{display:flex;flex-direction:column;width:100%;max-width:520px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,.18);overflow:hidden}
 .ds-dh{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--border)}
@@ -401,11 +401,11 @@ body{margin:0}
 </sc-if>
 </sc-if>
 
-<!-- Loading and load error, same place in every tab -->
+<!-- Loading and load error, same place in every tab. While loading only the text bars pulse, together; the large boxes stand still. -->
 <sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
 <div role="status" aria-label="Loading" style="margin-top: 24px;"><div class="ds-sk" style="width: 300px; max-width: 100%; height: 34px; margin-bottom: 20px;"></div><div class="ds-split"><div class="ds-cards"><sc-for list="{{bones}}" as="n">
-<div class="ds-sk" style="height: 172px; border-radius: 12px;"></div>
-</sc-for></div><div class="ds-side ds-sk" style="height: 420px; border-radius: 12px;"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 12px; height: 172px; box-sizing: border-box; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card);"><div style="flex: 1; border-radius: 8px; background: var(--muted);"></div><div class="ds-sk" style="width: 66%; height: 10px;"></div></div>
+</sc-for></div><div class="ds-side" style="display: flex; flex-direction: column; gap: 12px; height: 420px; box-sizing: border-box; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card);"><div class="ds-sk" style="width: 50%; height: 14px;"></div><div class="ds-sk" style="width: 83%; height: 10px;"></div><div class="ds-sk" style="width: 66%; height: 10px;"></div></div></div></div>
 </sc-if>
 <sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
 <div role="alert" class="ds-blank" style="margin-top: 24px;"><h3>Could not load the components</h3><p class="ds-muted">design/canvas.json is not valid JSON. Fix the file, then try again. Nothing was changed.</p><div class="ds-acts"><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" >Try again</button></div></div>

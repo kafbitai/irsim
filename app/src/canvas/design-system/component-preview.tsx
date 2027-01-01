@@ -91,7 +91,7 @@ function Live({
       ) : (
         <>
           {ready ? null : (
-            <span className="h-1/2 w-2/3 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
+            <span className="h-1/2 w-2/3 skeleton-pulse rounded-md bg-border-strong" />
           )}
           <iframe
             ref={iframe}

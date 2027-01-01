@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../ui'
 import { rank } from '../lib/search-match'
-import { projectUrl } from './project'
+import { knownSearch } from './known-search'
 import { useLayoutMode } from './use-layout-mode'
 import { useMountEffect } from './use-mount-effect'
+import { type SearchStatus, useSearchLoad } from './use-search-load'
 
 export type SearchBoard = {
   name: string
@@ -71,9 +72,13 @@ const writeRecent = (entry: Recent) => {
   } catch {}
 }
 
+const rowKey = (row: Row) => `${row.kind}:${row.key}`
+
 const sectionKey = (section: SearchSection) => `${section.page}:${section.id}`
 
 type Handlers = {
+  /** Rows that cannot open go after the others, so the cut of a long group keeps those that can. */
+  canOpen?: (row: Row) => boolean
   actions: SearchAction[]
   onOpenBoard: (board: SearchBoard, options?: { play?: boolean }) => void
   onOpenSection: (section: SearchSection) => void
@@ -96,6 +101,7 @@ const sectionRow = (section: SearchSection, meta: string, handlers: Handlers): R
   title: section.title,
   sub: '',
   meta,
+  page: section.page,
   open: () => handlers.onOpenSection(section),
 })
 
@@ -125,12 +131,15 @@ const resultGroups = (query: string, data: SearchData, handlers: Handlers): Grou
   const sections = rank(data.sections, query, (section) => [section.title])
   const pages = rank(data.pages, query, (page) => [page.title, page.id])
   const actions = rank(handlers.actions, query, (action) => [action.label])
+  const { canOpen } = handlers
+  const cut = (rows: Row[]) =>
+    (canOpen ? [...rows.filter(canOpen), ...rows.filter((row) => !canOpen(row))] : rows).slice(0, GROUP_MAX)
   return [
-    { label: 'Boards', rows: boards.slice(0, GROUP_MAX).map((board) => boardRow(board, 'board', handlers)) },
-    { label: 'Components', rows: components.slice(0, GROUP_MAX).map((board) => boardRow(board, 'component', handlers)) },
-    { label: 'Sections', rows: sections.slice(0, GROUP_MAX).map((section) => sectionRow(section, section.pageTitle, handlers)) },
-    { label: 'Pages', rows: pages.slice(0, GROUP_MAX).map((page) => pageRow(page, boardsLabel(page.boardCount), handlers)) },
-    { label: 'Actions', rows: actions.slice(0, GROUP_MAX).map((action) => actionRow(action, action.hint ?? '')) },
+    { label: 'Boards', rows: cut(boards.map((board) => boardRow(board, 'board', handlers))) },
+    { label: 'Components', rows: cut(components.map((board) => boardRow(board, 'component', handlers))) },
+    { label: 'Sections', rows: cut(sections.map((section) => sectionRow(section, section.pageTitle, handlers))) },
+    { label: 'Pages', rows: cut(pages.map((page) => pageRow(page, boardsLabel(page.boardCount), handlers))) },
+    { label: 'Actions', rows: cut(actions.map((action) => actionRow(action, action.hint ?? ''))) },
   ].filter((group) => group.rows.length > 0)
 }
 
@@ -164,7 +173,7 @@ const firstUseGroups = (data: SearchData, handlers: Handlers): Group[] =>
   ].filter((group) => group.rows.length > 0)
 
 /**
- * The rows of the dialog. There are none until the boards are loaded, so Enter cannot run an action
+ * The rows of the dialog. There are none while the boards load, so Enter cannot run an action
  * in place of the board the person is typing.
  */
 export const searchGroups = (query: string, data: SearchData | null, handlers: Handlers): Group[] => {
@@ -176,9 +185,39 @@ export const searchGroups = (query: string, data: SearchData | null, handlers: H
 
 const SKELETON = ['46%', '32%', '54%', '38%']
 
-/** While the server does not answer, only a board of this page and an action of the browser can open. */
-const worksOffline = (row: Row, pageId: string) =>
+/** One pulse on the group, so every box and bar moves together. */
+export function SearchSkeleton() {
+  return (
+    <div aria-hidden="true" className="skeleton-pulse shrink-0">
+      {SKELETON.map((width) => (
+        <div key={width} className="flex h-10 items-center gap-2.5 px-2">
+          <span className="size-6 shrink-0 rounded-md bg-border-strong" />
+          <span className="h-2.5 rounded-md bg-border-strong" style={{ width }} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** While the server does not answer, only what is on this page and an action of the browser can open. */
+export const worksOffline = (row: Row, pageId: string) =>
   row.kind === 'action' ? row.key === 'toggle-theme' || row.key === 'settings' : row.page === pageId
+
+const LOADED = 'Results come from what this browser has loaded'
+
+const NOTES: Partial<Record<SearchStatus, string>> = {
+  offline: `irsim is not answering. ${LOADED}, and only this page and local actions open.`,
+  failed: `Could not load every board. ${LOADED}.`,
+  slow: `Still loading every board. ${LOADED}.`,
+}
+
+const HINTS: Record<SearchStatus, string[]> = {
+  ready: ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close'],
+  slow: ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close'],
+  offline: ['↑↓ move', 'Enter open', 'Esc close'],
+  failed: ['↑↓ move', 'Enter open', 'Tab try again', 'Esc close'],
+  loading: ['Esc close'],
+}
 
 export type SearchDialogProps = {
   open: boolean
@@ -192,9 +231,8 @@ export type SearchDialogProps = {
 }
 
 export function SearchDialog(props: SearchDialogProps) {
-  const [data, setData] = useState<SearchData | null>(null)
   if (!props.open) return null
-  return <SearchPanel {...props} data={data} onData={setData} />
+  return <SearchPanel {...props} />
 }
 
 function SearchPanel({
@@ -203,49 +241,38 @@ function SearchPanel({
   onOpenBoard,
   onOpenSection,
   onOpenPage,
-  data,
-  onData,
   pageId,
-  offline = false,
-}: SearchDialogProps & { data: SearchData | null; onData: (data: SearchData) => void }) {
+  offline: serverDown = false,
+}: SearchDialogProps) {
   const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
-  const [failed, setFailed] = useState(false)
+  const [active, setActive] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const request = useRef<AbortController>(undefined)
+  const { status, retry } = useSearchLoad(serverDown)
+  const offline = status === 'offline'
   const phone = useLayoutMode() === 'phone'
-
-  const load = () => {
-    request.current?.abort()
-    const controller = new AbortController()
-    request.current = controller
-    setFailed(false)
-    fetch(projectUrl('search'), { signal: controller.signal, cache: 'no-store' })
-      .then((response) => (response.ok ? (response.json() as Promise<SearchData>) : Promise.reject(new Error('search'))))
-      .then(onData)
-      .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) setFailed(true)
-      })
-  }
 
   useMountEffect(() => {
     const previous = document.activeElement
     inputRef.current?.focus()
-    load()
     return () => {
-      request.current?.abort()
       if (previous instanceof HTMLElement) previous.focus()
     }
   })
 
   const trimmed = query.trim()
-  const handlers: Handlers = { actions, onOpenBoard, onOpenSection, onOpenPage }
-  const groups = searchGroups(trimmed, data, handlers)
+  const handlers: Handlers = {
+    actions,
+    onOpenBoard,
+    onOpenSection,
+    onOpenPage,
+    ...(offline ? { canOpen: (row: Row) => worksOffline(row, pageId) } : {}),
+  }
+  const groups = searchGroups(trimmed, status === 'loading' ? null : knownSearch.data(), handlers)
   const rows = groups.flatMap((group) => group.rows)
-  const current = Math.min(active, Math.max(rows.length - 1, 0))
+  const current = Math.max(rows.findIndex((row) => rowKey(row) === active), 0)
 
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
@@ -276,7 +303,8 @@ function SearchPanel({
       event.preventDefault()
       if (rows.length === 0) return
       const step = event.key === 'ArrowDown' ? 1 : -1
-      setActive((current + step + rows.length) % rows.length)
+      const next = rows[(current + step + rows.length) % rows.length]
+      if (next) setActive(rowKey(next))
     } else if (event.key === 'Enter') {
       event.preventDefault()
       const row = rows[current]
@@ -285,13 +313,8 @@ function SearchPanel({
   }
 
   let index = -1
-  const status = data ? 'ready' : failed ? 'failed' : 'loading'
-  const empty = status === 'ready' && trimmed !== '' && rows.length === 0
-  const hints = {
-    ready: ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close'],
-    failed: ['Tab try again', 'Esc close'],
-    loading: ['Esc close'],
-  }[status]
+  const empty = status !== 'loading' && trimmed !== '' && rows.length === 0
+  const note = NOTES[status]
 
   return (
     <div
@@ -329,7 +352,7 @@ function SearchPanel({
             placeholder={phone ? 'Search' : 'Search boards, components, sections, pages, actions'}
             onChange={(event) => {
               setQuery(event.target.value)
-              setActive(0)
+              setActive(null)
             }}
             className="min-w-0 flex-1 truncate bg-transparent text-[15px] text-foreground outline-none max-sm:text-base placeholder:text-muted-foreground"
           />
@@ -343,43 +366,31 @@ function SearchPanel({
             {phone ? 'Close' : 'Esc'}
           </button>
         </div>
-        {offline ? (
-          <p role="status" className="m-0 border-b border-border px-4 py-2 text-xs text-muted-foreground">
-            irsim is not answering. Only boards on this page and local actions open.
-          </p>
-        ) : null}
-        <div ref={listRef} id="search-results" role="listbox" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1">
-          {status === 'failed' ? (
-            <div role="alert" className="my-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-border bg-destructive-tint p-3">
-              <div className="min-w-50 flex-1">
-                <p className="m-0 text-sm font-medium text-destructive">Could not load the boards</p>
-                {trimmed ? (
-                  <p className="m-0 text-xs leading-4.5 [overflow-wrap:anywhere] text-foreground">“{trimmed}” was not searched. Your text stays here.</p>
-                ) : null}
-              </div>
+        {note ? (
+          <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2">
+            <p role="status" className="m-0 min-w-0 flex-1 text-xs leading-4.5 text-muted-foreground">
+              {note}
+            </p>
+            {status === 'failed' ? (
               <button
                 ref={retryRef}
                 type="button"
-                disabled={offline}
                 onClick={() => {
                   inputRef.current?.focus()
-                  load()
+                  retry()
                 }}
-                className="h-8 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 max-sm:h-11"
+                className="h-8 shrink-0 cursor-pointer rounded-md border border-border-strong bg-background px-3 text-[13px] font-medium text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:h-11"
               >
                 Try again
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
+        ) : null}
+        <div ref={listRef} id="search-results" role="listbox" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1">
           {status === 'loading' ? (
             <>
               <div role="status" className="flex h-7 shrink-0 items-center px-2 text-xs font-semibold text-muted-foreground">Loading boards</div>
-              {SKELETON.map((width) => (
-                <div key={width} aria-hidden="true" className="flex h-10 shrink-0 items-center gap-2.5 px-2">
-                  <span className="size-6 shrink-0 rounded-md bg-muted" />
-                  <span className="h-2.5 rounded-md bg-muted" style={{ width }} />
-                </div>
-              ))}
+              <SearchSkeleton />
             </>
           ) : null}
           {groups.map((group) => (
@@ -390,25 +401,25 @@ function SearchPanel({
                 const position = index
                 return (
                   <div
-                    key={`${row.kind}:${row.key}`}
+                    key={rowKey(row)}
                     id={`search-row-${position}`}
                     role="option"
                     aria-selected={position === current}
                     aria-disabled={blocked(row) || undefined}
-                    onMouseMove={() => setActive(position)}
+                    onMouseMove={() => setActive(rowKey(row))}
                     onClick={(event) => choose(row, event.shiftKey && (row.kind === 'board' || row.kind === 'component'))}
                     className={cn(
                       'flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-[10px] px-2',
                       position === current && 'bg-secondary',
-                      blocked(row) && 'cursor-not-allowed opacity-50',
+                      blocked(row) && 'cursor-not-allowed',
                     )}
                   >
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground">
+                    <span className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground', blocked(row) && 'opacity-50')}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d={ICONS[row.kind]} />
                       </svg>
                     </span>
-                    <span className="min-w-0 truncate text-sm text-foreground">{row.title}</span>
+                    <span className={cn('min-w-0 truncate text-sm', blocked(row) ? 'text-muted-foreground' : 'text-foreground')}>{row.title}</span>
                     <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{row.sub}</span>
                     <span className={cn('shrink-0 text-xs text-muted-foreground', row.kind === 'action' && 'max-sm:hidden')}>{row.meta}</span>
                   </div>
@@ -417,15 +428,19 @@ function SearchPanel({
             </div>
           ))}
           {empty && (
-            <div className="flex flex-col items-center justify-center gap-1 px-2 py-12">
+            <div className="flex flex-col items-center justify-center gap-1 px-2 py-12 text-center">
               <span className="text-sm text-foreground">No results for “{trimmed}”</span>
-              <span className="text-xs text-muted-foreground">Try a board name, a section or an action.</span>
+              <span className="text-xs text-muted-foreground">
+                {offline
+                  ? 'This browser has loaded nothing with that name. irsim searches every board when it runs again.'
+                  : 'Try a board name, a section or an action.'}
+              </span>
             </div>
           )}
         </div>
         {phone ? null : (
           <div className="flex h-10 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
-            {hints.map((hint) => (
+            {HINTS[status].map((hint) => (
               <span key={hint}>{hint}</span>
             ))}
           </div>

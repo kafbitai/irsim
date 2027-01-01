@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas search</title>
-<!-- Source: canvas/search-dialog.tsx. States loading, firstUse and error. Prop phone: a Close button and no shortcut footer. Prop server: stopped turns off the rows that would leave the page and says so. -->
+<!-- Source: canvas/search-dialog.tsx. State loading: the placeholder rows share one pulse (class skeleton-pulse in app/globals.css), so they move together, and stand still under reduced motion. State firstUse: nothing recent. State slow: the server takes longer than 3 s, so the rows come from what the browser has loaded until the answer arrives. State error: the answer failed, so the rows come from what the browser has loaded, with Try again. Prop server: stopped searches what the browser has loaded, lists the rows that open first, and turns off the rows that would leave the page: dim icon and dim text, still in the order of the arrow keys. Prop phone: a Close button and no shortcut footer. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -12,6 +12,10 @@
 <style>
 @font-face{font-family:'Geist';src:url("./shared/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:block}
 body{margin:0}
+.skeleton-pulse{animation:skeleton-pulse 1.8s ease-in-out infinite}
+.skeleton-pulse .bone{background:var(--border-strong)}
+@keyframes skeleton-pulse{0%,100%{opacity:0.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.skeleton-pulse{animation:none;opacity:0.7}}
 .cv-root{--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play:#2563eb;--mock-bg:#f6f6f3;--mock-ink:#14161a;--mock-card:#ffffff;--mock-line:#e4e4e0;--mock-bar:#d6d7d2;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
 .cv-root.dark{--pick:#14161a;--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--device:#14161a;--device-edge:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--play:#60a5fa;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 </style>
@@ -24,35 +28,29 @@ body{margin:0}
 <sc-if value="{{desktop}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--muted-foreground);">Esc</span></sc-if>
 <sc-if value="{{phone}}" hint-placeholder-val="{{false}}"><button type="button" style="flex-shrink: 0; height: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 500;">Close</button></sc-if>
 </div>
-<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground);">irsim is not answering. Only boards on this page and local actions open.</p></sc-if>
+<sc-if value="{{note}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0; padding: 8px 16px; border-bottom: 1px solid var(--border);"><p role="status" style="flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 18px; color: var(--muted-foreground);">{{note}}</p><sc-if value="{{failed}}" hint-placeholder-val="{{false}}"><button type="button" style="flex-shrink: 0; height: {{retryH}}px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500;">Try again</button></sc-if></div></sc-if>
 <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 8px; overflow: hidden;">
-<sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
-<div role="alert" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--destructive-tint);">
-<div style="flex: 1; min-width: 200px;"><div style="font-size: 14px; font-weight: 500; color: var(--destructive);">Could not load the boards</div><div style="font-size: 12px; line-height: 18px; color: var(--foreground);">“orders” was not searched. Your text stays here.</div></div>
-<button type="button" style="flex-shrink: 0; height: {{retryH}}px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500;">Try again</button>
-</div>
-</sc-if>
 <sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
 <div role="status" style="display: flex; align-items: center; height: 28px; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">Loading boards</div>
-<sc-for list="{{skeleton}}" as="bar"><div aria-hidden="true" style="display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px;"><span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; background: var(--muted);"></span><span style="width: {{bar.w}}%; height: 10px; border-radius: 6px; background: var(--muted);"></span></div></sc-for>
+<div class="skeleton-pulse" aria-hidden="true"><sc-for list="{{skeleton}}" as="bar"><div style="display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px;"><span class="bone" style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px;"></span><span class="bone" style="width: {{bar.w}}%; height: 10px; border-radius: 6px;"></span></div></sc-for></div>
 </sc-if>
 <sc-for list="{{items}}" as="item">
 <sc-if value="{{item.isHeader}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; align-items: center; height: 28px; box-sizing: border-box; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">{{item.label}}</div>
+<div style="display: flex; align-items: center; flex-shrink: 0; height: 28px; box-sizing: border-box; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground);">{{item.label}}</div>
 </sc-if>
 <sc-if value="{{item.isRow}}" hint-placeholder-val="{{true}}">
-<div style="display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; background: {{item.bg}}; opacity: {{item.op}};">
-<span style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--muted-foreground);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg></span>
-<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--foreground);">{{item.title}}</span>
+<div style="display: flex; align-items: center; flex-shrink: 0; gap: 10px; height: 40px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; background: {{item.bg}};">
+<span style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--muted-foreground); opacity: {{item.op}};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg></span>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: {{item.ink}};">{{item.title}}</span>
 <span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted-foreground);">{{item.sub}}</span>
 <span style="flex-shrink: 0; font-size: 12px; color: var(--muted-foreground);">{{item.meta}}</span>
 </div>
 </sc-if>
 </sc-for>
 <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 48px 8px;">
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 48px 8px; text-align: center;">
 <span style="font-size: 14px; color: var(--foreground);">{{emptyTitle}}</span>
-<span style="font-size: 12px; color: var(--muted-foreground);">Try a board name, a section or an action.</span>
+<span style="font-size: 12px; color: var(--muted-foreground);">{{emptyHint}}</span>
 </div>
 </sc-if>
 </div>
@@ -64,7 +62,7 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"results","options":["results","recent","empty","loading","firstUse","error"]},"phone":{"editor":"enum","default":"no","options":["no","yes"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":640,"height":520}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"results","options":["results","recent","empty","loading","firstUse","slow","error"]},"phone":{"editor":"enum","default":"no","options":["no","yes"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"$preview":{"width":640,"height":520}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { state, theme } = this.props
@@ -75,21 +73,31 @@ class Component extends BoardLogic {
       page: 'M6 3h9l4 4v14H6z',
       action: 'M13 2 4 14h7l-1 8 9-12h-7z',
     }
+    const blocked = (row) => this.props.server === 'stopped' && (row.away || row.kind === 'page' || (row.kind === 'action' && row.title !== 'Settings'))
     const group = (label, rows) => [
       { isHeader: true, isRow: false, label },
-      ...rows.map((row) => ({ isHeader: false, isRow: true, op: this.props.server === 'stopped' && ['section', 'page', 'action'].includes(row.kind) && row.title !== 'Settings' ? 0.5 : 1, bg: 'transparent', icon: icons[row.kind], title: row.title, sub: row.sub || '', meta: row.meta || '' })),
+      ...rows.map((row) => ({ isHeader: false, isRow: true, op: blocked(row) ? 0.5 : 1, ink: blocked(row) ? 'var(--muted-foreground)' : 'var(--foreground)', bg: 'transparent', icon: icons[row.kind], title: row.title, sub: row.sub || '', meta: row.meta || '' })),
     ]
     let items = []
     if (state === 'results') {
       items = [
         ...group('Boards', [
           { kind: 'board', title: 'Section hover', sub: 'CanvasSectionHover', meta: 'Canvas app' },
-          { kind: 'board', title: 'Section renaming', sub: 'CanvasSectionRenaming', meta: 'Canvas app' },
+          { kind: 'board', title: 'Section renaming', sub: 'CanvasSectionRenaming', meta: 'Components', away: true },
         ]),
         ...group('Components', [{ kind: 'component', title: 'Canvas section', sub: 'CanvasSection', meta: 'used by 3' }]),
         ...group('Sections', [{ kind: 'section', title: 'Checkout flow', sub: '', meta: 'Canvas app' }]),
         ...group('Pages', [{ kind: 'page', title: 'Section states', sub: '', meta: '6 boards' }]),
         ...group('Actions', [{ kind: 'action', title: 'Create section from selection', sub: '', meta: 'Shift+S' }]),
+      ]
+      items[1].bg = 'var(--secondary)'
+    } else if (state === 'error' || state === 'slow') {
+      items = [
+        ...group('Boards', [
+          { kind: 'board', title: 'Orders', sub: 'Orders', meta: 'Checkout' },
+          { kind: 'board', title: 'Orders, empty', sub: 'OrdersEmpty', meta: 'Checkout' },
+        ]),
+        ...group('Sections', [{ kind: 'section', title: 'Order states', meta: 'Checkout' }]),
       ]
       items[1].bg = 'var(--secondary)'
     } else if (state === 'recent') {
@@ -120,9 +128,14 @@ class Component extends BoardLogic {
     const phone = this.props.phone === 'yes'
     if (phone) items = items.map((item) => ({ ...item, meta: item.icon === icons.action ? '' : item.meta }))
     const stopped = this.props.server === 'stopped'
-    const query = { results: 'sec', recent: '', empty: 'zzq', error: 'orders' }[state] || ''
+    const query = { results: 'sec', recent: '', empty: 'zzq', error: 'order', slow: 'order' }[state] || ''
+    const loaded = 'Results come from what this browser has loaded'
+    const note = stopped
+      ? `irsim is not answering. ${loaded}, and only this page and local actions open.`
+      : { error: `Could not load every board. ${loaded}.`, slow: `Still loading every board. ${loaded}.` }[state] || ''
     return {
-      stopped,
+      note,
+      emptyHint: stopped ? 'This browser has loaded nothing with that name. irsim searches every board when it runs again.' : 'Try a board name, a section or an action.',
       themeClass: theme === 'dark' ? 'dark' : '',
       items,
       queryText: query || (phone ? 'Search' : 'Search boards, components, sections, pages, actions'),
@@ -130,7 +143,7 @@ class Component extends BoardLogic {
       desktop: !phone,
       rootPad: phone ? '12px' : '20px',
       retryH: phone ? 44 : 32,
-      hints: (state === 'error' ? ['Tab try again', 'Esc close'] : state === 'loading' ? ['Esc close'] : ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close']).map((text) => ({ text })),
+      hints: (state === 'error' ? ['↑↓ move', 'Enter open', 'Tab try again', 'Esc close'] : state === 'loading' ? ['Esc close'] : stopped ? ['↑↓ move', 'Enter open', 'Esc close'] : ['↑↓ move', 'Enter open', 'Shift+Enter play', 'Esc close']).map((text) => ({ text })),
       failed: state === 'error',
       loading: state === 'loading',
       skeleton: [{ w: 46 }, { w: 32 }, { w: 54 }, { w: 38 }],

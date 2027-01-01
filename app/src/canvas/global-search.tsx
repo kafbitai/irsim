@@ -3,6 +3,7 @@
 import { useServerDown } from './use-server-status'
 import { useRouter } from 'next/navigation'
 import { memo, useEffect } from 'react'
+import { knownSearch } from './known-search'
 import { projectUrl } from './project'
 import {
   SearchDialog,
@@ -28,10 +29,15 @@ export type GlobalSearchProps = {
 const boardHref = (page: string, board: string) =>
   `/p/${encodeURIComponent(page)}?board=${encodeURIComponent(board)}`
 
-async function membersOf(section: SearchSection): Promise<string[]> {
+const loadSearch = async (): Promise<SearchData> => {
   const response = await fetch(projectUrl('search'), { cache: 'no-store' })
-  if (!response.ok) return []
-  const data = (await response.json()) as SearchData
+  if (!response.ok) throw new Error('search')
+  return (await response.json()) as SearchData
+}
+
+/** The boards in a section, from what the browser has loaded while the server does not answer. */
+async function membersOf(section: SearchSection, offline: boolean): Promise<string[]> {
+  const data = offline ? knownSearch.data() : await loadSearch().catch(() => knownSearch.data())
   return data.boards
     .filter((board) => board.page === section.page && board.section === section.id)
     .map((board) => board.name)
@@ -70,13 +76,12 @@ export const GlobalSearch = memo(function GlobalSearch({ open, onOpenChange, pag
   }
 
   const onOpenSection = (section: SearchSection) => {
-    void membersOf(section)
-      .then((names) => {
-        if (section.page === pageId && onSelectBoards && names.length > 0) onSelectBoards(names)
-        else if (names[0]) router.push(boardHref(section.page, names[0]))
-        else router.push(`/p/${encodeURIComponent(section.page)}`)
-      })
-      .catch(() => router.push(`/p/${encodeURIComponent(section.page)}`))
+    void membersOf(section, serverDown).then((names) => {
+      if (section.page === pageId && onSelectBoards) {
+        if (names.length > 0) onSelectBoards(names)
+      } else if (names[0]) router.push(boardHref(section.page, names[0]))
+      else router.push(`/p/${encodeURIComponent(section.page)}`)
+    })
   }
 
   const onOpenPage = (page: SearchPage) => router.push(`/p/${encodeURIComponent(page.id)}`)

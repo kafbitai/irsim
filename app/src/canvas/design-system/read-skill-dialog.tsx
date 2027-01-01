@@ -42,11 +42,11 @@ export function ReadSkillDialog({
     >
       <p className="m-0 text-[13px] text-muted-foreground">{skill.description}</p>
       {text.loading ? (
-        <div
-          role="status"
-          aria-label="Loading"
-          className="h-24 animate-pulse rounded-[8px] bg-muted motion-reduce:animate-none"
-        />
+        <div role="status" aria-label="Loading" className="skeleton-pulse flex h-24 flex-col justify-center gap-3">
+          {['w-11/12', 'w-3/4', 'w-5/6', 'w-1/2'].map((width) => (
+            <span key={width} className={`h-2.5 rounded-md bg-border-strong ${width}`} />
+          ))}
+        </div>
       ) : null}
       {text.error ? (
         <div>

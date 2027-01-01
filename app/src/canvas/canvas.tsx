@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { type ReactNode, Suspense, useCallback } from 'react'
+import { type ReactNode, Suspense, useCallback, useEffect } from 'react'
 import { useEvents } from './comments/use-events'
 import { KeepDrafts } from './kept-drafts'
+import { knownSearch } from './known-search'
 import { LoadError } from './load-error'
 import { PageCanvas } from './page-canvas'
 import { usePagesChanged } from './page-menu'
@@ -83,6 +84,13 @@ function PageData({
     },
     [catchUpManifest, catchUpPages],
   )
+
+  const loadedPage = manifest.status === 'ready' ? manifest.data : null
+  const loadedPages = pages.status === 'ready' ? pages.data : null
+  useEffect(() => {
+    if (loadedPages) knownSearch.pages(loadedPages)
+    if (loadedPage) knownSearch.page(loadedPage)
+  }, [loadedPage, loadedPages])
 
   if (manifest.status === 'ready') {
     return (
