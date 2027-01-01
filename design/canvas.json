@@ -3144,6 +3144,24 @@
           "section": "bars-search-and-controls-search"
         },
         {
+          "name": "CanvasSearchLoadingPhoneDark",
+          "title": "search on a phone, loading, dark",
+          "x": 7981,
+          "y": 14753,
+          "width": 390,
+          "height": 300,
+          "section": "bars-search-and-controls-search"
+        },
+        {
+          "name": "CanvasSearchSlow",
+          "title": "search, slow answer",
+          "x": 6321,
+          "y": 15213,
+          "width": 640,
+          "height": 380,
+          "section": "bars-search-and-controls-search"
+        },
+        {
           "name": "CanvasSearchFirstUse",
           "title": "search, no recent items",
           "x": 7041,
@@ -3158,7 +3176,7 @@
           "x": 7761,
           "y": 14243,
           "width": 640,
-          "height": 340,
+          "height": 380,
           "section": "bars-search-and-controls-search"
         },
         {
@@ -3167,7 +3185,7 @@
           "x": 6321,
           "y": 14753,
           "width": 640,
-          "height": 340,
+          "height": 380,
           "section": "bars-search-and-controls-search"
         },
         {
@@ -3889,6 +3907,24 @@
           "y": 10857,
           "width": 640,
           "height": 520,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasSearchStoppedPhoneDark",
+          "title": "irsim is not answering, search on a phone, dark",
+          "x": -2676,
+          "y": 10913,
+          "width": 390,
+          "height": 520,
+          "section": "app-screens-stopped"
+        },
+        {
+          "name": "CanvasSearchStoppedEmpty",
+          "title": "irsim is not answering, search without results",
+          "x": -86,
+          "y": 11214,
+          "width": 640,
+          "height": 340,
           "section": "app-screens-stopped"
         },
         {

@@ -205,6 +205,26 @@ body {
   }
 }
 
+/* Loading placeholders. On a group, all its parts pulse together; on a large skeleton, put it on the text bars only. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.skeleton-pulse {
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-pulse {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
 @keyframes agent-breathe {
   0%,
   100% {

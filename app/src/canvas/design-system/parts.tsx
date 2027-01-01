@@ -93,19 +93,28 @@ export function Blank({
 
 export const BLANK_TEXT = 'm-0 max-w-110 text-[13px] text-muted-foreground'
 
-const BONE = 'animate-pulse bg-muted motion-reduce:animate-none'
+const BONE = 'skeleton-pulse rounded-md bg-border-strong'
+const BOX = 'flex flex-col gap-3 rounded-xl border border-border bg-card'
 
+/** Only the text bars pulse. The large boxes stand still. */
 export function Loading() {
   return (
     <div role="status" aria-label="Loading" className="mt-6">
-      <div className={cn(BONE, 'mb-5 h-8.5 w-75 max-w-full rounded-md')} />
+      <div className={cn(BONE, 'mb-5 h-8.5 w-75 max-w-full')} />
       <div className="grid grid-cols-[minmax(0,1fr)_336px] items-start gap-6 max-[900px]:grid-cols-1">
         <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
-          {[1, 2, 3, 4, 5, 6].map((bone) => (
-            <div key={bone} className={cn(BONE, 'h-43 rounded-xl')} />
+          {[1, 2, 3, 4, 5, 6].map((card) => (
+            <div key={card} className={cn(BOX, 'h-43 p-3')}>
+              <div className="flex-1 rounded-md bg-muted" />
+              <div className={cn(BONE, 'h-2.5 w-2/3')} />
+            </div>
           ))}
         </div>
-        <div className={cn(BONE, 'h-105 rounded-xl max-[900px]:hidden')} />
+        <div className={cn(BOX, 'h-105 p-4 max-[900px]:hidden')}>
+          <div className={cn(BONE, 'h-3.5 w-1/2')} />
+          <div className={cn(BONE, 'h-2.5 w-5/6')} />
+          <div className={cn(BONE, 'h-2.5 w-2/3')} />
+        </div>
       </div>
     </div>
   )
