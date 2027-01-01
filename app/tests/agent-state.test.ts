@@ -76,6 +76,21 @@ describe('resolveBoardAgentState', () => {
     expect(active(null, { status: 'queued' })).toBe(false)
   })
 
+  it('shows the comment that an agent works on before one of an ended session', () => {
+    const state = (older: Comment['status']) =>
+      resolveBoardAgentState({
+        boardName: 'Checkout',
+        comments: [
+          baseComment({ id: 'c2', sessionId: 'gone', agent: 'codex' }),
+          baseComment({ id: 'c1', sessionId: 'ses_1', status: older }),
+        ],
+        sessions: [baseSession({ id: 'ses_1', agent: 'opencode', working: ['c1'] })],
+        now,
+      })
+    expect(state('delivered')).toEqual({ kind: 'sent', agent: 'opencode', label: 'Sent to OpenCode', active: true })
+    expect(state('queued')).toEqual({ kind: 'queued', agent: 'opencode', label: 'Queued for OpenCode', active: true })
+  })
+
   it('never guesses editing from a delivered comment alone', () => {
     const state = resolveBoardAgentState({
       boardName: 'Checkout',

@@ -185,6 +185,7 @@ const agentForComment = (comment: Comment, sessions: readonly Session[]): AgentI
 /**
  * Resolves the single highest-priority agent state to display on a board frame.
  * Priority: stopped > editing > updated/offline > sent > queued > null (idle).
+ * A comment that an agent works on goes before one whose session ended or finished its turn.
  * Without an explicit editing report, this never guesses that an agent is editing.
  */
 export function resolveBoardAgentState({
@@ -261,25 +262,19 @@ export function resolveBoardAgentState({
       : { kind: 'updated', label: 'Updated just now' }
   }
 
-  const sessionOf = (comment: Comment) => sessions.find((session) => session.id === comment.sessionId)
-  const nameOf = (agent: AgentId) => (agent === 'other' ? 'the agent' : agentName(agent))
-
-  const sent = boardComments.find(
-    (comment) => comment.status === 'delivered' && comment.replies.at(-1)?.author !== 'claude',
-  )
-  if (sent) {
-    const agent = agentForComment(sent, sessions)
-    const session = sessionOf(sent)
-    const active = !serverDown && session !== undefined && (session.working?.includes(sent.id) ?? true)
-    return { kind: 'sent', agent, label: `Sent to ${nameOf(agent)}`, active }
-  }
-
-  const queued = boardComments.find((comment) => comment.status === 'queued')
-  if (queued) {
-    const agent = agentForComment(queued, sessions)
-    const active = !serverDown && sessionOf(queued) !== undefined
-    return { kind: 'queued', agent, label: `Queued for ${nameOf(agent)}`, active }
-  }
-
-  return null
+  const pending = boardComments.flatMap((comment): Extract<BoardAgentState, { active: boolean }>[] => {
+    const isSent = comment.status === 'delivered' && comment.replies.at(-1)?.author !== 'claude'
+    if (!isSent && comment.status !== 'queued') return []
+    const session = sessions.find((one) => one.id === comment.sessionId)
+    const agent = agentForComment(comment, sessions)
+    const name = agent === 'other' ? 'the agent' : agentName(agent)
+    const active = !serverDown && session !== undefined
+    return [
+      isSent
+        ? { kind: 'sent', agent, label: `Sent to ${name}`, active: active && (session.working?.includes(comment.id) ?? true) }
+        : { kind: 'queued', agent, label: `Queued for ${name}`, active },
+    ]
+  })
+  const rank = (state: (typeof pending)[number]) => (state.active ? 0 : 2) + (state.kind === 'sent' ? 0 : 1)
+  return pending.toSorted((a, b) => rank(a) - rank(b))[0] ?? null
 }

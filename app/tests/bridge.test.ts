@@ -139,6 +139,13 @@ describe('bridge', () => {
     expect((post?.body as { label: string }).label).toBe(`Codex · ${ROOT.split('/').pop()} abc123`)
   })
 
+  it('sends no agent when the caller names none, so the server keeps the known one', async () => {
+    await bridge(['tool', '--action', 'open', '--session', 'abc123def', '--cwd', ROOT])
+    const post = received.find((one) => one.path === '/api/sessions')
+    expect(post?.body).toMatchObject({ id: 'abc123def' })
+    expect(post?.body).not.toHaveProperty('agent')
+  })
+
   it('posts the body as a reply before resolving', async () => {
     await bridge(['tool', 'resolve', '--id', 'c_1', '--body', 'Fixed the padding', '--session', 'abc123def'])
     const calls = received.filter(({ path }) => path.startsWith('/api/comments/'))
