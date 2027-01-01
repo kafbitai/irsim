@@ -1237,6 +1237,7 @@ export function PageCanvas({
   const locate = (comment: Comment) => {
     setActiveComment(comment.id)
     lastLocated.current = comment.id
+    revealComment(comment, null)
     if (comment.prompt) return
     const board = byName.get(comment.board)
     if (!board) {

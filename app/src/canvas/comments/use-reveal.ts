@@ -12,6 +12,8 @@ import type { Comment } from './types'
 
 /** A frame that cannot answer, such as one that reloads, leaves the camera at the stored place. */
 const ANSWER_MS = 800
+/** A frame that is not live by then is not asked: a later scroll or notice would answer no click. */
+const LOAD_MS = 10_000
 
 /** Where the element of a comment was found, in the coordinates of a pin: across in the frame, down in the whole content. It holds for the version `hash` of the board. */
 export type FoundAt = { id: string; hash: string; rect: Rect }
@@ -22,6 +24,7 @@ type Pending = {
   /** Where the camera was headed when this started. The camera stays put once the user moves it elsewhere. */
   from: View
   asked: boolean
+  since: number
 }
 
 type Options = {
@@ -40,7 +43,8 @@ const iframeOf = (board: string) =>
 
 /**
  * Brings the element of a comment into view: its frame scrolls to it, then the camera moves to where the
- * frame says the element is. The camera goes to a frame that is not live first, which loads it.
+ * frame says the element is. The camera goes to a frame that is not live first, which loads it. A call
+ * with no board only ends the one before.
  */
 export function useReveal(options: Options) {
   const latest = useRef(options)
@@ -73,11 +77,12 @@ export function useReveal(options: Options) {
   )
 
   const reveal = useCallback(
-    (comment: Comment, board: PlacedBoard) => {
+    (comment: Comment, board: PlacedBoard | null) => {
       const { camera, isLive } = latest.current
       pending.current = null
+      if (!board) return
       if (isWholeBoard(comment)) return moveTo(board, board, { whole: true })
-      const next: Pending = { comment, board, from: camera.target, asked: false }
+      const next: Pending = { comment, board, from: camera.target, asked: false, since: performance.now() }
       pending.current = next
       if (isLive(board.name)) return ask(next)
       moveToStored(next)
@@ -89,7 +94,9 @@ export function useReveal(options: Options) {
   // Runs after the effects of the frames, so a saved scroll position is applied before the frame is asked.
   useEffect(() => {
     const current = pending.current
-    if (current && !current.asked && options.isLive(current.board.name)) ask(current)
+    if (!current || current.asked) return
+    if (performance.now() - current.since > LOAD_MS) pending.current = null
+    else if (options.isLive(current.board.name)) ask(current)
   })
 
   useMountEffect(() => {
