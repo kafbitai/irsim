@@ -68,7 +68,7 @@ class Component extends BoardLogic {
 - Do not copy the base markup into a state board.
 - Every board has a `theme` prop, `light` or `dark`, when the project has both themes.
 - Use the native element first: `<button>`, `<a href>`, `<input type="checkbox">`, `<select>`. Add a `role` only when no native element fits, with the states and child roles that role needs.
-- Write ARIA states as `true` or `false`, for example `aria-expanded="{{open}}"` with a boolean. Give every control a name: visible text, a `<label>` or `aria-label`.
+- Write ARIA states as `true` or `false`, for example `aria-expanded="{{open}}"` with a boolean. Give every control a name: visible text, a `<label>` or `aria-label`. A `<label>` names a native field only, so a `<span role="checkbox">` or a `<span role="switch">` needs `aria-label`.
 - A save bar or footer with rounded corners must not stick to the viewport. Keep a rounded bar in the page flow and give it a shadow, or make a sticky bar full-width and flush with no outer radius.
 - On a narrow screen, never place a text block beside a wide button in the same row; stack the button below the text at full width.
 - On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars uncongested: use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row so labels do not wrap, truncate, or overlap.
