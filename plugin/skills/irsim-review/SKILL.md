@@ -60,10 +60,10 @@ The check measures text contrast, control names, target size and visible focus. 
 - Icons, field borders, focus rings and chart marks that a person needs have at least 3:1 contrast with the color beside them. (1.4.11)
 - Text on a picture or gradient is readable at its worst spot. The check counts these texts as "not measured". (1.4.3)
 - Headings and field labels name their content. A placeholder is not the only label. (2.4.6, 3.3.2)
-- Everything a drag, swipe or pinch does can also be done with single taps or clicks. (2.5.1, 2.5.7)
+- Everything a drag, swipe or pinch does can also be done with single taps or clicks. Normal page or list scrolling does not count. (2.5.1, 2.5.7)
 - An error names the field in words and says how to fix it. (3.3.1, 3.3.3)
 - A flow does not ask twice for the same information, and a login allows paste and password managers. (3.3.7, 3.3.8)
-- A message that appears without moving focus, such as "Saved", a result count or a loading state, is in a `role="status"` or `role="alert"` element. (4.1.3)
+- A message that appears without moving focus, such as "Saved", a result count or a loading state, is in an element with `role="status"`, or `role="alert"` when it is an error that needs action now. (4.1.3)
 - A native element comes first. A custom tab list, menu, combobox or dialog has the roles, states and keys of its pattern in the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/).
 - The words are plain and the steps are short. An abbreviation or a term of the product is explained where it first appears. (good practice, above level AA)
 
