@@ -824,7 +824,7 @@ export const runPhoneChecks = (
             if (mainLine.cells.length < 4) continue
 
             const rowHeaders = [...row.querySelectorAll('[role="rowheader"], th, a, b, strong')].filter(
-              (el) => !isHidden(el) && el.closest('tr, [role="row"]') === row && !mainLine.cells.includes(el),
+              (el) => !isHidden(el) && el.closest('tr, [role="row"]') === row && !mainLine.cells.some((c) => c.contains(el)),
             )
             const hasNameAbove = rowHeaders.some((el) => {
               const r = getRect(el)
