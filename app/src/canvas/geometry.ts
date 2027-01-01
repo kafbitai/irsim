@@ -189,6 +189,91 @@ export function focusRect(rect: Rect, size: Size, k: number, padding = 96): View
   }
 }
 
+/** Screen pixels each edge of the viewport keeps free. */
+export type Edges = { top: number; bottom: number; left: number; right: number }
+
+/** The space the bars over the canvas take, and a drawer `drawer` px wide at the right of a tablet. */
+export const revealEdges = (phone: boolean, drawer: number): Edges => {
+  const { top, bottom, side } = phone ? PHONE_PAGE_INSETS : PAGE_INSETS
+  return { top, bottom, left: side, right: side + drawer }
+}
+
+/** The smallest zoom at which the text of a board can be read. */
+export const READABLE_SCALE = 0.5
+const EDGE_SLACK = 1
+
+/**
+ * The view that shows `target`, a part of the board at `frame`, with the board around it. It is `view`
+ * itself when the target shows at a readable zoom already. It keeps a readable zoom, and a smaller one becomes the
+ * one that fits the width of the board, from `READABLE_SCALE` to actual size. An axis that shows the
+ * whole board centres it; else the target is centred, and no space outside the board comes into view.
+ * A target that is too large to read whole is shown from its start, or whole with `whole`.
+ */
+export function revealView({
+  frame,
+  target,
+  view,
+  size,
+  edges,
+  whole = false,
+  rtl = false,
+}: {
+  frame: Rect
+  target: Rect
+  view: View
+  size: Size
+  edges: Edges
+  whole?: boolean
+  rtl?: boolean
+}): View {
+  const room = {
+    width: Math.max(1, size.width - edges.left - edges.right),
+    height: Math.max(1, size.height - edges.top - edges.bottom),
+  }
+  const fit = clampScale(
+    Math.min(room.width / Math.max(target.width, 1), room.height / Math.max(target.height, 1)),
+  )
+  const floor = whole ? Math.min(READABLE_SCALE, fit) : READABLE_SCALE
+  const wanted =
+    view.k >= floor
+      ? view.k
+      : Math.min(1, Math.max(READABLE_SCALE, room.width / Math.max(frame.width, 1)))
+  const k = Math.max(Math.min(wanted, fit), Math.min(floor, wanted))
+  const axis = (
+    current: number,
+    from: number,
+    space: number,
+    target: [start: number, size: number],
+    frame: [start: number, size: number],
+    fromEnd: boolean,
+  ) => {
+    const length = target[1] * k
+    const start = target[0] * k
+    if (k === view.k) {
+      const at = current + start
+      const fits = length <= space + EDGE_SLACK
+      const inside = at >= from - EDGE_SLACK && at + length <= from + space + EDGE_SLACK
+      const fills = at <= from + EDGE_SLACK && at + length >= from + space - EDGE_SLACK
+      if (fits ? inside : fills) return current
+    }
+    const frameLength = frame[1] * k
+    const frameStart = frame[0] * k
+    if (frameLength <= space) return from + (space - frameLength) / 2 - frameStart
+    const ideal =
+      length <= space
+        ? from + (space - length) / 2 - start
+        : fromEnd
+          ? from + space - length - start
+          : from - start
+    return Math.max(from + space - frameLength - frameStart, Math.min(from - frameStart, ideal))
+  }
+  return {
+    k,
+    x: axis(view.x, edges.left, room.width, [target.x, target.width], [frame.x, frame.width], rtl),
+    y: axis(view.y, edges.top, room.height, [target.y, target.height], [frame.y, frame.height], false),
+  }
+}
+
 /** Zooms to `k` keeping the world point under the screen point `(px, py)` fixed. */
 export function zoomAt(view: View, k: number, px: number, py: number): View {
   const next = clampScale(k)

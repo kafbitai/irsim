@@ -85,6 +85,9 @@ function ColorRow({
   )
 }
 
+/** The width of the open `InspectorColumn`, its `w-80`, in px. */
+export const DRAWER_WIDTH = 320
+
 /**
  * The unified right drawer. Collapsed it is a 44 px rail with one button; open it has a tab bar
  * (`Inspector` and `Threads`) with a collapse toggle, and switches between the inspector body +
@@ -429,7 +432,7 @@ export function Inspector({
       offScroll()
     }
   }, [board.name])
-  const scrollState = getDeviceScroll(board.name, board.hash)
+  const scrollState = device === 'none' ? undefined : getDeviceScroll(board.name, board.hash)
   const isLong = hasDeviceScroll(scrollState)
   const savedScroll = board.scroll && board.scroll > 0 ? Math.round(board.scroll) : 0
   const currentScroll = scrollState ? Math.round(scrollState.top) : savedScroll

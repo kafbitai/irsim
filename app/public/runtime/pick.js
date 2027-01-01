@@ -4,6 +4,8 @@
  * it to the parent. Stamps come from `stampLines` in stamp.js.
  */
 
+import { placeOf, textOf } from './anchor.js'
+
 const BASE = 'position:fixed;pointer-events:none;z-index:2147483647;outline-offset:0'
 const FALLBACK_PICK = '#14161a'
 const SWALLOWED = ['pointerdown', 'mousedown', 'mouseup']
@@ -18,7 +20,6 @@ const HOVER = [
   'pointerleave',
 ]
 const MAX_PATH = 4
-const MAX_TEXT = 80
 
 /**
  * @param {EventTarget | null} target
@@ -46,39 +47,37 @@ const pathOf = (element) => {
   return steps.join(' > ')
 }
 
+/** @typedef {{ x: number, y: number }} Offset */
+
 /**
+ * `scroll` is how far the main scroller of the board is scrolled, and `rect` is in the coordinates of
+ * its whole content.
+ *
  * @param {Element} element
- * @returns {{ file: string, line: number, element: { tag: string, path: string, text: string }, rect: { x: number, y: number, width: number, height: number }, scroll: { x: number, y: number } }}
+ * @param {Offset} scroll
+ * @returns {{ file: string, line: number, element: { tag: string, path: string, text: string }, rect: { x: number, y: number, width: number, height: number }, scroll: Offset }}
  */
-const detailsOf = (element) => {
-  const stamp = element.getAttribute('data-irsim-at') ?? ''
-  const cut = stamp.lastIndexOf(':')
-  const name = stamp.slice(0, cut)
-  const files = /** @type {Record<string, string> | undefined} */ (/** @type {any} */ (window).__CANVAS_ENV__?.files)
+const detailsOf = (element, scroll) => {
   const box = element.getBoundingClientRect()
   return {
-    file: `design/${files?.[name] ?? `${name}.html`}`,
-    line: Number(stamp.slice(cut + 1)),
-    element: {
-      tag: element.localName,
-      path: pathOf(element),
-      text: (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT),
-    },
+    ...placeOf(element),
+    element: { tag: element.localName, path: pathOf(element), text: textOf(element) },
     rect: {
-      x: Math.round(box.x + scrollX),
-      y: Math.round(box.y + scrollY),
+      x: Math.round(box.x + scroll.x),
+      y: Math.round(box.y + scroll.y),
       width: Math.round(box.width),
       height: Math.round(box.height),
     },
-    scroll: { x: Math.round(scrollX), y: Math.round(scrollY) },
+    scroll: { x: Math.round(scroll.x), y: Math.round(scroll.y) },
   }
 }
 
 /**
  * @param {(type: string, details?: unknown) => void} post
+ * @param {() => Offset} scrolled
  * @returns {{ setOn: (on: boolean) => void, setLook: (look: { scale?: unknown, color?: unknown }) => void }}
  */
-export const createPicker = (post) => {
+export const createPicker = (post, scrolled) => {
   // The canvas's own `--pick`, so the hover outline matches the box around a picked element.
   let color = FALLBACK_PICK
   // Reads as 2 screen pixels: the canvas scales the frame, and draws the picked box outside it.
@@ -120,7 +119,7 @@ export const createPicker = (post) => {
     event.preventDefault()
     event.stopPropagation()
     const element = stampedAt(event.target)
-    if (element) post('pick', detailsOf(element))
+    if (element) post('pick', detailsOf(element, scrolled()))
   }
 
   /** @param {Event} event */

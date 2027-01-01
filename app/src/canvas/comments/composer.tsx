@@ -6,7 +6,7 @@ import type { PlacedBoard } from '../geometry'
 import { isWholeBoard } from '../../lib/place-text'
 import { CommentForm } from './comment-form'
 import { useGenerate } from './use-generate'
-import { placedRect, placePanel, toScreen } from './model'
+import { pickedRect, placePanel, toScreen } from './model'
 import type { PickedElement } from './types'
 
 export const PANEL = { width: 344, height: 200 }
@@ -51,7 +51,7 @@ export function Composer({
     let latest: { view: Parameters<CameraListener>[0]; size: Parameters<CameraListener>[1] } | null = null
     const place = () => {
       if (!latest || !frame || !box.current || !panel.current) return
-      const rect = toScreen(frame, placedRect(frame, pick), latest.view)
+      const rect = toScreen(frame, pickedRect(frame, pick), latest.view)
       box.current.style.width = `${rect.width}px`
       box.current.style.height = `${rect.height}px`
       box.current.style.transform = `translate(${rect.x}px, ${rect.y}px)`

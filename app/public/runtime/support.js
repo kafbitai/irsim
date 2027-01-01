@@ -4,6 +4,7 @@
  * tell the parent. This file is the `./support.js` every board already points at.
  */
 
+import { findAnchor, planReveal } from './anchor.js'
 import { installCaptureTracking } from './capture.js'
 import { applyEnv, applyTokens } from './env.js'
 import { createInputForwarding } from './input.js'
@@ -160,7 +161,7 @@ const start = async () => {
 installCaptureTracking(window)
 installLinks(document, post)
 setTouchPost(post)
-const picker = createPicker(post)
+const picker = createPicker(post, () => mainScroll())
 const forwardInput = createInputForwarding(post)
 let forwarding = false
 window.addEventListener('message', (event) => {
@@ -201,6 +202,12 @@ const findScroller = () => {
     window.innerHeight,
     styleOf,
   )
+}
+
+/** How far the main scroller of the board is scrolled. */
+const mainScroll = () => {
+  const scroller = findScroller()
+  return { x: scroller?.scrollLeft ?? 0, y: scroller?.scrollTop ?? 0 }
 }
 
 /**
@@ -353,20 +360,54 @@ window.addEventListener('message', (event) => {
     scheduleScrollReport()
   }
 })
+/**
+ * Scrolls to the element of a comment, or to its stored place when the board no longer draws it, and
+ * answers with where that is in the frame once the scrolls end. `offset` is the scroll of the main
+ * scroller by then.
+ */
+window.addEventListener('message', (event) => {
+  if (event.source !== parent || event.data?.type !== 'reveal') return
+  const { id, anchor, rect } = event.data
+  if (!anchor || !rect || ![rect.x, rect.y, rect.width, rect.height].every(isNumber)) return
+  const scroller = /** @type {Element | null} */ (/** @type {unknown} */ (findScroller()))
+  const now = { x: scroller?.scrollLeft ?? 0, y: scroller?.scrollTop ?? 0 }
+  const stored = { x: rect.x - now.x, y: rect.y - now.y, width: rect.width, height: rect.height }
+  const element = findAnchor(document.querySelectorAll('[data-irsim-at]'), anchor, stored)
+  const { box, scrolls } = planReveal(element ? element.getBoundingClientRect() : stored, element, scroller)
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  for (const { node, left, top } of scrolls) {
+    node.scrollTo({ left, top, behavior: calm ? 'instant' : 'smooth' })
+  }
+  const end = scrolls.find(({ node }) => node === scroller)
+  post('revealed', {
+    id,
+    found: element !== null,
+    rtl: getComputedStyle(element ?? document.body).direction === 'rtl',
+    rect: box,
+    offset: end ? { x: end.left, y: end.top } : now,
+    screen: { width: window.innerWidth, height: window.innerHeight },
+  })
+  scheduleScrollReport()
+})
 window.addEventListener('keydown', (event) => event.key === 'Escape' && post('escape'))
 if (!onCanvas) {
   let scrollQueued = false
-  window.addEventListener(
+  let posted = { x: 0, y: 0 }
+  // Captured, because the scroll of an element in the board does not bubble.
+  document.addEventListener(
     'scroll',
     () => {
       if (scrollQueued) return
       scrollQueued = true
       requestAnimationFrame(() => {
         scrollQueued = false
-        post('scroll', { x: window.scrollX, y: window.scrollY })
+        const next = mainScroll()
+        if (next.x === posted.x && next.y === posted.y) return
+        posted = next
+        post('scroll', next)
       })
     },
-    { passive: true },
+    { passive: true, capture: true },
   )
 }
 window.addEventListener('keydown', (event) => {

@@ -182,11 +182,11 @@ export const Frame = memo(function Frame({
     [board.device, board.width, board.height, board.turn],
   )
   const hasDevice = body !== null
-  // Tell the frame whether to report scroll state for its device without reloading the iframe.
+  // The pins on a board follow its scroll, with a device or without. A reload gives a new `report`.
   useEffect(() => {
     if (!ready) return
-    postToFrame(frame.current?.contentWindow, { type: 'device-scroll', on: hasDevice })
-  }, [ready, hasDevice])
+    postToFrame(frame.current?.contentWindow, { type: 'device-scroll', on: true })
+  }, [ready, report])
   // Apply saved default scroll position on load (or reset), never when full page is open.
   const appliedScrollRef = useRef<string>('')
   useEffect(() => {
