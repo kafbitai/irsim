@@ -49,7 +49,7 @@ export function useApprovals(pageId: string) {
         status: body.status ?? {},
       })
     } catch {
-      // The badge is a convenience: on failure the last known state stays.
+      // The status is a convenience: on failure the last known state stays.
     }
   }, [pageId])
 
@@ -98,7 +98,7 @@ export function useApprovals(pageId: string) {
     [pageId, refetch],
   )
 
-  /** The state of a board for its badge and the Approval box; `undefined` when it is as it was. */
+  /** The state of a board for its status and the Approval box; `undefined` when it is as it was. */
   const stateOf = useCallback(
     (board: string): ApprovalState | undefined => {
       const status = data.status[board]

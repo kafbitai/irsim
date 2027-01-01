@@ -13,7 +13,7 @@ import type { ApproveInput, ApprovalState, BoardApproval } from './use-approvals
 /**
  * Approve a board: the chosen agent session gets a turn that says the user confirmed the board,
  * so it can build it. The note is optional, for anything to add. The host shows it only for a New
- * or Changed board; an approved board shows its `Approved` badge in the frame title.
+ * or Changed board; an approved board shows its `Approved` status in the frame title.
  */
 export function ApproveBox({
   board,

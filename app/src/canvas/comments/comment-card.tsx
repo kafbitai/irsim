@@ -44,7 +44,7 @@ const STATUS: Record<DisplayStatus, string> = {
 
 /** A resolved thread is faded to 70%, where dim text falls below 4.5:1. */
 const FADED_TEXT =
-  '**:data-[slot=meta-text]:text-foreground **:data-[slot=status-text]:text-foreground'
+  '**:data-[slot=meta-text]:text-foreground **:data-[tone=neutral]:text-foreground'
 
 const ViewIcon = ({ preset }: { preset: string }) => {
   if (preset === 'phone' || preset === 'large-phone') return <Smartphone />
