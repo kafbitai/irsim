@@ -16,7 +16,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## axe-core
 
-The page checks in `app/src/lib/page-checks.ts` use [axe-core](https://github.com/dequelabs/axe-core) (unchanged npm package `axe-core` 4.14.1) to measure contrast, accessible control names, and target size in headless Chromium.
+The page checks in `app/src/lib/page-checks.ts` use [axe-core](https://github.com/dequelabs/axe-core) (unchanged npm package `axe-core` 4.14.1) to measure contrast, accessible control names, valid ARIA, and target size in headless Chromium.
 
 Mozilla Public License Version 2.0 (MPL-2.0)
 

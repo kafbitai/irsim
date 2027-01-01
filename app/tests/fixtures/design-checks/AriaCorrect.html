@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>Correct ARIA</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      main { font-family: "Helvetica Neue", Helvetica, sans-serif; padding: 24px; background: #ffffff; color: #14161a; }
+      button { font: inherit; padding: 12px; margin: 8px; }
+    </style>
+    <main>
+      <h1>Filters</h1>
+      <div role="menu" aria-label="Status">
+        <sc-for list="{{rows}}" as="row">
+          <button type="button" role="menuitemradio" aria-checked="{{row.on}}">{{row.label}}</button>
+        </sc-for>
+      </div>
+      <import name="AriaCorrectPart" on="{{off}}" theme="{{theme}}"></import>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":640,"height":480}}'>class Component extends BoardLogic { renderVals() { return { off: false, rows: [{ label: "Open", on: true }, { label: "Closed", on: false }] } } }</script>
+</body>
+</html>

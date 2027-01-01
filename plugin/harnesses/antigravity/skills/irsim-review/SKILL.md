@@ -53,7 +53,7 @@ Write one line each: who uses the screen, what they came to do, the one main act
 
 **Accessibility** (WCAG 2.2 level A and AA; read the source too)
 
-The check measures text contrast, control names, target size and visible focus. It cannot tell whether a name is true, an order makes sense or a message is clear, so look for these:
+The check measures text contrast, control names, valid ARIA, target size and visible focus. It cannot tell whether a name is true, an order makes sense or a message is clear, so look for these:
 - Alt text and icon names say what the picture means here, not what it looks like. A decorative picture has `alt=""`, and a decorative icon has `aria-hidden="true"`. (1.1.1)
 - The source order is the reading order. Read the texts of the source from top to bottom: each one makes sense after the one before it, and `order`, `row-reverse` or absolute positions do not change the meaning. (1.3.2)
 - Color is never the only sign. In grayscale, each status, error, link inside text, selected item and chart series still has a word, an icon, an underline or a shape. (1.4.1)

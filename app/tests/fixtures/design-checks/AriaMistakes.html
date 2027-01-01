@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>ARIA mistakes</title>
+  <script src="./support.js"></script>
+</head>
+<body>
+  <board>
+    <style>
+      main { font-family: "Helvetica Neue", Helvetica, sans-serif; padding: 24px; background: #ffffff; color: #14161a; }
+      button { font: inherit; padding: 12px; margin: 8px; }
+    </style>
+    <main>
+      <h1>Filters</h1>
+      <div role="menu" aria-label="Status">
+        <sc-for list="{{rows}}" as="row">
+          <button type="button">{{row.label}}</button>
+        </sc-for>
+      </div>
+      <p role="paragraf">Saved views</p>
+      <import name="AriaPart" theme="{{theme}}"></import>
+    </main>
+  </board>
+  <script type="text/x-board" data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":640,"height":480}}'>class Component extends BoardLogic { renderVals() { return { rows: [{ label: "Open" }, { label: "Closed" }] } } }</script>
+</body>
+</html>
