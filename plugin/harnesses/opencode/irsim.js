@@ -37,7 +37,7 @@ const flag = (args, name, value) => {
 }
 
 const toolArgs = (input, cwd) => {
-  const args = ['tool', '--action', String(input.action ?? ''), '--cwd', cwd]
+  const args = ['tool', '--action', String(input.action ?? ''), '--agent', 'opencode', '--cwd', cwd]
   flag(args, 'page', input.page)
   flag(args, 'board', input.board)
   flag(args, 'status', input.status)

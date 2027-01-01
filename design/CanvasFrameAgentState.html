@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Frame: agent state</title>
-<!-- Source: canvas/frame.tsx, app/globals.css. Frame header bar, ring, and glow while an agent works on a board. Prop state: idle, queued, sent, editing, updated, stopped, selected (selected while editing), far (zoomed out under 25%), twoAgents (two agents editing at once), offline (server down while updated), phone (narrow phone-width frame header with truncation and tabular-nums elapsed time). Prop screen: sample screen. Props width, height, theme, font. -->
+<!-- Source: canvas/frame.tsx, ui/agent-dots.tsx, app/globals.css. Frame header bar, ring, and glow while an agent works on a board. Prop state: idle, queued, sent, editing, updated, stopped, selected (selected while editing), far (zoomed out under 25%), twoAgents (two agents editing at once), offline (server down while updated), phone (narrow phone-width frame header with truncation and tabular-nums elapsed time). Prop screen: sample screen. Props width, height, theme, font. While an agent works or a prompt waits, the mark of the agent and 12 round dots (6 by 2, 4 px with 4 px gaps) stand before the title and replace the status text. The dots twinkle, gray when queued and violet when sent or editing. The pattern comes from the board name, each dot takes 1.2 to 2 s. The status text stays for screen readers and as the tooltip. State ended is a sent comment whose session is gone or finished its turn. Prop agent picks the agent of the session, prop motion still shows reduced motion. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,15 +20,21 @@ body{margin:0}
 .fa-glow{position:absolute;inset:0;border-radius:12px;box-shadow:0 0 22px 3px color-mix(in srgb,var(--agent) 34%,transparent);animation:fa-breathe 2.8s ease-in-out infinite;pointer-events:none}
 .fa-root.dark .fa-glow{box-shadow:0 0 28px 4px color-mix(in srgb,var(--agent) 45%,transparent)}
 @media (prefers-reduced-motion:reduce){.fa-glow{animation:none;opacity:.8}}
+@keyframes fa-twinkle{0%,70%,100%{opacity:.2}35%{opacity:1}}
+.fa-dot{animation:fa-twinkle var(--t) ease-in-out var(--d) infinite}
+.still .fa-dot{animation:none;opacity:var(--o)}
+@media (prefers-reduced-motion:reduce){.fa-dot{animation:none;opacity:var(--o)}}
+.fa-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="fa-root {{root}}" style="box-sizing:border-box;position:relative;width:{{w}}px;height:{{boxH}}px;padding:0">
 <sc-if value="{{named}}" hint-placeholder-val="{{true}}">
 <div style="position:absolute;left:16px;top:8px;z-index:1;width:{{fw}}px;display:flex;align-items:center;gap:{{barGap}}px;box-sizing:border-box;height:28px;background:var(--canvas);white-space:nowrap">
-<sc-if value="{{singleMark}}" hint-placeholder-val="{{false}}"><import name="CanvasAgentMark" agent="claude-code" size="24" theme="{{theme}}" hint-size="24px,24px"></import></sc-if>
+<sc-if value="{{singleMark}}" hint-placeholder-val="{{false}}"><import name="CanvasAgentMark" agent="{{agent}}" size="24" theme="{{theme}}" hint-size="24px,24px"></import></sc-if>
 <sc-if value="{{pairMarks}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="display:inline-flex;align-items:center;flex-shrink:0"><span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--panel);border:1.5px solid var(--canvas);box-sizing:border-box;overflow:hidden"><import name="CanvasAgentMark" agent="claude-code" size="24" theme="{{theme}}" hint-size="24px,24px"></import></span><span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:-7px;border-radius:50%;background:var(--panel);border:1.5px solid var(--canvas);box-sizing:border-box;overflow:hidden"><import name="CanvasAgentMark" agent="codex" size="24" theme="{{theme}}" hint-size="24px,24px"></import></span></span></sc-if>
+<sc-if value="{{working}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" title="{{label}}" style="flex-shrink:0;display:inline-flex;color:{{noteColor}}"><svg width="44" height="12" viewBox="0 0 44 12" fill="currentColor" style="display:block"><sc-for list="{{dots}}" as="c"><circle class="fa-dot" cx="{{c.x}}" cy="{{c.y}}" r="2" style="--t:{{c.t}};--d:{{c.d}};--o:{{c.o}}"></circle></sc-for></svg></span></sc-if>
 <span style="font-weight:550;flex-shrink:0">{{title}}</span>
-<span role="status" style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:12px;color:{{noteColor}}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{note}}</span><sc-if value="{{hasTime}}" hint-placeholder-val="{{false}}"><span style="flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap">&middot; {{timeText}}</span></sc-if></span>
+<span role="status" style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:12px;color:{{noteColor}}" title="{{label}}"><sc-if value="{{working}}" hint-placeholder-val="{{true}}"><span class="fa-sr">{{label}}</span></sc-if><sc-if value="{{hasNote}}" hint-placeholder-val="{{false}}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{note}}</span></sc-if><sc-if value="{{hasTime}}" hint-placeholder-val="{{false}}"><span style="flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap">{{timeText}}</span></sc-if></span>
 <sc-if value="{{actionEnabled}}" hint-placeholder-val="{{false}}"><button type="button" style="flex-shrink:0;height:24px;padding:0 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--panel);color:var(--foreground);font-size:12px;font-weight:550;white-space:nowrap;cursor:pointer">{{actionLabel}}</button></sc-if>
 <sc-if value="{{actionDisabled}}" hint-placeholder-val="{{false}}"><button type="button" disabled aria-disabled="true" style="flex-shrink:0;height:24px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--control);color:var(--muted-foreground);font-size:12px;font-weight:550;white-space:nowrap;opacity:0.5;cursor:not-allowed">{{actionLabel}}</button></sc-if>
 <sc-if value="{{play}}" hint-placeholder-val="{{true}}"><span style="flex-shrink:0;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:550;color:var(--info-foreground);white-space:nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><polygon points="6 3 20 12 6 21 6 3"/></svg>Play</span></sc-if>
@@ -39,16 +45,31 @@ body{margin:0}
 <div style="position:absolute;inset:0;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px color-mix(in srgb,var(--mock-ink) 14%,transparent)"><sc-if value="{{checkout}}" hint-placeholder-val="{{true}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:14px"><span>Checkout</span><span>$48.00</span></div><div style="height:13%;width:100%;flex-shrink:0;border-radius:6px;background:var(--mock-bg)"></div><div style="display:flex;gap:4%;height:13%;flex-shrink:0"><div style="flex:1;border-radius:6px;background:var(--mock-bg)"></div><div style="flex:1;border-radius:6px;background:var(--mock-bg)"></div></div><div style="height:8px;width:62%;flex-shrink:0;border-radius:4px;background:var(--mock-line)"></div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Pay now</div></div></sc-if><sc-if value="{{cart}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:14px"><span>Your cart</span><span>2 items</span></div><div style="display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px"><span style="width:36px;height:36px;border-radius:8px;background:var(--mock-bg);border:1px solid var(--mock-line)"></span><span style="flex:1">Canvas tote</span><span style="font-weight:600">$30.00</span></div><div style="display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px"><span style="width:36px;height:36px;border-radius:8px;background:var(--mock-bg);border:1px solid var(--mock-line)"></span><span style="flex:1">Notebook</span><span style="font-weight:600">$18.00</span></div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Go to checkout</div></div></sc-if><sc-if value="{{confirmed}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="align-self:center;width:48px;height:48px;flex-shrink:0;border-radius:50%;background:var(--mock-bg);display:flex;align-items:center;justify-content:center;font-size:22px">&#10003;</div><div style="text-align:center;font-weight:600;font-size:15px">Thank you</div><div style="text-align:center;font-size:12px">Your order is on the way.</div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Track order</div></div></sc-if><sc-if value="{{error}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;gap:5%;background:var(--mock-card);color:var(--mock-ink);overflow:hidden"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:14px"><span>Payment failed</span><span></span></div><div style="font-size:12px">The card was declined. Try another card.</div><div style="height:18%;width:100%;flex-shrink:0;border-radius:6px;background:var(--mock-bg)"></div><div style="height:8px;width:45%;flex-shrink:0;border-radius:4px;background:var(--mock-line)"></div><div style="margin-top:auto;display:flex;align-items:center;justify-content:center;flex-shrink:0;height:36px;border-radius:8px;background:var(--mock-ink);color:var(--mock-card);font-size:12px;font-weight:600">Try another card</div></div></sc-if></div>
 <div aria-hidden="true" style="position:absolute;inset:{{ringInset}}px;border-radius:14px;border:{{ring}};pointer-events:none"></div>
 <sc-if value="{{selected}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position:absolute;inset:0;border-radius:12px;border:2px solid var(--ring);pointer-events:none"></div></sc-if>
-<sc-if value="{{dot}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Claude Code is editing" style="position:absolute;right:-7px;top:-7px;width:10px;height:10px;border-radius:50%;background:var(--agent);border:2px solid var(--canvas)"></span></sc-if>
+<sc-if value="{{dot}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="{{label}}" style="position:absolute;right:-7px;top:-7px;width:10px;height:10px;border-radius:50%;background:var(--agent);border:2px solid var(--canvas)"></span></sc-if>
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"font":{"editor":"enum","default":"geist","options":["geist","system"]},"state":{"editor":"enum","default":"editing","options":["idle","queued","sent","editing","updated","stopped","selected","far","twoAgents","offline","phone"]},"screen":{"editor":"enum","default":"checkout","options":["checkout","cart","confirmed","error"]},"width":{"editor":"number","default":360},"height":{"editor":"number","default":240},"$preview":{"width":360,"height":240}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"font":{"editor":"enum","default":"geist","options":["geist","system"]},"state":{"editor":"enum","default":"editing","options":["idle","queued","sent","editing","updated","stopped","selected","far","twoAgents","offline","phone","ended"]},"agent":{"editor":"enum","default":"opencode","options":["claude-code","codex","opencode","pi","command-code","antigravity"]},"motion":{"editor":"enum","default":"auto","options":["auto","still"]},"screen":{"editor":"enum","default":"checkout","options":["checkout","cart","confirmed","error"]},"width":{"editor":"number","default":360},"height":{"editor":"number","default":240},"$preview":{"width":360,"height":240}}'>
+const NAMES = { 'claude-code': 'Claude Code', codex: 'Codex', opencode: 'OpenCode', pi: 'Pi', 'command-code': 'Command Code', antigravity: 'Antigravity' }
+const dotsOf = (seed) => {
+  let value = 2166136261
+  for (const letter of seed) value = Math.imul(value ^ letter.charCodeAt(0), 16777619) >>> 0
+  const next = () => {
+    value = (value + 0x6d2b79f5) >>> 0
+    let mixed = Math.imul(value ^ (value >>> 15), value | 1)
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+  }
+  return Array.from({ length: 12 }, (_, at) => {
+    const seconds = 1.2 + next() * 0.8
+    return { x: (at % 6) * 8 + 2, y: Math.floor(at / 6) * 8 + 2, t: seconds.toFixed(2) + 's', d: (-next() * seconds).toFixed(2) + 's', o: (0.2 + next() * 0.8).toFixed(2) }
+  })
+}
 class Component extends BoardLogic {
   renderVals() {
     const theme = this.props.theme === 'dark' ? 'dark' : 'light'
     const font = this.props.font === 'system' ? 'system' : 'geist'
-    const root = (theme === 'dark' ? 'dark ' : '') + (font === 'system' ? 'sys' : '')
+    const root = (theme === 'dark' ? 'dark ' : '') + (this.props.motion === 'still' ? 'still ' : '') + (font === 'system' ? 'sys' : '')
     const s = this.props.state || 'idle'
     const screen = this.props.screen || 'checkout'
     const w = Number(this.props.width) || (s === 'phone' ? 292 : 360)
@@ -60,6 +81,7 @@ class Component extends BoardLogic {
       idle: ['', '', 'var(--muted-foreground)', '1px solid var(--border-strong)'],
       queued: ['Queued for Claude Code', '', 'var(--muted-foreground)', '1px dashed var(--muted-foreground)'],
       sent: ['Sent to Claude Code', '', 'var(--agent)', '1px solid var(--border-strong)'],
+      ended: ['Sent to Claude Code', '', 'var(--muted-foreground)', '1px solid var(--border-strong)'],
       editing: ['Claude Code editing', '0:42', 'var(--agent)', '1.5px solid var(--agent)'],
       selected: ['Claude Code editing', '0:42', 'var(--agent)', '1.5px solid var(--agent)'],
       twoAgents: ['Claude Code +1 editing', '0:42', 'var(--agent)', '1.5px solid var(--agent)'],
@@ -69,26 +91,32 @@ class Component extends BoardLogic {
       stopped: ['Usage limit', 'resets 14:00', 'var(--warning-foreground)', '1.5px solid var(--highlight)'],
       far: ['', '', 'var(--agent)', '2px solid var(--agent)'],
     }
+    const agent = NAMES[this.props.agent] ? this.props.agent : 'opencode'
     const [note, timeText, noteColor, ring] = table[s] || table.idle
     const busy = s === 'editing' || s === 'selected' || s === 'twoAgents' || s === 'phone'
+    const working = busy || s === 'sent' || s === 'queued'
+    const label = (s === 'far' ? 'Claude Code editing' : note).replace('Claude Code', NAMES[s === 'twoAgents' ? 'claude-code' : agent])
+    const shown = working ? (s === 'twoAgents' ? '+1' : '') : label
     const narrow = fw <= 280
     return {
       root, theme, w, boxH: h, fw, fh,
       title: ({ cart: 'Cart', confirmed: 'Order confirmed', error: 'Payment error' })[screen] || 'Checkout',
       checkout: screen === 'checkout', cart: screen === 'cart', confirmed: screen === 'confirmed', error: screen === 'error',
-      note: s === 'idle' ? '' : note,
+      agent, label, working,
+      dots: dotsOf(screen + s),
+      note: shown, hasNote: Boolean(shown) && s !== 'far',
       hasTime: Boolean(timeText),
-      timeText,
+      timeText: working ? timeText : '\u00b7 ' + timeText,
       noteColor, ring,
       named: !far, top: far ? 16 : 44,
       ringInset: s === 'selected' ? -4 : -2,
       barGap: narrow ? 6 : 8,
-      singleMark: busy && s !== 'twoAgents',
+      singleMark: working && s !== 'twoAgents',
       pairMarks: s === 'twoAgents',
       glow: busy,
       dot: far,
       selected: s === 'selected',
-      play: s === 'idle' || s === 'sent' || s === 'queued',
+      play: s === 'idle' || s === 'sent' || s === 'queued' || s === 'ended',
       actionEnabled: s === 'updated' || s === 'stopped',
       actionDisabled: s === 'offline',
       actionLabel: s === 'stopped' ? 'Try again' : 'See changes',

@@ -68,6 +68,34 @@ describe('comments store', () => {
     expect((await listComments({ status: 'draft' })).map((c) => c.view)).toEqual([undefined, view])
   })
 
+  it('lists the comments of the open turn and keeps the agent on them after a call without an agent and after the session ends', async () => {
+    const session = { id: 'ses_1', label: 'OpenCode \u00b7 app', cwd: '/work' }
+    const agentOfComment = async () => (await listComments())[0]?.agent
+    await createComment(input())
+    await upsertSession({ ...session, agent: 'opencode' })
+    await sendDrafts({ sessionId: 'ses_1' })
+    await upsertSession({ ...session, label: 'app' })
+    expect((await listSessions())[0]).toMatchObject({ agent: 'opencode', label: session.label })
+    await claim('ses_1')
+    expect(await agentOfComment()).toBe('opencode')
+    const id = (await listComments())[0]?.id
+    expect((await listSessions())[0]?.working).toEqual([id])
+    await reportTurn('ses_1', { finished: true })
+    expect((await listSessions())[0]?.working).toEqual([])
+    await removeSession('ses_1')
+    expect(await agentOfComment()).toBe('opencode')
+  })
+
+  it('names the agent of the new session after a comment moves', async () => {
+    const comment = await createComment(input())
+    await upsertSession({ id: 's1', label: 'app', cwd: '/work', agent: 'codex' })
+    await sendDrafts({ sessionId: 's1' })
+    await removeSession('s1')
+    await upsertSession({ id: 'ses_2', label: 'app', cwd: '/work', agent: 'opencode' })
+    await updateComment(comment.id, { sessionId: 'ses_2' })
+    expect((await listComments())[0]?.agent).toBe('opencode')
+  })
+
   describe('usage limit', () => {
     const now = Date.parse('2026-01-05T12:00:00.000Z')
     const resetsAt = '2026-01-05T15:45:00.000Z'

@@ -3,6 +3,7 @@
 import { type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GAP } from '../lib/board-placement.mjs'
 import { deviceBodyOf } from '../lib/device-frame'
+import { AgentDots } from '../ui/agent-dots'
 import { AgentLogo } from '../ui/agent-logo'
 import type { BoardAgentState } from './agent-state'
 import type { ApprovalState } from './approvals/use-approvals'
@@ -436,6 +437,12 @@ export const Frame = memo(function Frame({
   const isOfflineUpdated = agentState?.kind === 'offline'
   const isQueued = agentState?.kind === 'queued'
   const isSent = agentState?.kind === 'sent'
+  const workingAgents = isEditing
+    ? agentState.agents
+    : (isSent || isQueued) && agentState.active
+      ? [agentState.agent]
+      : []
+  const isWorking = workingAgents.length > 0
   const agentRingStyle = (() => {
     if (!agentState) return null
     const inset = selected && isEditing ? -4 : -2
@@ -451,7 +458,7 @@ export const Frame = memo(function Frame({
     if (!border) return null
     return { inset, border }
   })()
-  const agentNoteColor = isEditing || isSent
+  const agentNoteColor = isEditing || (isSent && agentState.active)
     ? 'text-agent'
     : isStopped
       ? 'text-warning-foreground'
@@ -520,21 +527,26 @@ export const Frame = memo(function Frame({
           } ${board.interactive && !playing ? '@max-[200px]:max-w-[calc(100%-32px)]! @max-[119.99px]:max-w-full!' : ''}`}
           style={{ maxInlineSize: labelMaxInline(board.width) }}
         >
-          {isEditing ? (
-            <span className="flex shrink-0 items-center" aria-hidden="true">
-              {agentState.agents.map((agent, idx) => (
-                <span
-                  key={agent}
-                  className={`inline-flex size-[22px] items-center justify-center rounded-full bg-panel ${
-                    idx > 0 ? '-ms-[7px] ring-[1.5px] ring-canvas' : agentState.agents.length > 1 ? 'ring-[1.5px] ring-canvas' : ''
-                  }`}
-                >
-                  <AgentLogo agent={agent} size={14} />
-                </span>
-              ))}
+          {isWorking ? (
+            <span className={`flex shrink-0 items-center gap-1.5 ${agentNoteColor}`} title={agentState?.label} aria-hidden="true">
+              <span className="flex items-center">
+                {workingAgents.map((agent, idx) => (
+                  <span
+                    key={agent}
+                    className={`inline-flex size-[22px] items-center justify-center rounded-full bg-panel ${
+                      idx > 0 ? '-ms-[7px] ring-[1.5px] ring-canvas' : workingAgents.length > 1 ? 'ring-[1.5px] ring-canvas' : ''
+                    }`}
+                  >
+                    <AgentLogo agent={agent} size={14} />
+                  </span>
+                ))}
+              </span>
+              <span className="@max-[200px]:hidden">
+                <AgentDots seed={board.name} />
+              </span>
             </span>
           ) : null}
-          {board.interactive && !isEditing ? (
+          {board.interactive && !isWorking ? (
             <span
               role="img"
               aria-label="Prototype"
@@ -592,14 +604,19 @@ export const Frame = memo(function Frame({
           </span>
           {agentState ? (
             <span
-              role="status"
+              title={agentState.label}
               data-agent-state={agentState.kind}
               className={`flex min-w-0 items-center gap-1 overflow-hidden text-xs whitespace-nowrap tabular-nums ${agentNoteColor} @max-[200px]:hidden`}
             >
-              <span className="min-w-0 truncate">{agentState.label}</span>
-              {isEditing ? (
-                <span className="shrink-0">&middot; {agentState.elapsed}</span>
+              <span role="status" className={isWorking ? 'sr-only' : 'min-w-0 truncate'}>
+                {agentState.label}
+              </span>
+              {isEditing && agentState.extraCount > 0 ? (
+                <span aria-hidden="true" className="shrink-0">
+                  +{agentState.extraCount}
+                </span>
               ) : null}
+              {isEditing ? <span className="shrink-0">{agentState.elapsed}</span> : null}
             </span>
           ) : linkRole === 'yes' && body ? (
             <span className="shrink-0 text-muted-foreground">{body.spec.label}</span>

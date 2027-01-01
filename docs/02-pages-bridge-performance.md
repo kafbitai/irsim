@@ -159,12 +159,12 @@ The routes the canvas uses for a project have schemas in [the project protocol](
 | Route | Does |
 | --- | --- |
 | `GET /api/health` | `{ ok: true, version: 1, root }`, root = repository path |
-| `POST /api/sessions` `{ id, label, cwd }` | Upsert, sets `lastSeen` |
-| `GET /api/sessions` | Live sessions, newest first |
+| `POST /api/sessions` `{ id, label, cwd, agent? }` | Upsert, sets `lastSeen`. Without `agent` a known session keeps its agent and label |
+| `GET /api/sessions` | Live sessions, newest first. `working` lists the comments a session took since its last finished turn |
 | `DELETE /api/sessions/<id>` | Remove |
 | `POST /api/sessions/<id>/turn` `{ limited?: { resetsAt? }, replied?, finished?, tried? }` | How a turn went. `limited` sets the usage limit: a claim returns nothing until the reset time, or until something reports `replied`: a turn that worked or a `design_canvas` call. A reply of the agent ends it too. `tried` lifts the limit without that proof, so a claim works again. `finished` marks the claimed comments as done with |
 | `POST /api/sessions/<id>/retry` | Try now: lifts the usage limit, and starts a turn in an idle Codex with `codex queue` |
-| `GET /api/comments?status=&page=&board=&session=` | List, newest first |
+| `GET /api/comments?status=&page=&board=&session=` | List, newest first. `agent` is the agent of the comment's session, also after the session ended |
 | `POST /api/comments` `{ page, board, file, line, element, rect, body }` | New draft |
 | `PATCH /api/comments/<id>` `{ body? , status?: 'resolved' }` | Edit a draft, or resolve |
 | `DELETE /api/comments/<id>` | Drafts only, else 409 |

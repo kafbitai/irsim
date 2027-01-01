@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatElapsed, resolveBoardAgentState } from './agent-state'
-import type { Comment, Session } from './comments/types'
+import { formatElapsed, resolveBoardAgentState } from '../src/canvas/agent-state'
+import type { Comment, Session } from '../src/canvas/comments/types'
 
 const baseComment = (overrides: Partial<Comment> = {}): Comment => ({
   id: 'c1',
@@ -42,6 +42,55 @@ describe('formatElapsed', () => {
 describe('resolveBoardAgentState', () => {
   const now = Date.parse('2026-12-31T20:01:00.000Z')
 
+  it.each(['delivered', 'queued'] as const)('names the OpenCode session of a %s comment', (status) => {
+    const state = (comment: Partial<Comment>, sessions: Session[]) =>
+      resolveBoardAgentState({
+        boardName: 'Checkout',
+        comments: [baseComment({ status, sessionId: 'ses_1', ...comment })],
+        sessions,
+        now,
+      })
+    const label = status === 'queued' ? 'Queued for OpenCode' : 'Sent to OpenCode'
+    const claude = baseSession()
+    expect(state({}, [claude, baseSession({ id: 'ses_1', agent: 'opencode' })])).toMatchObject({ agent: 'opencode', label })
+    expect(state({ agent: 'opencode' }, [claude])).toMatchObject({ agent: 'opencode', label })
+    expect(state({}, [claude])).toMatchObject({ agent: 'other' })
+  })
+
+  it('is active only while the live session still works on the comment', () => {
+    const active = (session: Partial<Session> | null, overrides: { serverDown?: boolean; status?: Comment['status'] } = {}) => {
+      const state = resolveBoardAgentState({
+        boardName: 'Checkout',
+        comments: [baseComment({ status: overrides.status ?? 'delivered' })],
+        sessions: session ? [baseSession(session)] : [],
+        serverDown: overrides.serverDown,
+        now,
+      })
+      return state?.kind === 'sent' || state?.kind === 'queued' ? state.active : undefined
+    }
+    expect(active({ working: ['c1'] })).toBe(true)
+    expect(active({ working: [] })).toBe(false)
+    expect(active(null)).toBe(false)
+    expect(active({ working: ['c1'] }, { serverDown: true })).toBe(false)
+    expect(active({ working: [] }, { status: 'queued' })).toBe(true)
+    expect(active(null, { status: 'queued' })).toBe(false)
+  })
+
+  it('shows the comment that an agent works on before one of an ended session', () => {
+    const state = (older: Comment['status']) =>
+      resolveBoardAgentState({
+        boardName: 'Checkout',
+        comments: [
+          baseComment({ id: 'c2', sessionId: 'gone', agent: 'codex' }),
+          baseComment({ id: 'c1', sessionId: 'ses_1', status: older }),
+        ],
+        sessions: [baseSession({ id: 'ses_1', agent: 'opencode', working: ['c1'] })],
+        now,
+      })
+    expect(state('delivered')).toEqual({ kind: 'sent', agent: 'opencode', label: 'Sent to OpenCode', active: true })
+    expect(state('queued')).toEqual({ kind: 'queued', agent: 'opencode', label: 'Queued for OpenCode', active: true })
+  })
+
   it('never guesses editing from a delivered comment alone', () => {
     const state = resolveBoardAgentState({
       boardName: 'Checkout',
@@ -53,6 +102,7 @@ describe('resolveBoardAgentState', () => {
       kind: 'sent',
       agent: 'claude-code',
       label: 'Sent to Claude Code',
+      active: true,
     })
   })
 
@@ -186,7 +236,7 @@ describe('resolveBoardAgentState', () => {
       sessions: [baseSession()],
       now,
     })
-    expect(queued).toEqual({ kind: 'queued', agent: 'claude-code', label: 'Queued for Claude Code' })
+    expect(queued).toEqual({ kind: 'queued', agent: 'claude-code', label: 'Queued for Claude Code', active: true })
   })
 
   it('matches composer prompts that name the board', () => {
@@ -196,6 +246,6 @@ describe('resolveBoardAgentState', () => {
       sessions: [baseSession({ agent: 'codex' })],
       now,
     })
-    expect(state).toEqual({ kind: 'sent', agent: 'codex', label: 'Sent to Codex' })
+    expect(state).toEqual({ kind: 'sent', agent: 'codex', label: 'Sent to Codex', active: true })
   })
 })

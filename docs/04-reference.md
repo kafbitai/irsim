@@ -218,7 +218,7 @@ The agent connectors call these. `--cwd <dir>` selects the project.
 
 | Command | Effect |
 | --- | --- |
-| `register --session <id> [--agent <id>]` | Registers a session |
+| `register --session <id> [--agent <id>]` | Registers a session. Without `--agent` a known session keeps its agent, and a new one counts as Claude Code |
 | `claim --session <id> [--json]` | Takes the queued comments |
 | `release --session <id> --claim <json>` | Returns comments that were not delivered |
 | `turn --session <id> [--replied] [--finished]` | Reports that the agent works, or that its turn ended normally |
