@@ -1329,9 +1329,10 @@ export const runMotionReducedCheck = (world: IsolatedWorld): Promise<RawClutterF
   )
 
 /**
- * Finds elements that a script keeps moving or resizing. Call it where `prefers-reduced-motion: reduce` was set
- * before the board started, because a script can read the setting once. It reads every box each 100 ms for 300 ms,
- * and for 600 ms when one changed. A single jump passes, and so does a box that moves only because text changed.
+ * Finds elements that a script keeps moving or resizing. A result counts only in a page where
+ * `prefers-reduced-motion: reduce` was set before the board started, because a script can read the setting once.
+ * In a page where it was set later, a result means the board needs that second look. It reads every box each
+ * 100 ms for 300 ms, and for 600 ms when one changed. A single jump passes, and so does a box that moves only because text changed.
  */
 export const runScriptMotionCheck = (world: IsolatedWorld): Promise<RawClutterFinding[]> =>
   world.run(
