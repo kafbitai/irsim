@@ -329,15 +329,32 @@ describe('page-checks in Chromium', () => {
     expect(result?.errors).toEqual([])
     expect(result?.warnings).toEqual([])
     const found = (result?.notes ?? []).map((line) => {
-      const [, check, source, rule] = /^([\w-]+): (\w+):\d+ .*?\(([a-z-]+)\)/.exec(line) ?? [line]
-      return `${check} ${source} ${rule}`
+      const [, check, source, rule, wcag] = /^([\w-]+): (\w+):\d+ .*?\(([a-z-]+)\) \(WCAG ([^)]+)\)/.exec(line) ?? [line]
+      return `${check} ${source} ${rule} ${wcag}`
     })
     expect(found.sort()).toEqual([
-      'aria-valid AriaMistakes aria-required-children',
-      'aria-valid AriaMistakes aria-roles',
-      'aria-valid AriaPart aria-required-attr',
-      'control-name AriaPart aria-toggle-field-name',
+      'aria-valid AriaMistakes aria-required-children 1.3.1 A',
+      'aria-valid AriaMistakes aria-roles 4.1.2 A',
+      'aria-valid AriaPart aria-required-attr 4.1.2 A',
+      'control-name AriaPart aria-toggle-field-name 4.1.2 A',
     ])
+  }, 30_000)
+
+  it('cites no criterion for a target under a limit that is over the 24 px of WCAG', async () => {
+    const boards = await serveBoards(() =>
+      boardSource('<button type="button" style="width:30px;height:30px;padding:0">A</button>'),
+    )
+    try {
+      const [result] = await checkBoards(boards.base, [{ name: 'SmallTarget', width: 320, height: 160 }], {
+        ...defaultConfig(),
+        tapMin: 44,
+      })
+      const found = result?.warnings.filter((line) => line.startsWith('tap-size:')) ?? []
+      expect(found).toHaveLength(1)
+      expect(found[0]).not.toContain('WCAG')
+    } finally {
+      boards.close()
+    }
   }, 30_000)
 
   it('keeps correct ARIA silent: false states, rows of a list and an imported part', async () => {

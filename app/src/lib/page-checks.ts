@@ -59,6 +59,8 @@ export type PageCheckFinding = {
   rule?: string
   /** A rule in its first release: it is reported as a note at any level of its check. */
   trial?: boolean
+  /** The WCAG criteria of this problem, when they are fewer than those of its check. */
+  wcag?: string[]
   /** Set by `groupPageFindings`: every board and theme that has the same problem. */
   boards?: string[]
   themes?: Array<'light' | 'dark'>
@@ -88,6 +90,7 @@ type AxeResultNode = {
 
 type AxeRuleResult = {
   id: string
+  tags: string[]
   help?: string
   nodes: AxeResultNode[]
 }
@@ -150,6 +153,10 @@ const ARIA_FIXES: Record<string, string> = {
   'aria-valid-attr': 'use an ARIA attribute that exists',
   'aria-valid-attr-value': 'write a value the attribute accepts, such as true or false',
 }
+
+/** The criteria of a check that an axe rule has in its tags: `wcag412` is 4.1.2. */
+const criteriaOf = (check: PageCheckCode, tags: string[]): string[] =>
+  (CHECK_DEFAULTS[check]?.wcag ?? []).filter((one) => tags.includes(`wcag${one.split(' ')[0]?.replaceAll('.', '')}`))
 
 const isPhoneSize = (width: number): boolean => width <= 500
 
@@ -302,6 +309,7 @@ export const runPageChecks = async (
           kind?: 'control' | 'area'
           rule?: string
           trial?: boolean
+          tags?: string[]
         }> = []
         const unnamed = new Set<Element>()
         let incompleteContrast = 0
@@ -374,6 +382,7 @@ export const runPageChecks = async (
               out.push({
                 check: 'control-name',
                 ...(source ? { source } : {}),
+                tags: violation.tags,
                 message: `<${tag}> has no accessible name (${violation.id})`,
                 fix: ruleHint,
               })
@@ -396,7 +405,7 @@ export const runPageChecks = async (
           }
         }
 
-        for (const { id, nodes } of results.violations) {
+        for (const { id, tags, nodes } of results.violations) {
           const nameFix = trialNameFixes[id]
           const ariaFix = ariaFixes[id]
           const fix = nameFix ?? ariaFix
@@ -412,6 +421,7 @@ export const runPageChecks = async (
               ...(nameFix ? { check: 'control-name' as const, trial: true } : { check: 'aria-valid' as const }),
               ...(source ? { source } : {}),
               rule: id,
+              tags,
               message: nameFix
                 ? `${tag} has no accessible name (${id})`
                 : `${tag} ${(failed ?? 'has invalid ARIA').replace(/\s+/g, ' ').slice(0, 120)} (${id})`,
@@ -554,7 +564,11 @@ export const runPageChecks = async (
         ariaFixes: ARIA_FIXES,
       },
     )
-    findings.push(...axeOutput.out)
+    findings.push(
+      ...axeOutput.out.map(({ tags, ...finding }) =>
+        tags ? { ...finding, wcag: criteriaOf(finding.check, tags) } : finding,
+      ),
+    )
     notMeasuredContrast = axeOutput.incompleteContrast
   }
 
@@ -566,6 +580,7 @@ export const runPageChecks = async (
         source?: string
         message: string
         fix: string
+        wcag?: string[]
       }> = []
 
       const sourceOf = (el: Element | null): string | undefined => {
@@ -613,6 +628,7 @@ export const runPageChecks = async (
               ...(source ? { source } : {}),
               message: `target ${labelOf(el)} is ${Math.round(rect.width)}x${Math.round(rect.height)} px, needs at least ${tapMin}x${tapMin} px`,
               fix: `increase the target size to at least ${tapMin}x${tapMin} px`,
+              wcag: [],
             })
           }
         }
@@ -862,8 +878,8 @@ export const formatFindingLine = (finding: PageCheckFinding): string => {
   const theme = themes.length > 0 ? ` [${themes.join(', ')}]` : ''
   const seen =
     finding.boards && finding.boards.length > 1 ? ` (seen on ${finding.boards.length} boards)` : ''
-  const criteria = CHECK_DEFAULTS[finding.check]?.wcag
-  const wcag = criteria ? ` (WCAG ${criteria.join(', ')})` : ''
+  const criteria = finding.wcag ?? CHECK_DEFAULTS[finding.check]?.wcag ?? []
+  const wcag = criteria.length > 0 ? ` (WCAG ${criteria.join(', ')})` : ''
   return `${finding.check}: ${prefix}${finding.message}${theme}${seen}${wcag} (fix: ${finding.fix})`
 }
 
