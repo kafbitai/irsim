@@ -42,6 +42,10 @@ const STATUS: Record<DisplayStatus, string> = {
   resolved: 'Resolved',
 }
 
+/** A resolved thread is faded to 70%, where dim text falls below 4.5:1. */
+const FADED_TEXT =
+  '**:data-[slot=meta-text]:text-foreground **:data-[slot=status-text]:text-foreground'
+
 const ViewIcon = ({ preset }: { preset: string }) => {
   if (preset === 'phone' || preset === 'large-phone') return <Smartphone />
   if (preset === 'tablet') return <Tablet />
@@ -285,7 +289,7 @@ export function CommentCard({
             onLocate(comment)
           }}
           className={`flex min-h-11 w-full cursor-pointer flex-col gap-1 border-0 bg-transparent px-4 py-3 text-start hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
-            comment.status === 'resolved' ? 'opacity-70' : ''
+            comment.status === 'resolved' ? `opacity-70 ${FADED_TEXT}` : ''
           }`}
         >
           <span className="flex w-full items-center gap-2">
@@ -396,7 +400,7 @@ export function CommentCard({
                 : active
                   ? 'border-ring'
                   : 'border-border'
-            } ${comment.status === 'resolved' ? '[&>:not([data-unfaded])]:opacity-70' : ''}`
+            } ${comment.status === 'resolved' ? `[&>:not([data-unfaded])]:opacity-70 ${FADED_TEXT}` : ''}`
       }
     >
       {isThread ? (

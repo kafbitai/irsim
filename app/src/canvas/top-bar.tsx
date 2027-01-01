@@ -316,9 +316,7 @@ export const TopBar = memo(function TopBar({
                     <span dir="auto" className="min-w-0 truncate">
                       {titleOf ? titleOf(entry.name) : entry.name}
                     </span>
-                    <StatusText
-                      tone={entry.state === 'new' ? 'info' : 'warning'}
-                    >
+                    <StatusText tone={entry.state === 'new' ? 'info' : 'warning'}>
                       {entry.state === 'new' ? 'New' : 'Changed'}
                     </StatusText>
                   </span>
