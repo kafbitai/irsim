@@ -38,7 +38,7 @@ import { changesHref } from './changes/model'
 import { approvalHref, pairHref } from './changes/pairs'
 import { councilHref } from './council/model'
 import { canvasMenuGroups, menuGroups, type MenuItemId } from './context-menu-model'
-import { boardPick, buildNote, numberComments, placedRect } from './comments/model'
+import { boardPick, buildNote, elementLabel, numberComments, placedRect } from './comments/model'
 import { RecoveryNotice } from './comments/recovery-notice'
 import { ThreadPanel } from './comments/thread-panel'
 import type { Comment, CommentView, PickedElement } from './comments/types'
@@ -48,6 +48,7 @@ import { useComments } from './comments/use-comments'
 import { SessionRow } from './comments/session-row'
 import { useSession, retrySession } from './comments/use-session'
 import { useEvents } from './comments/use-events'
+import { type FoundAt, useReveal } from './comments/use-reveal'
 import { resolveBoardAgentState } from './agent-state'
 import { useActivity } from './use-activity'
 import { useEditing } from './use-editing'
@@ -71,12 +72,12 @@ import { editsOf, type Move } from './frame-edit'
 import { EmptyPage } from './empty-page'
 import { ClusterNames } from './cluster-names'
 import { clusterGroups, placeClusters } from './clusters'
-import { boardsInRect, buildPageLayout, MAX_NAME_ROOM, nameRooms, pageInView, type Rect } from './geometry'
+import { boardsInRect, buildPageLayout, MAX_NAME_ROOM, nameRooms, pageInView, type Rect, revealEdges } from './geometry'
 import { ArrangeDialog } from './arrange-dialog'
 import { answersRepeat, arrangeMessage, type LastArrange } from './arrange-result'
 import { AgentComposer } from './composer'
 import { composerScopeFor, promptNames } from './composer-model'
-import { Inspector, InspectorColumn, InspectorMulti } from './inspector'
+import { DRAWER_WIDTH, Inspector, InspectorColumn, InspectorMulti } from './inspector'
 import { Marquee } from './marquee'
 import { noticeFor, type Outcome } from './history'
 import { isVisible } from './mount-policy'
@@ -238,6 +239,7 @@ export function PageCanvas({
   )
   const [rightTab, setRightTab] = useState<RightDrawerTab>('inspector')
   const [activeComment, setActiveComment] = useState<string | null>(null)
+  const [foundComment, setFoundComment] = useState<FoundAt | null>(null)
   const [minimap, setMinimap] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth <= TABLET_MAX_WIDTH ? false : readMinimap(),
   )
@@ -551,6 +553,7 @@ export function PageCanvas({
       const board = latest.current.boards.find((candidate) => candidate.name === data.board)
       if (!board) return
       setDeviceScroll(board.name, board.hash, { top, length, screen })
+      if (!deviceBodyOf(board.device, board.width, board.height, board.turn)) return
       if (typeof contentWidth === 'number' && setDeviceContentWidth(board.name, board.hash, contentWidth)) {
         setContentWidthRev((rev) => rev + 1)
       }
@@ -1220,17 +1223,40 @@ export function PageCanvas({
     toggleSidebar,
   ])
   const byName = useMemo(() => new Map(boards.map((board) => [board.name, board])), [boards])
+  const revealComment = useReveal({
+    camera,
+    isLive: (name) =>
+      mounts.state.entries[name]?.report?.state === 'ready' && isVisible(mounts.state, name),
+    // A phone shows the canvas once its drawer closes, so only a tablet keeps clear of it.
+    edges: revealEdges(layoutMode === 'phone', layoutMode === 'tablet' ? DRAWER_WIDTH : 0),
+    onFound: setFoundComment,
+    onMissing: (comment) =>
+      setNotice(`${elementLabel(comment)} is not on the board now. This is where the comment was made.`, 'info'),
+  })
+  const lastLocated = useRef<string | null>(null)
   const locate = (comment: Comment) => {
     setActiveComment(comment.id)
+    lastLocated.current = comment.id
+    if (comment.prompt) return
     const board = byName.get(comment.board)
-    if (!board) return
-    if (playingOnCanvas && playingOnCanvas !== comment.board) select(comment.board)
+    if (!board) {
+      const tell = (message: string, tone: 'error' | 'info') => {
+        if (lastLocated.current === comment.id) setNotice(message, tone)
+      }
+      void findBoardPage(comment.board)
+        .then((id) => {
+          const title = pages.find((page) => page.id === id)?.title ?? id
+          tell(id ? `${comment.board} is now on the page "${title}".` : linkProblem(comment.board), 'info')
+        })
+        .catch((error: unknown) => tell(linkProblem(comment.board, error), 'error'))
+      return
+    }
+    if (only !== comment.board) select(comment.board)
     if (comment.view) {
       openFullPlay(comment.board, { view: comment.view, commentId: comment.id })
       return
     }
-    const rect = placedRect(board, comment)
-    cameraActions.focusRect({ ...rect, x: board.x + rect.x, y: board.y + rect.y })
+    revealComment(comment, board)
   }
   // Read through a ref so `commentOnBoard` stays stable while a drag changes `byName`, and the memoized frames do not re-render.
   const latestByName = useRef(byName)
@@ -1916,6 +1942,7 @@ export function PageCanvas({
             activeId={activeComment}
             onOpen={openThread}
             fullPageBoard={fullPageBoard}
+            found={foundComment}
           />
         </div>
         <Overlay

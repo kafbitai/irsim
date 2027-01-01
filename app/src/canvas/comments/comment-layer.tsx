@@ -1,5 +1,4 @@
 import { memo, useEffect, useRef } from 'react'
-import { deviceBodyOf } from '../../lib/device-frame'
 import { isWholeBoard } from '../../lib/place-text'
 import {
   type DeviceScrollState,
@@ -9,6 +8,7 @@ import {
 } from '../device-scroll'
 import type { PlacedBoard } from '../geometry'
 import { placedRect } from './model'
+import type { FoundAt } from './use-reveal'
 import type { Comment } from './types'
 
 /** Draft pins are muted, sent ones primary. A reply adds a saffron dot. */
@@ -24,6 +24,8 @@ function CommentPin({
   number,
   active,
   fullPage,
+  scrolls,
+  found,
   onOpen,
 }: {
   frame: PlacedBoard
@@ -31,15 +33,17 @@ function CommentPin({
   number: number
   active: boolean
   fullPage: boolean
+  scrolls: boolean
+  found: FoundAt | null
   onOpen: (id: string) => void
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   const whole = isWholeBoard(comment)
-  const rect = placedRect(frame, comment)
-  const hasDevice = deviceBodyOf(frame.device, frame.width, frame.height, frame.turn) !== null
+  const rect = found && !whole ? found.rect : placedRect(frame, comment)
+  const follows = scrolls && !whole
 
   useEffect(() => {
-    if (!hasDevice || whole) return
+    if (!follows) return
     const apply = (state: DeviceScrollState) => {
       const node = ref.current
       if (!node) return
@@ -50,9 +54,9 @@ function CommentPin({
     const current = getDeviceScroll(frame.name, frame.hash)
     if (current) apply(current)
     return subscribeDeviceScroll(frame.name, apply)
-  }, [hasDevice, whole, frame.name, frame.hash, frame.y, rect.y, fullPage])
+  }, [follows, frame.name, frame.hash, frame.y, rect.y, fullPage])
 
-  const initial = hasDevice && !whole ? getDeviceScroll(frame.name, frame.hash) : undefined
+  const initial = follows ? getDeviceScroll(frame.name, frame.hash) : undefined
   const initialVisible = initial ? isPinVisible(rect.y, initial.top, initial.screen, fullPage) : true
   const initialTop = frame.y + rect.y - (initial && !fullPage ? initial.top : 0)
 
@@ -89,7 +93,8 @@ function CommentPin({
 /**
  * Numbered pins at the top-end corner of each open comment's rect. They sit in the scaled world,
  * so they follow pan and zoom, and counter-scale by `--inv` to keep their screen size.
- * Pins on boards with a device follow the board's scroll via ref and hide when outside the screen.
+ * They follow the scroll of their board via ref and hide when outside its frame. With `scrolls` off the
+ * rects are placed already. `found` is where the element of one comment was found last.
  */
 export const CommentLayer = memo(function CommentLayer({
   boards,
@@ -99,6 +104,8 @@ export const CommentLayer = memo(function CommentLayer({
   onOpen,
   viewport = null,
   fullPageBoard = null,
+  scrolls = true,
+  found = null,
 }: {
   boards: PlacedBoard[]
   comments: Comment[]
@@ -107,6 +114,8 @@ export const CommentLayer = memo(function CommentLayer({
   onOpen: (id: string) => void
   viewport?: { width: number; height: number } | null
   fullPageBoard?: string | null
+  scrolls?: boolean
+  found?: FoundAt | null
 }) {
   return (
     <div className="pointer-events-none absolute start-0 top-0">
@@ -125,6 +134,8 @@ export const CommentLayer = memo(function CommentLayer({
             number={numbers.get(comment.id) ?? 0}
             active={activeId === comment.id}
             fullPage={fullPageBoard === frame.name}
+            scrolls={scrolls}
+            found={found?.id === comment.id && found.hash === frame.hash ? found : null}
             onOpen={onOpen}
           />
         )

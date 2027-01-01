@@ -17,6 +17,7 @@ import { BOARD_FRAME, postToFrame } from './board-frame'
 import { storageName } from './board-storage'
 import { CommentLayer } from './comments/comment-layer'
 import { FrameComposer } from './comments/frame-composer'
+import { revealMessage } from './comments/model'
 import { ThreadPanel } from './comments/thread-panel'
 import type { Comment, CommentView, PickedElement } from './comments/types'
 import type { useComments } from './comments/use-comments'
@@ -90,12 +91,9 @@ const scaled = (rect: Comment['rect'], k: number, scroll: { x: number; y: number
 })
 
 const scrollFrameTo = (win: Window | null | undefined, comment: Comment) => {
+  if (!isWholeBoard(comment)) return postToFrame(win, revealMessage(comment))
   const { view } = comment
-  postToFrame(win, {
-    type: 'scroll-to',
-    rect: isWholeBoard(comment) ? undefined : comment.rect,
-    scroll: view ? { x: view.scrollX, y: view.scrollY } : undefined,
-  })
+  if (view) postToFrame(win, { type: 'scroll-to', scroll: { x: view.scrollX, y: view.scrollY } })
 }
 
 const typing = (target: EventTarget) => {
@@ -737,6 +735,7 @@ export function PlayView({
                     activeId={activeId}
                     onOpen={openThread}
                     viewport={viewport}
+                    scrolls={false}
                   />
                   {compact && shownPick ? (
                     <div

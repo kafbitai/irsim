@@ -65,6 +65,61 @@ export function placedRect(frame: Size, comment: { line: number; rect: Rect }): 
   return isWholeBoard(comment) ? { x: 0, y: 0, width: frame.width, height: frame.height } : comment.rect
 }
 
+/** Where a picked element is in its frame now: its rect counts from the top of the scrolled content. */
+export const pickedRect = (frame: Size, pick: PickedElement): Rect => {
+  const rect = placedRect(frame, pick)
+  return pick.scroll ? { ...rect, x: rect.x - pick.scroll.x, y: rect.y - pick.scroll.y } : rect
+}
+
+/** Asks a frame to scroll to the element of a comment, see `public/runtime/support.js`. */
+export const revealMessage = ({ id, file, line, element, rect }: Comment) => ({
+  type: 'reveal',
+  id,
+  anchor: { file, line, tag: element.tag, text: element.text },
+  rect,
+})
+
+export type Revealed = {
+  id: string
+  found: boolean
+  rtl: boolean
+  rect: Rect
+  offset: { x: number; y: number }
+  screen: Size
+}
+
+/** Reads the answer of a frame to `revealMessage`, or null for any other message. */
+export function parseRevealed(data: unknown): Revealed | null {
+  if (typeof data !== 'object' || data === null) return null
+  const { type, details } = data as Record<string, unknown>
+  if (type !== 'revealed' || typeof details !== 'object' || !details) return null
+  const { id, found, rtl, rect, offset, screen } = details as Record<string, unknown>
+  if (typeof id !== 'string' || !isRect(rect) || !isScroll(offset)) return null
+  if (typeof screen !== 'object' || screen === null) return null
+  const { width, height } = screen as Record<string, unknown>
+  if (!isNumber(width) || !isNumber(height) || width <= 0 || height <= 0) return null
+  return { id, found: found === true, rtl: rtl === true, rect, offset, screen: { width, height } }
+}
+
+const within = (start: number, size: number, room: number): [start: number, size: number] => {
+  const from = Math.min(Math.max(start, 0), room)
+  const to = Math.min(Math.max(start + size, 0), room)
+  return [Math.min(from, Math.max(0, room - 1)), Math.max(1, to - from)]
+}
+
+/** The part of `rect` that a frame of `shown` size shows, in the coordinates of the page. A rect outside gives the nearest edge. */
+export const shownPart = (rect: Rect, frame: Rect, shown: Size = frame): Rect => {
+  const [x, width] = within(rect.x, rect.width, shown.width)
+  const [y, height] = within(rect.y, rect.height, shown.height)
+  return { x: frame.x + x, y: frame.y + y, width, height }
+}
+
+/** Where a comment will probably be once its frame, which is not loaded yet, has scrolled to it. */
+export const storedPart = (rect: Rect, frame: Rect): Rect => {
+  const below = rect.y + rect.height > frame.height
+  return shownPart(below ? { ...rect, y: Math.max(0, (frame.height - rect.height) / 2) } : rect, frame)
+}
+
 /** The screen rectangle (relative to the viewport) of `rect`, which is in the coordinates of the board placed at `frame`. */
 export function toScreen(frame: Rect, rect: Rect, view: View): Rect {
   return {

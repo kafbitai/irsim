@@ -46,12 +46,11 @@ const setup = (
   ring: string | null,
   origin = { left: 0, top: 0 },
   post: (type: string, details?: unknown) => void = vi.fn(),
+  scrolled = { x: 0, y: 0 },
 ) => {
   const handlers = new Map<string, Handler>()
   const made: FakeElement[] = []
   vi.stubGlobal('Element', FakeElement)
-  vi.stubGlobal('scrollX', 0)
-  vi.stubGlobal('scrollY', 0)
   const windowHandlers = new Map<string, Handler>()
   vi.stubGlobal('window', {
     addEventListener: (type: string, handler: Handler) => windowHandlers.set(type, handler),
@@ -67,7 +66,7 @@ const setup = (
     },
     documentElement: { append: vi.fn() },
   })
-  const picker = createPicker(post)
+  const picker = createPicker(post, () => scrolled)
   if (ring !== null) picker.setLook({ scale: 1, color: ring })
   picker.setOn(true)
   const hover = (target: FakeElement) => handlers.get('mousemove')?.({ target })
@@ -175,11 +174,8 @@ describe('comment mode hover outline', () => {
 
 describe('comment mode click', () => {
   it('reports the rect and the scroll of the frame with the pick', () => {
-    vi.stubGlobal('scrollX', 0)
     const post = vi.fn()
-    const { click } = setup('#123456', { left: 0, top: 0 }, post)
-    vi.stubGlobal('scrollX', 12.4)
-    vi.stubGlobal('scrollY', 1199.6)
+    const { click } = setup('#123456', { left: 0, top: 0 }, post, { x: 12.4, y: 1199.6 })
     click(new FakeElement(true))
     expect(post).toHaveBeenCalledWith(
       'pick',
