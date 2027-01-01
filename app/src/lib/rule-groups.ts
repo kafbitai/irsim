@@ -39,7 +39,7 @@ export const RULE_GROUP_META: readonly {
     id: 'rendered',
     label: 'Rendered page checks',
     shortLabel: 'Rendered',
-    note: 'Contrast, focus, accessible names, tap targets, spacing',
+    note: 'Contrast, focus, accessible names, valid ARIA, tap targets, spacing',
   },
   {
     id: 'phone',

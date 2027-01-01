@@ -752,6 +752,19 @@ describe('lintDesign design rules', () => {
     expect(found('exception-no-reason').map((p) => p.path)).toEqual(['exceptions[2]'])
   })
 
+  it('takes the WCAG criteria of a check from irsim and not from rules.json', () => {
+    writeFileSync(
+      join(dir, 'rules.json'),
+      JSON.stringify({
+        version: 1,
+        checks: { 'text-contrast': { level: 'error', wcag: '1.1.1' }, custom: { level: 'note', wcag: '1.1.1' } },
+      }),
+    )
+    const { checks } = resolveDesignRules(dir)
+    expect(checks['text-contrast']?.wcag).toEqual(['1.4.3 AA'])
+    expect(checks.custom?.wcag).toBeUndefined()
+  })
+
   it('resolves defaults, formats rules text, and groups problems by source', () => {
     const resolved = resolveDesignRules(dir)
     expect(resolved.exists).toBe(false)
@@ -759,7 +772,7 @@ describe('lintDesign design rules', () => {
     expect(resolved.checks['board-theme']?.level).toBe('warning')
     expect(resolved.checks['text-contrast']?.level).toBe('warning')
     expect(resolved.checks['tap-size']?.level).toBe('warning')
-    expect(resolved.summary).toBe('Rules: 37 checks on, 0 off, 0 exceptions.')
+    expect(resolved.summary).toBe('Rules: 38 checks on, 0 off, 0 exceptions.')
     expect(formatRulesText(resolved)).toContain('No design/rules.json found')
 
     const grouped = groupProblems([

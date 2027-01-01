@@ -16,7 +16,7 @@ import {
   MIN_TAP_LIMIT,
   RULE_GROUP_META,
 } from '../../lib/rule-groups'
-import { cn, Input, StatusText } from '../../ui'
+import { cn, Input, MetaText, StatusText } from '../../ui'
 import { Check, ChevronDown, Plus, SearchIcon } from '../../ui/icons'
 import { PlainSelect } from '../../ui/plain-select'
 import { BoardLinks } from './board-links'
@@ -383,6 +383,8 @@ function ExceptionsPanel({
   )
 }
 
+const wcagText = (criteria: string[]): string => `WCAG ${criteria.join(', ')}`
+
 function CheckRow({
   code,
   entry,
@@ -468,6 +470,7 @@ function CheckRow({
               : plural(exceptions.length, 'exception')}
             <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0', excOpen && 'rotate-180')} />
           </LinkButton>
+          {entry.wcag ? <MetaText>{wcagText(entry.wcag)}</MetaText> : null}
         </div>
         {boardsOpen && boards.length > 0 ? (
           <div id={boardsId}>
@@ -604,7 +607,7 @@ export function RulesTab({
         const items = checkEntries.filter(([code, entry]) => {
           if (groupOfCheck(code) !== group.id) return false
           if (levelFilter !== 'all' && entry.level !== levelFilter) return false
-          return matchesQuery([code, entry.title, entry.description])
+          return matchesQuery([code, entry.title, entry.description, entry.wcag && wcagText(entry.wcag)])
         })
         return { ...group, total: countsByGroup[group.id], items }
       }).filter((group) => group.items.length > 0),

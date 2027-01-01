@@ -11,7 +11,11 @@
         { "name": "EnglishMistakes", "title": "English mistakes", "x": 720, "y": 0, "width": 640, "height": 480 },
         { "name": "ArabicMistakes", "title": "Arabic mistakes", "x": 1440, "y": 0, "width": 640, "height": 480 },
         { "name": "ThemedMistake", "title": "Themed mistake", "x": 0, "y": 560, "width": 640, "height": 320 },
-        { "name": "CoveredTarget", "title": "Covered target", "x": 720, "y": 560, "width": 640, "height": 320 }
+        { "name": "CoveredTarget", "title": "Covered target", "x": 720, "y": 560, "width": 640, "height": 320 },
+        { "name": "AriaMistakes", "title": "ARIA mistakes", "x": 1440, "y": 560, "width": 640, "height": 480 },
+        { "name": "AriaPart", "title": "ARIA part with mistakes", "x": 0, "y": 1120, "width": 640, "height": 480 },
+        { "name": "AriaCorrect", "title": "Correct ARIA", "x": 720, "y": 1120, "width": 640, "height": 480 },
+        { "name": "AriaCorrectPart", "title": "Correct ARIA part", "x": 1440, "y": 1120, "width": 640, "height": 480 }
       ]
     }
   ]

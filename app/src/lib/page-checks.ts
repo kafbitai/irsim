@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core'
-import { resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type RuleException } from './design-rules.mjs'
+import { CHECK_DEFAULTS, resolveDesignRules, type CheckLevel, type ResolvedDesignRules, type RuleException } from './design-rules.mjs'
 import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
 import { runDataChecks } from './page-checks-data'
 import { runClutterChecks } from './page-checks-clutter'
@@ -10,6 +10,7 @@ export const PAGE_CHECK_CODES = [
   'text-contrast',
   'disabled-not-marked',
   'control-name',
+  'aria-valid',
   'tap-size',
   'focus-visible',
   'text-cut',
@@ -52,6 +53,12 @@ export type PageCheckFinding = {
   source?: string
   message: string
   fix: string
+  /** The axe rule, for a problem in the markup that is the same in every theme. */
+  rule?: string
+  /** A rule in its first release: it is reported as a note at any level of its check. */
+  trial?: boolean
+  /** The WCAG criteria of this problem, when they are fewer than those of its check. */
+  wcag?: string[]
   /** Set by `groupPageFindings`: every board and theme that has the same problem. */
   boards?: string[]
   themes?: Array<'light' | 'dark'>
@@ -68,15 +75,20 @@ export type PageCheckConfig = {
   exceptions: RuleException[]
 }
 
+type AxeCheckResult = { id?: string; message?: string; data?: Record<string, unknown> }
+
 type AxeResultNode = {
   target?: Array<string | string[]>
   html?: string
   failureSummary?: string
-  any?: Array<{ id?: string; message?: string; data?: Record<string, unknown> }>
+  any?: AxeCheckResult[]
+  all?: AxeCheckResult[]
+  none?: AxeCheckResult[]
 }
 
 type AxeRuleResult = {
   id: string
+  tags: string[]
   help?: string
   nodes: AxeResultNode[]
 }
@@ -108,6 +120,42 @@ export const loadPageCheckConfig = (designDir: string): PageCheckConfig =>
 
 const CONTROL_NAME_RULES = ['button-name', 'link-name', 'label', 'select-name', 'image-alt']
 
+/** The name rules added after the first five, with the fix of each. */
+const TRIAL_NAME_FIXES: Record<string, string> = {
+  'area-alt': 'add alt to the image map area',
+  'aria-command-name': 'add visible text or aria-label',
+  'aria-input-field-name': 'add aria-label or aria-labelledby',
+  'aria-meter-name': 'add aria-label or aria-labelledby',
+  'aria-progressbar-name': 'add aria-label or aria-labelledby',
+  'aria-tab-name': 'add visible text or aria-label',
+  'aria-toggle-field-name': 'add aria-label or aria-labelledby',
+  'aria-tooltip-name': 'add text to the tooltip',
+  'input-button-name': 'add a value or aria-label',
+  'input-image-alt': 'add an alt attribute that says what the button does',
+  'object-alt': 'add aria-label',
+  'role-img-alt': 'add aria-label, or aria-hidden="true" if decorative',
+  'summary-name': 'add text to the <summary>',
+  'svg-img-alt': 'add a <title> or aria-label, or aria-hidden="true" if decorative',
+}
+
+const ARIA_FIXES: Record<string, string> = {
+  'aria-allowed-attr': 'remove the attribute, or use a role that supports it',
+  'aria-conditional-attr': 'remove the attribute, or use the native state of the element',
+  'aria-deprecated-role': 'use a current role or a native element',
+  'aria-hidden-focus': 'remove aria-hidden, or take the control out of the tab order',
+  'aria-prohibited-attr': 'remove the attribute, or give the element a role that can have a name',
+  'aria-required-attr': 'add the missing state, or use the native element',
+  'aria-required-children': 'give the children the roles this role needs, or remove the role',
+  'aria-required-parent': 'put it inside the parent role it needs, or remove the role',
+  'aria-roles': 'use a role that exists, or a native element',
+  'aria-valid-attr': 'use an ARIA attribute that exists',
+  'aria-valid-attr-value': 'write a value the attribute accepts, such as true or false',
+}
+
+/** The criteria of a check that an axe rule has in its tags: `wcag412` is 4.1.2. */
+const criteriaOf = (check: PageCheckCode, tags: string[]): string[] =>
+  (CHECK_DEFAULTS[check]?.wcag ?? []).filter((one) => tags.includes(`wcag${one.split(' ')[0]?.replaceAll('.', '')}`))
+
 const isPhoneSize = (width: number): boolean => width <= 500
 
 const cleanText = (value: string, max = 48): string => {
@@ -115,9 +163,11 @@ const cleanText = (value: string, max = 48): string => {
   return compact.length > max ? `${compact.slice(0, max - 1)}…` : compact
 }
 
-const axeRulesOf = ({ levels, tapMin }: PageCheckConfig): string[] => [
+const axeRulesOf = ({ levels, tapMin }: PageCheckConfig, markup = true): string[] => [
   ...(levels['text-contrast'] !== 'off' || levels['disabled-not-marked'] !== 'off' ? ['color-contrast'] : []),
   ...(levels['control-name'] !== 'off' ? CONTROL_NAME_RULES : []),
+  ...(markup && levels['control-name'] !== 'off' ? Object.keys(TRIAL_NAME_FIXES) : []),
+  ...(markup && levels['aria-valid'] !== 'off' ? Object.keys(ARIA_FIXES) : []),
   ...(levels['tap-size'] !== 'off' && tapMin <= 24 ? ['target-size'] : []),
 ]
 
@@ -131,13 +181,14 @@ export const openCheckWorld = async (page: Page, config: PageCheckConfig): Promi
 /**
  * Runs the enabled rendered checks in a world from `openCheckWorld`.
  * Returns raw findings (with `board` and `theme` filled in) and the count of
- * contrast checks axe could not decide.
+ * contrast checks axe could not decide. `markup: false` skips the axe rules that
+ * read only roles, names and ARIA, which are the same in every theme.
  */
 export const runPageChecks = async (
   world: IsolatedWorld,
   board: string,
   config: PageCheckConfig,
-  opts: { theme?: 'light' | 'dark'; width?: number } = {},
+  opts: { theme?: 'light' | 'dark'; width?: number; markup?: boolean } = {},
 ): Promise<PageCheckOutput> => {
   const { levels, tapMin } = config
   const needControlName = levels['control-name'] !== 'off'
@@ -146,14 +197,14 @@ export const runPageChecks = async (
   const needTextCut = levels['text-cut'] !== 'off'
   const needFontCount = levels['font-count'] !== 'off'
 
-  const axeRules = axeRulesOf(config)
+  const axeRules = axeRulesOf(config, opts.markup)
 
   const findings: RawFinding[] = []
   let notMeasuredContrast = 0
 
   if (axeRules.length > 0) {
     const axeOutput = await world.run(
-      async ({ rules, checkContrast, checkDisabled, checkControlName, checkTap }) => {
+      async ({ rules, checkContrast, checkDisabled, checkControlName, checkTap, trialNameFixes, ariaFixes }) => {
         const axe = (window as unknown as {
           axe: {
             run: (
@@ -274,11 +325,15 @@ export const runPageChecks = async (
         }
 
         const out: Array<{
-          check: 'text-contrast' | 'disabled-not-marked' | 'control-name' | 'tap-size'
+          check: 'text-contrast' | 'disabled-not-marked' | 'control-name' | 'aria-valid' | 'tap-size'
           source?: string
           message: string
           fix: string
+          rule?: string
+          trial?: boolean
+          tags?: string[]
         }> = []
+        const unnamed = new Set<Element>()
         let incompleteContrast = 0
 
         const pushContrast = (
@@ -485,6 +540,7 @@ export const runPageChecks = async (
               const el = resolveNode(node.target)
               const source = sourceOf(el)
               const tag = el ? el.tagName.toLowerCase() : 'control'
+              if (el) unnamed.add(el)
               const ruleHint =
                 violation.id === 'image-alt'
                   ? 'add an alt attribute (or alt="" if decorative)'
@@ -494,6 +550,7 @@ export const runPageChecks = async (
               out.push({
                 check: 'control-name',
                 ...(source ? { source } : {}),
+                tags: violation.tags,
                 message: `<${tag}> has no accessible name (${violation.id})`,
                 fix: ruleHint,
               })
@@ -513,6 +570,31 @@ export const runPageChecks = async (
                 fix: 'increase the target size or add spacing around it',
               })
             }
+          }
+        }
+
+        for (const { id, tags, nodes } of results.violations) {
+          const nameFix = trialNameFixes[id]
+          const ariaFix = ariaFixes[id]
+          const fix = nameFix ?? ariaFix
+          if (!fix) continue
+          for (const node of nodes) {
+            const el = resolveNode(node.target)
+            if (nameFix && el && unnamed.has(el)) continue
+            const source = sourceOf(el)
+            const role = el?.getAttribute('role')
+            const tag = `<${el ? el.tagName.toLowerCase() : 'element'}${role ? ` role="${role}"` : ''}>`
+            const failed = [...(node.all ?? []), ...(node.none ?? []), ...(node.any ?? [])][0]?.message
+            out.push({
+              ...(nameFix ? { check: 'control-name' as const, trial: true } : { check: 'aria-valid' as const }),
+              ...(source ? { source } : {}),
+              rule: id,
+              tags,
+              message: nameFix
+                ? `${tag} has no accessible name (${id})`
+                : `${tag} ${(failed ?? 'has invalid ARIA').replace(/\s+/g, ' ').slice(0, 120)} (${id})`,
+              fix,
+            })
           }
         }
 
@@ -558,9 +640,15 @@ export const runPageChecks = async (
         checkDisabled: levels['disabled-not-marked'] !== 'off',
         checkControlName: needControlName,
         checkTap: needTapSize && tapMin <= 24,
+        trialNameFixes: TRIAL_NAME_FIXES,
+        ariaFixes: ARIA_FIXES,
       },
     )
-    findings.push(...axeOutput.out)
+    findings.push(
+      ...axeOutput.out.map(({ tags, ...finding }) =>
+        tags ? { ...finding, wcag: criteriaOf(finding.check, tags) } : finding,
+      ),
+    )
     notMeasuredContrast = axeOutput.incompleteContrast
   }
 
@@ -572,6 +660,7 @@ export const runPageChecks = async (
         source?: string
         message: string
         fix: string
+        wcag?: string[]
       }> = []
 
       const sourceOf = (el: Element | null): string | undefined => {
@@ -619,6 +708,7 @@ export const runPageChecks = async (
               ...(source ? { source } : {}),
               message: `target ${labelOf(el)} is ${Math.round(rect.width)}x${Math.round(rect.height)} px, needs at least ${tapMin}x${tapMin} px`,
               fix: `increase the target size to at least ${tapMin}x${tapMin} px`,
+              wcag: [],
             })
           }
         }
@@ -838,7 +928,7 @@ export const runPageChecks = async (
       ...f,
       level: 'warning',
       board,
-      ...(opts.theme ? { theme: opts.theme } : {}),
+      ...(opts.theme && !f.rule ? { theme: opts.theme } : {}),
     })),
     notMeasuredContrast,
   }
@@ -868,10 +958,12 @@ export const formatFindingLine = (finding: PageCheckFinding): string => {
   const theme = themes.length > 0 ? ` [${themes.join(', ')}]` : ''
   const seen =
     finding.boards && finding.boards.length > 1 ? ` (seen on ${finding.boards.length} boards)` : ''
-  return `${finding.check}: ${prefix}${finding.message}${theme}${seen} (fix: ${finding.fix})`
+  const criteria = finding.wcag ?? CHECK_DEFAULTS[finding.check]?.wcag ?? []
+  const wcag = criteria.length > 0 ? ` (WCAG ${criteria.join(', ')})` : ''
+  return `${finding.check}: ${prefix}${finding.message}${theme}${seen}${wcag} (fix: ${finding.fix})`
 }
 
-/** Applies check levels and exceptions. */
+/** Applies check levels and exceptions, and reports trial rules as notes. */
 export const resolvePageFindings = (
   findings: PageCheckFinding[],
   config: PageCheckConfig,
@@ -881,7 +973,7 @@ export const resolvePageFindings = (
     const configured = config.levels[finding.check] ?? 'warning'
     if (configured === 'off') continue
     if (config.exceptions.some((ex) => exceptionMatches(ex, finding))) continue
-    resolved.push({ ...finding, level: configured })
+    resolved.push({ ...finding, level: finding.trial ? 'note' : configured })
   }
   return resolved
 }
@@ -889,13 +981,13 @@ export const resolvePageFindings = (
 /**
  * Lists a problem once, on the first board that has it, with every board and theme it is on. The same check on
  * the same source line, or with the same text when there is no line, is the same problem. A contrast problem is
- * one for each theme, because each theme has its own colors to fix.
+ * one for each theme, because each theme has its own colors to fix. Two axe rules on one line are two problems.
  */
 export const groupPageFindings = (findings: PageCheckFinding[]): PageCheckFinding[] => {
   const byKey = new Map<string, PageCheckFinding & { boards: string[]; themes: Array<'light' | 'dark'> }>()
   for (const finding of findings) {
     const theme = finding.check === 'text-contrast' ? finding.theme : undefined
-    const key = [finding.check, finding.level, finding.source ?? finding.message, theme ?? ''].join('\0')
+    const key = [finding.check, finding.level, finding.source ?? finding.message, theme ?? '', finding.rule ?? ''].join('\0')
     const entry = byKey.get(key) ?? { ...finding, boards: [], themes: [] }
     byKey.set(key, entry)
     if (!entry.boards.includes(finding.board)) entry.boards.push(finding.board)

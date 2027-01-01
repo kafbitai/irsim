@@ -7,6 +7,8 @@ export type CheckDefaultsEntry = {
   ruleId?: string
   title: string
   description: string
+  /** The WCAG 2.2 criteria the check covers, such as `1.4.3 AA`. */
+  wcag?: string[]
 }
 export type ResolvedCheck = CheckDefaultsEntry & {
   source: 'file' | 'rule' | 'default'

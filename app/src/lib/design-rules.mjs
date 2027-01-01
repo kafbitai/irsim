@@ -28,26 +28,38 @@ export const CHECK_DEFAULTS = {
   'text-contrast': {
     level: 'warning',
     title: 'Text contrast',
+    wcag: ['1.4.3 AA'],
     description: 'Keep text contrast at least 4.5:1, or 3:1 for large text, in light and dark.',
   },
   'disabled-not-marked': {
     level: 'warning',
     title: 'Disabled controls marked',
+    wcag: ['1.4.3 AA'],
     description: 'Mark dimmed controls with disabled or aria-disabled so they are not flagged as low contrast.',
   },
   'control-name': {
     level: 'warning',
     title: 'Controls have names',
-    description: 'Give every button, link, input, select, and image an accessible name or alt text.',
+    wcag: ['1.1.1 A', '4.1.2 A'],
+    description: 'Give every control, field, link and meaningful image an accessible name or alt text.',
+  },
+  'aria-valid': {
+    level: 'note',
+    title: 'Valid ARIA',
+    wcag: ['1.3.1 A', '4.1.2 A'],
+    description:
+      'Use ARIA roles that exist, with the states and child roles they need, and do not hide a control that takes focus.',
   },
   'tap-size': {
     level: 'warning',
     title: 'Tap target size',
+    wcag: ['2.5.8 AA'],
     description: 'Keep interactive targets at least 24 px with enough spacing (or set min: 44 for phone boards).',
   },
   'focus-visible': {
     level: 'warning',
     title: 'Visible focus indicator',
+    wcag: ['2.4.7 AA'],
     description: 'Show a visible outline, shadow, border, or background change when a control has keyboard focus.',
   },
   'text-cut': {
@@ -113,6 +125,7 @@ export const CHECK_DEFAULTS = {
   'motion-reduced': {
     level: 'warning',
     title: 'Respect reduced motion',
+    wcag: ['2.3.3 AAA'],
     description: 'Keep only opacity fades (or stop motion) when prefers-reduced-motion is reduce.',
   },
   'device-height': {
@@ -168,6 +181,7 @@ export const CHECK_DEFAULTS = {
   'sideways-scroll': {
     level: 'warning',
     title: 'No sideways page scroll on phones',
+    wcag: ['1.4.10 AA'],
     description: 'Keep phone boards (430 px or less) from scrolling sideways; use a marked horizontal scroller for wide strips.',
   },
   'wrapped-label': {
@@ -723,6 +737,13 @@ const parseCheckEntry = (entry, fallbackLevel) => {
   return { level: fallbackLevel }
 }
 
+const metaFields = (meta) => ({
+  title: meta.title,
+  description: meta.description,
+  ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+  ...(meta.wcag ? { wcag: meta.wcag } : {}),
+})
+
 /** Resolves rules, checks (with defaults filled in), exceptions, and summary line for `designDir`. */
 export const resolveDesignRules = (designDir) => {
   const file = parseRulesFile(designDir)
@@ -742,12 +763,10 @@ export const resolveDesignRules = (designDir) => {
       level: 'warning',
     }
     if (Object.hasOwn(file.checks, code)) {
-      const parsed = parseCheckEntry(file.checks[code], meta.level)
+      const { wcag: _wcag, ...parsed } = parseCheckEntry(file.checks[code], meta.level)
       checks[code] = {
         ...parsed,
-        title: meta.title,
-        description: meta.description,
-        ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+        ...metaFields(meta),
         source: 'file',
       }
       continue
@@ -758,18 +777,14 @@ export const resolveDesignRules = (designDir) => {
         rule && rule.enabled ? (severityToLevel(rule.severity) ?? meta.level) : 'off'
       checks[code] = {
         level,
-        title: meta.title,
-        description: meta.description,
-        ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+        ...metaFields(meta),
         source: 'rule',
       }
       continue
     }
     checks[code] = {
       level: meta.level,
-      title: meta.title,
-      description: meta.description,
-      ...(meta.ruleId ? { ruleId: meta.ruleId } : {}),
+      ...metaFields(meta),
       source: 'default',
     }
   }
@@ -802,11 +817,12 @@ export const formatRulesText = (resolved) => {
   lines.push('Checks:')
   for (const [code, entry] of Object.entries(resolved.checks)) {
     const extra = Object.entries(entry)
-      .filter(([key]) => !['level', 'title', 'description', 'ruleId', 'source'].includes(key))
+      .filter(([key]) => !['level', 'title', 'description', 'ruleId', 'source', 'wcag'].includes(key))
       .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
       .join(', ')
     const tail = extra ? ` (${extra})` : ''
-    lines.push(`  ${code} [${entry.level}]${tail}: ${entry.title}`)
+    const wcag = entry.wcag ? ` (WCAG ${entry.wcag.join(', ')})` : ''
+    lines.push(`  ${code} [${entry.level}]${tail}: ${entry.title}${wcag}`)
   }
   const enabledRules = resolved.rules.filter((rule) => rule?.enabled)
   const disabledRules = resolved.rules.filter((rule) => rule && !rule.enabled)

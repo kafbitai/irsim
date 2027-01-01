@@ -49,6 +49,9 @@ const serveBoards = async (
       return
     }
     requests.push(`${url.pathname}${url.search}`)
+    const imported = Object.fromEntries(
+      [...source.matchAll(/<import name="(\w+)"/g)].map(([, part = '']) => [part, sourceOf(part) ?? '']),
+    )
     const theme = url.searchParams.get('theme')
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -59,7 +62,7 @@ const serveBoards = async (
         name,
         source,
         {
-          boards: { [name]: source },
+          boards: { [name]: source, ...imported },
           missing: [],
           shared: { css: '', modules: [] },
           source: name,
@@ -213,8 +216,17 @@ describe('a problem shared by many boards', () => {
         finding({ board: 'C', theme: 'light' }),
       ]),
     ).toEqual([
-      'control-name: Chip:12 <button> has no accessible name [light, dark] (seen on 3 boards) (fix: add a name)',
+      'control-name: Chip:12 <button> has no accessible name [light, dark] (seen on 3 boards) (WCAG 1.1.1 A, 4.1.2 A) (fix: add a name)',
     ])
+  })
+
+  it('keeps two axe rules on one source line as two problems', () => {
+    expect(
+      lines([
+        finding({ check: 'aria-valid', rule: 'aria-roles' }),
+        finding({ check: 'aria-valid', rule: 'aria-required-attr' }),
+      ]),
+    ).toHaveLength(2)
   })
 
   it('is one line without a source line too, and another problem stays its own line', () => {
@@ -295,6 +307,53 @@ describe('page-checks in Chromium', () => {
     expect(result?.ok).toBe(false)
     expect(result?.warnings.some((w) => w.startsWith('text-contrast:') && w.includes('[dark]'))).toBe(true)
     expect(result?.warnings.some((w) => w.startsWith('text-contrast:') && w.includes('[light]'))).toBe(false)
+  }, 30_000)
+
+  it('notes ARIA and name problems once, on the line of the board that has them, and never as warnings', async () => {
+    const config = defaultConfig()
+    const [result] = await checkBoards(
+      base,
+      [{ name: 'AriaMistakes', width: 640, height: 480, themes: ['light', 'dark'] }],
+      { ...config, levels: { ...config.levels, 'control-name': 'error' } },
+    )
+    expect(result?.errors).toEqual([])
+    expect(result?.warnings).toEqual([])
+    const found = (result?.notes ?? []).map((line) => {
+      const [, check, source, rule, wcag] = /^([\w-]+): (\w+):\d+ .*?\(([a-z-]+)\) \(WCAG ([^)]+)\)/.exec(line) ?? [line]
+      return `${check} ${source} ${rule} ${wcag}`
+    })
+    expect(found.sort()).toEqual([
+      'aria-valid AriaMistakes aria-required-children 1.3.1 A',
+      'aria-valid AriaMistakes aria-roles 4.1.2 A',
+      'aria-valid AriaPart aria-required-attr 4.1.2 A',
+      'control-name AriaPart aria-toggle-field-name 4.1.2 A',
+    ])
+  }, 30_000)
+
+  it('cites no criterion for a target under a limit that is over the 24 px of WCAG', async () => {
+    const boards = await serveBoards(() =>
+      boardSource('<button type="button" style="width:30px;height:30px;padding:0">A</button>'),
+    )
+    try {
+      const [result] = await checkBoards(boards.base, [{ name: 'SmallTarget', width: 320, height: 160 }], {
+        ...defaultConfig(),
+        tapMin: 44,
+      })
+      const found = result?.warnings.filter((line) => line.startsWith('tap-size:')) ?? []
+      expect(found).toHaveLength(1)
+      expect(found[0]).not.toContain('WCAG')
+    } finally {
+      boards.close()
+    }
+  }, 30_000)
+
+  it('keeps correct ARIA silent: false states, rows of a list and an imported part', async () => {
+    const [result] = await checkBoards(
+      base,
+      [{ name: 'AriaCorrect', width: 640, height: 480, themes: ['light', 'dark'] }],
+      defaultConfig(),
+    )
+    expect([...(result?.errors ?? []), ...(result?.warnings ?? []), ...(result?.notes ?? [])]).toEqual([])
   }, 30_000)
 
   it('skips tap targets covered by another layer in CoveredTarget', async () => {

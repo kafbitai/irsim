@@ -348,6 +348,7 @@ const measurePage = async (
       const found = await runPageChecks(world, target.name, config, {
         ...(theme ? { theme } : {}),
         width: target.width,
+        markup: theme === first,
       })
       findings.push(...found.findings)
       notMeasured += found.notMeasuredContrast
