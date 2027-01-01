@@ -53,8 +53,6 @@ export type PageCheckFinding = {
   source?: string
   message: string
   fix: string
-  /** Distinguishes an unmarked dimmed control from a deliberately dimmed area. */
-  kind?: 'control' | 'area'
   /** The axe rule, for a problem in the markup that is the same in every theme. */
   rule?: string
   /** A rule in its first release: it is reported as a note at any level of its check. */
@@ -215,6 +213,31 @@ export const runPageChecks = async (
             ) => Promise<AxeRunResults>
           }
         }).axe
+
+        // Text in an endless opacity animation is measured where the loop is faintest, so the result does not depend on the moment.
+        // It is held with a playback rate of 0: after pause() and play(), a CSS animation ignores animation-play-state.
+        const held: Array<{ animation: Animation; time: CSSNumberish | null; rate: number }> = []
+        for (const animation of document.getAnimations()) {
+          const effect = animation.effect
+          if (animation.playState !== 'running' || !(effect instanceof KeyframeEffect) || effect.pseudoElement) continue
+          const target = effect.target
+          const { duration, iterations, delay = 0 } = effect.getTiming()
+          if (!target?.textContent?.trim() || iterations !== Infinity || typeof duration !== 'number' || duration <= 0) continue
+          const offsets = effect.getKeyframes().filter((frame) => 'opacity' in frame).map((frame) => frame.computedOffset)
+          if (offsets.length === 0) continue
+          held.push({ animation, time: animation.currentTime, rate: animation.playbackRate })
+          animation.playbackRate = 0
+          let faintest = { opacity: Number.POSITIVE_INFINITY, time: animation.currentTime }
+          for (const offset of offsets) {
+            for (const turn of [2 + offset, 3 + offset, 3 - offset, 4 - offset]) {
+              const time = delay + duration * turn
+              animation.currentTime = time
+              const opacity = Number.parseFloat(getComputedStyle(target).opacity)
+              if (opacity > 0.05 && opacity < faintest.opacity) faintest = { opacity, time }
+            }
+          }
+          animation.currentTime = faintest.time
+        }
         const results = await axe.run(document, {
           runOnly: { type: 'rule', values: rules },
           resultTypes: ['violations', 'incomplete', 'passes'],
@@ -273,12 +296,12 @@ export const runPageChecks = async (
 
         const controlAncestor = (el: Element): Element | null => el.closest(CONTROL_SEL)
 
+        const DISABLED_SEL = '[disabled], [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]), [inert]'
+        // The label of a disabled control is part of that control.
         const isMarkedDisabled = (el: Element): boolean => {
-          const ctrl = controlAncestor(el) ?? el
-          if (ctrl.hasAttribute('disabled')) return true
-          if (ctrl.getAttribute('aria-disabled') === 'true') return true
-          if (ctrl.hasAttribute('data-disabled')) return true
-          return false
+          if (el.closest(DISABLED_SEL)) return true
+          const label = el.closest('label')
+          return Boolean(label && (label.control?.matches(DISABLED_SEL) || label.querySelector(DISABLED_SEL)))
         }
 
         const labelOf = (el: Element | null): string => {
@@ -306,7 +329,6 @@ export const runPageChecks = async (
           source?: string
           message: string
           fix: string
-          kind?: 'control' | 'area'
           rule?: string
           trial?: boolean
           tags?: string[]
@@ -314,30 +336,21 @@ export const runPageChecks = async (
         const unnamed = new Set<Element>()
         let incompleteContrast = 0
 
-        for (const inc of results.incomplete) {
-          if (inc.id === 'color-contrast') incompleteContrast += inc.nodes.length
-        }
-
         const pushContrast = (
           el: Element | null,
           ratioText: string,
         ) => {
           const source = sourceOf(el)
           const name = labelOf(el)
-          if (el && hasOpacityUnderOne(el)) {
-            if (isMarkedDisabled(el)) return
+          const faded = el !== null && hasOpacityUnderOne(el)
+          if (faded && isMarkedDisabled(el)) return
+          if (faded && controlAncestor(el)) {
             if (!checkDisabled) return
-            const isCtrl = controlAncestor(el) !== null
             out.push({
               check: 'disabled-not-marked',
               ...(source ? { source } : {}),
-              kind: isCtrl ? 'control' : 'area',
-              message: isCtrl
-                ? `control ${name} is dimmed with opacity (${ratioText}) and not marked disabled`
-                : `dimmed area ${name} has low contrast (${ratioText})`,
-              fix: isCtrl
-                ? 'add disabled or aria-disabled="true" if it is disabled, or raise its contrast'
-                : 'keep dimmed areas intentional or raise text contrast',
+              message: `control ${name} is dimmed with opacity (${ratioText}) and not marked disabled`,
+              fix: 'add disabled or aria-disabled="true" if it is disabled, or raise its contrast',
             })
             return
           }
@@ -345,15 +358,170 @@ export const runPageChecks = async (
           out.push({
             check: 'text-contrast',
             ...(source ? { source } : {}),
-            message: `text ${name} is ${ratioText}`,
-            fix: 'raise text or background contrast to meet WCAG AA',
+            message: `${faded ? 'faded text' : 'text'} ${name} is ${ratioText}`,
+            fix: faded
+              ? 'dim the text with a color that meets WCAG AA instead of opacity, or raise the opacity'
+              : 'raise text or background contrast to meet WCAG AA',
           })
+        }
+
+        const parseRgba = (raw: string): [number, number, number, number] | null => {
+          const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/i.exec(raw)
+          if (!m) return null
+          return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])]
+        }
+        const blend = (
+          fg: [number, number, number, number],
+          bg: [number, number, number],
+        ): [number, number, number] => [
+          fg[0] * fg[3] + bg[0] * (1 - fg[3]),
+          fg[1] * fg[3] + bg[1] * (1 - fg[3]),
+          fg[2] * fg[3] + bg[2] * (1 - fg[3]),
+        ]
+        const luminance = ([r, g, b]: [number, number, number]): number => {
+          const chan = (c: number) => {
+            const s = c / 255
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+          }
+          return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b)
+        }
+        const toHex = ([r, g, b]: [number, number, number]) =>
+          `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
+        const over = (
+          src: [number, number, number, number],
+          dst: [number, number, number, number],
+        ): [number, number, number, number] => {
+          const outA = src[3] + dst[3] * (1 - src[3])
+          if (outA <= 0) return [0, 0, 0, 0]
+          return [
+            (src[0] * src[3] + dst[0] * dst[3] * (1 - src[3])) / outA,
+            (src[1] * src[3] + dst[1] * dst[3] * (1 - src[3])) / outA,
+            (src[2] * src[3] + dst[2] * dst[3] * (1 - src[3])) / outA,
+            outA,
+          ]
+        }
+        const computePair = (
+          el: Element,
+          fgRgba: [number, number, number, number],
+          textPaint?: Element,
+        ): { bg: [number, number, number]; fg: [number, number, number] } | 'image' | 'unknown' => {
+          const chain: Element[] = []
+          for (let cur: Element | null = el; cur; cur = cur.parentElement) {
+            chain.push(cur)
+            const cs = getComputedStyle(cur)
+            const paints = cur !== textPaint
+            if (paints && cs.backgroundImage && cs.backgroundImage !== 'none') return 'image'
+            const opVal = Number.parseFloat(cs.opacity)
+            const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
+            const rawBg = paints ? cs.backgroundColor : 'transparent'
+            const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
+            if (rawBg && rawBg !== 'transparent' && !bg) return 'unknown'
+            if (bg && bg[3] >= 0.99 && op >= 0.99) break
+          }
+          chain.reverse()
+          const layers: Array<{ bg: [number, number, number, number] | null; op: number }> = []
+          for (const cur of chain) {
+            const cs = getComputedStyle(cur)
+            const rawBg = cur === textPaint ? 'transparent' : cs.backgroundColor
+            const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
+            const opVal = Number.parseFloat(cs.opacity)
+            const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
+            layers.push({ bg: bg && bg[3] > 0 ? bg : null, op })
+          }
+          const composite = (withText: boolean): [number, number, number] => {
+            const renderGroup = (
+              i: number,
+              bg: [number, number, number, number] | null,
+            ): [number, number, number, number] => {
+              const base: [number, number, number, number] = bg ?? [0, 0, 0, 0]
+              if (i + 1 >= layers.length) return withText ? over(fgRgba, base) : base
+              const next = layers[i + 1]!
+              const child = renderGroup(i + 1, next.bg)
+              return over([child[0], child[1], child[2], child[3] * next.op], base)
+            }
+            const render = (i: number, backdrop: [number, number, number]): [number, number, number] => {
+              if (i >= layers.length) return withText ? blend(fgRgba, backdrop) : backdrop
+              const layer = layers[i]!
+              if (layer.op >= 0.99) {
+                return render(i + 1, layer.bg ? blend(layer.bg, backdrop) : backdrop)
+              }
+              const inner = renderGroup(i, layer.bg)
+              return blend([inner[0], inner[1], inner[2], inner[3] * layer.op], backdrop)
+            }
+            return render(0, [255, 255, 255])
+          }
+          return { bg: composite(false), fg: composite(true) }
+        }
+        const ratioOf = (a: [number, number, number], b: [number, number, number]): number => {
+          const [l1, l2] = [luminance(a), luminance(b)]
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+        }
+        const neededFor = (s: CSSStyleDeclaration): number => {
+          const fontSize = Number.parseFloat(s.fontSize) || 14
+          const weight = Number.parseInt(s.fontWeight, 10) || 400
+          return fontSize >= 24 || (fontSize >= 18.66 && weight >= 700) ? 3 : 4.5
+        }
+        const isShown = (el: Element): boolean => {
+          const rect = el.getBoundingClientRect()
+          return rect.width > 1 && rect.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+        }
+
+        // axe-core cannot measure text painted by a gradient (`background-clip: text`), so its color stops are measured here.
+        const gradientText = new Set<Element>()
+        if (checkContrast || checkDisabled) {
+          const pen = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+          const rgbaOf = (color: string): [number, number, number, number] => {
+            if (!pen) return [0, 0, 0, 0]
+            pen.clearRect(0, 0, 1, 1)
+            pen.fillStyle = color
+            pen.fillRect(0, 0, 1, 1)
+            const [r = 0, g = 0, b = 0, a = 0] = pen.getImageData(0, 0, 1, 1).data
+            return [r, g, b, a / 255]
+          }
+          const clipOf = (s: CSSStyleDeclaration) => s.backgroundClip.split(',').map((clip) => clip.trim())
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); pen && node; node = walker.nextNode()) {
+            const el = node.parentElement
+            if (!node.textContent?.trim() || !el || gradientText.has(el)) continue
+            let painter: Element | null = el
+            while (painter && !clipOf(getComputedStyle(painter)).includes('text')) painter = painter.parentElement
+            if (!painter || !isShown(el) || el.closest('[aria-hidden="true"]')) continue
+            const s = getComputedStyle(el)
+            const fill = rgbaOf(s.webkitTextFillColor)
+            const paint = getComputedStyle(painter)
+            const gradients = paint.backgroundImage.match(/-gradient\(/g)?.length ?? 0
+            const layered = gradients !== 1 || paint.backgroundImage.includes('url(') || clipOf(paint).some((clip) => clip !== 'text')
+            if (fill[3] >= 0.99 || layered) continue
+            const stops = paint.backgroundImage.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)/g) ?? []
+            const base = rgbaOf(paint.backgroundColor)
+            let faintest: { ratio: number; bg: [number, number, number] } | undefined
+            for (const stop of stops) {
+              const pair = computePair(el, over(fill, over(rgbaOf(stop), base)), painter)
+              if (typeof pair === 'string') break
+              const ratio = ratioOf(pair.fg, pair.bg)
+              if (!faintest || ratio < faintest.ratio) faintest = { ratio, bg: pair.bg }
+            }
+            if (!faintest) continue
+            gradientText.add(el)
+            const needed = neededFor(s)
+            if (faintest.ratio < needed)
+              pushContrast(el, `${faintest.ratio.toFixed(2)}:1 at its faintest color stop on ${toHex(faintest.bg)}, needs ${needed}:1`)
+          }
+        }
+
+        for (const inc of results.incomplete) {
+          if (inc.id !== 'color-contrast') continue
+          incompleteContrast += inc.nodes.filter((node) => {
+            const el = resolveNode(node.target)
+            return !el || !gradientText.has(el)
+          }).length
         }
 
         for (const violation of results.violations) {
           if (violation.id === 'color-contrast') {
             for (const node of violation.nodes) {
               const el = resolveNode(node.target)
+              if (el && gradientText.has(el)) continue
               const data = node.any?.[0]?.data ?? {}
               const ratio = typeof data.contrastRatio === 'number' ? data.contrastRatio.toFixed(2) : null
               const expected =
@@ -432,103 +600,16 @@ export const runPageChecks = async (
 
         // axe-core skips some Arabic text nodes in color-contrast; check them directly.
         if (checkContrast || checkDisabled) {
-          const parseRgba = (raw: string): [number, number, number, number] | null => {
-            const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/i.exec(raw)
-            if (!m) return null
-            return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])]
-          }
-          const blend = (
-            fg: [number, number, number, number],
-            bg: [number, number, number],
-          ): [number, number, number] => [
-            fg[0] * fg[3] + bg[0] * (1 - fg[3]),
-            fg[1] * fg[3] + bg[1] * (1 - fg[3]),
-            fg[2] * fg[3] + bg[2] * (1 - fg[3]),
-          ]
-          const luminance = ([r, g, b]: [number, number, number]): number => {
-            const chan = (c: number) => {
-              const s = c / 255
-              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-            }
-            return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b)
-          }
-          const toHex = ([r, g, b]: [number, number, number]) =>
-            `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
-          const over = (
-            src: [number, number, number, number],
-            dst: [number, number, number, number],
-          ): [number, number, number, number] => {
-            const outA = src[3] + dst[3] * (1 - src[3])
-            if (outA <= 0) return [0, 0, 0, 0]
-            return [
-              (src[0] * src[3] + dst[0] * dst[3] * (1 - src[3])) / outA,
-              (src[1] * src[3] + dst[1] * dst[3] * (1 - src[3])) / outA,
-              (src[2] * src[3] + dst[2] * dst[3] * (1 - src[3])) / outA,
-              outA,
-            ]
-          }
-          const computePair = (
-            el: Element,
-            fgRgba: [number, number, number, number],
-          ): { bg: [number, number, number]; fg: [number, number, number] } | 'image' | 'unknown' => {
-            const chain: Element[] = []
-            for (let cur: Element | null = el; cur; cur = cur.parentElement) {
-              chain.push(cur)
-              const cs = getComputedStyle(cur)
-              if (cs.backgroundImage && cs.backgroundImage !== 'none') return 'image'
-              const opVal = Number.parseFloat(cs.opacity)
-              const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
-              const rawBg = cs.backgroundColor
-              const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
-              if (rawBg && rawBg !== 'transparent' && !bg) return 'unknown'
-              if (bg && bg[3] >= 0.99 && op >= 0.99) break
-            }
-            chain.reverse()
-            const layers: Array<{ bg: [number, number, number, number] | null; op: number }> = []
-            for (const cur of chain) {
-              const cs = getComputedStyle(cur)
-              const rawBg = cs.backgroundColor
-              const bg = rawBg && rawBg !== 'transparent' ? parseRgba(rawBg) : null
-              const opVal = Number.parseFloat(cs.opacity)
-              const op = Number.isFinite(opVal) ? Math.max(0, Math.min(1, opVal)) : 1
-              layers.push({ bg: bg && bg[3] > 0 ? bg : null, op })
-            }
-            const composite = (withText: boolean): [number, number, number] => {
-              const renderGroup = (
-                i: number,
-                bg: [number, number, number, number] | null,
-              ): [number, number, number, number] => {
-                const base: [number, number, number, number] = bg ?? [0, 0, 0, 0]
-                if (i + 1 >= layers.length) return withText ? over(fgRgba, base) : base
-                const next = layers[i + 1]!
-                const child = renderGroup(i + 1, next.bg)
-                return over([child[0], child[1], child[2], child[3] * next.op], base)
-              }
-              const render = (i: number, backdrop: [number, number, number]): [number, number, number] => {
-                if (i >= layers.length) return withText ? blend(fgRgba, backdrop) : backdrop
-                const layer = layers[i]!
-                if (layer.op >= 0.99) {
-                  return render(i + 1, layer.bg ? blend(layer.bg, backdrop) : backdrop)
-                }
-                const inner = renderGroup(i, layer.bg)
-                return blend([inner[0], inner[1], inner[2], inner[3] * layer.op], backdrop)
-              }
-              return render(0, [255, 255, 255])
-            }
-            return { bg: composite(false), fg: composite(true) }
-          }
           const seenAr = new Set<Element>()
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             const text = node.textContent?.trim() ?? ''
             if (text.length < 2 || !/[\u0600-\u06FF]/.test(text)) continue
             const el = node.parentElement
-            if (!el || seenAr.has(el) || checkedByAxe.has(el)) continue
+            if (!el || seenAr.has(el) || checkedByAxe.has(el) || gradientText.has(el)) continue
             seenAr.add(el)
-            const rect = el.getBoundingClientRect()
-            if (rect.width <= 0 || rect.height <= 0) continue
+            if (!isShown(el)) continue
             const s = getComputedStyle(el)
-            if (s.display === 'none' || s.visibility === 'hidden') continue
             const rawFg = parseRgba(s.color)
             if (!rawFg) {
               incompleteContrast += 1
@@ -539,19 +620,18 @@ export const runPageChecks = async (
               incompleteContrast += 1
               continue
             }
-            const l1 = luminance(pair.fg)
-            const l2 = luminance(pair.bg)
-            const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-            const fontSize = Number.parseFloat(s.fontSize) || 14
-            const weight = Number.parseInt(s.fontWeight, 10) || 400
-            const large = fontSize >= 24 || (fontSize >= 18.66 && weight >= 700)
-            const needed = large ? 3 : 4.5
+            const ratio = ratioOf(pair.fg, pair.bg)
+            const needed = neededFor(s)
             if (ratio < needed) {
               pushContrast(el, `${ratio.toFixed(2)}:1 on ${toHex(pair.bg)}, needs ${needed}:1`)
             }
           }
         }
 
+        for (const { animation, time, rate } of held) {
+          animation.currentTime = time
+          animation.playbackRate = rate
+        }
         return { out, incompleteContrast }
       },
       {
@@ -883,7 +963,7 @@ export const formatFindingLine = (finding: PageCheckFinding): string => {
   return `${finding.check}: ${prefix}${finding.message}${theme}${seen}${wcag} (fix: ${finding.fix})`
 }
 
-/** Applies check levels and exceptions, and downgrades dimmed non-control areas and trial rules to note. */
+/** Applies check levels and exceptions, and reports trial rules as notes. */
 export const resolvePageFindings = (
   findings: PageCheckFinding[],
   config: PageCheckConfig,
@@ -893,11 +973,7 @@ export const resolvePageFindings = (
     const configured = config.levels[finding.check] ?? 'warning'
     if (configured === 'off') continue
     if (config.exceptions.some((ex) => exceptionMatches(ex, finding))) continue
-    const level: Exclude<CheckLevel, 'off'> =
-      finding.trial || (finding.check === 'disabled-not-marked' && finding.kind === 'area' && configured === 'warning')
-        ? 'note'
-        : configured
-    resolved.push({ ...finding, level })
+    resolved.push({ ...finding, level: finding.trial ? 'note' : configured })
   }
   return resolved
 }

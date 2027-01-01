@@ -4,7 +4,7 @@ import type { Browser, BrowserContext, ConsoleMessage, Page, Request, Response }
 import { BOARD_NAME } from './board-name'
 import { findBrowser } from './browser-path'
 import { dataDir } from './data-dir'
-import type { IsolatedWorld } from './isolated-world'
+import { openIsolatedWorld, type IsolatedWorld } from './isolated-world'
 import {
   groupPageFindings,
   matchedExceptions,
@@ -15,7 +15,7 @@ import {
   type PageCheckConfig,
   type PageCheckFinding,
 } from './page-checks'
-import { runMotionReducedCheck } from './page-checks-clutter'
+import { runMotionReducedCheck, runScriptMotionCheck, type RawClutterFinding } from './page-checks-clutter'
 
 export const READY_TIMEOUT_MS = 15_000
 export const SETTLE_MS = 300
@@ -299,6 +299,32 @@ const switchTheme = async (_page: Page, world: IsolatedWorld, theme: Theme): Pro
 }
 
 /**
+ * Looks for movement made by a script in a second page that has reduced motion from the start. A script that
+ * reads the setting once, when the board opens, keeps moving in a page where the setting changed later.
+ */
+const scriptMotionFromStart = async (page: Page): Promise<RawClutterFinding[]> => {
+  const fresh = await page.context().newPage()
+  try {
+    const size = page.viewportSize()
+    if (size) await fresh.setViewportSize(size)
+    await fresh.emulateMedia({ reducedMotion: 'reduce' })
+    await fresh.goto(page.url(), { waitUntil: 'load' })
+    await fresh.waitForFunction(() => (window as unknown as BootState).__checkDone, undefined, {
+      timeout: READY_TIMEOUT_MS,
+    })
+    await fresh.evaluate(painted, { imagesTimeout: IMAGES_TIMEOUT_MS, settleTimeout: SETTLE_MS })
+    const world = await openIsolatedWorld(fresh)
+    try {
+      return await runScriptMotionCheck(world)
+    } finally {
+      await world.close()
+    }
+  } finally {
+    await fresh.close()
+  }
+}
+
+/**
  * Measures the page in each theme and writes what it finds to `signals`. The page shows the first theme. A
  * check that fails or takes too long becomes a warning, so a board cannot stop it unnoticed.
  */
@@ -327,28 +353,27 @@ const measurePage = async (
       findings.push(...found.findings)
       notMeasured += found.notMeasuredContrast
     }
-    if (config.levels['motion-reduced'] !== 'off') {
-      const hasAnims = await page.evaluate(() => {
-        const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
-        return (typeof getAnims === 'function' ? getAnims.call(document, { subtree: true }).length : 0) > 0
-      })
-      if (hasAnims) {
-        await page.emulateMedia({ reducedMotion: 'reduce' })
-        try {
-          const motion = await runMotionReducedCheck(world)
-          for (const item of motion) {
-            findings.push({
-              ...item,
-              level: 'warning',
-              board: target.name,
-              ...(first ? { theme: first } : {}),
-            })
-          }
-        } finally {
-          await page.emulateMedia({ reducedMotion: 'no-preference' })
-        }
-      }
+    if (config.levels['motion-reduced'] === 'off') return
+    const hasAnims = await page.evaluate(() => {
+      const getAnims = document.getAnimations as ((options?: { subtree?: boolean }) => Animation[]) | undefined
+      return (typeof getAnims === 'function' ? getAnims.call(document, { subtree: true }).length : 0) > 0
+    })
+    const motion: RawClutterFinding[] = []
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    try {
+      if (hasAnims) motion.push(...(await runMotionReducedCheck(world)))
+      if ((await runScriptMotionCheck(world)).length > 0) motion.push(...(await scriptMotionFromStart(page)))
+    } finally {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
     }
+    findings.push(
+      ...motion.map((item) => ({
+        ...item,
+        level: 'warning' as const,
+        board: target.name,
+        ...(first ? { theme: first } : {}),
+      })),
+    )
   }
   try {
     await within(measure(), PAGE_CHECKS_TIMEOUT_MS, new Error(`they took more than ${seconds(PAGE_CHECKS_TIMEOUT_MS)}`))

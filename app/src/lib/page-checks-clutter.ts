@@ -1327,3 +1327,86 @@ export const runMotionReducedCheck = (world: IsolatedWorld): Promise<RawClutterF
     },
     undefined,
   )
+
+/**
+ * Finds elements that a script keeps moving or resizing. A result counts only in a page where
+ * `prefers-reduced-motion: reduce` was set before the board started, because a script can read the setting once.
+ * In a page where it was set later, a result means the board needs that second look. It reads every box each
+ * 100 ms for 300 ms, and for 600 ms when one changed. A single jump passes, and so does a box that moves only because text changed.
+ */
+export const runScriptMotionCheck = (world: IsolatedWorld): Promise<RawClutterFinding[]> =>
+  world.run(
+    async () => {
+      const STEP_MS = 100
+      const SHORT = 3
+      const LONG = 6
+      const MIN_CHANGES_PER_SECOND = 2.5
+      const SHAPE = ['style', 'class', 'transform', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'd', 'points', 'width', 'height']
+      type Seen = { el: Element; box: number[]; shape: string }
+      type Sample = { at: number; text: string; seen: Map<string, Seen> }
+
+      // `runMotionReducedCheck` reports an element with a running animation, so the script check leaves it out.
+      const NOT_MOVING = new Set(['offset', 'computedOffset', 'easing', 'composite', 'opacity'])
+      const animated = new Set<Element>()
+      for (const animation of document.getAnimations()) {
+        const effect = animation.effect
+        if (!(effect instanceof KeyframeEffect) || !effect.target || animation.playState !== 'running') continue
+        const moves = effect.getKeyframes().some((frame) => Object.keys(frame).some((key) => !NOT_MOVING.has(key)))
+        if (moves) animated.add(effect.target)
+      }
+
+      const read = (): Sample => {
+        const seen = new Map<string, Seen>()
+        const visit = (el: Element, path: string, above: string) => {
+          if (animated.has(el)) return
+          const shape = above + SHAPE.map((name) => el.getAttribute(name) ?? '').join('|')
+          const { left, top, width, height } = el.getBoundingClientRect()
+          if (width > 0 || height > 0) seen.set(path, { el, box: [left, top, width, height], shape })
+          let at = 0
+          for (const child of el.children) visit(child, `${path}/${child.tagName}${at++}`, shape)
+        }
+        visit(document.body, '', '')
+        return { at: performance.now(), text: document.body.textContent ?? '', seen }
+      }
+
+      const changes = new Map<string, { count: number; own: number }>()
+      const first = read()
+      let last = first
+      for (let step = 1; step <= (changes.size > 0 ? LONG : SHORT); step++) {
+        await new Promise((done) => setTimeout(done, STEP_MS))
+        const next = read()
+        const textChanged = next.text !== last.text
+        for (const [path, now] of next.seen) {
+          const before = last.seen.get(path)
+          if (!before || now.box.every((side, i) => Math.abs(side - before.box[i]!) < 0.5)) continue
+          const own = now.shape !== before.shape
+          if (textChanged && !own) continue
+          const change = changes.get(path) ?? { count: 0, own: 0 }
+          changes.set(path, { count: change.count + 1, own: change.own + (own ? 1 : 0) })
+        }
+        last = next
+      }
+
+      const elapsed = (last.at - first.at) / 1000
+      const moving = [...changes].filter(
+        ([path, { count }]) => last.seen.has(path) && count >= 2 && count / elapsed >= MIN_CHANGES_PER_SECOND,
+      )
+      // An element with a changed style or shape is the cause. What it pushes aside is not reported.
+      const caused = moving.filter(([, { own }]) => own >= 2)
+      const reported = (caused.length > 0 ? caused : moving).map(([path]) => last.seen.get(path)!.el)
+      return reported
+        .filter((el) => !reported.some((other) => other !== el && other.contains(el)))
+        .slice(0, 5)
+        .map((el) => {
+          const source = el.closest('[data-irsim-at]')?.getAttribute('data-irsim-at') || undefined
+          const name = el.getAttribute('aria-label')?.trim()
+          return {
+            check: 'motion-reduced' as const,
+            ...(source ? { source } : {}),
+            message: `${name ? `"${name}"` : `<${el.tagName.toLowerCase()}>`} is moved or resized by a script with prefers-reduced-motion: reduce`,
+            fix: "read matchMedia('(prefers-reduced-motion: reduce)') in the script and show a still state",
+          }
+        })
+    },
+    undefined,
+  )

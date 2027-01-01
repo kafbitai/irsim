@@ -78,37 +78,37 @@
     {
       "check": "focus-visible",
       "board": "*",
-      "match": "CloudWorkspaceCreate:25",
+      "match": "CloudWorkspaceCreate:26",
       "reason": "Known baseline: selected color swatch sets a permanent inline outline so focus shows no change; fix in a cloud board UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasContextMenu:25",
+      "match": "CanvasContextMenu:26",
       "reason": "Known baseline: disabled menu item styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasContextMenu:28",
+      "match": "CanvasContextMenu:29",
       "reason": "Known baseline: disabled Copy as HTML item styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPlayView:44",
+      "match": "CanvasPlayView:45",
       "reason": "Known baseline: dimmed Comment button in server-stopped state board; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasPromptThread:43",
+      "match": "CanvasPromptThread:44",
       "reason": "Known baseline: dimmed Reply button styled with opacity only; fix in a paired UI PR."
     },
     {
       "check": "disabled-not-marked",
       "board": "*",
-      "match": "CanvasSession:30",
+      "match": "CanvasSession:34",
       "reason": "Known baseline: dimmed session row button styled with opacity only; fix in a paired UI PR."
     },
     {
@@ -122,6 +122,60 @@
       "board": "*",
       "match": "CanvasTopBar:40",
       "reason": "Known baseline: dimmed Approve all and build button styled with opacity only; fix in a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasThread:118 faded text",
+      "reason": "Known baseline: a resolved thread fades its dim text to 70% opacity; fix in a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasPromptThread:25 faded text",
+      "reason": "Known baseline: a resolved prompt thread fades its dim text to 70% opacity; fix in a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasFrame:98 faded text",
+      "reason": "Known baseline: \"Rendering thumbnail\" pulses its text to 50% opacity; fix in a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "*",
+      "match": "CanvasChanges:104 faded text",
+      "reason": "Known baseline: \"Rendering both versions\" pulses its text; fix in a paired UI PR."
+    },
+    {
+      "check": "text-contrast",
+      "board": "CanvasChangesFade",
+      "match": "faded text",
+      "reason": "The Fade view blends two versions of a screen on purpose."
+    },
+    {
+      "check": "text-contrast",
+      "board": "CanvasChangesFadeDark",
+      "match": "faded text",
+      "reason": "The Fade view blends two versions of a screen on purpose."
+    },
+    {
+      "check": "text-contrast",
+      "board": "CanvasChangesPhoneFade",
+      "match": "faded text",
+      "reason": "The Fade view blends two versions of a screen on purpose."
+    },
+    {
+      "check": "text-contrast",
+      "board": "CanvasChangesTwoBoards",
+      "match": "faded text",
+      "reason": "The Fade view blends two versions of a screen on purpose."
+    },
+    {
+      "check": "text-contrast",
+      "board": "HostedReviewCompareFade",
+      "match": "faded text",
+      "reason": "The Fade view blends two versions of a screen on purpose."
     }
   ]
 }

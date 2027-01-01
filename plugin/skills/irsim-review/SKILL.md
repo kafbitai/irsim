@@ -46,6 +46,8 @@ Write one line each: who uses the screen, what they came to do, the one main act
 - On a phone or narrow board (480 px or less), check whether each number can be read without looking back at a detached header row or elsewhere on the screen. Challenge crowded cards that pack 6 or more unlabeled figures into one row with no visual priority; prefer 2–3 key figures with inline labels, a detail view for the rest, or a horizontal scroller.
 - Timers, prices and number columns use tabular numerals (`font-variant-numeric: tabular-nums`), so digits line up and do not move when the value changes. Read the source.
 - An invalid field shows its error next to the field, and the field points to it with `aria-describedby`. Read the source for the link.
+- For each percentage, count, time and "Done", name where the product gets it. Remove it when there is no source.
+- When a state changes without a click, read the source for a `role="status"` region that is always there. When a result replaces a pressed button, check where the focus goes.
 
 **Copy**
 - Every button says what it does. An error says what happened and how to fix it. One name is used for each thing.
@@ -75,6 +77,8 @@ Report what was looked at and what was not. A board that passes the check has no
 - The still frame test: stop it at the start, the middle and the end. Each frame makes sense, and nothing important is missing.
 - A second click starts from where the element is now. It does not wait, jump or start again from zero.
 - With reduced motion, nothing moves across the screen, and the change is still visible.
+- Cover the animation. The label still says what the agent does, and whether it waits for the person.
+- Count what moves. Each loop belongs to one thing that runs now, and all live agent work uses the same indicator.
 
 ## The review step
 
