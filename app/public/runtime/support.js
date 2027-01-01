@@ -392,6 +392,7 @@ window.addEventListener('message', (event) => {
 window.addEventListener('keydown', (event) => event.key === 'Escape' && post('escape'))
 if (!onCanvas) {
   let scrollQueued = false
+  let posted = { x: 0, y: 0 }
   // Captured, because the scroll of an element in the board does not bubble.
   document.addEventListener(
     'scroll',
@@ -400,7 +401,10 @@ if (!onCanvas) {
       scrollQueued = true
       requestAnimationFrame(() => {
         scrollQueued = false
-        post('scroll', mainScroll())
+        const next = mainScroll()
+        if (next.x === posted.x && next.y === posted.y) return
+        posted = next
+        post('scroll', next)
       })
     },
     { passive: true, capture: true },
