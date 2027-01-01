@@ -99,8 +99,12 @@ const behaviour = (element, attr, scope, ctx) => {
  * @param {unknown} value
  */
 const setAttribute = (element, name, value) => {
-  if (value === null || value === undefined || value === false) return
-  element.setAttribute(name, value === true ? '' : String(value))
+  if (value === null || value === undefined) return
+  if (typeof value === 'boolean' && !/^aria-/i.test(name)) {
+    if (value) element.setAttribute(name, '')
+    return
+  }
+  element.setAttribute(name, String(value))
 }
 
 /**
