@@ -51,6 +51,24 @@ Write one line each: who uses the screen, what they came to do, the one main act
 - Every button says what it does. An error says what happened and how to fix it. One name is used for each thing.
 - No invented customers, numbers or claims appear in the copy.
 
+**Accessibility** (WCAG 2.2 level A and AA; read the source too)
+
+The check measures text contrast, control names, target size and visible focus. It cannot tell whether a name is true, an order makes sense or a message is clear, so look for these:
+- Alt text and icon names say what the picture means here, not what it looks like. A decorative picture has `alt=""`, and a decorative icon has `aria-hidden="true"`. (1.1.1)
+- The source order is the reading order. Read the texts of the source from top to bottom: each one makes sense after the one before it, and `order`, `row-reverse` or absolute positions do not change the meaning. (1.3.2)
+- Color is never the only sign. In grayscale, each status, error, link inside text, selected item and chart series still has a word, an icon, an underline or a shape. (1.4.1)
+- Icons, field borders, focus rings and chart marks that a person needs have at least 3:1 contrast with the color beside them. (1.4.11)
+- Text on a picture or gradient is readable at its worst spot. The check counts these texts as "not measured". (1.4.3)
+- Headings and field labels name their content. A placeholder is not the only label. (2.4.6, 3.3.2)
+- Everything a drag, swipe or pinch does can also be done with single taps or clicks. Normal page or list scrolling does not count. (2.5.1, 2.5.7)
+- An error names the field in words and says how to fix it. (3.3.1, 3.3.3)
+- A flow does not ask twice for the same information, and a login allows paste and password managers. (3.3.7, 3.3.8)
+- A message that appears without moving focus, such as "Saved", a result count or a loading state, is in an element with `role="status"`, or `role="alert"` when it is an error that needs action now. (4.1.3)
+- A native element comes first. A custom tab list, menu, combobox or dialog has the roles, states and keys of its pattern in the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/).
+- The words are plain and the steps are short. An abbreviation or a term of the product is explained where it first appears. (good practice, above level AA)
+
+Report what was looked at and what was not. A board that passes the check has no automated findings. Never call it "accessible" or "WCAG compliant": that needs a person with a keyboard and a screen reader, in the real app.
+
 **Motion** (only when a board moves; read its source too)
 - Check whether it needs to move. Frequent actions and keyboard actions get no motion.
 - The swap test: if another product would use the same animation unchanged, it says nothing about this one and goes.
@@ -70,6 +88,7 @@ Run this after `design_canvas check` reports `ok`:
    - What looks the same and means something different?
    - What would a person misread?
    - Can each number be read without looking elsewhere (detached header, legend, or another row)?
+   - What is lost without color, without a mouse, or when the source is read aloud from top to bottom?
 3. Fix at most three problems, the ones that hurt most. Check again.
 4. Report what was fixed, each note with an answer, each exception, and what was not looked at.
 
