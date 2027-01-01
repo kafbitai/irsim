@@ -74,7 +74,7 @@ export function closeNarrowDrawers(tab: RightDrawerTab = 'inspector'): NarrowDra
   }
 }
 
-/** The drawers to set once a comment shows its element, or null to leave them: only on a phone they cover the canvas. */
+/** The drawers to set once a comment shows its element, or null to leave them. A phone has no room beside them; on a tablet the camera keeps clear of them. */
 export const drawersAfterReveal = (mode: LayoutMode, tab: RightDrawerTab): NarrowDrawerState | null =>
   mode === 'phone' ? closeNarrowDrawers(tab) : null
 
