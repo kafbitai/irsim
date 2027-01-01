@@ -109,8 +109,8 @@ const HANDLES: { handle: Handle; left: string; top: string; cursor: string }[] =
 /**
  * The sections, in one layer under the frames. `SectionPaint` draws the area: a light tinted card for
  * a top level section, and only a line for a sub-section. This layer draws the label, a tab in the
- * section's color that stands on the top left corner. The label paints above the frames, a parent label above its sub-section
- * labels, and its screen size grows slightly with zoom (`--label-scale`).
+ * section's color that stands on the top left corner. The label paints above the frames, a parent
+ * label above its sub-section labels, and its screen size grows slightly with zoom (`--label-scale`).
  * Parents come before their sub-sections. Only the label takes the pointer. A click selects the
  * member boards, Shift adds them, a drag moves them all with one commit, and a double click renames
  * the section.
@@ -301,7 +301,7 @@ export const SectionLayer = memo(function SectionLayer({
             }}
           >
             <div
-              className={`absolute flex origin-bottom-left items-center gap-3.5 ${
+              className={`absolute flex origin-bottom-left items-end gap-3.5 ${
                 depth > 0 && !selectedHere ? 'in-data-labels-off:invisible' : ''
               }`}
               style={{

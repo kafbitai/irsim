@@ -97,7 +97,7 @@ export function KeptAnnouncer({ text }: { text: string }) {
   )
 }
 
-/** A short line at the bottom centre of the viewport, red for an error and plain for information. Only its Undo button takes the pointer. `raised` keeps it above the toolbar of a phone. It is drawn over the zoom bar and the narrow drawers, which can reach under it. */
+/** A short line at the bottom centre of the viewport, red for an error and plain for information. Only its Undo button takes the pointer. `raised` keeps it above the zoom controls of a phone. It is drawn over the zoom bar and the narrow drawers, which can reach under it. */
 export function Toast({
   message,
   tone = 'error',
