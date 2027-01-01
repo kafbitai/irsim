@@ -682,7 +682,7 @@ export function PageCanvas({
       } else {
         setResizeAllHistory(null)
       }
-      setNotice(message, 'info')
+      setNotice(message, 'info', undefined, data.before.length > 0)
       router.refresh()
     } catch (failure) {
       setResizeAllError(String((failure as Error)?.message ?? failure))
@@ -712,7 +712,7 @@ export function PageCanvas({
         message,
         mode: direction === 'undo' ? 'redo' : 'undo',
       })
-      setNotice(message, 'info')
+      setNotice(message, 'info', undefined, true)
       router.refresh()
     } catch (failure) {
       setNotice(String((failure as Error)?.message ?? failure), 'error')

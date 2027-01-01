@@ -1,5 +1,6 @@
 import { editCanvas, linksOfUnplaced, readCanvas } from '../../../../lib/canvas-file'
 import type { CanvasEdit, CanvasFile } from '../../../../lib/canvas-layout'
+import { DEVICE_ERROR, isDevice, isTurn } from '../../../../lib/device-frame'
 import {
   applyPageEdits,
   type PageEditBatchItem,
@@ -13,6 +14,29 @@ export const runtime = 'nodejs'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function validatePageEdit(edit: Record<string, unknown>): CanvasEdit | string {
+  if (edit.boards !== undefined) {
+    if (
+      !Array.isArray(edit.boards) ||
+      !edit.boards.every((item) => isRecord(item) && typeof item.name === 'string')
+    ) {
+      return 'boards must be a list of objects with a string name'
+    }
+    for (const item of edit.boards) {
+      if (item.device !== undefined && item.device !== null && !isDevice(item.device)) {
+        return `board device ${DEVICE_ERROR}`
+      }
+      if (item.turn !== undefined && item.turn !== null && !isTurn(item.turn)) {
+        return 'board turn must be landscape or null'
+      }
+    }
+  }
+  if (edit.sections !== undefined && !isRecord(edit.sections)) {
+    return 'sections must be an object'
+  }
+  return edit as CanvasEdit
+}
 
 /**
  * Returns the project-wide summary of eligible tall phone and tablet boards across all pages.
@@ -80,7 +104,11 @@ export async function PATCH(request: Request): Promise<Response> {
     if (!isRecord(item) || typeof item.page !== 'string' || !isRecord(item.edit)) {
       return Response.json({ error: 'each entry must have a string page and object edit' }, { status: 400 })
     }
-    edits.push({ page: item.page, edit: item.edit as CanvasEdit })
+    const valid = validatePageEdit(item.edit)
+    if (typeof valid === 'string') {
+      return Response.json({ error: valid }, { status: 400 })
+    }
+    edits.push({ page: item.page, edit: valid })
   }
   let skipped: string[] = []
   try {
