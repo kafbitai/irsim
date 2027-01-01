@@ -3,7 +3,7 @@ import { judgingSeats } from '../../lib/council/climb-rule'
 import type { Council, SeatRun, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import type { Finding, Severity } from '../../lib/council/verdict'
-import type { BadgeTone } from '../../ui'
+import type { StatusTone } from '../../ui'
 
 export const councilHref = (page: string, board: string): string =>
   `/p/${encodeURIComponent(page)}/council/${encodeURIComponent(board)}`
@@ -24,7 +24,7 @@ export const modelText = ({ agent, model, effort }: SeatSetup): string =>
 export const limitText = (run: Extract<SeatRun, { state: 'limit' }>): string =>
   run.resetsAt ? `Usage limit until ${clock(run.resetsAt)}` : 'Usage limit, reset time unknown'
 
-export const SEVERITY: Record<Severity, { label: string; tone: BadgeTone }> = {
+export const SEVERITY: Record<Severity, { label: string; tone: StatusTone }> = {
   high: { label: 'High', tone: 'danger' },
   medium: { label: 'Medium', tone: 'warning' },
   low: { label: 'Low', tone: 'neutral' },
@@ -71,7 +71,7 @@ export const openSeat = (council: Council): number => {
   return limited >= 0 ? limited : find('stopped')
 }
 
-export const toneOf = (council: Council): { label: string; tone: BadgeTone } => {
+export const toneOf = (council: Council): { label: string; tone: StatusTone } => {
   if (council.state === 'capturing') return { label: 'Taking pictures', tone: 'info' }
   if (council.state === 'running') return { label: 'Reviewing', tone: 'info' }
   if (council.state === 'done') return { label: 'Review done', tone: 'success' }

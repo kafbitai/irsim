@@ -205,7 +205,7 @@ export const isReadyToResolve = (comment: Pick<Comment, 'status' | 'replies'>): 
 
 export type DisplayStatus = Comment['status'] | 'answered'
 
-/** The status shown on a card badge: derived from stored status and replies, never persisted. */
+/** The status shown on a card: derived from stored status and replies, never persisted. */
 export const displayStatusOf = (
   comment: Pick<Comment, 'status' | 'replies'>,
 ): DisplayStatus => (isReadyToResolve(comment) ? 'answered' : comment.status)

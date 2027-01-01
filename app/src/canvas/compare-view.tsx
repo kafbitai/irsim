@@ -5,7 +5,7 @@ import { useServerDown } from './use-server-status'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Button } from '../ui'
+import { Button, StatusText } from '../ui'
 import { ChevronLeft } from '../ui/icons'
 import { BOARD_FRAME } from './board-frame'
 import { storageName, useBoardStorage } from './board-storage'
@@ -178,10 +178,7 @@ function Column({
             {base ? 'Original' : (board.variantLabel ?? board.name)}
           </span>
           {!base && board.unchanged ? (
-            <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-secondary px-2 text-xs text-muted-foreground">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-play-solid" />
-              Not changed yet
-            </span>
+            <StatusText>Not changed yet</StatusText>
           ) : null}
         </div>
         <div className="flex max-w-full items-center justify-center gap-2 text-xs">

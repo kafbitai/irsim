@@ -21,9 +21,9 @@ body{margin:0}
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: var(--cv-pad, 16px); background: var(--cv-bg, var(--card)); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <article class="{{fadeClass}}" aria-label="Prompt {{ref}}" style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 12px; border: 1px solid {{edge}}; border-radius: 8px; background: var(--card);">
 <div style="display: flex; align-items: center; gap: 8px;">
-<span title="Prompt {{ref}}" style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 9999px; background: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>{{ref}}</span>
+<span title="Prompt {{ref}}" style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 20px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: {{refColor}}; white-space: nowrap;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>{{ref}}</span>
 <span style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 12px;"><sc-if value="{{isPage}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></sc-if><sc-if value="{{isBoard}}" hint-placeholder-val="{{true}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="20" height="12" x="2" y="6" rx="2"/></svg></sc-if><bdi dir="auto" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{first}}</bdi><sc-if value="{{hasMore}}" hint-placeholder-val="{{false}}"><span title="{{all}}" style="flex-shrink: 0;">+{{more}}</span></sc-if></span>
-<span style="display: inline-flex; align-items: center; flex-shrink: 0; height: 20px; box-sizing: border-box; padding: 0 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; white-space: nowrap; background: {{badgeBg}}; color: {{badgeFg}};">{{badge}}</span>
+<span style="display: inline-flex; align-items: center; flex-shrink: 0; height: 20px; font-size: 12px; font-weight: 500; white-space: nowrap; color: {{badgeFg}};">{{badge}}</span>
 </div>
 <p dir="auto" style="margin: 0; font-size: 14px; line-height: 20px; white-space: pre-wrap;">{{body}}</p>
 <sc-if value="{{hasLine}}" hint-placeholder-val="{{false}}"><p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground);">{{line}}</p></sc-if>
@@ -73,11 +73,11 @@ class Component extends BoardLogic {
     }
     const sample = samples[status] || samples.replied
     const badges = {
-      queued: ['Queued', 'var(--muted)', 'var(--foreground)'],
-      failed: ['Not sent', 'var(--destructive-tint)', 'var(--destructive)'],
-      resolved: ['Resolved', 'var(--muted)', 'var(--foreground)'],
+      queued: ['Queued', 'var(--muted-foreground)'],
+      failed: ['Not sent', 'var(--destructive)'],
+      resolved: ['Resolved', 'var(--foreground)'],
     }
-    const badge = badges[limited ? 'queued' : status] || ['Delivered', 'var(--success)', 'var(--success-foreground)']
+    const badge = badges[limited ? 'queued' : status] || ['Delivered', 'var(--success-foreground)']
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
       ref: sample.ref,
@@ -97,8 +97,8 @@ class Component extends BoardLogic {
       limitNote: this.props.limit === 'reset' ? 'The agent has not acted on this yet. It reached its usage limit, which resets at 15:45.' : 'The agent has not acted on this yet. It reached its usage limit. The reset time is unknown.',
       line: sample.line || '',
       badge: badge[0],
-      badgeBg: badge[1],
-      badgeFg: badge[2],
+      refColor: status === 'resolved' ? 'var(--foreground)' : 'var(--muted-foreground)',
+      badgeFg: badge[1],
       edge: open ? 'var(--ring)' : 'var(--border)',
       fadeClass: status === 'resolved' ? 'cv-faded' : '',
       hasReply: status === 'replied' || status === 'resolved',

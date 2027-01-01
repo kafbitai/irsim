@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSyncExternalStore } from 'react'
 import { AGENT_NAMES } from '../../lib/agents'
 import type { Climb, Council } from '../../lib/council/council-types'
-import { Badge, cn } from '../../ui'
+import { cn, StatusText } from '../../ui'
 import { roundHref } from '../changes/pairs'
 import { localUrl } from '../project'
 import { climbGraph, climbRows, noiseText } from './climb-model'
@@ -49,9 +49,9 @@ export function ClimbHistory({ council, climb, theme }: { council: Council; clim
                 </span>
                 <span className="flex items-center justify-between gap-1">
                   <span className="text-[13px] font-semibold whitespace-nowrap">{name}</span>
-                  <Badge size="sm" tone={tone}>
+                  <StatusText tone={tone}>
                     {label}
-                  </Badge>
+                  </StatusText>
                 </span>
               </>
             )

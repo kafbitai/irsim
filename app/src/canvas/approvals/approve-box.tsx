@@ -3,7 +3,7 @@
 import { OfflineNote } from '../offline-note'
 import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
-import { Badge, Button, Textarea } from '../../ui'
+import { Button, StatusText, Textarea } from '../../ui'
 import { Check } from '../../ui/icons'
 import { useState } from 'react'
 import { SessionRow } from '../comments/session-row'
@@ -13,7 +13,7 @@ import type { ApproveInput, ApprovalState, BoardApproval } from './use-approvals
 /**
  * Approve a board: the chosen agent session gets a turn that says the user confirmed the board,
  * so it can build it. The note is optional, for anything to add. The host shows it only for a New
- * or Changed board; an approved board shows its `Approved` badge in the frame title.
+ * or Changed board; an approved board shows its `Approved` status in the frame title.
  */
 export function ApproveBox({
   board,
@@ -56,9 +56,9 @@ export function ApproveBox({
       <div className="flex items-center justify-between gap-2">
         <h3 className="m-0 text-xs text-muted-foreground">Approval</h3>
         {state === 'new' ? (
-          <Badge tone="info" size="sm">
+          <StatusText tone="info">
             New
-          </Badge>
+          </StatusText>
         ) : state === 'changed' ? (
           <span className="inline-flex items-center gap-2">
             <Link
@@ -68,9 +68,9 @@ export function ApproveBox({
             >
               Show changes
             </Link>
-            <Badge tone="warning" size="sm">
+            <StatusText tone="warning">
               Changed
-            </Badge>
+            </StatusText>
           </span>
         ) : null}
       </div>

@@ -16,7 +16,7 @@ import {
   MIN_TAP_LIMIT,
   RULE_GROUP_META,
 } from '../../lib/rule-groups'
-import { cn, Input } from '../../ui'
+import { cn, Input, StatusText } from '../../ui'
 import { Check, ChevronDown, Plus, SearchIcon } from '../../ui/icons'
 import { PlainSelect } from '../../ui/plain-select'
 import { BoardLinks } from './board-links'
@@ -429,9 +429,7 @@ function CheckRow({
             {code}
           </span>
           {isOverridden ? (
-            <span className="inline-flex items-center rounded-full border border-border-strong bg-card px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-foreground">
-              Overridden
-            </span>
+            <StatusText>Overridden</StatusText>
           ) : null}
         </div>
         {entry.description ? (

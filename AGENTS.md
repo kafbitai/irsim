@@ -66,6 +66,7 @@ On top of the format rules, `irsim lint` checks the geometry of a page and `desi
 - English only: `<html lang="en" dir="ltr">` and `dir="ltr" lang="en"` on the root div, because the irsim runtime previews boards right to left by default.
 - Every board has a `theme` prop (`light` or `dark`). A board that imports another passes `theme="{{theme}}"` down.
 - Tokens come from `app/src/app/ui-tokens.css` and `app/src/app/globals.css`. Use `var(--token)` only, never a close color.
+- A status is a word in its color, and a fact (a size, a count, a prompt number) is a dim icon and dim text. Neither has a fill, a border or a pill shape. The app draws them with `StatusText` and `MetaText` in `app/src/ui/status-text.tsx`. Fills stay on buttons, notes, pins and marks drawn over a picture.
 - State boards (`CanvasFramePending`, `CanvasAppPlaying`, and the others) are `import` wrappers with fixed props, so they follow the base board without a second copy of the markup.
 
 ## Public repository

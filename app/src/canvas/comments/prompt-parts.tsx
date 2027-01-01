@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '../../ui'
+import { Button, MetaText } from '../../ui'
 import { Send, Sparkles } from '../../ui/icons'
 import type { ScopeNames } from '../composer-model'
 import { ScopeLabel } from '../scope-names'
@@ -13,12 +13,9 @@ export function PromptPlace({ number, scope }: { number: number; scope: ScopeNam
   const rest = scope.names.length - 1
   return (
     <>
-      <span
-        title={`Prompt P${number}`}
-        className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-xs font-semibold tabular-nums"
-      >
-        <Sparkles aria-hidden="true" className="size-3" />P{number}
-      </span>
+      <MetaText title={`Prompt P${number}`} icon={<Sparkles />} className="gap-1 font-semibold">
+        P{number}
+      </MetaText>
       <span
         title={scope.names.join(', ')}
         className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"

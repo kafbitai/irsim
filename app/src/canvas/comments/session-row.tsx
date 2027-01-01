@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, useId, useState } from 'react'
 import type { SessionLimit } from '../../lib/comments-types'
-import { Badge } from '../../ui'
+import { MetaText, StatusText } from '../../ui'
 import { AgentLogo } from '../../ui/agent-logo'
 import { Check, ChevronsUpDown, CircleAlert, GitBranch } from '../../ui/icons'
 import { useServerDown } from '../use-server-status'
@@ -179,9 +179,9 @@ export function SessionRow({
             </span>
             {compact && current?.limit ? (
               <span title={sessionLimitText(current.limit)} className="flex shrink-0">
-                <Badge size="sm" tone="warning" className="@max-[219.99px]:hidden">
+                <StatusText tone="warning" className="@max-[219.99px]:hidden">
                   Usage limit
-                </Badge>
+                </StatusText>
                 <CircleAlert
                   role="img"
                   aria-label="Usage limit"
@@ -190,9 +190,7 @@ export function SessionRow({
               </span>
             ) : null}
             {several ? (
-              <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
-                {sessions.length}
-              </span>
+              <MetaText>{sessions.length}</MetaText>
             ) : null}
             <ChevronsUpDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
           </>

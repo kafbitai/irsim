@@ -9,7 +9,7 @@ import { AgentLogo } from '../../ui/agent-logo'
 import { judgingSeats, tooFewSeats } from '../../lib/council/climb-rule'
 import type { Climb, Council, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
-import { Badge, cn } from '../../ui'
+import { cn, StatusText } from '../../ui'
 import { Check, ChevronLeft } from '../../ui/icons'
 import { SessionRow } from '../comments/session-row'
 import { useSession } from '../comments/use-session'
@@ -32,12 +32,12 @@ function Steps({ council }: { council: Council }) {
     { label: 'Score', done: council.state === 'done', current: council.state === 'running' || council.state === 'waiting' },
   ]
   return (
-    <ol aria-label={council.climb ? 'Steps of this round' : 'Steps of this review'} className="m-0 flex list-none items-center gap-2 px-4 pt-4 text-[13px] text-muted-foreground max-lg:hidden">
+    <ol aria-label={council.climb ? 'Steps of this round' : 'Steps of this review'} className="m-0 flex list-none items-center gap-5 px-4 pt-4 text-[13px] text-muted-foreground max-lg:hidden">
       {steps.map(({ label, done, current }) => (
         <li
           key={label}
           aria-current={current ? 'step' : undefined}
-          className="flex h-7 items-center gap-1.5 rounded-full px-2.5 aria-[current=step]:bg-info aria-[current=step]:font-semibold aria-[current=step]:text-info-foreground"
+          className="flex h-7 items-center gap-1.5 aria-[current=step]:font-semibold aria-[current=step]:text-info-foreground"
         >
           {done ? <Check aria-hidden="true" className="size-3.5" /> : null}
           {label}
@@ -64,9 +64,9 @@ function Findings({ findings, dropped, onDrop }: { findings: SeatFinding[]; drop
                 className="m-0 size-4 accent-primary"
               />
             ) : null}
-            <Badge size="sm" tone={SEVERITY[finding.severity].tone}>
+            <StatusText tone={SEVERITY[finding.severity].tone}>
               {SEVERITY[finding.severity].label}
-            </Badge>
+            </StatusText>
             <span className="text-xs text-muted-foreground">{finding.by}</span>
           </span>
           <FindingText {...finding} />
@@ -90,9 +90,9 @@ function RoundFacts({ council, climb }: { council: Council; climb: Climb }) {
           <h2 className={HEADING}>To keep the new version</h2>
           {rules.map(({ state, text }) => (
             <div key={text} className="flex items-start gap-2.5 text-[13px] leading-5">
-              <Badge size="sm" tone={RULE_TONE[state]} className="w-16 justify-center">
+              <StatusText tone={RULE_TONE[state]} className="w-10">
                 {state}
-              </Badge>
+              </StatusText>
               <span className="flex-1">{text}</span>
             </div>
           ))}
@@ -273,9 +273,9 @@ export function CouncilView({
           <span className="max-lg:hidden">{climb ? ', full climb' : ', council review'}</span>
         </h1>
         <span role="status" className="flex">
-          <Badge size="sm" tone={tone.tone}>
+          <StatusText tone={tone.tone}>
             {tone.label}
-          </Badge>
+          </StatusText>
         </span>
         <span className="flex-1" />
         {tabs ? (

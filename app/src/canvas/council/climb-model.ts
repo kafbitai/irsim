@@ -1,7 +1,7 @@
 import { AGENT_NAMES } from '../../lib/agents'
 import { canLeaveRound, comparedWith, dropsOf, isDropped, isSkipped, judgingSeats, keptIndex, majorityOf, newPicks, seatJob, tooFewSeats } from '../../lib/council/climb-rule'
 import type { Climb, ClimbVersion, Council, Pick } from '../../lib/council/council-types'
-import type { BadgeTone } from '../../ui'
+import type { StatusTone } from '../../ui'
 import { clock, limitText, openSeat, plural, problemSeats } from './model'
 
 export const builderName = ({ builder }: Climb): string => AGENT_NAMES[builder.agent]
@@ -23,7 +23,7 @@ export const climbPicture = ({ versions }: Climb): { version: number; images: st
   return { version, images: versions[version]?.images ?? [] }
 }
 
-export const climbTone = (council: Council, climb: Climb): { label: string; tone: BadgeTone } => {
+export const climbTone = (council: Council, climb: Climb): { label: string; tone: StatusTone } => {
   if (council.state === 'done') return { label: 'Finished', tone: 'success' }
   if (council.state === 'stopped') return { label: 'Stopped', tone: 'neutral' }
   if (council.state === 'paused') return { label: 'Paused', tone: 'warning' }
@@ -311,7 +311,7 @@ export const signed = (value: number): string => (value > 0 ? `+${value}` : valu
 
 export const limitUntil = ({ resetsAt }: { resetsAt?: string }): string => (resetsAt ? ` until ${clock(resetsAt)}` : '')
 
-export type ClimbCard = { round: number; name: string; label: string; tone: BadgeTone; result: ClimbVersion['result']; images: string[]; x: number; y: number }
+export type ClimbCard = { round: number; name: string; label: string; tone: StatusTone; result: ClimbVersion['result']; images: string[]; x: number; y: number }
 export type ClimbLink = { path: string; result: Exclude<ClimbVersion['result'], 'baseline'> }
 
 const CARD = { width: 156, height: 150 }
@@ -319,7 +319,7 @@ const CARD = { width: 156, height: 150 }
 const STEP = 62
 const DROP = 1.15
 
-const RESULT: Record<ClimbVersion['result'], { label: string; tone: BadgeTone }> = {
+const RESULT: Record<ClimbVersion['result'], { label: string; tone: StatusTone }> = {
   baseline: { label: 'Start', tone: 'neutral' },
   kept: { label: 'Kept', tone: 'success' },
   reverted: { label: 'Reverted', tone: 'danger' },

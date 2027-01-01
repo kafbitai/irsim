@@ -64,7 +64,7 @@ body{margin:0}
 <h3 style="margin: 0; font-size: 12px; font-weight: 400; color: var(--muted-foreground);">Approval</h3>
 <div style="display: flex; align-items: center; gap: 8px;"><sc-if value="{{canShowChanges}}"><a href="CanvasChangesApproval.html" style="font-size: 12px; font-weight: 500; color: var(--foreground);">Show changes</a></sc-if>
 <sc-if value="{{hasBadge}}" hint-placeholder-val="{{true}}">
-<span style="display: inline-flex; align-items: center; height: 20px; box-sizing: border-box; padding: 0 8px; border-radius: 9999px; background: {{badgeBg}}; color: {{badgeFg}}; font-size: 11px; font-weight: 600; white-space: nowrap;">{{badgeText}}</span>
+<span style="display: inline-flex; align-items: center; height: 20px; color: {{badgeFg}}; font-size: 12px; font-weight: 500; white-space: nowrap;">{{badgeText}}</span>
 </sc-if></div>
 </div>
 <sc-if value="{{showApprovalForm}}" hint-placeholder-val="{{true}}">
@@ -163,9 +163,9 @@ class Component extends BoardLogic {
     const names = expanded ? allNames : allNames.slice(0, 3)
     const hidden = allNames.length - 3
     const badge = {
-      new: { text: 'New', bg: 'var(--info)', fg: 'var(--info-foreground)' },
-      approved: { text: 'Approved', bg: 'var(--success)', fg: 'var(--success-foreground)' },
-      changed: { text: 'Changed', bg: 'var(--warning)', fg: 'var(--warning-foreground)' },
+      new: { text: 'New', fg: 'var(--info-foreground)' },
+      approved: { text: 'Approved', fg: 'var(--success-foreground)' },
+      changed: { text: 'Changed', fg: 'var(--warning-foreground)' },
     }[approval]
     return {
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -204,7 +204,6 @@ class Component extends BoardLogic {
       canShowChanges: approval === 'changed',
       hasBadge: Boolean(badge),
       badgeText: badge ? badge.text : '',
-      badgeBg: badge ? badge.bg : 'transparent',
       badgeFg: badge ? badge.fg : 'inherit',
       queued: approval === 'queued',
       showApprovalForm: approval !== 'approved',

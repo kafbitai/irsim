@@ -18,7 +18,7 @@ export const pendingOf = (
   return { changed, added }
 }
 
-/** The New and Changed boards in send order, each with its badge state. */
+/** The New and Changed boards in send order, each with its state. */
 export const pendingList = (pending: PendingBoards): PendingEntry[] => [
   ...pending.changed.map((name) => ({ name, state: 'changed' as const })),
   ...pending.added.map((name) => ({ name, state: 'new' as const })),

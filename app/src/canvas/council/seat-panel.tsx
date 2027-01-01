@@ -6,7 +6,7 @@ import { comparedWith, isDropped, isSkipped, seatJob } from '../../lib/council/c
 import type { Council, Pick, SeatSetup } from '../../lib/council/council-types'
 import type { FoundAgent } from '../../lib/council/find-agents'
 import type { Finding, Verdict } from '../../lib/council/verdict'
-import { Badge, cn } from '../../ui'
+import { cn, StatusText } from '../../ui'
 import { X } from '../../ui/icons'
 import { climbSeat, roundOf, signed, versionName, waysOutFor, type WaysOut } from './climb-model'
 import { clock, limitText, modelText, plural, SEVERITY } from './model'
@@ -75,9 +75,9 @@ function VerdictText({ verdict, criteria, old, since, pick }: { verdict: Verdict
         {verdict.findings.map((finding, index) => (
           <div key={index} className={FINDING}>
             <span className="flex items-center gap-2">
-              <Badge size="sm" tone={SEVERITY[finding.severity].tone}>
+              <StatusText tone={SEVERITY[finding.severity].tone}>
                 {SEVERITY[finding.severity].label}
-              </Badge>
+              </StatusText>
               <span dir="auto" className="min-w-0 text-xs text-muted-foreground">
                 {finding.criterion}, {finding.evidence}
               </span>
