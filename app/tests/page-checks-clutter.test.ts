@@ -99,6 +99,18 @@ const wrapBoard = (
   )
 }
 
+const everyTick = (guard = ''): string =>
+  `constructor(props) { super(props); this.state = { n: 0 }; ${guard} this.t = setInterval(() => this.setState({ n: this.state.n + 1 }), 30) } componentWillUnmount() { clearInterval(this.t) }`
+
+const scriptBoard = (body: string, methods: string): string =>
+  '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Sample</title><script src="./support.js"></script></head>' +
+  '<body><board><helmet><style>body{margin:0;background:#fff;color:#111;font:14px/20px sans-serif}.box{width:20px;height:20px;background:#111}</style></helmet>' +
+  `<div lang="en" dir="ltr" style="padding:16px">${body}</div></board>` +
+  `<script type="text/x-board" data-props='{"$preview":{"width":320,"height":200}}'>` +
+  `class Component extends BoardLogic { ${methods} ` +
+  `renderVals() { return { x: (this.state.n * 5) % 200, long: '1'.repeat(1 + (this.state.n % 20)) } } }` +
+  '</script></body></html>'
+
 const CLUTTER_AND_MOTION = new Set([
   'crowded-item',
   'group-spacing',
@@ -268,6 +280,30 @@ describe('clutter, spacing, defects and motion page checks', () => {
       }),
     )
 
+    // A script moves the box every frame, whatever the setting
+    add('ScriptMotion', scriptBoard('<p>Searching</p><div class="box" style="transform:translateX({{x}}px)"></div>', everyTick()))
+
+    // Close-but-correct: the script reads the setting once, when the board opens
+    add(
+      'ScriptMotionReduced',
+      scriptBoard(
+        '<p>Searching</p><div class="box" style="transform:translateX({{x}}px)"></div>',
+        everyTick("if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;"),
+      ),
+    )
+
+    // Close-but-correct: only text changes, and the button beside it shifts as the number gets wider
+    add('FastTimer', scriptBoard('<span role="timer">{{long}}</span><button type="button">Stop</button>', everyTick()))
+
+    // Close-but-correct: a jump now and then, not movement
+    add(
+      'ScriptJump',
+      scriptBoard(
+        '<div class="box" style="transform:translateX({{x}}px)"></div>',
+        'constructor(props) { super(props); this.state = { n: 0 }; this.t = setInterval(() => this.setState({ n: this.state.n + 9 }), 900) } componentWillUnmount() { clearInterval(this.t) }',
+      ),
+    )
+
     // Planted crowded-area (> 40 texts in 400x400)
     add(
       'CrowdedAreaSample',
@@ -378,6 +414,17 @@ describe('clutter, spacing, defects and motion page checks', () => {
 
     const fade = await check('OpacityFade', 320, 200, ['light'])
     expect(filterLines(fade.warnings, ['motion-reduced'])).toEqual([])
+  }, 30_000)
+
+  it('reports motion-reduced for movement made by a script, and not for text changes, a jump or a script that stops', async () => {
+    const moving = await check('ScriptMotion', 320, 200, [])
+    expect(filterLines(moving.warnings, ['motion-reduced'])).toEqual([
+      expect.stringMatching(/^motion-reduced: ScriptMotion:\d+ <div> is moved or resized by a script/),
+    ])
+    for (const name of ['ScriptMotionReduced', 'FastTimer', 'ScriptJump']) {
+      const still = await check(name, 320, 200, [])
+      expect([name, filterLines(still.warnings, ['motion-reduced'])]).toEqual([name, []])
+    }
   }, 30_000)
 
   it('detects group-spacing and stays quiet when groups are divided', async () => {

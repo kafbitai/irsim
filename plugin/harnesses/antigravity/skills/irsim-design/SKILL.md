@@ -78,6 +78,21 @@ class Component extends BoardLogic {
 - Rows in one card start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.
 - A screen used on a phone needs a phone-sized board.
 
+## Live agent states
+
+Read this when a board shows work that an agent does, waits for or has finished.
+
+- Use one indicator for all live agent work, and a label that says what the agent does, such as "Reading 3 files". The label carries the meaning, so it stays when the motion stops.
+- Animate only what runs now, in a loop of about 1.2 to 3 s that rests for part of each cycle. A spinner takes 0.7 to 1 s. Queued and finished items stand still, or use a dim form of the same indicator.
+- Use fixed or seeded delays, never a random value at render, so two pictures of a board are the same.
+- Keep the resting parts of an indicator faintly visible, and a little stronger in dark, for example 0.14 opacity in light and 0.20 in dark. This is for shapes, never for text.
+- Keep text at 4.5:1 or more where it is faintest, also inside a faded parent. Dim text with the dim text token, not with opacity.
+- A shimmer label is allowed when the project wants one. Its faintest color stop is at least 4.5:1, and it stops under `prefers-reduced-motion: reduce`.
+- With reduced motion, show a complete still indicator and the same label. Stop movement made by a script too, not only CSS animations.
+- Write a percentage, a count or a time only when the product measures it. Otherwise name the step. Write "Sent" or "Done" only after it happened, and draw the failed state too.
+- A label, number or button that changes keeps its size and does not move what is beside it. Timers, prices and counts use `font-variant-numeric: tabular-nums`.
+- Fold finished steps to one line with the result. Keep a step that failed or needs an answer open.
+
 ## Data
 
 Give any screen with an `<sc-for>` list a `data` prop (`demo`, `worst`, `empty`) and keep each option's rows in `renderVals()`, then add a state frame in `design/canvas.json`:

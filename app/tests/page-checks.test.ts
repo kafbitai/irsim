@@ -101,7 +101,7 @@ beforeAll(async () => {
 afterAll(() => server.close())
 
 describe('page-checks helpers', () => {
-  it('resolves levels, downgrades dimmed areas to note, and applies exceptions', () => {
+  it('resolves levels and applies exceptions', () => {
     const config = pageCheckConfigFrom(resolveDesignRules(FIXTURE_DIR))
     config.levels['text-contrast'] = 'error'
     config.exceptions = [
@@ -119,15 +119,6 @@ describe('page-checks helpers', () => {
         check: 'disabled-not-marked',
         level: 'warning',
         board: 'EnglishMistakes',
-        kind: 'area',
-        message: 'dimmed area "Resolved" has low contrast',
-        fix: 'keep intentional',
-      },
-      {
-        check: 'disabled-not-marked',
-        level: 'warning',
-        board: 'EnglishMistakes',
-        kind: 'control',
         message: 'control "Save" is dimmed',
         fix: 'add disabled',
       },
@@ -142,14 +133,13 @@ describe('page-checks helpers', () => {
     const resolved = resolvePageFindings(raw, config)
     expect(resolved.map((f) => [f.check, f.level])).toEqual([
       ['text-contrast', 'error'],
-      ['disabled-not-marked', 'note'],
       ['disabled-not-marked', 'warning'],
     ])
     const split = splitFindingsByLevel(resolved, 3)
     expect(split.errors).toHaveLength(1)
     expect(split.warnings).toHaveLength(1)
-    expect(split.notes).toHaveLength(2)
-    expect(split.notes[1]).toContain('3 texts on a picture or gradient not measured')
+    expect(split.notes).toHaveLength(1)
+    expect(split.notes[0]).toContain('3 texts on a picture or gradient not measured')
   })
 
   it('groups repeated findings by source and keeps ok true for notes only', () => {
@@ -277,7 +267,7 @@ describe('page-checks in Chromium', () => {
     expect(warnings.some((w) => w.startsWith('text-cut:'))).toBe(true)
     expect(warnings.some((w) => w.startsWith('font-count:'))).toBe(true)
     const notes = result?.notes ?? []
-    expect(notes.some((n) => n.startsWith('disabled-not-marked:') && n.includes('dimmed area'))).toBe(true)
+    expect(warnings.some((w) => w.startsWith('text-contrast:') && w.includes('faded text "Resolved thread note"'))).toBe(true)
     expect(notes.some((n) => n.includes('not measured'))).toBe(true)
   }, 30_000)
 
@@ -534,7 +524,49 @@ describe('page-checks in Chromium', () => {
       }
     })
     expect(out.notMeasuredContrast).toBeGreaterThanOrEqual(1)
-    expect(out.findings.some((f) => f.check === 'disabled-not-marked' && f.message.includes('on #808080'))).toBe(true)
+    expect(out.findings.some((f) => f.check === 'text-contrast' && f.message.includes('on #808080'))).toBe(true)
+  }, 30_000)
+
+  it('measures faded, pulsing and gradient text at its faintest, except when it is disabled or hidden', async () => {
+    const gradient = (from: string, to: string) =>
+      `color:transparent;background:linear-gradient(90deg,${from},${to});background-clip:text;-webkit-background-clip:text`
+    const cases: Array<[name: string, html: string, found: string | null]> = [
+      ['faded parent', '<div style="opacity:.7"><p style="color:#5a606b">Delivered</p></div>', 'faded text "Delivered" is 3.2'],
+      ['faded but readable', '<div style="opacity:.9"><p style="color:#111">Delivered</p></div>', null],
+      ['disabled control', '<button disabled style="opacity:.5">Send</button>', null],
+      ['disabled area', '<div aria-disabled="true" style="opacity:.4"><p>Send</p></div>', null],
+      ['label of a disabled control', '<label style="opacity:.5"><input type="checkbox" disabled> Send later</label>', null],
+      ['label of a disabled custom control', '<label style="opacity:.5"><span role="checkbox" aria-checked="false" aria-disabled="true"></span> Send later</label>', null],
+      ['hidden by opacity', '<div style="opacity:0"><p>نص مخفي</p><p>Hidden</p></div>', null],
+      ['pulsing text', '<p style="animation:pulse 2s infinite">Loading</p>', 'faded text "Loading" is 1.'],
+      ['gradient with a faint stop', `<p style="${gradient('#5a606b', 'rgba(90,96,107,.45)')}">Thinking</p>`, '"Thinking" is 2.0'],
+      ['gradient that stays readable', `<p style="${gradient('#5a606b', 'rgba(90,96,107,.9)')}">Thinking</p>`, null],
+      ['gradient on dark', `<div style="background:#0f0f10"><p style="${gradient('#a1a1a6', '#3a3a3d')}">Thinking</p></div>`, '"Thinking" is 1.'],
+      ['gradient in a faded parent', `<div style="opacity:.6"><p style="${gradient('#5a606b', '#5a606b')}">Thinking</p></div>`, 'faded text "Thinking" is 2.'],
+      ['gradient on a large title', `<h1 style="font-size:32px;${gradient('#111', '#808080')}">Title</h1>`, null],
+    ]
+    const results = await withBrowser(async (browser) => {
+      const context = await browser.newContext({ viewport: { width: 320, height: 160 } })
+      try {
+        const page = await context.newPage()
+        const found: Array<[string, string[], number]> = []
+        for (const [name, html] of cases) {
+          await page.setContent(
+            `<!doctype html><html lang="en"><style>@keyframes pulse{50%{opacity:.3}}</style><body style="margin:0;background:#fff;color:#111;font:14px sans-serif">${html}</body></html>`,
+          )
+          const out = await runPageChecks(await openCheckWorld(page, defaultConfig()), 'Faint', defaultConfig(), {})
+          const contrast = out.findings.filter((f) => f.check === 'text-contrast' || f.check === 'disabled-not-marked')
+          found.push([name, contrast.map((f) => `${f.check}: ${f.message}`), out.notMeasuredContrast])
+        }
+        return found
+      } finally {
+        await context.close()
+      }
+    })
+    expect(results).toEqual(
+      cases.map(([name, , found]) => [name, found ? [expect.stringContaining(`${found}`)] : [], 0]),
+    )
+    expect(results.flatMap(([, lines]) => lines).every((line) => line.startsWith('text-contrast:'))).toBe(true)
   }, 30_000)
 
   it('checks cut off text in each direction on its own', async () => {

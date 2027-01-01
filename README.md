@@ -60,7 +60,7 @@ bun test --isolate
 
 ## Credits
 
-Some of irsim's design rules start from ideas in [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, Emil Kowalski) and in skills listed on [ui-skills.com](https://www.ui-skills.com/), among them `jakubkrehel/skills` and `ibelick/skills` for nested corners, line length, field text size, tabular numerals and field errors. These are ideas rewritten in our own words. No text or code was copied.
+Some of irsim's design rules start from ideas in [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, Emil Kowalski) and in skills listed on [ui-skills.com](https://www.ui-skills.com/), among them `jakubkrehel/skills` and `ibelick/skills` for nested corners, line length, field text size, tabular numerals and field errors. The rules for live agent states start from a study of [kvnkld/aicss](https://github.com/kvnkld/aicss) (MIT). These are ideas rewritten in our own words. No text or code was copied.
 
 ## License
 
