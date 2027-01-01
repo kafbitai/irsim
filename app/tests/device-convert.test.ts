@@ -3,6 +3,7 @@ import {
   buildConvertEdits,
   convertPromptKey,
   findTallDeviceBoards,
+  findTallDeviceBoardsInProject,
 } from '../src/lib/device-convert'
 
 describe('findTallDeviceBoards', () => {
@@ -55,5 +56,60 @@ describe('convertPromptKey', () => {
   it('scopes the prompt flag per project', () => {
     expect(convertPromptKey('shop')).not.toBe(convertPromptKey('admin'))
     expect(convertPromptKey('')).toBe('irsim:device-convert-asked:default')
+  })
+})
+
+describe('findTallDeviceBoardsInProject', () => {
+  it('handles empty projects cleanly', () => {
+    expect(findTallDeviceBoardsInProject([])).toEqual({
+      totalPages: 0,
+      affectedPages: 0,
+      totalBoards: 0,
+      phoneCount: 0,
+      tabletCount: 0,
+      pages: [],
+    })
+  })
+
+  it('aggregates tall phone and tablet boards across all pages while skipping compliant ones', () => {
+    const summary = findTallDeviceBoardsInProject([
+      {
+        id: 'shop',
+        title: 'Shop',
+        boards: [
+          { name: 'ShopHome', title: 'Shop home', width: 390, height: 1840 },
+          { name: 'ShopFit', title: 'Shop fit', width: 390, height: 844 },
+          { name: 'ShopDesktop', title: 'Shop desktop', width: 1440, height: 2200 },
+        ],
+      },
+      {
+        id: 'settings',
+        title: 'Settings',
+        boards: [
+          { name: 'Prefs', title: 'Prefs', width: 390, height: 844 },
+          { name: 'Part', title: 'Part', width: 390, height: 1500, deviceFlag: 'none' },
+        ],
+      },
+      {
+        id: 'orders',
+        title: 'Orders',
+        boards: [
+          { name: 'OrderHistory', title: 'Order history', width: 820, height: 1920 },
+          { name: 'OrderDetail', title: 'Order detail', width: 390, height: 2100 },
+        ],
+      },
+    ])
+
+    expect(summary.totalPages).toBe(3)
+    expect(summary.affectedPages).toBe(2)
+    expect(summary.totalBoards).toBe(3)
+    expect(summary.phoneCount).toBe(2)
+    expect(summary.tabletCount).toBe(1)
+    expect(summary.pages.map((p) => p.pageId)).toEqual(['shop', 'orders'])
+    expect(summary.pages[1]).toMatchObject({
+      boardCount: 2,
+      phoneCount: 1,
+      tabletCount: 1,
+    })
   })
 })

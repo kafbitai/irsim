@@ -99,11 +99,13 @@ export function Toast({
   message,
   tone = 'error',
   onUndo,
+  actionLabel = 'Undo',
   raised = false,
 }: {
   message: string | null
   tone?: Tone
   onUndo?: (() => void) | undefined
+  actionLabel?: string
   raised?: boolean
 }) {
   if (!message) return null
@@ -115,7 +117,7 @@ export function Toast({
       }`}
     >
       <span>{message}</span>
-      {onUndo ? <ToastButton onClick={onUndo}>Undo</ToastButton> : null}
+      {onUndo ? <ToastButton onClick={onUndo}>{actionLabel}</ToastButton> : null}
     </div>
   )
 }

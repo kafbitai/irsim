@@ -16,6 +16,30 @@ export type ConvertCandidate = {
   to: { width: number; height: number }
 }
 
+export type ConvertPageInput = {
+  id: string
+  title?: string | undefined
+  boards: readonly ConvertBoardInput[]
+}
+
+export type ConvertPageSummary = {
+  pageId: string
+  title: string
+  boardCount: number
+  phoneCount: number
+  tabletCount: number
+  candidates: ConvertCandidate[]
+}
+
+export type ConvertProjectSummary = {
+  totalPages: number
+  affectedPages: number
+  totalBoards: number
+  phoneCount: number
+  tabletCount: number
+  pages: ConvertPageSummary[]
+}
+
 export type ConvertBoardInput = {
   name: string
   title?: string | undefined
@@ -120,4 +144,51 @@ export function buildConvertEdits(
     })
   }
   return { before: { boards: before }, after: { boards: after } }
+}
+
+const isTabletDevice = (device: ConvertCandidate['device']): boolean => device === 'tablet'
+
+/**
+ * Summarizes eligible tall phone and tablet boards across all pages of a project.
+ * Only pages with at least one candidate are included in `pages`, while `totalPages`
+ * counts every page in the project so the dialog can show full scope accurately.
+ */
+export function findTallDeviceBoardsInProject(
+  pages: readonly ConvertPageInput[],
+): ConvertProjectSummary {
+  const affected: ConvertPageSummary[] = []
+  let totalBoards = 0
+  let phoneCount = 0
+  let tabletCount = 0
+
+  for (const page of pages) {
+    const candidates = findTallDeviceBoards(page.boards)
+    if (candidates.length === 0) continue
+    let pagePhones = 0
+    let pageTablets = 0
+    for (const candidate of candidates) {
+      if (isTabletDevice(candidate.device)) pageTablets += 1
+      else pagePhones += 1
+    }
+    totalBoards += candidates.length
+    phoneCount += pagePhones
+    tabletCount += pageTablets
+    affected.push({
+      pageId: page.id,
+      title: page.title || page.id,
+      boardCount: candidates.length,
+      phoneCount: pagePhones,
+      tabletCount: pageTablets,
+      candidates,
+    })
+  }
+
+  return {
+    totalPages: pages.length,
+    affectedPages: affected.length,
+    totalBoards,
+    phoneCount,
+    tabletCount,
+    pages: affected,
+  }
 }
