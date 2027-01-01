@@ -5,7 +5,7 @@ import { ArrowUp, Check, ChevronRight, Clock, History, Pencil, X } from 'lucide-
 import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { Comment } from '../lib/comments-types'
 import { PRESETS } from '../lib/variant-presets'
-import { Button, Textarea, cn } from '../ui'
+import { Button, MetaText, Textarea, cn } from '../ui'
 import { ChevronDown, ImagePlus, MessageCircleQuestion, SlidersHorizontal } from '../ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/components/ui/popover'
 import { useSettings } from './use-settings'
@@ -171,9 +171,6 @@ const formatAge = (iso: string): string => {
 
 const QUEUED_ROW_BTN =
   'inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:min-w-11'
-
-const QUEUED_BADGE =
-  'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-agent-tint px-2 py-0.5 text-[11px] font-semibold leading-4 whitespace-nowrap text-agent'
 
 /**
  * The prompt box that talks to the agent session: queued prompts strip above, then the prompt,
@@ -763,8 +760,9 @@ export const AgentComposer = memo(function AgentComposer({
           className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-border bg-panel px-3 text-start text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span className="flex min-w-0 items-center gap-2 text-xs">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-agent" />
-            <span className="shrink-0 font-semibold tabular-nums">{queuedPrompts.length} queued</span>
+            <MetaText icon={<Clock />} className="text-foreground">
+              {queuedPrompts.length} Queued
+            </MetaText>
             <span className="truncate text-muted-foreground">Tap to review</span>
           </span>
           <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
@@ -782,19 +780,13 @@ export const AgentComposer = memo(function AgentComposer({
               onClick={() => setQueuedOpen(false)}
               className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border-0 bg-secondary px-3 text-start text-xs text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
-              <span className={QUEUED_BADGE}>
-                <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
-                {queuedPrompts.length} Queued
-              </span>
+              <MetaText icon={<Clock />}>{queuedPrompts.length} Queued</MetaText>
               <span className="text-[11px] font-medium text-muted-foreground">Hide</span>
             </button>
           ) : null}
           {!foldQueued && queuedPrompts.length === 1 ? (
             <div className="flex items-center gap-2 py-1 ps-2.5 pe-1">
-              <span className={QUEUED_BADGE}>
-                <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
-                1 Queued
-              </span>
+              <MetaText icon={<Clock />}>1 Queued</MetaText>
               <span
                 dir="auto"
                 title={queuedPrompts[0]!.body}
@@ -808,10 +800,7 @@ export const AgentComposer = memo(function AgentComposer({
             <>
               {foldQueued ? null : (
                 <div className="flex items-center justify-between gap-2 bg-secondary px-2.5 py-1.5">
-                  <span className={QUEUED_BADGE}>
-                    <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
-                    {queuedPrompts.length} Queued
-                  </span>
+                  <MetaText icon={<Clock />}>{queuedPrompts.length} Queued</MetaText>
                   {narrow ? null : (
                     <span className="text-[11px] text-muted-foreground">
                       Sends when the agent is free

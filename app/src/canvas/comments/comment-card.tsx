@@ -6,7 +6,7 @@ import type { ActivitySnapshot } from '../../lib/activity-store'
 import { agentName } from '../../lib/agents'
 import type { EditingSnapshot } from '../../lib/editing-store'
 import { AgentLogo } from '../../ui/agent-logo'
-import { Badge, Button, IconButton, Textarea } from '../../ui'
+import { Button, IconButton, MetaText, StatusText, Textarea } from '../../ui'
 import { placeText, targetName } from '../../lib/place-text'
 import { viewLabel } from '../../lib/view-label'
 import { DeleteIcon, EditIcon, ImagePlus, Monitor, RectangleHorizontal, ReplyIcon, Smartphone, Tablet } from '../../ui/icons'
@@ -43,22 +43,17 @@ const STATUS: Record<DisplayStatus, string> = {
 }
 
 const ViewIcon = ({ preset }: { preset: string }) => {
-  if (preset === 'phone' || preset === 'large-phone') return <Smartphone className="size-3" />
-  if (preset === 'tablet') return <Tablet className="size-3" />
-  return <Monitor className="size-3" />
+  if (preset === 'phone' || preset === 'large-phone') return <Smartphone />
+  if (preset === 'tablet') return <Tablet />
+  return <Monitor />
 }
 
-function ViewChip({ view, viewing }: { view: CommentView; viewing: boolean }) {
+function ViewSize({ view, viewing }: { view: CommentView; viewing: boolean }) {
   return (
-    <p className="m-0">
-      <span
-        className={`inline-flex h-5 items-center gap-1 rounded-full px-2 text-[11px] font-semibold whitespace-nowrap ${
-          viewing ? 'bg-play-solid text-white' : 'bg-info text-info-foreground'
-        }`}
-      >
-        <ViewIcon preset={view.preset} />
+    <p className="m-0 flex">
+      <MetaText icon={<ViewIcon preset={view.preset} />}>
         {viewing ? `Viewing at ${viewLabel(view)}` : viewLabel(view)}
-      </span>
+      </MetaText>
     </p>
   )
 }
@@ -218,9 +213,8 @@ export function CommentCard({
     setEditing(false)
   }
 
-  const statusBadge = offlineOp ? (
-    <Badge
-      size="sm"
+  const statusText = offlineOp ? (
+    <StatusText
       tone={
         offlineOp.status === 'failed'
           ? 'danger'
@@ -234,18 +228,17 @@ export function CommentCard({
         : offlineOp.status === 'sending'
           ? 'Sending...'
           : 'Not sent yet'}
-    </Badge>
+    </StatusText>
   ) : notSent ? (
-    <Badge size="sm" tone="danger" className="bg-destructive-tint">
+    <StatusText tone="danger">
       Not sent
-    </Badge>
+    </StatusText>
   ) : (
-    <Badge
-      size="sm"
+    <StatusText
       tone={status === 'delivered' || status === 'answered' ? 'success' : 'neutral'}
     >
       {STATUS[status]}
-    </Badge>
+    </StatusText>
   )
 
   const threadEditing = resolveThreadEditing({
@@ -270,18 +263,18 @@ export function CommentCard({
 
   if (variant === 'row') {
     const waitingQuestions = comment.replies.some((reply) => reply.questions?.status === 'waiting')
-    const rowBadge =
+    const rowStatus =
       !offlineOp && !notSent && threadEditing ? (
-        <span className="inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full bg-agent-tint px-2 text-[11px] font-semibold whitespace-nowrap text-agent tabular-nums">
+        <StatusText tone="agent" className="tabular-nums">
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-agent" />
           Editing · {threadEditing.elapsed}
-        </span>
+        </StatusText>
       ) : !offlineOp && !notSent && waitingQuestions ? (
-        <Badge size="sm" tone="info">
+        <StatusText tone="info">
           Waiting
-        </Badge>
+        </StatusText>
       ) : (
-        statusBadge
+        statusText
       )
     return (
       <li id={`comment-${comment.id}`} className="scroll-my-4 border-b border-border last:border-b-0">
@@ -310,7 +303,7 @@ export function CommentCard({
                 </>
               )}
             </span>
-            {rowBadge}
+            {rowStatus}
           </span>
           {prompt ? null : (
             <span dir="auto" className="truncate text-xs text-muted-foreground">
@@ -432,7 +425,7 @@ export function CommentCard({
                 </>
               )}
             </button>
-            {statusBadge}
+            {statusText}
             <button
               type="button"
               aria-expanded={requestOpen}
@@ -459,7 +452,7 @@ export function CommentCard({
                   {elementLabel(comment)}
                 </p>
               )}
-              {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
+              {comment.view ? <ViewSize view={comment.view} viewing={viewing} /> : null}
               {requestBodyContent}
             </>
           )}
@@ -486,14 +479,14 @@ export function CommentCard({
                 </>
               )}
             </button>
-            {statusBadge}
+            {statusText}
           </div>
           {prompt ? null : (
             <p dir="auto" title={placeTooltip} className="m-0 truncate text-xs text-muted-foreground">
               {elementLabel(comment)}
             </p>
           )}
-          {comment.view ? <ViewChip view={comment.view} viewing={viewing} /> : null}
+          {comment.view ? <ViewSize view={comment.view} viewing={viewing} /> : null}
           {requestBodyContent}
         </>
       )}
@@ -686,8 +679,7 @@ export function CommentCard({
                     </span>
                   ) : null}
                   {rOp ? (
-                    <Badge
-                      size="sm"
+                    <StatusText
                       tone={
                         rOp.status === 'failed'
                           ? 'danger'
@@ -701,13 +693,13 @@ export function CommentCard({
                         : rOp.status === 'sending'
                           ? 'Sending...'
                           : 'Not sent yet'}
-                    </Badge>
+                    </StatusText>
                   ) : reply.author === 'user' && !reply.seen ? (
                     <>
                       {' '}
-                      <Badge size="sm" tone="neutral">
+                      <StatusText>
                         Waiting
-                      </Badge>
+                      </StatusText>
                     </>
                   ) : null}
                 </span>

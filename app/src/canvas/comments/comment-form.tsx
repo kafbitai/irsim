@@ -3,7 +3,7 @@
 import { OfflineNote } from '../offline-note'
 import { useServerDown } from '../use-server-status'
 import { placeText } from '../../lib/place-text'
-import { Button, IconButton, Textarea } from '../../ui'
+import { Button, IconButton, MetaText, Textarea } from '../../ui'
 import { Check, History, LayoutGrid, X } from 'lucide-react'
 import { useState } from 'react'
 import { ImageStrip } from './image-strip'
@@ -227,10 +227,7 @@ export function CommentForm({
           {placeText(pick)}
         </code>
         {restored ? (
-          <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-muted px-2 text-[11px] font-medium text-muted-foreground">
-            <History size={11} aria-hidden="true" />
-            Restored
-          </span>
+          <MetaText icon={<History />}>Restored</MetaText>
         ) : null}
       </div>
       {field}

@@ -37,7 +37,7 @@ body{margin:0}
 .ch-area{position:absolute;border:2px solid var(--play);border-radius:6px;background:transparent}
 .ch-pin{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--play-solid);color:#ffffff;box-shadow:0 0 0 2px var(--card);font-size:11px;font-weight:600}
 .ch-side .ch-pin{position:static;box-shadow:none;flex-shrink:0;align-self:flex-start}
-.ch-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:9999px;background:var(--warning);color:var(--warning-foreground);font-size:11px;font-weight:600;white-space:nowrap}
+.ch-tag{display:inline-flex;align-items:center;height:20px;color:var(--warning-foreground);font-size:12px;font-weight:500;white-space:nowrap}
 .ch-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;border-radius:50%;background:var(--secondary);font-size:11px;font-weight:600}
 .ch-msg{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;text-align:center}
 .ch-phone .ch-head{gap:4px;padding:0 8px}
@@ -67,7 +67,7 @@ body{margin:0}
 <h1 style="position:relative;margin:0;min-width:0;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600"><sc-if value="{{wide}}">{{title}}</sc-if><sc-if value="{{phone}}"><button type="button" class="ch-btn" aria-haspopup="dialog" aria-expanded="{{listExpanded}}" onClick="{{toggleList}}" aria-label="{{title}}, show the changed boards" style="border-color:transparent;background:transparent;padding:0 8px;font-size:16px;font-weight:600">{{title}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{listOpen}}"><div role="dialog" aria-label="Changed boards" style="position:absolute;left:0;top:48px;z-index:20;width:320px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--popover);box-shadow:0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1);font-size:14px;font-weight:400;white-space:normal"><sc-for list="{{groups}}" as="g"><h2 class="ch-h" style="padding:8px 8px 4px">{{g.label}}</h2><sc-for list="{{g.items}}" as="i"><button type="button" class="ch-item" aria-current="{{i.on}}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{i.label}}</span><span style="font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap">{{i.note}}</span></button></sc-for></sc-for>
 <sc-if value="{{hasHidden}}"><p style="margin:12px 8px 0;font-size:12px;line-height:18px;color:var(--muted-foreground)">{{hiddenText}}</p></sc-if>
 </div></sc-if></sc-if></h1>
-<sc-if value="{{hasTag}}"><span class="ch-tag" style="background:{{tagBg}};color:{{tagColor}}">{{tag}}</span></sc-if>
+<sc-if value="{{hasTag}}"><span class="ch-tag" style="color:{{tagColor}}">{{tag}}</span></sc-if>
 <span style="flex:1"></span>
 <sc-if value="{{wide}}">
 <sc-if value="{{showViews}}"><div class="ch-seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div></sc-if>
@@ -323,7 +323,6 @@ class Component extends BoardLogic {
       why: { new: 'It is new, so there is no old version.', removed: 'It was removed, so there is no new version.', resized: 'Its own file, and its size, from 720 x 520 to 720 x 576.' }[state] || { main: 'Its own file, and the imported board TeamSidebar.', approval: 'Its own file, and the imported board TeamSidebar.', variant: 'Compact is a variant of Team.', board: 'Team and Members are two boards of this page.', round: 'Round 2 was reverted: most seats did not pick it, and Pi fell by 2.', site: 'Its own file, and the imported board TeamSidebar.' }[source],
       hasTag: hasBase && state !== 'unchanged' && state !== 'noApproval' && !pair,
       tag: { new: 'New', removed: 'Removed' }[state] || 'Changed',
-      tagBg: { new: 'var(--info)', removed: 'var(--destructive-tint)' }[state] || 'var(--warning)',
       tagColor: { new: 'var(--info-foreground)', removed: 'var(--destructive)' }[state] || 'var(--warning-foreground)',
       areasTitle: '5 changed areas',
       pct,

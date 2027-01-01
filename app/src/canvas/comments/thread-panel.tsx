@@ -1,7 +1,7 @@
 'use client'
 
 import { OfflineNote } from '../offline-note'
-import { Button, IconButton } from '../../ui'
+import { Button, IconButton, MetaText } from '../../ui'
 import { ChevronLeft, ChevronRight, MessageSquare, Send, X } from '../../ui/icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type ScopeNames } from '../composer-model'
@@ -233,9 +233,7 @@ export function ThreadPanel({
             <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
             Threads
           </button>
-          <span className="me-2 inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-2 text-[11px] font-semibold tabular-nums text-muted-foreground">
-            {activeTag}
-          </span>
+          <MetaText className="me-2">{activeTag}</MetaText>
         </div>
       ) : null}
       <div

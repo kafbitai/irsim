@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Input, cn } from '../../ui'
+import { Button, Input, StatusText, cn } from '../../ui'
 import { useServerDown } from '../use-server-status'
 import type { QuestionAnswer, QuestionBatch, QuestionItem } from './types'
 
@@ -202,9 +202,9 @@ export function QuestionCard({ batch, replyAt, disabled = false, onSubmit }: Pro
                               </span>
                             </span>
                             {opt.recommended ? (
-                              <span className="ms-6 inline-flex h-5 shrink-0 self-start items-center rounded-full bg-info px-[7px] text-xs font-medium whitespace-nowrap text-info-foreground">
+                              <StatusText tone="info" className="ms-6 self-start">
                                 Recommended
-                              </span>
+                              </StatusText>
                             ) : null}
                           </button>
                         )

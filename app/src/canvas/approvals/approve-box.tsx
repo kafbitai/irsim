@@ -3,7 +3,7 @@
 import { OfflineNote } from '../offline-note'
 import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
-import { Badge, Button, Textarea } from '../../ui'
+import { Button, StatusText, Textarea } from '../../ui'
 import { Check } from '../../ui/icons'
 import { useState } from 'react'
 import { SessionRow } from '../comments/session-row'
@@ -56,9 +56,9 @@ export function ApproveBox({
       <div className="flex items-center justify-between gap-2">
         <h3 className="m-0 text-xs text-muted-foreground">Approval</h3>
         {state === 'new' ? (
-          <Badge tone="info" size="sm">
+          <StatusText tone="info">
             New
-          </Badge>
+          </StatusText>
         ) : state === 'changed' ? (
           <span className="inline-flex items-center gap-2">
             <Link
@@ -68,9 +68,9 @@ export function ApproveBox({
             >
               Show changes
             </Link>
-            <Badge tone="warning" size="sm">
+            <StatusText tone="warning">
               Changed
-            </Badge>
+            </StatusText>
           </span>
         ) : null}
       </div>

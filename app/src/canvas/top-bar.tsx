@@ -3,12 +3,13 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Ellipsis, GitBranch, PanelLeft, PanelRight, Search } from 'lucide-react'
 import {
-  Badge,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  MetaText,
+  StatusText,
 } from '../ui'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/components/ui/tooltip'
 import { agentName } from '../lib/agents'
@@ -236,12 +237,7 @@ export const TopBar = memo(function TopBar({
           </span>
         ) : null}
         {phone && total > 0 ? (
-          <span
-            aria-label={`${total} pending`}
-            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums"
-          >
-            {total}
-          </span>
+          <MetaText>{total} pending</MetaText>
         ) : null}
         {!narrow && branchName ? (
           <div aria-hidden="true" className="pointer-events-none invisible fixed -top-[9999px] flex items-center gap-2 whitespace-nowrap">
@@ -320,13 +316,11 @@ export const TopBar = memo(function TopBar({
                     <span dir="auto" className="min-w-0 truncate">
                       {titleOf ? titleOf(entry.name) : entry.name}
                     </span>
-                    <Badge
-                      size="sm"
+                    <StatusText
                       tone={entry.state === 'new' ? 'info' : 'warning'}
-                      className="shrink-0"
                     >
                       {entry.state === 'new' ? 'New' : 'Changed'}
-                    </Badge>
+                    </StatusText>
                   </span>
                 ))}
                 {extraEntries > 0 ? (

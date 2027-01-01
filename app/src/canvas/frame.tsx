@@ -516,8 +516,6 @@ export const Frame = memo(function Frame({
           data-frame-title=""
           onClick={pressName}
           className={`pointer-events-auto flex min-w-0 items-center gap-2 overflow-hidden pb-1.5 text-start text-xs whitespace-nowrap text-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring frame-name-cramped:pointer-events-none frame-name-cramped:opacity-0 ${
-            isEditing ? 'mb-1 h-7 rounded-lg bg-agent-tint px-2 pb-0' : ''
-          } ${
             commenting ? 'cursor-crosshair' : 'cursor-pointer'
           } ${board.interactive && !playing ? '@max-[200px]:max-w-[calc(100%-32px)]! @max-[119.99px]:max-w-full!' : ''}`}
           style={{ maxInlineSize: labelMaxInline(board.width) }}
@@ -528,7 +526,7 @@ export const Frame = memo(function Frame({
                 <span
                   key={agent}
                   className={`inline-flex size-[22px] items-center justify-center rounded-full bg-panel ${
-                    idx > 0 ? '-ms-[7px] ring-[1.5px] ring-agent-tint' : agentState.agents.length > 1 ? 'ring-[1.5px] ring-agent-tint' : ''
+                    idx > 0 ? '-ms-[7px] ring-[1.5px] ring-canvas' : agentState.agents.length > 1 ? 'ring-[1.5px] ring-canvas' : ''
                   }`}
                 >
                   <AgentLogo agent={agent} size={14} />

@@ -29,9 +29,9 @@ body{margin:0}
 .co-seg button[aria-pressed="true"]{background:var(--secondary);font-weight:600;color:var(--foreground)}
 .co-body{display:flex;flex:1;min-height:0}
 .co-stage{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0;min-height:0}
-.co-steps{display:flex;align-items:center;gap:8px;margin:0;padding:16px 16px 0;list-style:none;font-size:13px;color:var(--muted-foreground)}
-.co-steps li{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9999px;white-space:nowrap}
-.co-steps li[aria-current="step"]{background:var(--info);color:var(--info-foreground);font-weight:600}
+.co-steps{display:flex;align-items:center;gap:20px;margin:0;padding:16px 16px 0;list-style:none;font-size:13px;color:var(--muted-foreground)}
+.co-steps li{display:flex;align-items:center;gap:6px;height:28px;white-space:nowrap}
+.co-steps li[aria-current="step"]{color:var(--info-foreground);font-weight:600}
 .co-panel{display:flex;flex-direction:column;gap:18px;width:372px;flex-shrink:0;overflow:auto;padding:18px;border-left:1px solid var(--border);background:var(--card)}
 .co-h{margin:0;font-size:12px;font-weight:500;color:var(--muted-foreground)}
 .co-sec{display:flex;flex-direction:column;gap:8px}
@@ -43,7 +43,7 @@ body{margin:0}
 .co-table{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:50%;border:1px solid var(--border-strong);background:var(--card);box-shadow:0 14px 36px rgba(20,22,26,0.14);text-align:center}
 .co-pick{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:60px;height:24px;border-radius:9999px;font-size:12px;font-weight:600}
 .co-foot{display:flex;align-items:center;gap:16px;align-self:stretch;flex-shrink:0;min-height:64px;padding:12px 16px;border-top:1px solid var(--border);background:var(--card)}
-.co-chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:9999px;font-size:11px;font-weight:600;white-space:nowrap}
+.co-chip{display:inline-flex;align-items:center;height:20px;font-size:12px;font-weight:500;white-space:nowrap}
 .co-bar{position:relative;flex:1;height:6px;border-radius:3px;background:var(--muted);overflow:hidden}
 .co-bar span{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--foreground)}
 .co-find{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;line-height:18px}
@@ -81,7 +81,7 @@ body{margin:0}
 <header class="co-head">
 <a aria-disabled="{{ariaOff}}" class="co-btn co-back" href="CanvasApp.html" aria-label="Back to canvas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m15 18-6-6 6-6"></path></svg><sc-if value="{{wide}}"><span>Back to canvas</span></sc-if></a>
 <h1 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600">{{heading}}</h1>
-<span class="co-chip" role="status" style="background:{{tone.bg}};color:{{tone.fg}}">{{tone.label}}</span>
+<span class="co-chip" role="status" style="color:{{tone.ink}}">{{tone.label}}</span>
 <span style="flex:1"></span>
 <sc-if value="{{wideTabs}}"><div class="co-seg" role="group" aria-label="View"><button type="button" aria-pressed="{{tableOn}}" onClick="{{showTable}}">Round table</button><button type="button" aria-pressed="{{climbOn}}" onClick="{{showClimb}}">Climb</button></div><span style="flex:1"></span></sc-if>
 <sc-if value="{{newReview}}"><a class="co-btn" href="CanvasCouncilSetupReview.html">New review</a></sc-if>
@@ -125,7 +125,7 @@ body{margin:0}
 <main class="co-stage" style="align-items:stretch;overflow:auto">
 <div style="flex-shrink:0;overflow-x:auto;padding:{{c.pad}}px"><div style="position:relative;width:{{c.w}}px;height:{{c.h}}px;margin:0 auto">
 <svg width="{{c.w}}" height="{{c.h}}" fill="none" aria-hidden="true" style="position:absolute;left:0;top:0"><sc-for list="{{links}}" as="l"><path d="{{l.d}}" stroke="{{l.color}}" stroke-width="3" stroke-dasharray="{{l.dash}}"></path></sc-for></svg>
-<sc-for list="{{versions}}" as="v"><a class="co-ver" href="{{v.href}}" aria-label="{{v.aria}}" style="left:{{v.x}}px;top:{{v.y}}px;width:156px;border:{{v.border}};opacity:{{v.fade}};color:var(--foreground);text-decoration:none"><span style="position:relative;display:block;width:144px;height:104px;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px var(--border)"><sc-if value="{{v.version}}"><span style="position:absolute;left:0;top:0;transform:scale(0.2);transform-origin:0 0"><import name="CanvasChangeSample" version="{{v.version}}" theme="{{theme}}"></import></span></sc-if><sc-if value="{{v.empty}}"><span style="display:flex;align-items:center;justify-content:center;height:100%;background:var(--secondary);font-size:12px;color:var(--muted-foreground)">No picture yet</span></sc-if></span><span style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:13px;font-weight:600">{{v.label}}</span><span class="co-chip" style="background:{{v.bg}};color:{{v.fg}}">{{v.result}}</span></span></a></sc-for>
+<sc-for list="{{versions}}" as="v"><a class="co-ver" href="{{v.href}}" aria-label="{{v.aria}}" style="left:{{v.x}}px;top:{{v.y}}px;width:156px;border:{{v.border}};opacity:{{v.fade}};color:var(--foreground);text-decoration:none"><span style="position:relative;display:block;width:144px;height:104px;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px var(--border)"><sc-if value="{{v.version}}"><span style="position:absolute;left:0;top:0;transform:scale(0.2);transform-origin:0 0"><import name="CanvasChangeSample" version="{{v.version}}" theme="{{theme}}"></import></span></sc-if><sc-if value="{{v.empty}}"><span style="display:flex;align-items:center;justify-content:center;height:100%;background:var(--secondary);font-size:12px;color:var(--muted-foreground)">No picture yet</span></sc-if></span><span style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:13px;font-weight:600">{{v.label}}</span><span class="co-chip" style="color:{{v.ink}}">{{v.result}}</span></span></a></sc-for>
 </div></div>
 <div style="flex-shrink:0;overflow-x:auto;margin:{{c.tm}};border:1px solid var(--border);border-radius:12px;background:var(--card)"><table class="co-grid" style="min-width:{{c.tw}}px"><thead><tr><th scope="col">Version</th><th scope="col">Codex</th><th scope="col">OpenCode</th><th scope="col">Pi</th><th scope="col">Blind pick</th><th scope="col">Result</th></tr></thead><tbody><sc-for list="{{rows}}" as="r"><tr><td style="font-weight:600;white-space:nowrap">{{r.label}}</td><sc-for list="{{r.scores}}" as="x"><td class="co-num"><span style="font-weight:600">{{x.now}}</span> <span style="font-size:12px;color:var(--muted-foreground)">{{x.delta}}</span></td></sc-for><td class="co-num">{{r.pick}}</td><td style="min-width:240px">{{r.why}}</td></tr></sc-for></tbody></table></div>
 <p style="margin:{{c.nm}};font-size:12px;line-height:18px;color:var(--muted-foreground)">Numbers are each judge's overall score, 0 to 10, and the change from the last kept version. {{noise}}</p>
@@ -141,7 +141,7 @@ body{margin:0}
 <p style="margin:0;font-size:15px;line-height:22px;font-weight:500">"{{seat.verdict}}"</p>
 <section class="co-sec"><h2 class="co-h">{{seat.scoreTitle}}</h2><sc-for list="{{seat.scores}}" as="x"><div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="width:64px;font-weight:{{x.weight}}">{{x.label}}</span><span class="co-bar"><span style="width:{{x.w}}%"></span></span><span class="co-num" style="width:18px;text-align:right;font-weight:600">{{x.now}}</span><span class="co-num" style="width:24px;font-size:12px;color:var(--muted-foreground)">{{x.delta}}</span></div></sc-for></section>
 <sc-if value="{{seat.vote}}"><section class="co-sec"><h2 class="co-h">Blind pick</h2><p style="margin:0;font-size:13px;line-height:20px">{{seat.vote}}</p></section></sc-if>
-<section class="co-sec"><h2 class="co-h">{{seat.findTitle}}</h2><sc-for list="{{seat.findings}}" as="f"><div class="co-find"><span style="display:flex;align-items:center;gap:8px"><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.where}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></div></sc-for></section>
+<section class="co-sec"><h2 class="co-h">{{seat.findTitle}}</h2><sc-for list="{{seat.findings}}" as="f"><div class="co-find"><span style="display:flex;align-items:center;gap:8px"><span class="co-chip" style="color:{{f.ink}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.where}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></div></sc-for></section>
 <section class="co-sec"><h2 class="co-h">Keep</h2><p style="margin:0;font-size:13px;line-height:20px">The table is easy to scan.</p></section>
 </sc-if>
 </sc-if>
@@ -149,9 +149,9 @@ body{margin:0}
 <section class="co-sec"><h2 style="margin:0;font-size:16px;font-weight:600">{{sum.title}}</h2><p style="margin:0;font-size:13px;line-height:20px;color:var(--muted-foreground)">{{sum.text}}</p><sc-if value="{{builderNote}}"><p role="status" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--warning);color:var(--warning-foreground);font-size:13px;line-height:20px">{{builderNote}}</p></sc-if><sc-if value="{{sum.actions}}"><span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"><sc-for list="{{sum.actions}}" as="a"><button type="button" class="{{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></span></sc-if><sc-if value="{{picks}}"><div style="--cv-h:0;--cv-pad:0;--cv-bg:transparent"><import name="CanvasSession" state="one" size="compact" theme="{{theme}}"></import></div></sc-if></section>
 <sc-if value="{{hasOpen}}"><section class="co-sec"><h2 class="co-h">Seats without a verdict</h2><sc-for list="{{openSeats}}" as="o"><div class="co-find" style="gap:8px"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">{{o.label}}</span><span style="color:var(--muted-foreground)">{{o.text}}</span></span><span style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="co-btn" aria-label="{{o.again}}" onClick="{{o.run}}">Run again</button><button type="button" class="co-btn" aria-label="{{o.more}}" onClick="{{o.pick}}">Open seat</button></span></div></sc-for></section></sc-if>
 <sc-if value="{{hasWays}}"><section class="co-sec" style="gap:12px"><h2 class="co-h">{{ways.title}}</h2><sc-for list="{{ways.list}}" as="a"><div class="co-way"><button type="button" class="co-btn" disabled="{{a.off}}" onClick="{{a.go}}">{{a.label}}</button><span>{{a.text}}</span></div></sc-for><sc-if value="{{ways.blocked}}"><p style="margin:0;font-size:13px;line-height:18px">{{ways.blocked}}</p></sc-if></section></sc-if>
-<sc-if value="{{hasRules}}"><section class="co-sec"><h2 class="co-h">To keep the new version</h2><sc-for list="{{rules}}" as="r"><div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px"><span class="co-chip" style="justify-content:center;width:64px;background:{{r.bg}};color:{{r.fg}}">{{r.state}}</span><span style="flex:1">{{r.text}}</span></div></sc-for></section></sc-if>
+<sc-if value="{{hasRules}}"><section class="co-sec"><h2 class="co-h">To keep the new version</h2><sc-for list="{{rules}}" as="r"><div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:20px"><span class="co-chip" style="width:40px;color:{{r.ink}}">{{r.state}}</span><span style="flex:1">{{r.text}}</span></div></sc-for></section></sc-if>
 <sc-if value="{{hasFixes}}"><section class="co-sec"><h2 class="co-h">{{fixTitle}}</h2><sc-for list="{{fixes}}" as="f"><div style="display:flex;gap:8px;font-size:13px;line-height:20px"><span aria-hidden="true" style="color:var(--muted-foreground)">{{f.n}}.</span><span>{{f.text}}</span></div></sc-for><a aria-disabled="{{ariaOff}}" class="co-btn" href="CanvasChangesRound.html" style="align-self:flex-start">Show the change</a></section></sc-if>
-<sc-if value="{{hasFindings}}"><section class="co-sec"><h2 class="co-h">Findings, most severe first</h2><sc-for list="{{shared}}" as="f"><label class="co-find"><span style="display:flex;align-items:center;gap:8px"><sc-if value="{{picks}}"><input type="checkbox" checked aria-label="Send this finding" style="width:16px;height:16px;margin:0;accent-color:var(--primary)"></sc-if><span class="co-chip" style="background:{{f.bg}};color:{{f.fg}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.by}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></label></sc-for></section></sc-if>
+<sc-if value="{{hasFindings}}"><section class="co-sec"><h2 class="co-h">Findings, most severe first</h2><sc-for list="{{shared}}" as="f"><label class="co-find"><span style="display:flex;align-items:center;gap:8px"><sc-if value="{{picks}}"><input type="checkbox" checked aria-label="Send this finding" style="width:16px;height:16px;margin:0;accent-color:var(--primary)"></sc-if><span class="co-chip" style="color:{{f.ink}}">{{f.level}}</span><span style="font-size:12px;color:var(--muted-foreground)">{{f.by}}</span></span><span style="font-weight:500">{{f.defect}}</span><span style="color:var(--muted-foreground)">{{f.fix}}</span></label></sc-for></section></sc-if>
 <section class="co-sec"><h2 class="co-h">Criteria</h2><p style="margin:0;font-size:13px;line-height:20px">Clarity, Layout and Trust, each 0 to 10, and one overall score. They do not change after the start.</p></section>
 </sc-if>
 </aside>
@@ -166,37 +166,37 @@ const SEATS = [
   { agent: 'pi', label: 'Pi', model: 'Model set in Pi, high thinking', angle: 150 },
 ]
 const TONES = {
-  baseline: ['Baseline', 'var(--info)', 'var(--info-foreground)'],
-  building: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
-  'builder-limited': ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
-  unchanged: ['Paused', 'var(--warning)', 'var(--warning-foreground)'],
-  stopped: ['Stopped', 'var(--secondary)', 'var(--foreground)'],
-  used: ['Finished', 'var(--success)', 'var(--success-foreground)'],
-  running: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
-  picking: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
-  limited: ['Waiting for a seat', 'var(--warning)', 'var(--warning-foreground)'],
-  failed: ['A seat failed', 'var(--destructive-tint)', 'var(--destructive)'],
-  paused: ['Paused', 'var(--warning)', 'var(--warning-foreground)'],
-  finished: ['Finished', 'var(--success)', 'var(--success-foreground)'],
-  review: ['Review done', 'var(--success)', 'var(--success-foreground)'],
-  reviewing: ['Reviewing', 'var(--info)', 'var(--info-foreground)'],
-  'review-limited': ['Waiting for a seat', 'var(--warning)', 'var(--warning-foreground)'],
-  'review-failed': ['A seat failed', 'var(--destructive-tint)', 'var(--destructive)'],
-  'review-stopped': ['Stopped', 'var(--secondary)', 'var(--foreground)'],
-  'baseline-failed': ['A seat failed', 'var(--destructive-tint)', 'var(--destructive)'],
-  skipped: ['Round 2 of 4', 'var(--info)', 'var(--info-foreground)'],
-  dropped: ['Round 3 of 4', 'var(--info)', 'var(--info-foreground)'],
-  'two-failed': ['2 seats failed', 'var(--destructive-tint)', 'var(--destructive)'],
-  'too-few': ['Too few seats', 'var(--destructive-tint)', 'var(--destructive)'],
-  'too-few-end': ['Finished', 'var(--success)', 'var(--success-foreground)'],
-  fewer: ['Finished', 'var(--success)', 'var(--success-foreground)'],
-  'review-fewer': ['Review done', 'var(--success)', 'var(--success-foreground)'],
-  'review-none': ['3 seats failed', 'var(--destructive-tint)', 'var(--destructive)'],
+  baseline: ['Baseline', 'var(--info-foreground)'],
+  building: ['Round 2 of 4', 'var(--info-foreground)'],
+  'builder-limited': ['Round 2 of 4', 'var(--info-foreground)'],
+  unchanged: ['Paused', 'var(--warning-foreground)'],
+  stopped: ['Stopped', 'var(--muted-foreground)'],
+  used: ['Finished', 'var(--success-foreground)'],
+  running: ['Round 2 of 4', 'var(--info-foreground)'],
+  picking: ['Round 2 of 4', 'var(--info-foreground)'],
+  limited: ['Waiting for a seat', 'var(--warning-foreground)'],
+  failed: ['A seat failed', 'var(--destructive)'],
+  paused: ['Paused', 'var(--warning-foreground)'],
+  finished: ['Finished', 'var(--success-foreground)'],
+  review: ['Review done', 'var(--success-foreground)'],
+  reviewing: ['Reviewing', 'var(--info-foreground)'],
+  'review-limited': ['Waiting for a seat', 'var(--warning-foreground)'],
+  'review-failed': ['A seat failed', 'var(--destructive)'],
+  'review-stopped': ['Stopped', 'var(--muted-foreground)'],
+  'baseline-failed': ['A seat failed', 'var(--destructive)'],
+  skipped: ['Round 2 of 4', 'var(--info-foreground)'],
+  dropped: ['Round 3 of 4', 'var(--info-foreground)'],
+  'two-failed': ['2 seats failed', 'var(--destructive)'],
+  'too-few': ['Too few seats', 'var(--destructive)'],
+  'too-few-end': ['Finished', 'var(--success-foreground)'],
+  fewer: ['Finished', 'var(--success-foreground)'],
+  'review-fewer': ['Review done', 'var(--success-foreground)'],
+  'review-none': ['3 seats failed', 'var(--destructive)'],
 }
-const OK = { bg: 'var(--success)', fg: 'var(--success-foreground)' }
-const BAD = { bg: 'var(--destructive-tint)', fg: 'var(--destructive)' }
-const WAIT = { bg: 'var(--secondary)', fg: 'var(--foreground)' }
-const WARN = { bg: 'var(--warning)', fg: 'var(--warning-foreground)' }
+const OK = { bg: 'var(--success)', fg: 'var(--success-foreground)', ink: 'var(--success-foreground)' }
+const BAD = { bg: 'var(--destructive-tint)', fg: 'var(--destructive)', ink: 'var(--destructive)' }
+const WAIT = { bg: 'var(--secondary)', fg: 'var(--foreground)', ink: 'var(--muted-foreground)' }
+const WARN = { bg: 'var(--warning)', fg: 'var(--warning-foreground)', ink: 'var(--warning-foreground)' }
 const LOW = { level: 'Low', where: 'Layout, dark, 390 px', defect: 'The role pills do not line up with the header button.', fix: 'Fix: align both to the right edge.', ...WAIT }
 const HIGH = { level: 'High', where: 'Clarity, light, 1440 px', defect: 'Invite people looks like a minor action.', fix: 'Fix: make it the filled button.', ...BAD }
 const MEDIUM = { level: 'Medium', where: 'Clarity, light, 1440 px', defect: 'Billing does not say that plans are there too.', fix: 'Fix: name it "Plans and billing".', ...WARN }
@@ -449,7 +449,7 @@ class Component extends BoardLogic {
     }
     Object.assign(list, { 'baseline-failed': list.baseline, 'too-few-end': [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'none']], dropped: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'kept'], ['Round 3', 'now']], fewer: [['Baseline', 'start'], ['Round 1', 'kept'], ['Round 2', 'kept'], ['Round 3', 'kept']] })
     const path = list[state] || (['builder-limited', 'unchanged'].includes(state) ? list.building : list.running)
-    const NOW = { bg: 'var(--info)', fg: 'var(--info-foreground)' }
+    const NOW = { ink: 'var(--info-foreground)' }
     const RESULT = { start: ['Start', WAIT], next: ['Next', WAIT], kept: ['Kept', OK], reverted: ['Reverted', BAD], now: ['Judging', NOW], build: ['Building', NOW], none: ['Not decided', WAIT] }
     const stepX = phone ? 184 : 214
     let level = 0
@@ -508,7 +508,7 @@ class Component extends BoardLogic {
       rootClass: phone ? 'co co-phone' : 'co',
       wide: !phone,
       heading: phone ? 'Team' : review ? 'Team, council review' : 'Team, full climb',
-      tone: { label: tone[0], bg: tone[1], fg: tone[2] },
+      tone: { label: tone[0], ink: tone[1] },
       wideTabs: !phone && !review,
       phoneTabs: phone && !review,
       isTable: table,

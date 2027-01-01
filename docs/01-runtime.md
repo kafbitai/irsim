@@ -194,7 +194,7 @@ larger than the stage scrolls inside it; the zoom menu next to the percentage sw
 browser. The
 Comment button (or C) picks an element in the frame. The comment stores a `view` with the viewport
 size, its preset and the scroll position of the frame. A comment card with a `view` shows the
-viewport as a chip, and shows "Viewing at ..." while Play is at that size. Clicking such a card on
+viewport as a dim icon and text, and shows "Viewing at ..." while Play is at that size. Clicking such a card on
 the canvas opens the board in Play at the stored viewport and scrolls to the element. Esc leaves
 comment mode first, then ends Play.
 

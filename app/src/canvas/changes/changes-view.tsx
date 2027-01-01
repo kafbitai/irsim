@@ -5,7 +5,7 @@ import { useServerDown } from '../use-server-status'
 import Link from 'next/link'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import type { ChangedBoard, Changes, ChangeStatus } from '../../lib/changes-types'
-import { Badge, type BadgeTone, cn } from '../../ui'
+import { cn, StatusText, type StatusTone } from '../../ui'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/components/ui/popover'
 import { ChevronDown, ChevronLeft } from '../../ui/icons'
 import { Segments } from '../segments'
@@ -14,7 +14,7 @@ import { baseText, BLINK_MS, groupsOf, hiddenText, type Side, statusLabel, type 
 import { ACTION, Message, Stage } from './stage'
 import { type HeatResult, type LoadHeat, useHeat } from './use-heat'
 
-const TONES: Record<ChangeStatus, BadgeTone> = { changed: 'warning', renamed: 'neutral', new: 'info', removed: 'danger', pair: 'neutral' }
+const TONES: Record<ChangeStatus, StatusTone> = { changed: 'warning', renamed: 'neutral', new: 'info', removed: 'danger', pair: 'neutral' }
 const HEADING = 'm-0 text-xs font-medium text-muted-foreground'
 
 function BoardList({
@@ -187,9 +187,9 @@ export function ChangesView({
           </Popover>
         </h1>
         {board && board.status !== 'pair' ? (
-          <Badge tone={TONES[board.status]} size="sm" className="shrink-0">
+          <StatusText tone={TONES[board.status]}>
             {statusLabel(board.status)}
-          </Badge>
+          </StatusText>
         ) : null}
         <span className="flex-1" />
         <div className="max-lg:hidden">{views}</div>
