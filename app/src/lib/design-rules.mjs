@@ -160,6 +160,11 @@ export const CHECK_DEFAULTS = {
     title: 'Fields do not zoom on phones',
     description: 'Give inputs, selects and text areas at least 16 px text on phone boards (430 px or less), so iOS does not zoom.',
   },
+  'phone-table': {
+    level: 'warning',
+    title: 'Readable summary tables on phones',
+    description: 'On narrow boards (480 px or less), keep table headers adjacent to their values, limit each card to 2–3 key figures with inline labels, or scroll wide tables sideways.',
+  },
   'sideways-scroll': {
     level: 'warning',
     title: 'No sideways page scroll on phones',

@@ -759,7 +759,7 @@ describe('lintDesign design rules', () => {
     expect(resolved.checks['board-theme']?.level).toBe('warning')
     expect(resolved.checks['text-contrast']?.level).toBe('warning')
     expect(resolved.checks['tap-size']?.level).toBe('warning')
-    expect(resolved.summary).toBe('Rules: 36 checks on, 0 off, 0 exceptions.')
+    expect(resolved.summary).toBe('Rules: 37 checks on, 0 off, 0 exceptions.')
     expect(formatRulesText(resolved)).toContain('No design/rules.json found')
 
     const grouped = groupProblems([

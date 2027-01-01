@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Phone table good (compact 3 columns)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #0f172a; font: 14px/1.4 system-ui, sans-serif; }
+  .dark { background: #0f172a; color: #f8fafc; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: start; }
+  th { font-size: 12px; color: #475569; font-weight: 500; }
+  .num { text-align: end; font-variant-numeric: tabular-nums; }
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="{{themeClass}}" style="width:390px;min-height:220px;padding:12px">
+  <table aria-label="Bot summary">
+    <thead>
+      <tr><th>Bot</th><th class="num">Waiting</th><th class="num">Active 7d</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Alpha Bot</td><td class="num">28</td><td class="num">36</td></tr>
+      <tr><td>Beta Bot</td><td class="num">16</td><td class="num">24</td></tr>
+    </tbody>
+  </table>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":220}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { themeClass: this.props.theme === 'dark' ? 'dark' : '' }
+  }
+}
+</script>
+</body>
+</html>

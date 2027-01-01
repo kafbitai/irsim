@@ -7,6 +7,7 @@ export const PHONE_CHECK_CODES = [
   'tight-targets',
   'tiny-text',
   'input-zoom',
+  'phone-table',
 ] as const
 
 export type PhoneCheckCode = (typeof PHONE_CHECK_CODES)[number]
@@ -21,8 +22,9 @@ export type RawPhoneFinding = {
 export type PhoneCheckFlags = Record<PhoneCheckCode, boolean>
 
 /**
- * Runs phone-only layout and legibility checks on boards 430 px wide or less
- * in one isolated-world DOM walk. Performs no DOM writes.
+ * Runs phone-only layout and legibility checks in one isolated-world DOM walk.
+ * Existing checks run at 430 px or less; `phone-table` runs at 480 px or less.
+ * Performs no DOM writes.
  */
 export const runPhoneChecks = (
   world: IsolatedWorld,
@@ -33,10 +35,13 @@ export const runPhoneChecks = (
     ({ flags, crushedBarEnabled }) => {
       const frameW = document.documentElement.clientWidth || window.innerWidth
       const frameH = document.documentElement.clientHeight || window.innerHeight
-      if (frameW > 430) return []
+      const isNarrow430 = frameW <= 430
+      const isNarrow480 = frameW <= 480
+      if (!isNarrow480) return []
+      if (!isNarrow430 && !flags['phone-table']) return []
 
       const out: Array<{
-        check: 'sideways-scroll' | 'wrapped-label' | 'covered-content' | 'tight-targets' | 'tiny-text' | 'input-zoom'
+        check: 'sideways-scroll' | 'wrapped-label' | 'covered-content' | 'tight-targets' | 'tiny-text' | 'input-zoom' | 'phone-table'
         source?: string
         message: string
         fix: string
@@ -91,7 +96,7 @@ export const runPhoneChecks = (
         if (cached !== undefined) return cached
         const s = getStyle(el)
         let hidden = s.display === 'none' || s.visibility === 'hidden' || Number.parseFloat(s.opacity) <= 0.01
-        if (!hidden) {
+        if (!hidden && s.display !== 'contents' && el.tagName !== 'BOARD') {
           const r = getRect(el)
           if (r.width <= 0 || r.height <= 0) hidden = true
           else if (r.width <= 1 && r.height <= 1) hidden = true
@@ -199,7 +204,9 @@ export const runPhoneChecks = (
       }
 
       // Single DOM traversal for shared fixed/sticky and sideways-overflow candidates.
-      const needAllEls = flags['sideways-scroll'] || flags['covered-content'] || (flags['wrapped-label'] && crushedBarEnabled)
+      const needAllEls =
+        isNarrow430 &&
+        (flags['sideways-scroll'] || flags['covered-content'] || (flags['wrapped-label'] && crushedBarEnabled))
       const allEls = needAllEls ? document.body.querySelectorAll('*') : null
       const fixedOrSticky: Element[] = []
       if (allEls && (flags['covered-content'] || (flags['wrapped-label'] && crushedBarEnabled))) {
@@ -210,7 +217,7 @@ export const runPhoneChecks = (
       }
 
       // 1. sideways-scroll: page scrolls horizontally beyond the board width.
-      if (flags['sideways-scroll'] && allEls) {
+      if (isNarrow430 && flags['sideways-scroll'] && allEls) {
         const docScrollW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
         let overflow = Math.round(docScrollW - frameW)
         let culprit: Element | null = null
@@ -244,7 +251,7 @@ export const runPhoneChecks = (
 
       // Collect bars that crushed-bar covers so wrapped-label does not double-report them.
       const crushedBarControls = new Set<Element>()
-      if (flags['wrapped-label'] && crushedBarEnabled) {
+      if (isNarrow430 && flags['wrapped-label'] && crushedBarEnabled) {
         const bars = new Set<Element>(document.body.querySelectorAll(BAR_SEL))
         for (const el of fixedOrSticky) {
           const r = getRect(el)
@@ -264,7 +271,7 @@ export const runPhoneChecks = (
       }
 
       // 2. wrapped-label: badge, chip, pill, tab or button label (1-3 words) wraps or breaks inside a word.
-      if (flags['wrapped-label']) {
+      if (isNarrow430 && flags['wrapped-label']) {
         const LABEL_CLASS_RE = /\b(?:badge|chip|pill|tag|status-?pill|tab)\b/i
         const CTRL_CANDIDATE_SEL = 'button, [role="button"], [role="tab"], [role="status"], summary, a[role="button"]'
         const candidates = new Set<Element>(document.body.querySelectorAll(CTRL_CANDIDATE_SEL))
@@ -339,7 +346,7 @@ export const runPhoneChecks = (
       }
 
       // 3. covered-content: fixed or sticky bar covers text or a control that cannot be scrolled clear.
-      if (flags['covered-content']) {
+      if (isNarrow430 && flags['covered-content']) {
         const scrollerOf = (el: Element): Element | null => {
           let cur = el.parentElement
           while (cur && cur !== document.body && cur !== document.documentElement) {
@@ -472,7 +479,7 @@ export const runPhoneChecks = (
       }
 
       // 4. tight-targets: two controls closer than 8 px where one is smaller than 44 px.
-      if (flags['tight-targets']) {
+      if (isNarrow430 && flags['tight-targets']) {
         const TARGET_SEL =
           'button:not([disabled]), a[href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"]'
         const GROUP_CLASS_RE = /\b(?:segmented|btn-group|button-group|joined|toggle-group|pill-group|input-group|btn-toolbar)\b/i
@@ -600,7 +607,7 @@ export const runPhoneChecks = (
       }
 
       // 5. tiny-text: readable text rendered under 12 px on a phone, grouped by font size per board.
-      if (flags['tiny-text']) {
+      if (isNarrow430 && flags['tiny-text']) {
         const seenTiny = new Set<Element>()
         const bySize = new Map<string, { count: number; firstEl: Element; sample: string; sizeLabel: string }>()
         const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -638,7 +645,7 @@ export const runPhoneChecks = (
       }
 
       // 6. input-zoom: iOS zooms the page when a focused field has text under 16 px.
-      if (flags['input-zoom']) {
+      if (isNarrow430 && flags['input-zoom']) {
         const FIELD_SEL =
           'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), textarea, select, [contenteditable]:not([contenteditable="false"])'
         for (const el of document.body.querySelectorAll(FIELD_SEL)) {
@@ -653,6 +660,207 @@ export const runPhoneChecks = (
             message: `field ${name ? `"${name}"` : `<${el.tagName.toLowerCase()}>`} has ${Math.round(fs * 10) / 10} px text, so iOS zooms the page on focus`,
             fix: 'set font-size to at least 16 px on fields of phone boards',
           })
+        }
+      }
+
+      // 7. phone-table: narrow boards (480 px or less) where a table or card list
+      // detaches column headers from values or packs 6+ unlabeled figures per item.
+      if (isNarrow480 && flags['phone-table']) {
+        const TABLE_SEL = 'table, [role="table"], [role="grid"]'
+        const isInHScroller = (el: Element): boolean => {
+          let cur: Element | null = el
+          while (cur && cur !== document.body && cur !== document.documentElement) {
+            const ox = getStyle(cur).overflowX
+            if ((ox === 'auto' || ox === 'scroll') && cur.scrollWidth > cur.clientWidth + 4) {
+              return true
+            }
+            cur = cur.parentElement
+          }
+          return false
+        }
+        const hasVisibleLetters = (t: string): boolean => /[\p{L}]{2,}/u.test(t)
+        const UNIT_SUFFIX_RE = /^(?:%|k|m|b|ms|s|min|hr|h|d|w|px|pt|em|rem|sar|usd|eur|gbp|x)$/i
+        const isNumericValue = (raw: string): boolean => {
+          const t = raw.replace(/\s+/g, ' ').trim()
+          if (!t || t.length > 18) return false
+          if (/^[—–-]$/.test(t)) return true
+          if (!/\d/.test(t)) return false
+          const digitGroups = t.match(/\d+/g) ?? []
+          if (digitGroups.length >= 3 && /\s/.test(t)) return false
+          const stripped = t
+            .replace(/^[-+−(]?\s*[$€£¥﷼]?\s*/u, '')
+            .replace(/[)]$/, '')
+            .trim()
+          const unitMatch = /^(\d[\d,.\s]*)\s*([\p{L}%]+)?$/u.exec(stripped)
+          if (!unitMatch) return false
+          const unit = unitMatch[2]
+          if (unit && !UNIT_SUFFIX_RE.test(unit)) return false
+          return true
+        }
+        const hasInlineLabel = (cell: Element, row: Element): boolean => {
+          const fullText = (cell.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if (!fullText) return false
+          if (!isNumericValue(fullText)) return true
+          const parent = cell.parentElement
+          if (parent && parent !== row && row.contains(parent)) {
+            const parentText = (parent.textContent ?? '').replace(/\s+/g, ' ').trim()
+            const withoutNum = parentText.replace(fullText, '').trim()
+            if (hasVisibleLetters(withoutNum)) return true
+          }
+          for (const pseudo of ['::before', '::after'] as const) {
+            const c = getComputedStyle(cell, pseudo).content
+            if (c && c !== 'none' && c !== 'normal') {
+              const unquoted = c.replace(/^["']|["']$/g, '').trim()
+              if (hasVisibleLetters(unquoted)) return true
+            }
+          }
+          return false
+        }
+        const hasVisualPriority = (cells: Element[]): boolean => {
+          if (cells.length < 2) return true
+          const sizes = cells.map((c) => Number.parseFloat(getStyle(c).fontSize) || 14)
+          const maxSize = Math.max(...sizes)
+          const minSize = Math.min(...sizes)
+          if (minSize > 0 && maxSize / minSize >= 1.25) return true
+          const weights = cells.map((c) => Number.parseInt(getStyle(c).fontWeight, 10) || 400)
+          const maxW = Math.max(...weights)
+          const minW = Math.min(...weights)
+          if (maxW - minW >= 250 && weights.filter((w) => w === maxW).length === 1) {
+            return true
+          }
+          return false
+        }
+        const groupByLine = (cells: Element[]): Array<{ top: number; bottom: number; midY: number; cells: Element[] }> => {
+          const lines: Array<{ top: number; bottom: number; midY: number; cells: Element[] }> = []
+          for (const c of cells) {
+            const r = getRect(c)
+            const midY = r.top + r.height / 2
+            const hit = lines.find((ln) => Math.abs(ln.midY - midY) <= Math.max(8, r.height * 0.6))
+            if (hit) {
+              hit.cells.push(c)
+              hit.top = Math.min(hit.top, r.top)
+              hit.bottom = Math.max(hit.bottom, r.bottom)
+            } else {
+              lines.push({ top: r.top, bottom: r.bottom, midY, cells: [c] })
+            }
+          }
+          return lines.sort((a, b) => a.top - b.top)
+        }
+        const reportTable = (
+          el: Element,
+          figCount: number,
+          reasons: string[],
+          sourceEl: Element | null,
+        ) => {
+          const aria = el.getAttribute('aria-label')?.trim()
+          const caption = el.tagName === 'TABLE' ? el.querySelector('caption')?.textContent?.trim() : ''
+          const name = aria || caption
+          const label = name ? `"${name.length > 36 ? `${name.slice(0, 35)}…` : name}"` : `<${el.tagName.toLowerCase()}>`
+          const source = sourceOf(sourceEl ?? el)
+          out.push({
+            check: 'phone-table',
+            ...(source ? { source } : {}),
+            message: `table ${label} packs ${figCount} unlabeled figures per row at ${Math.round(frameW)} px (${reasons.join(', ')})`,
+            fix: 'show 2–3 key figures per card with inline labels, move the rest to a detail view, or wrap the table in an overflow-x: auto scroller',
+          })
+        }
+
+        const tableCandidates = [...document.body.querySelectorAll(TABLE_SEL)].filter(
+          (el) => !isHidden(el) && !isInScaledDown(el) && !isInHScroller(el),
+        )
+        for (const table of tableCandidates) {
+          if (table.parentElement?.closest(TABLE_SEL)) continue
+          const allRows = [...table.querySelectorAll('tr, [role="row"]')].filter(
+            (r) => !isHidden(r) && r.closest(TABLE_SEL) === table,
+          )
+          if (allRows.length < 2) continue
+          let headerRow: Element | null = null
+          let headerCells: Element[] = []
+          const dataRows: Element[] = []
+          for (const row of allRows) {
+            const explicitHeaders = [...row.querySelectorAll('th, [role="columnheader"]')].filter(
+              (h) => !isHidden(h) && h.closest('tr, [role="row"]') === row,
+            )
+            const inThead = row.closest('thead') !== null
+            if (!headerRow && (inThead || explicitHeaders.length >= 2)) {
+              headerRow = row
+              headerCells = explicitHeaders
+              continue
+            }
+            dataRows.push(row)
+          }
+          if (!headerRow) {
+            const firstCells = [...allRows[0]!.children].filter((c) => !isHidden(c))
+            if (firstCells.length >= 4 && firstCells.every((c) => !isNumericValue(c.textContent ?? ''))) {
+              headerRow = allRows[0]!
+              headerCells = firstCells
+              dataRows.shift()
+            }
+          }
+          if (dataRows.length === 0) continue
+          const headerRect = headerRow ? getRect(headerRow) : null
+          const visibleHeaderCount = headerCells.filter((h) => {
+            const txt = (h.textContent ?? '').replace(/\s+/g, ' ').trim()
+            return txt.length > 0 && !isHidden(h)
+          }).length
+
+          let worstFigCount = 0
+          let worstRow: Element | null = null
+          let detachedHeader = false
+          let noPriority = false
+
+          for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx++) {
+            const row = dataRows[rowIdx]!
+            const cells = [...row.querySelectorAll('td, [role="cell"]')].filter(
+              (c) => !isHidden(c) && c.closest('tr, [role="row"]') === row,
+            )
+            const numericCells = cells.filter((c) => {
+              const txt = (c.textContent ?? '').replace(/\s+/g, ' ').trim()
+              return txt.length > 0 && isNumericValue(txt) && !hasInlineLabel(c, row)
+            })
+            if (numericCells.length < 4) continue
+            const numLines = groupByLine(numericCells)
+            const mainLine = numLines.reduce((best, cur) => (cur.cells.length > best.cells.length ? cur : best), numLines[0]!)
+            if (mainLine.cells.length < 4) continue
+
+            const rowHeaders = [...row.querySelectorAll('[role="rowheader"], th, a, b, strong')].filter(
+              (el) => !isHidden(el) && el.closest('tr, [role="row"]') === row && !mainLine.cells.some((c) => c.contains(el)),
+            )
+            const hasNameAbove = rowHeaders.some((el) => {
+              const r = getRect(el)
+              if (r.height < 6 || r.width < 20) return false
+              const txt = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+              if (!txt || isNumericValue(txt)) return false
+              return r.bottom <= mainLine.top + 6
+            })
+            const headerFarAbove =
+              headerRect !== null &&
+              mainLine.top - headerRect.bottom > Math.max(headerRect.height * 1.4, 42)
+            const rowDetached =
+              visibleHeaderCount >= 4 && (hasNameAbove || (rowIdx === 0 && headerFarAbove))
+            const rowCrowded = mainLine.cells.length >= 6
+
+            if (!rowDetached && !rowCrowded) continue
+
+            if (mainLine.cells.length > worstFigCount) {
+              worstFigCount = mainLine.cells.length
+              worstRow = row
+              detachedHeader = detachedHeader || rowDetached
+              noPriority = noPriority || !hasVisualPriority(mainLine.cells)
+            } else {
+              if (rowDetached) detachedHeader = true
+              if (!hasVisualPriority(mainLine.cells)) noPriority = true
+            }
+          }
+
+          if (worstFigCount > 0 && worstRow) {
+            const reasons: string[] = []
+            if (detachedHeader) reasons.push('column headers detached from values')
+            if (worstFigCount >= 6) reasons.push('too many unlabeled figures')
+            if (noPriority) reasons.push('no clear visual priority among figures')
+            if (reasons.length === 0) reasons.push('unlabeled values in a narrow table')
+            reportTable(table, worstFigCount, reasons, worstRow)
+          }
         }
       }
 

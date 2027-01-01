@@ -38,6 +38,7 @@ export const PAGE_CHECK_CODES = [
   'covered-content',
   'tight-targets',
   'tiny-text',
+  'phone-table',
   'rtl-text',
 ] as const
 
@@ -737,8 +738,10 @@ export const runPageChecks = async (
     'tight-targets': levels['tight-targets'] !== 'off',
     'tiny-text': levels['tiny-text'] !== 'off',
     'input-zoom': levels['input-zoom'] !== 'off',
+    'phone-table': levels['phone-table'] !== 'off',
   }
-  if (Object.values(phoneFlags).some(Boolean) && (opts.width === undefined || opts.width <= 430)) {
+  const phoneMaxW = phoneFlags['phone-table'] ? 480 : 430
+  if (Object.values(phoneFlags).some(Boolean) && (opts.width === undefined || opts.width <= phoneMaxW)) {
     findings.push(
       ...(await runPhoneChecks(world, phoneFlags, {
         crushedBarEnabled: levels['crushed-bar'] !== 'off',

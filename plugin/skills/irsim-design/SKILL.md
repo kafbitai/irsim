@@ -72,6 +72,7 @@ class Component extends BoardLogic {
 - On a narrow screen (430 px or less), keep navigation bars, tab bars, and toolbars uncongested: use fewer items, a "More" menu, icons with accessible names, or a scrolling tab row so labels do not wrap, truncate, or overlap.
 - On a phone (430 px or less), keep the page from scrolling sideways (wrap wide strips in an `overflow-x: auto` scroller), keep 1 to 3 word badge, chip, pill, tab, and button labels on one line, give scrollable content padding past fixed or sticky bars, keep at least 8 px between controls when either is under 44 px (except segmented controls and joined button groups), and keep readable text at least 12 px.
 - Give inputs, selects and text areas at least 16 px text on a phone board, so iOS does not zoom on focus.
+- On a phone or narrow board (480 px or less), do not squeeze a wide table into cards with detached column headers and rows of unlabeled numbers; keep headers adjacent to their values, show 2–3 key figures per card with inline labels and clear visual priority, or wrap wide tables in an `overflow-x: auto` scroller.
 - A box near a rounded corner has the outer radius minus the space between them, when that space is 24 px or less.
 - Keep body text about 60 to 75 characters per line with a line height of 1.5 to 1.6.
 - Rows in one card start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.

@@ -43,6 +43,7 @@ Write one line each: who uses the screen, what they came to do, the one main act
 **Data and states**
 - Look at the board with the worst data, and at empty, loading, error and no permission states.
 - A changed number or label does not push or shift what sits beside it.
+- On a phone or narrow board (480 px or less), check whether each number can be read without looking back at a detached header row or elsewhere on the screen. Challenge crowded cards that pack 6 or more unlabeled figures into one row with no visual priority; prefer 2–3 key figures with inline labels, a detail view for the rest, or a horizontal scroller.
 - Timers, prices and number columns use tabular numerals (`font-variant-numeric: tabular-nums`), so digits line up and do not move when the value changes. Read the source.
 - An invalid field shows its error next to the field, and the field points to it with `aria-describedby`. Read the source for the link.
 
@@ -68,6 +69,7 @@ Run this after `design_canvas check` reports `ok`:
    - What can go?
    - What looks the same and means something different?
    - What would a person misread?
+   - Can each number be read without looking elsewhere (detached header, legend, or another row)?
 3. Fix at most three problems, the ones that hurt most. Check again.
 4. Report what was fixed, each note with an answer, each exception, and what was not looked at.
 
