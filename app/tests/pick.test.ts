@@ -354,4 +354,26 @@ describe('unstamped overlays', () => {
       expect.objectContaining({ file: 'design/HomeV3.html', line: 396 }),
     )
   })
+
+  it('ignores hidden descendants when the overlay parent itself is visibility:hidden', () => {
+    const { footer, word, canvas } = buildFooterFixture()
+    const post = vi.fn()
+    const { click } = setup(
+      '#123456',
+      { left: 0, top: 0 },
+      post,
+      { x: 0, y: 11260 },
+      {
+        elementsFromPoint: () => [canvas, footer],
+        computedStyle: (el) => ({
+          visibility: el === footer || el === word ? 'hidden' : 'visible',
+        }),
+      },
+    )
+    click(canvas, { clientX: 600, clientY: 700 })
+    expect(post).toHaveBeenCalledWith(
+      'pick',
+      expect.objectContaining({ file: 'design/HomeV3.html', line: 396 }),
+    )
+  })
 })

@@ -70,7 +70,12 @@ const targetAt = (event) => {
     }
   }
   const parent = target.parentElement
-  if (parent && isOverlay(target) && typeof getComputedStyle === 'function') {
+  if (
+    parent &&
+    isOverlay(target) &&
+    typeof getComputedStyle === 'function' &&
+    getComputedStyle(parent).visibility !== 'hidden'
+  ) {
     /** @type {Element | null} */
     let best = null
     for (const candidate of parent.querySelectorAll('[data-irsim-at]')) {
