@@ -535,6 +535,7 @@ describe('page-checks in Chromium', () => {
       ['faded but readable', '<div style="opacity:.9"><p style="color:#111">Delivered</p></div>', null],
       ['disabled control', '<button disabled style="opacity:.5">Send</button>', null],
       ['disabled area', '<div aria-disabled="true" style="opacity:.4"><p>Send</p></div>', null],
+      ['area marked as not disabled', '<div data-disabled="false" style="opacity:.5"><p>Send</p></div>', 'faded text "Send" is '],
       ['label of a disabled control', '<label style="opacity:.5"><input type="checkbox" disabled> Send later</label>', null],
       ['label of a disabled custom control', '<label style="opacity:.5"><span role="checkbox" aria-checked="false" aria-disabled="true"></span> Send later</label>', null],
       ['hidden by opacity', '<div style="opacity:0"><p>نص مخفي</p><p>Hidden</p></div>', null],

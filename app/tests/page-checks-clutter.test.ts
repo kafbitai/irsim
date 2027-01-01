@@ -292,6 +292,15 @@ describe('clutter, spacing, defects and motion page checks', () => {
       ),
     )
 
+    // Close-but-correct: the loop changes opacity and position, and stops under reduced motion
+    add(
+      'LoopPaused',
+      scriptBoard(
+        '<style>@keyframes lift{50%{opacity:.8;transform:translateY(-4px)}}.lift{animation:lift 1.2s infinite}@media (prefers-reduced-motion:reduce){.lift{animation-play-state:paused}}</style><p class="lift">Searching</p>',
+        'constructor(props) { super(props); this.state = { n: 0 } }',
+      ),
+    )
+
     // Close-but-correct: only text changes, and the button beside it shifts as the number gets wider
     add('FastTimer', scriptBoard('<span role="timer">{{long}}</span><button type="button">Stop</button>', everyTick()))
 
@@ -421,7 +430,7 @@ describe('clutter, spacing, defects and motion page checks', () => {
     expect(filterLines(moving.warnings, ['motion-reduced'])).toEqual([
       expect.stringMatching(/^motion-reduced: ScriptMotion:\d+ <div> is moved or resized by a script/),
     ])
-    for (const name of ['ScriptMotionReduced', 'FastTimer', 'ScriptJump']) {
+    for (const name of ['ScriptMotionReduced', 'LoopPaused', 'FastTimer', 'ScriptJump']) {
       const still = await check(name, 320, 200, [])
       expect([name, filterLines(still.warnings, ['motion-reduced'])]).toEqual([name, []])
     }

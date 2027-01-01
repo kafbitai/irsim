@@ -164,7 +164,8 @@ export const runPageChecks = async (
         }).axe
 
         // Text in an endless opacity animation is measured where the loop is faintest, so the result does not depend on the moment.
-        const held: Array<{ animation: Animation; time: CSSNumberish | null }> = []
+        // It is held with a playback rate of 0: after pause() and play(), a CSS animation ignores animation-play-state.
+        const held: Array<{ animation: Animation; time: CSSNumberish | null; rate: number }> = []
         for (const animation of document.getAnimations()) {
           const effect = animation.effect
           if (animation.playState !== 'running' || !(effect instanceof KeyframeEffect) || effect.pseudoElement) continue
@@ -173,8 +174,8 @@ export const runPageChecks = async (
           if (!target?.textContent?.trim() || iterations !== Infinity || typeof duration !== 'number' || duration <= 0) continue
           const offsets = effect.getKeyframes().filter((frame) => 'opacity' in frame).map((frame) => frame.computedOffset)
           if (offsets.length === 0) continue
-          held.push({ animation, time: animation.currentTime })
-          animation.pause()
+          held.push({ animation, time: animation.currentTime, rate: animation.playbackRate })
+          animation.playbackRate = 0
           let faintest = { opacity: Number.POSITIVE_INFINITY, time: animation.currentTime }
           for (const offset of offsets) {
             for (const turn of [2 + offset, 3 + offset, 3 - offset, 4 - offset]) {
@@ -244,7 +245,7 @@ export const runPageChecks = async (
 
         const controlAncestor = (el: Element): Element | null => el.closest(CONTROL_SEL)
 
-        const DISABLED_SEL = '[disabled], [aria-disabled="true"], [data-disabled], [inert]'
+        const DISABLED_SEL = '[disabled], [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]), [inert]'
         // The label of a disabled control is part of that control.
         const isMarkedDisabled = (el: Element): boolean => {
           if (el.closest(DISABLED_SEL)) return true
@@ -545,9 +546,9 @@ export const runPageChecks = async (
           }
         }
 
-        for (const { animation, time } of held) {
+        for (const { animation, time, rate } of held) {
           animation.currentTime = time
-          animation.play()
+          animation.playbackRate = rate
         }
         return { out, incompleteContrast }
       },
