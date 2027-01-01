@@ -131,6 +131,9 @@ describe('phone page checks', () => {
       'TinyTextGoodAr',
       'CrushedTabBarEn',
       'CrushedTabBarAr',
+      'PhoneTableBadEn',
+      'PhoneTableGoodCompactEn',
+      'PhoneTableGoodLabelledEn',
     ]
     for (const name of fixtureNames) {
       boards.set(name, readFileSync(join(REVIEW_DIR, `${name}.html`), 'utf8'))
@@ -329,7 +332,52 @@ describe('phone page checks', () => {
     expect(groupedHits[0]).toContain('3 texts')
   }, 30_000)
 
-  it('skips all phone checks on boards wider than 430 px', async () => {
+  it('flags phone-table on detached headers and 6 unlabeled figures at <= 480 px', async () => {
+    const bad = await check('PhoneTableBadEn', 415, 360)
+    const hits = filterLines(bad.warnings, 'phone-table')
+    expect(hits.map(codeOf)).toEqual(['phone-table', 'phone-table'])
+    expect(hits[0]).toContain('6 unlabeled figures')
+    expect(hits[0]).toContain('column headers detached from values')
+    expect(hits[0]).toContain('no clear visual priority')
+    expect(hits[0]).toContain('fix:')
+
+    expect(filterLines((await check('PhoneTableGoodCompactEn', 390, 220)).warnings, 'phone-table')).toEqual([])
+    expect(filterLines((await check('PhoneTableGoodLabelledEn', 390, 260)).warnings, 'phone-table')).toEqual([])
+
+    const scroller = wrapBoard(
+      `<div style="overflow-x:auto;width:390px">` +
+        `<table style="width:680px"><thead><tr><th>Bot</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>` +
+        `<tbody><tr><td>Alpha</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr></tbody></table></div>`,
+      { width: 390, height: 180 },
+    )
+    boards.set('PhoneTableScroller', scroller)
+    expect(filterLines((await check('PhoneTableScroller', 390, 180, ['light'])).warnings, 'phone-table')).toEqual([])
+
+    const wide = boards.get('PhoneTableBadEn')!.replace('width:415px', 'width:640px')
+    boards.set('PhoneTableWide', wide)
+    expect(filterLines((await check('PhoneTableWide', 640, 360, ['light'])).warnings, 'phone-table')).toEqual([])
+
+    // Runs at 460 px while other phone checks stay gated at 430 px.
+    const mid = boards
+      .get('PhoneTableBadEn')!
+      .replace('width:415px', 'width:460px')
+      .replace('</div>\n</board>', '<input aria-label="Search" style="font-size:14px"></div>\n</board>')
+    boards.set('PhoneTableMid460', mid)
+    const midRes = await check('PhoneTableMid460', 460, 360, ['light'])
+    expect(filterLines(midRes.warnings, 'phone-table')).toHaveLength(1)
+    expect(filterLines(midRes.warnings, 'input-zoom')).toEqual([])
+
+    // Detects tables nested inside display:contents wrappers (as in real app boards).
+    const contents = boards
+      .get('PhoneTableBadEn')!
+      .replace('<div dir="ltr" lang="en"', '<div style="display:contents"><div dir="ltr" lang="en"')
+      .replace('</div>\n</board>', '</div></div>\n</board>')
+    boards.set('PhoneTableContents', contents)
+    const contentsRes = await check('PhoneTableContents', 415, 360, ['light'])
+    expect(filterLines(contentsRes.warnings, 'phone-table')).toHaveLength(1)
+  }, 30_000)
+
+  it('skips all phone checks on boards wider than 480 px', async () => {
     boards.set(
       'WideBoard',
       wrapBoard(

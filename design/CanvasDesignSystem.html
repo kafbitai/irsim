@@ -679,7 +679,7 @@ class Component extends BoardLogic {
         chk('focus-visible', 'Visible focus indicator', 'Show a visible outline, shadow, border, or background change when a control has keyboard focus.', 'Warning', { excCount: '1 exception' }),
         chk('crowded-item', 'Focused cards and rows', 'Keep repeated cards at 12 texts or fewer, and on a phone at most half the device height.', 'Warning'),
       ] },
-      { title: 'Phone checks (430 px or less)', count: '7 checks', items: [
+      { title: 'Phone checks (430 px or less)', count: '8 checks', items: [
         chk('crushed-bar', 'Uncongested navigation bars', 'Keep top bars, tab bars, and toolbars readable at 430 px or less with no wrapped or overlapping controls.', 'Warning'),
         chk('input-zoom', 'Fields do not zoom on phones', 'Give inputs, selects and text areas at least 16 px text on phone boards (430 px or less), so iOS does not zoom.', 'Warning'),
         chk('sideways-scroll', 'No sideways page scroll', 'Keep phone boards (430 px or less) from scrolling sideways; use a marked horizontal scroller for wide strips.', 'Warning'),
@@ -687,6 +687,7 @@ class Component extends BoardLogic {
         chk('tight-targets', 'Spacing between small touch targets', 'Keep controls at least 8 px apart on phones when either target is smaller than 44 px.', 'Warning'),
         chk('tiny-text', 'Readable text size on phones', 'Keep readable text at least 12 px on phone boards (430 px or less).', 'Note'),
         chk('covered-content', 'Fixed bars leave content reachable', 'Give scrollable content enough padding so text can scroll out from under fixed bars.', 'Warning'),
+        chk('phone-table', 'Readable summary tables on phones', 'On narrow boards (480 px or less), keep table headers adjacent to values, limit cards to 2–3 labelled figures, or scroll sideways.', 'Warning'),
       ] },
       { title: 'RTL checks', count: '2 checks', items: [
         chk('rtl-side', 'Logical sides in RTL', 'Use logical CSS properties and classes (inline-start/end, ms-/me-, ps-/pe-, text-start/end) on right-to-left boards.', 'Warning'),

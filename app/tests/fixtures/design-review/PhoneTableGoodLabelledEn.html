@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Phone table good (labelled cards)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #0f172a; font: 14px/1.4 system-ui, sans-serif; }
+  .dark { background: #0f172a; color: #f8fafc; }
+  .card { margin: 12px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; }
+  .stat { display: flex; justify-content: space-between; font-size: 13px; }
+  .stat span { color: #64748b; }
+  .stat b { font-variant-numeric: tabular-nums; }
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="{{themeClass}}" style="width:390px;min-height:260px">
+  <div role="table" aria-label="Figures for each bot">
+    <div role="row" class="card">
+      <div role="rowheader" class="head"><b>Alpha Bot</b><a href="#open">Open</a></div>
+      <div class="stats">
+        <div class="stat"><span>Waiting</span><b role="cell">28</b></div>
+        <div class="stat"><span>Active 7d</span><b role="cell">36</b></div>
+        <div class="stat"><span>Contacts</span><b role="cell">36</b></div>
+        <div class="stat"><span>Messages</span><b role="cell">40</b></div>
+        <div class="stat"><span>Last 24h</span><b role="cell">36</b></div>
+        <div class="stat"><span>Completed</span><b role="cell">0.0%</b></div>
+      </div>
+    </div>
+    <div role="row" class="card">
+      <div role="rowheader" class="head"><b>Beta Bot</b><a href="#open">Open</a></div>
+      <div class="stats">
+        <div class="stat"><span>Waiting</span><b role="cell">16</b></div>
+        <div class="stat"><span>Active 7d</span><b role="cell">24</b></div>
+        <div class="stat"><span>Contacts</span><b role="cell">24</b></div>
+        <div class="stat"><span>Messages</span><b role="cell">28</b></div>
+        <div class="stat"><span>Last 24h</span><b role="cell">24</b></div>
+        <div class="stat"><span>Completed</span><b role="cell">0.0%</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":390,"height":260}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { themeClass: this.props.theme === 'dark' ? 'dark' : '' }
+  }
+}
+</script>
+</body>
+</html>

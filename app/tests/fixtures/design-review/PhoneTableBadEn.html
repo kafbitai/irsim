@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Phone table bad (detached headers)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<board>
+<helmet>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8fafc; color: #0f172a; font: 14px/1.4 system-ui, sans-serif; }
+  .dark { background: #0f172a; color: #f8fafc; }
+  .ovb { margin: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; }
+  .dark .ovb { background: #1e293b; border-color: #334155; }
+  .ovb-row {
+    display: grid;
+    grid-template-columns: 42fr 51fr 49fr 54fr 49fr 58fr;
+    column-gap: 5px;
+    row-gap: 2px;
+    padding: 6px 12px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 13px;
+    font-weight: 550;
+    align-items: center;
+  }
+  .dark .ovb-row { border-top-color: #334155; }
+  .ovb-head {
+    min-height: 28px;
+    padding-block: 4px;
+    border-top: 0;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .dark .ovb-head { background: #0f172a; color: #94a3b8; }
+  .ovb-head .ovb-bot, .ovb-head .ovb-open, .ovb-row > .ovb-handoffs, .ovb-total .ovb-open { display: none; }
+  .ovb-bot { grid-column: 1 / 7; grid-row: 1; display: flex; align-items: center; gap: 8px; padding-inline-end: 68px; }
+  .ovb-open { grid-column: 5 / 7; grid-row: 1; justify-self: end; }
+  .ovb-filter { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; text-decoration: none; color: inherit; }
+  .ovb-filter span { color: #64748b; font-size: 12px; font-weight: 400; }
+  .ovb-init { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #22c55e; border-radius: 6px; font-size: 12px; font-weight: 700; }
+  .ovbtn { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 6px; color: inherit; text-decoration: none; font-size: 12.5px; }
+  .warn { color: #92400e; font-weight: 700; }
+  .dark .warn { color: #fcd34d; }
+  .ovb-total { background: #f1f5f9; font-weight: 700; }
+  .dark .ovb-total { background: #0f172a; }
+</style>
+</helmet>
+<div dir="ltr" lang="en" class="{{themeClass}}" style="width:415px;min-height:360px">
+  <div class="ovb">
+    <div role="table" aria-label="Figures for each bot">
+      <div class="ovb-row ovb-head" role="row">
+        <span role="columnheader" class="ovb-bot">Bot</span>
+        <span role="columnheader">Waiting</span>
+        <span role="columnheader">Active 7d</span>
+        <span role="columnheader">Contacts</span>
+        <span role="columnheader">Messages</span>
+        <span role="columnheader">Last 24h</span>
+        <span role="columnheader">Completed</span>
+        <span role="columnheader" class="ovb-handoffs">Handoffs</span>
+        <span role="columnheader" class="ovb-open">Report</span>
+      </div>
+      <div role="row" class="ovb-row">
+        <div role="rowheader" class="ovb-bot">
+          <span class="ovb-init" aria-hidden="true">A</span>
+          <a class="ovb-filter" href="#a"><b>Alpha Bot</b><span>+1 555 010 0001</span></a>
+        </div>
+        <span role="cell" class="warn">28</span>
+        <span role="cell">36</span>
+        <span role="cell">36</span>
+        <span role="cell">40</span>
+        <span role="cell">36</span>
+        <span role="cell">0.0%</span>
+        <span role="cell" class="ovb-handoffs">4</span>
+        <div role="cell" class="ovb-open"><a class="ovbtn" href="#open-a">Open</a></div>
+      </div>
+      <div role="row" class="ovb-row">
+        <div role="rowheader" class="ovb-bot">
+          <span class="ovb-init" aria-hidden="true">B</span>
+          <a class="ovb-filter" href="#b"><b>Beta Bot</b><span>+1 555 010 0002</span></a>
+        </div>
+        <span role="cell" class="warn">16</span>
+        <span role="cell">24</span>
+        <span role="cell">24</span>
+        <span role="cell">28</span>
+        <span role="cell">24</span>
+        <span role="cell">0.0%</span>
+        <span role="cell" class="ovb-handoffs">4</span>
+        <div role="cell" class="ovb-open"><a class="ovbtn" href="#open-b">Open</a></div>
+      </div>
+      <div role="row" class="ovb-row ovb-total">
+        <div role="rowheader" class="ovb-bot"><b>All bots</b></div>
+        <span role="cell" class="warn">44</span>
+        <span role="cell">60</span>
+        <span role="cell">60</span>
+        <span role="cell">68</span>
+        <span role="cell">60</span>
+        <span role="cell"></span>
+        <span role="cell" class="ovb-handoffs">8</span>
+        <span role="cell" class="ovb-open"></span>
+      </div>
+    </div>
+  </div>
+</div>
+</board>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"$preview":{"width":415,"height":360}}'>
+class Component extends BoardLogic {
+  renderVals() {
+    return { themeClass: this.props.theme === 'dark' ? 'dark' : '' }
+  }
+}
+</script>
+</body>
+</html>
