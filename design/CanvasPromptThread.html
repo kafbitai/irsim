@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Prompt thread</title>
-<!-- One prompt sent from the composer. Source: canvas/comments/prompt-parts.tsx. Props status, open and session. Prop limit has the Try now button and the notes after it. Its place in the panel is the prop prompts of CanvasThread. A resolved comment is faded, except its reply button. -->
+<!-- One prompt sent from the composer. Source: canvas/comments/prompt-parts.tsx. Props status, open and session. Prop limit has the Try now button and the notes after it. Its place in the panel is the prop prompts of CanvasThread. A resolved comment uses dim text at full opacity. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -15,7 +15,7 @@ body{margin:0}
 .cv-root{--popover:#ffffff;--pick:#14161a;--background:#ffffff;--foreground:#14161a;--card:#ffffff;--secondary:#f4f4f2;--muted:#efefeb;--muted-foreground:#5a606b;--accent:#f4f4f2;--border:#e4e4e0;--border-strong:#d6d7d2;--device:#14161a;--device-edge:#d6d7d2;--primary:#14161a;--primary-foreground:#ffffff;--destructive:#9a2a1a;--destructive-tint:#fbe9e6;--success:#e3f1e8;--success-foreground:#1b6b3a;--warning:#fdf0e2;--warning-foreground:#8a4a0b;--info:#e8f0fb;--info-foreground:#1e4e8c;--highlight:#f2a33a;--shell:#efefed;--surface:#fafaf8;--input:#8a8f98;--ring:#14161a;--play-solid:#2563eb;--canvas:#efefed;--panel:#ffffff;--control:#f1f1ef;--agent:#5a34f4;--agent-tint:#eeebfe}
 .cv-root.dark{--popover:#1b1b1d;--pick:#14161a;--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--device:#14161a;--device-edge:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--play-solid:#2563eb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cv-root textarea::placeholder{color:var(--muted-foreground);opacity:1}
-.cv-faded>:not([data-unfaded]){opacity:0.7}@media (max-width:430px){.cv-root textarea{--reply-font:16px}}
+.cv-faded{color:var(--muted-foreground)}@media (max-width:430px){.cv-root textarea{--reply-font:16px}}
 </style>
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="box-sizing: border-box; width: 100%; min-height: var(--cv-h, 100vh); padding: var(--cv-pad, 16px); background: var(--cv-bg, var(--card)); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
@@ -43,7 +43,7 @@ body{margin:0}
 <textarea aria-label="Reply" placeholder="Reply in this thread" rows="2" style="display: block; width: 100%; min-height: 48px; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--input); border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: var(--reply-font, var(--cp-font, 14px)); resize: none;"></textarea>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;"><button type="button" aria-label="Attach images" title="Attach images (or paste them into the reply)" style="display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted-foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></button><div style="display: flex; align-items: center; gap: 4px;"><button type="button" aria-label="Resolve" style="display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--success-foreground); font: inherit; font-size: 12px; cursor: pointer;">Resolve<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"/></svg></button><div style="display: flex; align-items: center;"><button type="button" style="height: 34px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 8px 0 0 10px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; opacity: 0.5;">Reply</button><span aria-hidden="true" style="width: 1px; height: 34px; background: var(--border);"></span><button type="button" aria-label="More actions" aria-haspopup="menu" style="display: grid; place-items: center; width: 34px; height: 34px; box-sizing: border-box; padding: 0; border: 0; border-radius: 0 10px 10px 0; background: var(--primary); color: var(--primary-foreground);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m6 9 6 6 6-6"/></svg></button></div></div></div>
 </sc-if>
-<sc-if value="{{closed}}" hint-placeholder-val="{{false}}"><button type="button" data-unfaded style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 28px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>{{replyLabel}}</button></sc-if>
+<sc-if value="{{closed}}" hint-placeholder-val="{{false}}"><button type="button" style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 28px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>{{replyLabel}}</button></sc-if>
 </article>
 </div>
 </board>
@@ -75,7 +75,7 @@ class Component extends BoardLogic {
     const badges = {
       queued: ['Queued', 'var(--muted-foreground)'],
       failed: ['Not sent', 'var(--destructive)'],
-      resolved: ['Resolved', 'var(--foreground)'],
+      resolved: ['Resolved', 'var(--muted-foreground)'],
     }
     const badge = badges[limited ? 'queued' : status] || ['Delivered', 'var(--success-foreground)']
     return {
@@ -97,7 +97,7 @@ class Component extends BoardLogic {
       limitNote: this.props.limit === 'reset' ? 'The agent has not acted on this yet. It reached its usage limit, which resets at 15:45.' : 'The agent has not acted on this yet. It reached its usage limit. The reset time is unknown.',
       line: sample.line || '',
       badge: badge[0],
-      refColor: status === 'resolved' ? 'var(--foreground)' : 'var(--muted-foreground)',
+      refColor: 'var(--muted-foreground)',
       badgeFg: badge[1],
       edge: open ? 'var(--ring)' : 'var(--border)',
       fadeClass: status === 'resolved' ? 'cv-faded' : '',

@@ -125,30 +125,6 @@
     },
     {
       "check": "text-contrast",
-      "board": "*",
-      "match": "CanvasThread:118 faded text",
-      "reason": "Known baseline: a resolved thread fades its dim text to 70% opacity; fix in a paired UI PR."
-    },
-    {
-      "check": "text-contrast",
-      "board": "*",
-      "match": "CanvasPromptThread:25 faded text",
-      "reason": "Known baseline: a resolved prompt thread fades its dim text to 70% opacity; fix in a paired UI PR."
-    },
-    {
-      "check": "text-contrast",
-      "board": "*",
-      "match": "CanvasFrame:98 faded text",
-      "reason": "Known baseline: \"Rendering thumbnail\" pulses its text to 50% opacity; fix in a paired UI PR."
-    },
-    {
-      "check": "text-contrast",
-      "board": "*",
-      "match": "CanvasChanges:104 faded text",
-      "reason": "Known baseline: \"Rendering both versions\" pulses its text; fix in a paired UI PR."
-    },
-    {
-      "check": "text-contrast",
       "board": "CanvasChangesFade",
       "match": "faded text",
       "reason": "The Fade view blends two versions of a screen on purpose."

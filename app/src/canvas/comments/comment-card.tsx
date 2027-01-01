@@ -42,9 +42,8 @@ const STATUS: Record<DisplayStatus, string> = {
   resolved: 'Resolved',
 }
 
-/** A resolved thread is faded to 70%, where dim text falls below 4.5:1. */
-const FADED_TEXT =
-  '**:data-[slot=meta-text]:text-foreground **:data-[tone=neutral]:text-foreground'
+/** A resolved thread uses dim text at full opacity instead of fading via opacity, keeping contrast >= 4.5:1. */
+const RESOLVED_TEXT = 'text-muted-foreground'
 
 const ViewIcon = ({ preset }: { preset: string }) => {
   if (preset === 'phone' || preset === 'large-phone') return <Smartphone />
@@ -292,7 +291,7 @@ export function CommentCard({
             onLocate(comment)
           }}
           className={`flex min-h-11 w-full cursor-pointer flex-col gap-1 border-0 bg-transparent px-4 py-3 text-start hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
-            comment.status === 'resolved' ? `opacity-70 ${FADED_TEXT}` : ''
+            comment.status === 'resolved' ? RESOLVED_TEXT : ''
           }`}
         >
           <span className="flex w-full items-center gap-2">
@@ -304,7 +303,12 @@ export function CommentCard({
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
                     {number}
                   </span>
-                  <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                  <span
+                    dir="auto"
+                    className={`truncate text-[13px] font-semibold ${
+                      comment.status === 'resolved' ? 'text-muted-foreground' : 'text-foreground'
+                    }`}
+                  >
                     {boardTitle || comment.board}
                   </span>
                 </>
@@ -317,7 +321,12 @@ export function CommentCard({
               {elementLabel(comment)}
             </span>
           )}
-          <span dir="auto" className="line-clamp-2 text-[13px] leading-[18px] text-foreground">
+          <span
+            dir="auto"
+            className={`line-clamp-2 text-[13px] leading-[18px] ${
+              comment.status === 'resolved' ? 'text-muted-foreground' : 'text-foreground'
+            }`}
+          >
             {comment.body}
           </span>
         </button>
@@ -403,7 +412,7 @@ export function CommentCard({
                 : active
                   ? 'border-ring'
                   : 'border-border'
-            } ${comment.status === 'resolved' ? `[&>:not([data-unfaded])]:opacity-70 ${FADED_TEXT}` : ''}`
+            } ${comment.status === 'resolved' ? RESOLVED_TEXT : ''}`
       }
     >
       {isThread ? (
@@ -426,7 +435,12 @@ export function CommentCard({
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
                     {number}
                   </span>
-                  <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                  <span
+                    dir="auto"
+                    className={`truncate text-[13px] font-semibold ${
+                      comment.status === 'resolved' ? 'text-muted-foreground' : 'text-foreground'
+                    }`}
+                  >
                     {boardTitle || comment.board}
                   </span>
                 </>
@@ -480,7 +494,12 @@ export function CommentCard({
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums">
                     {number}
                   </span>
-                  <span dir="auto" className="truncate text-[13px] font-semibold text-foreground">
+                  <span
+                    dir="auto"
+                    className={`truncate text-[13px] font-semibold ${
+                      comment.status === 'resolved' ? 'text-muted-foreground' : 'text-foreground'
+                    }`}
+                  >
                     {boardTitle || comment.board}
                   </span>
                 </>
@@ -860,7 +879,6 @@ export function CommentCard({
       {wantsReply && !replying ? (
         <button
           type="button"
-          data-unfaded
           onClick={() => {
             setReplyClicked(true)
             onOpen(comment.id)
@@ -874,7 +892,7 @@ export function CommentCard({
         </button>
       ) : null}
       {wantsReply && replying ? (
-        <div data-unfaded className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {open && onRetarget ? (
             <CommentSession
               sessions={sessions}

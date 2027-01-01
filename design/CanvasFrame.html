@@ -16,9 +16,7 @@ body{margin:0}
 .cf-root.dark{--pick:#14161a;--device:#14161a;--device-edge:#3a3a3d;--device-glow:rgba(0,0,0,0.7);--background:#0f0f10;--foreground:#ededeb;--card:#0f0f10;--secondary:#222224;--muted-foreground:#a1a1a6;--accent:#222224;--border:#2a2a2c;--border-strong:#3a3a3d;--primary:#ededeb;--primary-foreground:#14161a;--destructive:#ff8f80;--destructive-tint:#3b1814;--success:#15301f;--success-foreground:#86d6a6;--warning:#3b2a14;--warning-foreground:#f3b66f;--info:#14263e;--info-foreground:#93bcf0;--highlight:#f2a33a;--shell:#161616;--surface:#161616;--input:#6b6c71;--ring:#ededeb;--play:#60a5fa;--play-hover:#93c5fd;--play-solid:#2563eb;--canvas:#161616;--panel:#0f0f10;--control:#222224;--agent:#a594ff;--agent-tint:#211d36}
 .cf-spin{animation:cf-spin 1s linear infinite}
 @keyframes cf-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.cf-pulse,.cf-spin{animation:none}}
-.cf-pulse{animation:cf-pulse 2s cubic-bezier(0.4,0,0.6,1) infinite}
-@keyframes cf-pulse{50%{opacity:0.5}}
+@media (prefers-reduced-motion:reduce){.cf-spin{animation:none}}
 @property --aura-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes aura-spin{to{--aura-angle:360deg}}
 .aura{position:absolute;inset:-4px;border-radius:16px;pointer-events:none}
@@ -95,7 +93,7 @@ body{margin:0}
 <sc-if value="{{showPending}}" hint-placeholder-val="{{false}}">
 <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; box-sizing: border-box; font-size: 13px; line-height: 18px; text-align: center; color: var(--muted-foreground);">
 <span style="position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;">Dialog</span>
-<span class="cf-pulse" style="position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap;"><svg class="cf-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><sc-if value="{{pendingWords}}" hint-placeholder-val="{{true}}">Rendering thumbnail</sc-if><sc-if value="{{pendingHidden}}" hint-placeholder-val="{{false}}"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">Rendering thumbnail</span></sc-if></span>
+<span style="position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap;"><svg class="cf-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><sc-if value="{{pendingWords}}" hint-placeholder-val="{{true}}">Rendering thumbnail</sc-if><sc-if value="{{pendingHidden}}" hint-placeholder-val="{{false}}"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">Rendering thumbnail</span></sc-if></span>
 </div>
 </sc-if>
 <sc-if value="{{showFailure}}" hint-placeholder-val="{{false}}">
