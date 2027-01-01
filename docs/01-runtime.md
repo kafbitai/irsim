@@ -44,6 +44,8 @@ dotted lookup is the whole language.
 | A mixed attribute (`style="width: {{w}}; color: {{c}}"`) | Interpolated, each value stringified |
 | A text node (`<span>{{label}}</span>`) | Interpolated; `null`/`undefined` render as the empty string |
 
+A `false` ARIA state is in the document, so style it by value (`[aria-current="true"]`). A selector such as `[aria-current]` also matches `aria-current="false"`.
+
 ## Tags
 
 | Tag | Behaviour |
