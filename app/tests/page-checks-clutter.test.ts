@@ -122,6 +122,7 @@ const CLUTTER_AND_MOTION = new Set([
   'accent-count',
   'squeezed-text',
   'ragged-inset',
+  'label-beside-tall-box',
   'crushed-bar',
   'rounded-sticky',
   'nested-radius',
@@ -640,6 +641,62 @@ describe('clutter, spacing, defects and motion page checks', () => {
 
     const icons = await check('IconCardList', 360, 220)
     expect(filterLines(icons.notes, ['ragged-inset'])).toEqual([])
+  }, 30_000)
+
+  it('reports label-beside-tall-box for an inline label beside a taller multi-line box and stays quiet when stacked or single-line', async () => {
+    boards.set(
+      'InlineTallBoxBad',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="flex-shrink:0">Sends to</span>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #3a3a3d;border-radius:8px;color:#111">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;line-height:20px;font-weight:500">No agent session listening</span>
+              <span style="font-size:12px;line-height:16px;color:#5a606b">Run /irsim in your coding agent</span>
+            </div>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    boards.set(
+      'StackedLabelGood',
+      wrapBoard(
+        `<div style="width:288px;display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:12px;line-height:16px;font-weight:500;color:#5a606b">Sends to</span>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #3a3a3d;border-radius:8px;color:#111">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;line-height:20px;font-weight:500">No agent session listening</span>
+              <span style="font-size:12px;line-height:16px;color:#5a606b">Run /irsim in your coding agent</span>
+            </div>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    boards.set(
+      'InlineSingleLineGood',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="flex-shrink:0">Sends to</span>
+          <div style="flex:1;min-width:0;padding:5px 10px;border-radius:8px;background:#f1f1ef;color:#111">
+            <span style="font-size:13px;line-height:20px;font-weight:500">Main session</span>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+
+    const bad = await check('InlineTallBoxBad', 320, 180, ['light'])
+    const badNotes = filterLines(bad.notes, ['label-beside-tall-box'])
+    expect(badNotes.map(codeOf)).toEqual(['label-beside-tall-box'])
+    expect(badNotes[0]).toContain('Sends to')
+
+    const goodStacked = await check('StackedLabelGood', 320, 180, ['light'])
+    expect(filterLines(goodStacked.notes, ['label-beside-tall-box'])).toEqual([])
+
+    const goodCompact = await check('InlineSingleLineGood', 320, 180, ['light'])
+    expect(filterLines(goodCompact.notes, ['label-beside-tall-box'])).toEqual([])
   }, 30_000)
 })
 

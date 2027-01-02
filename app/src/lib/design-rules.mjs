@@ -153,6 +153,11 @@ export const CHECK_DEFAULTS = {
     title: 'Consistent row text edge',
     description: 'Align stacked row labels in one card or list on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.',
   },
+  'label-beside-tall-box': {
+    level: 'note',
+    title: 'Stack short labels above taller boxes',
+    description: 'Do not place a short single-line label inline beside a taller multi-line box; stack the label above the full-width box so it keeps the shared leading edge.',
+  },
   'crushed-bar': {
     level: 'warning',
     title: 'Uncongested navigation bars on narrow screens',

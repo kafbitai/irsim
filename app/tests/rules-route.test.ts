@@ -43,7 +43,7 @@ describe('GET /api/rules', () => {
     expect(body.exists).toBe(false)
     expect(body.checks['board-raw-value'].level).toBe('warning')
     expect(body.checks['board-theme'].level).toBe('warning')
-    expect(body.summary).toBe('Rules: 38 checks on, 0 off, 0 exceptions.')
+    expect(body.summary).toBe('Rules: 39 checks on, 0 off, 0 exceptions.')
   })
 
   it('merges checks overrides and exceptions from rules.json', async () => {
@@ -60,7 +60,7 @@ describe('GET /api/rules', () => {
     expect(body.checks['board-raw-value'].level).toBe('error')
     expect(body.checks['board-theme'].level).toBe('off')
     expect(body.exceptions).toHaveLength(1)
-    expect(body.summary).toBe('Rules: 37 checks on, 1 off, 1 exception.')
+    expect(body.summary).toBe('Rules: 38 checks on, 1 off, 1 exception.')
   })
 })
 

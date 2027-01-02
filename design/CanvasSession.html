@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas session</title>
-<!-- Source: canvas/comments/session-row.tsx, canvas/comments/use-session.ts, canvas/comments/limit.ts, ui/agent-logo.tsx. Prop agent: the mark of each agent, letters for Claude Code, Codex and Antigravity, the published logo for OpenCode, Pi and Command Code. Prop limit: the agent reached its usage limit, reset with the reset time, unknown without one. Placed in CanvasTopBar and CanvasThread. -->
+<!-- Source: canvas/comments/session-row.tsx, canvas/comments/use-session.ts, canvas/comments/limit.ts, ui/agent-logo.tsx. Prop agent: the mark of each agent, letters for Claude Code, Codex and Antigravity, the published logo for OpenCode, Pi and Command Code. Prop limit: the agent reached its usage limit, reset with the reset time, unknown without one. Prop hint: auto (default: shown on regular, hidden on compact), yes (always show the Run /irsim hint when disconnected), or no (hide the hint). Placed in CanvasTopBar and CanvasThread. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -45,11 +45,11 @@ body{margin:0}
 </button>
 </sc-if>
 <sc-if value="{{noSession}}" hint-placeholder-val="{{false}}">
-<div role="status" title="Run /irsim in your coding agent" style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: {{rowPad}}; border: 1px dashed var(--border-strong); border-radius: {{radius}};">
+<div role="status" title="Run /irsim in your coding agent" style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: {{noSessionPad}}; border: 1px dashed var(--border-strong); border-radius: {{radius}};">
 <span aria-hidden="true" style="display: block; flex-shrink: 0; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 1px dashed var(--border-strong);"></span>
 <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-<span style="font-size: 13px; line-height: 20px; font-weight: 500;">No agent session listening</span>
-<sc-if value="{{regular}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: var(--muted-foreground);">Run <code style="font-family: ui-monospace, monospace;">/irsim</code> in your coding agent</span></sc-if>
+<span style="font-size: 13px; line-height: 20px; font-weight: 500; color: var(--foreground);">No agent session listening</span>
+<sc-if value="{{showHint}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; line-height: 16px; color: var(--muted-foreground);">Run <code style="font-family: ui-monospace, monospace;">/irsim</code> in your coding agent</span></sc-if>
 </span>
 </div>
 </sc-if>
@@ -71,11 +71,13 @@ body{margin:0}
 </div>
 </div>
 </board>
-<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"one","options":["one","one-open","several","several-open","pick","none"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"agent":{"editor":"enum","default":"claude-code","options":["claude-code", "codex", "opencode", "pi", "command-code", "other"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":288,"height":260}}'>
+<script type="text/x-board" data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"state":{"editor":"enum","default":"one","options":["one","one-open","several","several-open","pick","none"]},"size":{"editor":"enum","default":"regular","options":["regular","compact"]},"hint":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"agent":{"editor":"enum","default":"claude-code","options":["claude-code", "codex", "opencode", "pi", "command-code", "other"]},"limit":{"editor":"enum","default":"none","options":["none","reset","unknown"]},"$preview":{"width":288,"height":260}}'>
 class Component extends BoardLogic {
   renderVals() {
     const { theme, state } = this.props
     const compact = this.props.size === 'compact'
+    const hint = this.props.hint || 'auto'
+    const showHint = hint === 'yes' ? true : hint === 'no' ? false : !compact
     const agent = this.props.agent || 'claude-code'
     const flags = (id) => ({ isClaude: id === 'claude-code', isCodex: id === 'codex', isOpencode: id === 'opencode', isPi: id === 'pi', isCommand: id === 'command-code', isOther: id === 'other' })
     const several = state === 'several' || state === 'several-open' || state === 'pick'
@@ -108,7 +110,9 @@ class Component extends BoardLogic {
       picked: state !== 'pick',
       twoLine: state !== 'pick' && !compact,
       regular: !compact,
+      showHint,
       rowPad: compact ? '5px 10px' : '8px 10px',
+      noSessionPad: compact && !showHint ? '5px 10px' : '8px 10px',
       radius: compact ? '8px' : '10px',
       title: state === 'pick' ? 'Pick a session' : sessions[0].title,
       branch: sessions[0].branch,

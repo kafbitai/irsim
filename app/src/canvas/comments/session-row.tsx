@@ -91,16 +91,18 @@ export function SessionRow({
       <div
         role="status"
         title="Run /irsim in your coding agent"
-        className={`flex items-center gap-2.5 rounded-md border border-dashed border-border-strong px-2.5 ${compact ? 'py-[5px]' : 'py-2'}`}
+        className={`flex items-center gap-2.5 rounded-md border border-dashed border-border-strong px-2.5 ${compact && !showHint ? 'py-[5px]' : 'py-2'}`}
       >
         <span
           aria-hidden="true"
           className="box-border size-4 shrink-0 rounded-full border border-dashed border-border-strong"
         />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[13px] leading-5 font-medium">No agent session listening</span>
+          <span className="truncate text-[13px] leading-5 font-medium text-foreground">
+            No agent session listening
+          </span>
           {showHint ? (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs leading-4 text-muted-foreground">
               Run <code className="font-mono">/irsim</code> in your coding agent
             </span>
           ) : null}
