@@ -142,6 +142,8 @@ describe('live-state-name, motion-tempo, motion-sync, and tabular-numbers checks
       'LiveNameGood',
       wrapBoard(
         `<div role="status"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Syncing files</span><span class="pulse" aria-hidden="true" style="display:inline-block;width:12px;height:12px;background:#111"></span></div>` +
+          `<div style="display:none"><div role="status"></div></div>` +
+          `<div role="status" style="display:none"></div>` +
           `<button type="button"><span class="spin" aria-hidden="true" style="display:inline-block;width:12px;height:12px;border:2px solid #111;border-top-color:transparent;border-radius:50%"></span> Saving</button>` +
           `<div class="pulse" aria-hidden="true" style="width:12px;height:12px;background:#111"></div>`,
         {
@@ -177,10 +179,12 @@ describe('live-state-name, motion-tempo, motion-sync, and tabular-numbers checks
       'TempoGood',
       wrapBoard(
         `<div role="status" aria-label="Loading"><span class="ok-spin" style="display:inline-block;width:16px;height:16px;border:2px solid #111;border-top-color:transparent;border-radius:50%"></span></div>` +
+          `<div role="status" aria-label="Syncing"><span class="ok-ind-spin" style="display:inline-block;width:16px;height:16px;border:2px solid #111;border-top-color:transparent;border-radius:50%"></span></div>` +
           `<div role="status" aria-label="Active"><span class="ok-pulse" style="display:inline-block;width:16px;height:16px;background:#111"></span></div>`,
         {
           css:
             `.ok-spin{animation:os 0.9s linear infinite}@keyframes os{to{transform:rotate(360deg)}}` +
+            `.ok-ind-spin{animation:wheel 0.65s linear infinite}@keyframes wheel{to{rotate:360deg}}` +
             `.ok-pulse{animation:op 1.8s ease-in-out infinite}@keyframes op{0%,100%{opacity:.3}50%{opacity:1}}`,
         },
       ),

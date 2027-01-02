@@ -49,10 +49,11 @@ export const runLiveMotionChecks = (
 
       const isScreenReaderOnly = (el: Element): boolean => {
         const s = getComputedStyle(el)
+        if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse') return false
         const r = el.getBoundingClientRect()
-        if (r.width <= 1 && r.height <= 1) return true
         if (s.clip === 'rect(0px, 0px, 0px, 0px)') return true
         if (s.clipPath && s.clipPath.includes('inset(50%')) return true
+        if (r.width <= 1 && r.height <= 1 && (s.position === 'absolute' || s.position === 'fixed')) return true
         return false
       }
 
@@ -143,7 +144,8 @@ export const runLiveMotionChecks = (
         const hasOpacity = keyframes.some((kf) => 'opacity' in kf)
         const hasRotate = keyframes.some((kf) => {
           const transform = typeof kf.transform === 'string' ? kf.transform : ''
-          return /rotate/i.test(transform) || '--aura-angle' in kf
+          const rotate = typeof kf.rotate === 'string' && kf.rotate !== 'none'
+          return /rotate/i.test(transform) || rotate || '--aura-angle' in kf
         })
         const isSpinner = hasRotate || (/spin|rotate/i.test(name) && !hasOpacity)
 
@@ -226,12 +228,18 @@ export const runLiveMotionChecks = (
       // 3. motion-sync: catch sibling animations in the same container drifting out of step.
       if (flags['motion-sync']) {
         const groups = new Map<string, InfiniteAnim[]>()
+        const parentIds = new WeakMap<Element, number>()
+        let nextParentId = 0
         for (const item of infiniteAnims) {
           const el = item.target
           if (el.getAttribute('aria-hidden') === 'true' || el.closest('[aria-hidden="true"]')) continue
           const parent = el.parentElement
           if (!parent) continue
-          const parentIdx = [...document.querySelectorAll(parent.tagName)].indexOf(parent)
+          let parentIdx = parentIds.get(parent)
+          if (parentIdx === undefined) {
+            parentIdx = nextParentId++
+            parentIds.set(parent, parentIdx)
+          }
           const key = `${parent.tagName}#${parentIdx}|${item.name}`
           const list = groups.get(key)
           if (list) list.push(item)
