@@ -70,6 +70,8 @@ describe('board-file in-memory helpers', () => {
       ...entries,
       '../Evil.html': '<title>Evil</title><board>no</board>',
       '/abs/Evil.html': '<title>Evil</title><board>no</board>',
+      './DotSlash.html': '<title>DotSlash</title><board>no</board>',
+      'sub\\Slash.html': '<title>Slash</title><board>no</board>',
       'nested/Sub.html': '<title>Sub</title><board>no</board>',
       'shared/ignored.html': '<title>Ignored</title><board>no</board>',
     })
@@ -80,6 +82,13 @@ describe('board-file in-memory helpers', () => {
     }
     expect(listBoardsIn(new Map())).toEqual([])
     expect(boardFileNameIn(new Map(), 'Home')).toBeNull()
+  })
+
+  it('decodes Uint8Array subarrays with non-zero byteOffset', () => {
+    const raw = new TextEncoder().encode('PREFIX<board>slice</board>SUFFIX')
+    const view = raw.subarray(6, raw.length - 6)
+    expect(textOfFile(view)).toBe('<board>slice</board>')
+    expect(boardFileNameIn(toMap({ 'Slice.html': view }), 'Slice')).toBe('Slice.html')
   })
 })
 
@@ -112,6 +121,8 @@ describe('sharedFromFiles, closureFromFiles and frameDocument', () => {
       ...entries,
       'shared/../escape.css': ':root { --escape: #f00; }',
       'shared/sub/../escape2.js': 'export const bad = true',
+      'shared/./dotslash.css': ':root { --dotslash: #0f0; }',
+      'shared/back\\slash.css': ':root { --backslash: #00f; }',
     })
 
     const disk = await readShared()
@@ -123,6 +134,17 @@ describe('sharedFromFiles, closureFromFiles and frameDocument', () => {
     expect(mem.css).not.toContain('--hidden')
     expect(mem.css).not.toContain('--secret')
     expect(mem.css).not.toContain('--escape')
+    expect(mem.css).not.toContain('--dotslash')
+    expect(mem.css).not.toContain('--backslash')
+  })
+
+  it('reads Uint8Array subarrays in sharedFromFiles without leaking surrounding bytes', () => {
+    const raw = new TextEncoder().encode('PREFIX:root { --slice: #123456; }SUFFIX')
+    const view = raw.subarray(6, raw.length - 6)
+    const mem = sharedFromFiles(toMap({ 'shared/slice.css': view }))
+    expect(mem.css).toContain('--slice: #123456')
+    expect(mem.css).not.toContain('PREFIX')
+    expect(mem.css).not.toContain('SUFFIX')
   })
 
   it('closureFromFiles matches closureOf on disk and feeds frameDocument', async () => {
@@ -274,5 +296,28 @@ describe('lintDesignFromFiles and design rules from files', () => {
     const rules = noCanvas.problems.map((p) => p.rule)
     expect(rules).toContain('canvas-json-missing')
     expect(rules).toContain('board-root-lang')
+  })
+
+  it('reads Uint8Array rules.json, canvas.json and shared CSS in lintDesignFromFiles', () => {
+    const encoder = new TextEncoder()
+    const files = toMap({
+      'rules.json': encoder.encode(JSON.stringify({ checks: { 'board-raw-value': 'warning' }, exceptions: [] })),
+      'shared/tokens.css': encoder.encode(':root { --brand: #112233; }\n'),
+      'Home.html': encoder.encode(
+        '<!doctype html><html lang="en" dir="ltr"><head><title>Home</title></head><body><board><style>.a { color: #112233; }</style><script type="text/x-board" data-props=\'{"$preview":{"width":800,"height":600}}\'></script></board></body></html>',
+      ),
+      'canvas.json': encoder.encode(
+        JSON.stringify({
+          version: 1,
+          overrides: { colors: {}, radius: {}, type: {} },
+          bindings: {},
+          pages: [{ id: 'main', title: 'Main', boards: [{ name: 'Home', title: 'Home', x: 0, y: 0, width: 800, height: 600 }] }],
+        }),
+      ),
+    })
+
+    const result = lintDesignFromFiles(files)
+    expect(result.ok).toBe(true)
+    expect(result.problems.map((p) => p.rule)).toContain('board-raw-value')
   })
 })
