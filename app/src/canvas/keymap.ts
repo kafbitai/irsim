@@ -11,6 +11,7 @@ export type Command =
   | 'search'
   | 'global-search'
   | 'toggle-sidebar'
+  | 'toggle-inspector'
   | 'undo'
   | 'redo'
   | 'select-all'
@@ -65,8 +66,8 @@ export type ChordInput = {
 }
 
 /**
- * Ctrl or Cmd chords: Z undo, Shift+Z and Ctrl+Y redo, A select all, K global search, backslash toggle the sidebar. Alt turns
- * them off. Cmd+Y is not redo, because it opens the history in Safari and Firefox.
+ * Ctrl or Cmd chords: Z undo, Shift+Z and Ctrl+Y redo, A select all, K global search, backslash toggle the sidebar,
+ * Shift+backslash toggle the inspector. Alt turns them off. Cmd+Y is not redo, because it opens the history in Safari and Firefox.
  */
 export function modChord({ key, ctrlKey, metaKey, altKey, shiftKey }: ChordInput): Command | null {
   if (!(ctrlKey || metaKey) || altKey) return null
@@ -80,7 +81,9 @@ export function modChord({ key, ctrlKey, metaKey, altKey, shiftKey }: ChordInput
     case 'k':
       return shiftKey ? null : 'global-search'
     case '\\':
-      return shiftKey ? null : 'toggle-sidebar'
+      return shiftKey ? 'toggle-inspector' : 'toggle-sidebar'
+    case '|':
+      return shiftKey ? 'toggle-inspector' : null
     default:
       return null
   }

@@ -752,6 +752,16 @@ export function PageCanvas({
       return !shown
     })
   }, [narrow, sidebarShown, rightOpen, rightTab])
+  const toggleInspector = useStableCallback(() => {
+    if (narrow) {
+      const next = toggleNarrowRightDrawer({ sidebarShown, rightOpen, rightTab })
+      setSidebarShown(next.sidebarShown)
+      setRightOpen(next.rightOpen)
+      setRightTab(next.rightTab)
+      return
+    }
+    setRightOpen((value) => !value)
+  })
   const latestEdit = useRef({ boards, sections })
   useEffect(() => {
     latestEdit.current = { boards, sections }
@@ -1178,6 +1188,7 @@ export function PageCanvas({
       },
       'global-search': () => setSearchOpen(true),
       'toggle-sidebar': () => toggleSidebar(),
+      'toggle-inspector': () => toggleInspector(),
       undo: () => walk(() => edit.undo()),
       redo: () => walk(edit.redo),
       'select-all': () => {
@@ -1220,6 +1231,7 @@ export function PageCanvas({
     selection.names,
     report,
     sidebarShown,
+    toggleInspector,
     toggleSidebar,
   ])
   const byName = useMemo(() => new Map(boards.map((board) => [board.name, board])), [boards])
@@ -1680,16 +1692,6 @@ export function PageCanvas({
   // render this component. Of those parts only the toolbar can change, when a drag reorders its Play menu.
   const openSearch = useCallback(() => setSearchOpen(true), [])
   const openSettings = useCallback(() => setSettingsOpen(true), [])
-  const toggleInspector = useStableCallback(() => {
-    if (narrow) {
-      const next = toggleNarrowRightDrawer({ sidebarShown, rightOpen, rightTab })
-      setSidebarShown(next.sidebarShown)
-      setRightOpen(next.rightOpen)
-      setRightTab(next.rightTab)
-      return
-    }
-    setRightOpen((value) => !value)
-  })
   const pickTool = useStableCallback(changeTool)
   const undo = useStableCallback(() => commands.undo?.())
   const redo = useStableCallback(() => commands.redo?.())
@@ -2070,11 +2072,9 @@ export function PageCanvas({
           layoutMode={layoutMode}
         />
       </div>
-      {narrow && !rightOpen ? null : (
+      {!rightOpen ? null : (
         <div className={narrow ? 'absolute inset-y-0 end-0 z-drawer flex shadow-xl' : 'flex'}>
           <InspectorColumn
-            collapsed={!rightOpen}
-            onToggle={() => setRightOpen((value) => !value)}
             tab={rightTab}
             onTabChange={setRightTab}
             commentCount={comments.comments.length}

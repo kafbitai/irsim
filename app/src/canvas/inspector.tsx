@@ -12,7 +12,7 @@ import {
   IconButton,
 } from '../ui'
 import { type Device, type DeviceTurn, deviceOf } from '../lib/device-frame'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, CopyIcon, Play } from '../ui/icons'
+import { Check, ChevronDown, ChevronRight, CopyIcon, Play } from '../ui/icons'
 import { DevicePicker, type DeviceEntry } from './device-picker'
 import {
   getDeviceScroll,
@@ -89,13 +89,11 @@ function ColorRow({
 export const DRAWER_WIDTH = 320
 
 /**
- * The unified right drawer. Collapsed it is a 44 px rail with one button; open it has a tab bar
- * (`Inspector` and `Threads`) with a collapse toggle, and switches between the inspector body +
- * docked composer and the embedded thread panel.
+ * The unified right drawer. Unmounted by the caller when closed; when open it has a tab bar
+ * (`Inspector` and `Threads`) spanning the full header width, and switches between the inspector
+ * body + docked composer and the embedded thread panel.
  */
 export function InspectorColumn({
-  collapsed,
-  onToggle,
   tab = 'inspector',
   onTabChange,
   commentCount = 0,
@@ -105,8 +103,6 @@ export function InspectorColumn({
   commentsPanel,
   children,
 }: {
-  collapsed: boolean
-  onToggle: () => void
   tab?: RightDrawerTab
   onTabChange?: (tab: RightDrawerTab) => void
   commentCount?: number
@@ -118,24 +114,6 @@ export function InspectorColumn({
 }) {
   const tabRefs = useRef<Partial<Record<RightDrawerTab, HTMLButtonElement | null>>>({})
   const serverDown = useServerDown()
-  if (collapsed) {
-    return (
-      <aside
-        aria-label="Inspector"
-        className="flex w-11 shrink-0 flex-col items-center border-s border-border bg-card py-3"
-      >
-        <button
-          type="button"
-          aria-label="Show inspector"
-          title="Show inspector"
-          onClick={onToggle}
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <ChevronLeft aria-hidden="true" className="size-4" />
-        </button>
-      </aside>
-    )
-  }
   const tabs: readonly [RightDrawerTab, string, number | null][] = [
     ['inspector', 'Inspector', null],
     ['comments', 'Threads', commentCount],
@@ -184,15 +162,6 @@ export function InspectorColumn({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          aria-label="Hide inspector"
-          title="Hide inspector"
-          onClick={onToggle}
-          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <ChevronRight aria-hidden="true" className="size-4" />
-        </button>
       </div>
       {tab === 'comments' ? (
         <div
