@@ -663,7 +663,7 @@ window.irsimReview = (kit) => {
   }
 
   // Search over all boards, the changed ones first.
-  const input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'hr-hits', 'aria-label': searchLabel, placeholder: searchLabel, autocomplete: 'off', spellcheck: 'false' })
+  const input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-label': searchLabel, placeholder: searchLabel, autocomplete: 'off', spellcheck: 'false' })
   const hits = el('div', { class: 'hr-hits', id: 'hr-hits' })
   const dialog = el(
     'dialog',
@@ -698,7 +698,7 @@ window.irsimReview = (kit) => {
     const rest = found.filter(({ name }) => !isMarked(items.get(name)))
     options = []
     hits.replaceChildren()
-    const listbox = found.length > 0 ? el('div', { role: 'listbox', 'aria-label': 'Boards', style: 'display:flex;flex-direction:column' }) : null
+    const listbox = found.length > 0 ? el('div', { id: 'hr-hits-list', role: 'listbox', 'aria-label': 'Boards', style: 'display:flex;flex-direction:column' }) : null
     for (const [label, boards] of [['Changed in this pull request', first], ['Other boards', rest]]) {
       if (boards.length === 0) continue
       const group = el('div', { role: 'group', 'aria-label': label, style: 'display:flex;flex-direction:column' })
@@ -714,7 +714,14 @@ window.irsimReview = (kit) => {
       }
       listbox.append(group)
     }
-    if (listbox) hits.append(listbox)
+    if (listbox) {
+      hits.append(listbox)
+      input.setAttribute('aria-controls', 'hr-hits-list')
+      input.setAttribute('aria-expanded', 'true')
+    } else {
+      input.removeAttribute('aria-controls')
+      input.setAttribute('aria-expanded', 'false')
+    }
     if (options.length === 0) hits.append(el('div', { class: 'hr-none', role: 'status' }, el('span', { text: `No board named “${input.value.trim()}”` }), el('span', { class: 'hr-small', text: 'Try a part of the title or of the file name.' })))
     choose(0)
     hits.scrollTop = 0
