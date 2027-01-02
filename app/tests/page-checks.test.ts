@@ -309,24 +309,25 @@ describe('page-checks in Chromium', () => {
     expect(result?.warnings.some((w) => w.startsWith('text-contrast:') && w.includes('[light]'))).toBe(false)
   }, 30_000)
 
-  it('notes ARIA and name problems once, on the line of the board that has them, and never as warnings', async () => {
+  it('reports ARIA and name problems once at their configured level, on the line of the board that has them', async () => {
     const config = defaultConfig()
     const [result] = await checkBoards(
       base,
       [{ name: 'AriaMistakes', width: 640, height: 480, themes: ['light', 'dark'] }],
       { ...config, levels: { ...config.levels, 'control-name': 'error' } },
     )
-    expect(result?.errors).toEqual([])
-    expect(result?.warnings).toEqual([])
-    const found = (result?.notes ?? []).map((line) => {
+    expect(result?.notes ?? []).toEqual([])
+    const parse = (line: string) => {
       const [, check, source, rule, wcag] = /^([\w-]+): (\w+):\d+ .*?\(([a-z-]+)\) \(WCAG ([^)]+)\)/.exec(line) ?? [line]
       return `${check} ${source} ${rule} ${wcag}`
-    })
-    expect(found.sort()).toEqual([
+    }
+    expect((result?.errors ?? []).map(parse)).toEqual([
+      'control-name AriaPart aria-toggle-field-name 4.1.2 A',
+    ])
+    expect((result?.warnings ?? []).map(parse).sort()).toEqual([
       'aria-valid AriaMistakes aria-required-children 1.3.1 A',
       'aria-valid AriaMistakes aria-roles 4.1.2 A',
       'aria-valid AriaPart aria-required-attr 4.1.2 A',
-      'control-name AriaPart aria-toggle-field-name 4.1.2 A',
     ])
   }, 30_000)
 
