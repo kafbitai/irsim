@@ -78,6 +78,7 @@ class Component extends BoardLogic {
 - A box near a rounded corner has the outer radius minus the space between them, when that space is 24 px or less.
 - Keep body text about 60 to 75 characters per line with a line height of 1.5 to 1.6.
 - Rows in one card start on the same leading edge unless an icon, avatar, checkbox, or indent shifts them.
+- Never put a short single-line label inline beside a visibly taller multi-line box; stack the label above the full-width box so it keeps the container's shared leading edge and avoids awkward vertical centering.
 - A screen used on a phone needs a phone-sized board.
 
 ## Live agent states

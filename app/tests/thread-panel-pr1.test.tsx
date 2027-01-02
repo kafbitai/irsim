@@ -124,4 +124,37 @@ describe('SendFooter', () => {
     expect(html).not.toContain('Sends to')
     expect(html).toContain('box')
   })
+
+  it('stacks the Sends to label above a full-width SessionRow for disconnected and connected states', () => {
+    const disconnectedHtml = renderToStaticMarkup(
+      <SendFooter
+        sessions={[]}
+        loaded
+        sessionId={null}
+        composer={<div>box</div>}
+        onPick={() => {}}
+      />,
+    )
+    expect(disconnectedHtml).toContain('flex-col gap-1')
+    expect(disconnectedHtml).toContain('Sends to')
+    expect(disconnectedHtml).toContain('No agent session listening')
+    expect(disconnectedHtml).toContain('text-foreground')
+    expect(disconnectedHtml).toContain('py-2')
+
+    const connectedHtml = renderToStaticMarkup(
+      <SendFooter
+        sessions={[
+          { id: 's1', agent: 'claude-code', title: 'Main session', branch: 'main', limit: undefined },
+          { id: 's2', agent: 'codex', title: 'Other session', branch: 'feat', limit: undefined },
+        ]}
+        loaded
+        sessionId="s1"
+        composer={<div>box</div>}
+        onPick={() => {}}
+      />,
+    )
+    expect(connectedHtml).toContain('flex-col gap-1')
+    expect(connectedHtml).toContain('Main session')
+    expect(connectedHtml).toContain('>2<')
+  })
 })

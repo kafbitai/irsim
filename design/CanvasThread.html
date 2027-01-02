@@ -97,12 +97,12 @@ body{margin:0}
 </sc-if>
 </div>
 </div>
-<footer style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; padding: 12px 16px; border-top: 1px solid var(--border);">
+<footer style="display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding: 12px 16px; border-top: 1px solid var(--border);">
 <sc-if value="{{showComposer}}" hint-placeholder-val="{{true}}"><div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasComposer" narrow="yes" note="hidden" scope="page" theme="{{theme}}" state="{{composerState}}" server="{{serverState}}" limit="{{limit}}" hint-size="288px,120px"></import></div></sc-if>
 <sc-if value="{{today}}" hint-placeholder-val="{{true}}"><div style="--cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;">
 <import name="CanvasSession" theme="{{theme}}" state="{{sessionState}}" agent="{{sessionAgent}}" limit="{{limit}}" hint-size="288px,52px"></import>
 </div></sc-if>
-<sc-if value="{{next}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground);"><span style="flex-shrink: 0;">Sends to</span><div style="flex: 1; min-width: 0; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" size="compact" theme="{{theme}}" state="{{sessionState}}" agent="{{sessionAgent}}" limit="{{limit}}" hint-size="220px,32px"></import></div></div></sc-if>
+<sc-if value="{{next}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground);">Sends to</span><div style="min-width: 0; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" size="compact" hint="yes" theme="{{theme}}" state="{{sessionState}}" agent="{{sessionAgent}}" limit="{{limit}}" hint-size="288px,32px"></import></div></div></sc-if>
 <sc-if value="{{showSend}}" hint-placeholder-val="{{true}}">
 <button aria-disabled="{{ariaOff}}" type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 14px; font-weight: 600; opacity: {{sendOpacity}};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>{{sendLabel}}</button>
 </sc-if>

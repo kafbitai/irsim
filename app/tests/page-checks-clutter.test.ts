@@ -122,6 +122,7 @@ const CLUTTER_AND_MOTION = new Set([
   'accent-count',
   'squeezed-text',
   'ragged-inset',
+  'label-beside-tall-box',
   'crushed-bar',
   'rounded-sticky',
   'nested-radius',
@@ -640,6 +641,148 @@ describe('clutter, spacing, defects and motion page checks', () => {
 
     const icons = await check('IconCardList', 360, 220)
     expect(filterLines(icons.notes, ['ragged-inset'])).toEqual([])
+  }, 30_000)
+
+  it('reports label-beside-tall-box for an inline label beside a taller multi-line box and stays quiet when stacked or single-line', async () => {
+    boards.set(
+      'InlineTallBoxBad',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="flex-shrink:0">Sends to</span>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #3a3a3d;border-radius:8px;color:#111">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;line-height:20px;font-weight:500">No agent session listening</span>
+              <span style="font-size:12px;line-height:16px;color:#5a606b">Run /irsim in your coding agent</span>
+            </div>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    boards.set(
+      'StackedLabelGood',
+      wrapBoard(
+        `<div style="width:288px;display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:12px;line-height:16px;font-weight:500;color:#5a606b">Sends to</span>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #3a3a3d;border-radius:8px;color:#111">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;line-height:20px;font-weight:500">No agent session listening</span>
+              <span style="font-size:12px;line-height:16px;color:#5a606b">Run /irsim in your coding agent</span>
+            </div>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    boards.set(
+      'InlineSingleLineGood',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="flex-shrink:0">Sends to</span>
+          <div style="flex:1;min-width:0;padding:5px 10px;border-radius:8px;background:#f1f1ef;color:#111">
+            <span style="font-size:13px;line-height:20px;font-weight:500">Main session</span>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+
+    const bad = await check('InlineTallBoxBad', 320, 180, ['light'])
+    const badNotes = filterLines(bad.notes, ['label-beside-tall-box'])
+    expect(badNotes.map(codeOf)).toEqual(['label-beside-tall-box'])
+    expect(badNotes[0]).toContain('Sends to')
+
+    const goodStacked = await check('StackedLabelGood', 320, 180, ['light'])
+    expect(filterLines(goodStacked.notes, ['label-beside-tall-box'])).toEqual([])
+
+    const goodCompact = await check('InlineSingleLineGood', 320, 180, ['light'])
+    expect(filterLines(goodCompact.notes, ['label-beside-tall-box'])).toEqual([])
+
+    boards.set(
+      'InlineTallBoxRtlBad',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="flex-shrink:0">يُرسل إلى</span>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #3a3a3d;border-radius:8px;color:#111">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;line-height:20px;font-weight:500">لا توجد جلسة نشطة</span>
+              <span style="font-size:12px;line-height:16px;color:#5a606b">شغّل الأمر داخل الوكيل</span>
+            </div>
+          </div>
+        </div>`,
+        { width: 320, height: 180, dir: 'rtl', lang: 'ar' },
+      ),
+    )
+    const rtlBad = await check('InlineTallBoxRtlBad', 320, 180, ['light'])
+    expect(filterLines(rtlBad.notes, ['label-beside-tall-box']).map(codeOf)).toEqual(['label-beside-tall-box'])
+
+    boards.set(
+      'NestedWrapperTallBoxBad',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="flex-shrink:0">Sends to</span>
+          <div style="flex:1;min-width:0"><div><div>
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #3a3a3d;border-radius:8px;color:#111">
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:13px;line-height:20px;font-weight:500">No agent session listening</span>
+                <span style="font-size:12px;line-height:16px;color:#5a606b">Run /irsim in your coding agent</span>
+              </div>
+            </div>
+          </div></div></div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    const nestedBad = await check('NestedWrapperTallBoxBad', 320, 180, ['light'])
+    expect(filterLines(nestedBad.notes, ['label-beside-tall-box']).map(codeOf)).toEqual(['label-beside-tall-box'])
+
+    boards.set(
+      'TrailingTimestampQuiet',
+      wrapBoard(
+        `<div style="width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid #d6d7d2;border-radius:8px;color:#111">
+            <span style="font-size:13px;line-height:20px;font-weight:500">Deployment succeeded</span>
+            <span style="font-size:12px;line-height:16px;color:#5a606b">Production environment updated</span>
+          </div>
+          <span style="flex-shrink:0">2m ago</span>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    const trailingQuiet = await check('TrailingTimestampQuiet', 320, 180, ['light'])
+    expect(filterLines(trailingQuiet.notes, ['label-beside-tall-box'])).toEqual([])
+
+    boards.set(
+      'AbsoluteOverlayLabelQuiet',
+      wrapBoard(
+        `<div style="position:relative;width:288px;display:flex;align-items:center;gap:8px;font-size:12px;color:#5a606b">
+          <span style="position:absolute;top:4px;left:4px">New</span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid #d6d7d2;border-radius:8px;color:#111">
+            <span style="font-size:13px;line-height:20px;font-weight:500">No agent session listening</span>
+            <span style="font-size:12px;line-height:16px;color:#5a606b">Run /irsim in your coding agent</span>
+          </div>
+        </div>`,
+        { width: 320, height: 180 },
+      ),
+    )
+    const overlayQuiet = await check('AbsoluteOverlayLabelQuiet', 320, 180, ['light'])
+    expect(filterLines(overlayQuiet.notes, ['label-beside-tall-box'])).toEqual([])
+
+    boards.set(
+      'WideDesktopTopAlignedFormQuiet',
+      wrapBoard(
+        `<div style="width:680px;display:flex;align-items:flex-start;gap:24px;font-size:13px;color:#5a606b">
+          <span style="width:160px;flex-shrink:0">Notifications</span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #d6d7d2;border-radius:8px;color:#111">
+            <span style="font-size:13px;line-height:20px;font-weight:500">Daily summary emails</span>
+            <span style="font-size:12px;line-height:16px;color:#5a606b">Receive a digest of open review comments every morning.</span>
+          </div>
+        </div>`,
+        { width: 720, height: 220 },
+      ),
+    )
+    const wideQuiet = await check('WideDesktopTopAlignedFormQuiet', 720, 220, ['light'])
+    expect(filterLines(wideQuiet.notes, ['label-beside-tall-box'])).toEqual([])
   }, 30_000)
 })
 

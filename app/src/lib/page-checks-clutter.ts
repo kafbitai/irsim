@@ -10,6 +10,7 @@ export const CLUTTER_CHECK_CODES = [
   'accent-count',
   'squeezed-text',
   'ragged-inset',
+  'label-beside-tall-box',
   'crushed-bar',
   'rounded-sticky',
   'nested-radius',
@@ -55,6 +56,7 @@ export const runClutterChecks = (
           | 'accent-count'
           | 'squeezed-text'
           | 'ragged-inset'
+          | 'label-beside-tall-box'
           | 'crushed-bar'
           | 'rounded-sticky'
           | 'nested-radius'
@@ -962,6 +964,128 @@ export const runClutterChecks = (
               break
             }
           }
+        }
+      }
+
+      // label-beside-tall-box: short single-line plain-text label sitting inline beside a visibly
+      // taller multi-line boxed block, breaking the shared leading alignment rail.
+      if (flags['label-beside-tall-box']) {
+        const SKIP_ROW_SEL =
+          'nav, [role="navigation"], [role="menu"], [role="menubar"], [role="tablist"], table, thead, tbody, tfoot, tr, [role="table"], [role="grid"], [role="row"]'
+        const CTRL_SEL =
+          'a[href], button, input, select, textarea, svg, img, [role="button"], [role="checkbox"], [role="radio"], [role="switch"]'
+        const range = document.createRange()
+
+        const countRenderedLines = (el: Element): number => {
+          const tops: number[] = []
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+            if (!(tn.textContent ?? '').trim()) continue
+            const pe = tn.parentElement
+            if (!pe || isHidden(pe)) continue
+            range.selectNodeContents(tn)
+            const rects = range.getClientRects()
+            for (let i = 0; i < rects.length; i++) {
+              const rc = rects[i]!
+              if (rc.width <= 1 || rc.height <= 1) continue
+              const midY = rc.top + rc.height / 2
+              if (!tops.some((y) => Math.abs(y - midY) <= Math.max(4, rc.height * 0.45))) {
+                tops.push(midY)
+              }
+            }
+          }
+          return tops.length
+        }
+
+        const isShortInlineLabel = (el: Element): boolean => {
+          if (el.matches(CTRL_SEL) || el.querySelector('svg, img, input, select, textarea, button, a[href]')) return false
+          if (isElBox(el)) return false
+          const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          if (text.length === 0 || text.length > 32) return false
+          const r = getRect(el)
+          if (r.height <= 0 || r.height > 26) return false
+          return countRenderedLines(el) === 1
+        }
+
+        const isInFlowChild = (c: Element): boolean => {
+          if (c.tagName === 'SCRIPT' || c.tagName === 'STYLE' || isHidden(c)) return false
+          const pos = getStyle(c).position
+          return pos !== 'absolute' && pos !== 'fixed'
+        }
+
+        const isTallMultiLineBox = (el: Element, labelR: DOMRect): boolean => {
+          let cur: Element | null = el
+          let boxEl: Element | null = null
+          for (let depth = 0; cur && depth <= 4; depth++) {
+            if (cur.matches('input, select, textarea, svg, img')) return false
+            if (isElBox(cur)) {
+              boxEl = cur
+              break
+            }
+            const innerKids: Element[] = [...cur.children].filter(isInFlowChild)
+            if (innerKids.length !== 1) break
+            cur = innerKids[0]!
+          }
+          if (!boxEl) return false
+          const br = getRect(boxEl)
+          if (br.height < 44 || br.height < labelR.height * 2) return false
+          if (countRenderedLines(boxEl) < 2) return false
+          return true
+        }
+
+        const reportedRows = new Set<Element>()
+        for (const el of containerCandidates) {
+          if (reportedRows.has(el)) continue
+          if (el === document.body || el.matches(SKIP_ROW_SEL) || el.closest(SKIP_ROW_SEL)) continue
+          const s = getStyle(el)
+          const isFlexRow = (s.display === 'flex' || s.display === 'inline-flex') && (s.flexDirection === 'row' || s.flexDirection === 'row-reverse')
+          const isGrid = s.display === 'grid' || s.display === 'inline-grid'
+          if (!isFlexRow && !isGrid) continue
+
+          const kids = [...el.children].filter(isInFlowChild)
+          if (kids.length !== 2) continue
+          const r0 = getRect(kids[0]!)
+          const r1 = getRect(kids[1]!)
+          if (r0.width <= 0 || r1.width <= 0) continue
+          // Must sit side by side horizontally (not stacked vertically).
+          const overlapY = Math.min(r0.bottom, r1.bottom) - Math.max(r0.top, r1.top)
+          if (overlapY < 8) continue
+          if (Math.abs(r0.left - r1.left) < 12) continue
+
+          let labelEl: Element | null = null
+          let boxEl: Element | null = null
+          if (isShortInlineLabel(kids[0]!) && isTallMultiLineBox(kids[1]!, r0)) {
+            labelEl = kids[0]!
+            boxEl = kids[1]!
+          } else if (isShortInlineLabel(kids[1]!) && isTallMultiLineBox(kids[0]!, r1)) {
+            labelEl = kids[1]!
+            boxEl = kids[0]!
+          }
+          if (!labelEl || !boxEl) continue
+
+          const lR = getRect(labelEl)
+          const bR = getRect(boxEl)
+          const rtl = s.direction === 'rtl'
+          // Require the short label to sit separated on the leading side of the box (not trailing metadata).
+          const onLeadingSide = rtl ? lR.left >= bR.right - 2 : lR.right <= bR.left + 2
+          if (!onLeadingSide) continue
+
+          const rowR = getRect(el)
+          const lMid = lR.top + lR.height / 2
+          const bMid = bR.top + bR.height / 2
+          const isVerticallyCentered = Math.abs(lMid - bMid) <= Math.max(8, (bR.height - lR.height) * 0.2)
+          // Wide desktop 2-column forms and timeline rows with top-aligned labels are fine.
+          if (rowR.width > 520 && !isVerticallyCentered) continue
+
+          reportedRows.add(el)
+          const source = sourceOf(labelEl) ?? sourceOf(el)
+          const lText = (labelEl.textContent ?? '').replace(/\s+/g, ' ').trim()
+          out.push({
+            check: 'label-beside-tall-box',
+            ...(source ? { source } : {}),
+            message: `short label "${lText}" (${Math.round(lR.height)} px tall) sits inline beside a taller multi-line box (${Math.round(bR.height)} px tall), pushing its leading edge off the container rail`,
+            fix: 'stack the label above the full-width box so both share the container leading edge and avoid vertical centering next to a taller block',
+          })
         }
       }
 
