@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { boardFileName, hasLegacyForm, keepsScriptTag, listBoards } from './board-file.mjs'
+import { boardFileName, boardFileNameIn, hasLegacyForm, keepsScriptTag, listBoards, listBoardsIn, textOfFile } from './board-file.mjs'
 import { clusterProblem } from './clusters.mjs'
-import { lintDesignRules, resolveDesignRules, splitBoard } from './design-rules.mjs'
+import { lintDesignRules, lintDesignRulesFromFiles, resolveDesignRules, resolveDesignRulesFromFiles, splitBoard } from './design-rules.mjs'
 import { DEVICE_ERROR, deviceBodyOf, deviceOf, isDevice, isTurn } from './device-frame.mjs'
 import { lintBoardLinks } from './link-rules.mjs'
 import { areaProblem, colorProblem, layoutProblems, parentProblem } from './section-rules.mjs'
@@ -90,8 +90,7 @@ const lintFrameOverlaps = (file, rects, add) => {
   })
 }
 
-const lintDeviceHeight = (designDir, canvas, add) => {
-  const resolved = resolveDesignRules(designDir)
+const lintDeviceHeight = (resolved, canvas, add) => {
   const level = resolved.checks['device-height']?.level ?? 'warning'
   if (level === 'off') return
   const exceptions = resolved.exceptions.filter((ex) => ex.check === 'device-height')
@@ -133,10 +132,9 @@ const lintDeviceHeight = (designDir, canvas, add) => {
 }
 
 /** Checks canvas.json and adds the name of every frame it lists to `frames`. */
-const lintCanvas = (designDir, boards, frames, add) => {
+const lintCanvas = (ctx, boards, frames, add) => {
   const file = 'canvas.json'
-  const path = join(designDir, file)
-  if (!existsSync(path)) {
+  if (!ctx.hasFile(file)) {
     if (boards.length > 0) {
       add('warning', file, '', 'canvas-json-missing', 'canvas.json does not exist but boards do', 'run irsim build')
     }
@@ -144,7 +142,7 @@ const lintCanvas = (designDir, boards, frames, add) => {
   }
   let canvas
   try {
-    canvas = JSON.parse(readFileSync(path, 'utf8'))
+    canvas = JSON.parse(ctx.readText(file))
   } catch (error) {
     add(
       'error',
@@ -224,7 +222,7 @@ const lintCanvas = (designDir, boards, frames, add) => {
           add('error', file, `${spot}.board`, 'board-source', `board source ${JSON.stringify(source)} must match ${NAME.source}`, 'set "board" to an existing board name')
         } else {
           referenced.add(source)
-          if (boardFileName(designDir, source) === null) {
+          if (ctx.boardFile(source) === null) {
             add('error', file, `${spot}.board`, 'board-file-missing', `board ${source} has no ${source}.html file`, `create ${source}.html or fix "board" in canvas.json`)
           }
         }
@@ -236,7 +234,7 @@ const lintCanvas = (designDir, boards, frames, add) => {
         add('error', file, `${spot}.name`, 'board-name', `board name ${JSON.stringify(name)} must match ${NAME.source}`, 'use letters and digits, starting with a letter')
       } else {
         referenced.add(name)
-        if (source === undefined && boardFileName(designDir, name) === null) {
+        if (source === undefined && ctx.boardFile(name) === null) {
           add('error', file, `${spot}.name`, 'board-file-missing', `board ${name} has no ${name}.html file`, `create ${name}.html or remove the board from canvas.json`)
         }
         if (listed.has(name)) {
@@ -279,7 +277,7 @@ const lintCanvas = (designDir, boards, frames, add) => {
     })
     lintFrameOverlaps(file, rects, add)
   })
-  lintDeviceHeight(designDir, canvas, add)
+  lintDeviceHeight(ctx.resolvedRules, canvas, add)
   for (const board of boards) {
     if (!referenced.has(board.name)) {
       add('warning', board.file, '', 'board-unlisted', `${board.file} is not listed on any page of canvas.json`, 'run irsim build')
@@ -358,14 +356,12 @@ const isDesignSystemSection = (sectionId, sectionsById) => {
   return false
 }
 
-const lintWorstDataMissing = (designDir, boards, add) => {
-  const resolved = resolveDesignRules(designDir)
-  const level = resolved.checks['worst-data-missing']?.level ?? 'note'
+const lintWorstDataMissing = (ctx, boards, add) => {
+  const level = ctx.resolvedRules.checks['worst-data-missing']?.level ?? 'note'
   if (level === 'off') return
-  const canvasPath = join(designDir, 'canvas.json')
   let canvas
   try {
-    canvas = JSON.parse(readFileSync(canvasPath, 'utf8'))
+    canvas = JSON.parse(ctx.readText('canvas.json'))
   } catch {
     return
   }
@@ -434,8 +430,8 @@ const lintWorstDataMissing = (designDir, boards, add) => {
   }
 }
 
-const lintBoardFiles = (designDir, boards, frames, add) => {
-  const language = boardLanguage(designDir)
+const lintBoardFiles = (ctx, boards, frames, add) => {
+  const language = ctx.language
   const names = new Set(boards.map((board) => board.name))
   const readable = []
   for (const board of boards) {
@@ -443,12 +439,12 @@ const lintBoardFiles = (designDir, boards, frames, add) => {
     let declared = {}
     if (board.legacy) {
       add('warning', file, '', 'board-legacy-name', `${file} uses the legacy .dc.html name`, 'irsim lint --fix renames it to .html')
-    } else if (existsSync(join(designDir, `${name}.dc.html`))) {
+    } else if (ctx.hasFile(`${name}.dc.html`)) {
       add('warning', file, '', 'board-both-forms', `${name}.html and ${name}.dc.html both exist, ${name}.html is used`, `delete ${name}.dc.html`)
     }
     let source
     try {
-      source = readFileSync(join(designDir, file), 'utf8')
+      source = ctx.readText(file)
     } catch (error) {
       add('error', file, '', 'board-script', `cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`, 'check the file permissions')
       continue
@@ -482,7 +478,7 @@ const lintBoardFiles = (designDir, boards, frames, add) => {
     }
     for (const match of source.matchAll(/<(?:dc-import|import)\b[^>]*\bname=["']([^"']*)["']/g)) {
       const target = match[1]
-      if (!names.has(target) && boardFileName(designDir, target) === null) {
+      if (!names.has(target) && ctx.boardFile(target) === null) {
         add('error', file, '', 'board-import-missing', `${file} imports ${target}, which has no board file`, `create ${target}.html or remove the import`)
       }
     }
@@ -494,22 +490,48 @@ const lintBoardFiles = (designDir, boards, frames, add) => {
     }
     readable.push({ name, file, source, props: declared })
   }
-  lintDesignRules(designDir, readable, add)
-  lintWorstDataMissing(designDir, readable, add)
+  ctx.lintRules(readable, add)
+  lintWorstDataMissing(ctx, readable, add)
   lintBoardLinks(readable, new Set([...names, ...frames]), add)
 }
 
-/** Checks the design folder and returns every problem found; `ok` is false when one is an error. */
-export const lintDesign = (designDir) => {
+const runLint = (ctx, boards) => {
   const problems = []
   const add = (severity, file, path, rule, message, fix) =>
     problems.push({ severity, file, path, rule, message, fix })
-  const boards = listBoards(designDir)
   const frames = new Set()
-  lintCanvas(designDir, boards, frames, add)
-  lintBoardFiles(designDir, boards, frames, add)
+  lintCanvas(ctx, boards, frames, add)
+  lintBoardFiles(ctx, boards, frames, add)
   problems.sort((a, b) =>
     a.file !== b.file ? (a.file < b.file ? -1 : 1) : a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
   )
   return { ok: !problems.some((problem) => problem.severity === 'error'), problems }
 }
+
+/** Checks an in-memory file map and returns every problem found; `ok` is false when one is an error. */
+export const lintDesignFromFiles = (files, options = {}) =>
+  runLint(
+    {
+      hasFile: (name) => files.has(name),
+      readText: (name) => textOfFile(files.get(name)),
+      boardFile: (name) => boardFileNameIn(files, name),
+      resolvedRules: resolveDesignRulesFromFiles(files),
+      language: typeof options.boardLanguage === 'string' ? options.boardLanguage : null,
+      lintRules: (readable, add) => lintDesignRulesFromFiles(files, readable, add),
+    },
+    listBoardsIn(files),
+  )
+
+/** Checks the design folder and returns every problem found; `ok` is false when one is an error. */
+export const lintDesign = (designDir) =>
+  runLint(
+    {
+      hasFile: (name) => existsSync(join(designDir, name)),
+      readText: (name) => readFileSync(join(designDir, name), 'utf8'),
+      boardFile: (name) => boardFileName(designDir, name),
+      resolvedRules: resolveDesignRules(designDir),
+      language: boardLanguage(designDir),
+      lintRules: (readable, add) => lintDesignRules(designDir, readable, add),
+    },
+    listBoards(designDir),
+  )

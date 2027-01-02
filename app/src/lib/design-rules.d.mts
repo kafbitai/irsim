@@ -44,6 +44,20 @@ export const CHECK_DEFAULTS: Record<string, CheckDefaultsEntry>
 export const STARTER_RULES: ResolvedDesignRules['rules']
 export function checkOf(rule: { id: string; enforcement: string; lintCode?: string }): string | undefined
 export function activeChecks(designDir: string): Set<string>
+export function parseRulesText(text: string): {
+  exists: boolean
+  rules: ResolvedDesignRules['rules'] | null
+  checks: Record<string, unknown>
+  exceptions: RuleException[]
+  error: string | null
+}
+export function parseRulesFromFiles(files: ReadonlyMap<string, string | Uint8Array>): {
+  exists: boolean
+  rules: ResolvedDesignRules['rules'] | null
+  checks: Record<string, unknown>
+  exceptions: RuleException[]
+  error: string | null
+}
 export function parseRulesFile(designDir: string): {
   exists: boolean
   rules: ResolvedDesignRules['rules'] | null
@@ -51,12 +65,18 @@ export function parseRulesFile(designDir: string): {
   exceptions: RuleException[]
   error: string | null
 }
+export function resolveDesignRulesFromFiles(files: ReadonlyMap<string, string | Uint8Array>): ResolvedDesignRules
 export function resolveDesignRules(designDir: string): ResolvedDesignRules
 export function rulesSummary(designDir: string): string
 export function formatRulesText(resolved: ResolvedDesignRules): string
 export function groupProblems<T extends Pick<Problem, 'severity' | 'rule' | 'file' | 'message' | 'source' | 'boards'>>(
   problems: T[],
 ): T[]
+export function lintDesignRulesFromFiles(
+  files: ReadonlyMap<string, string | Uint8Array>,
+  boards: BoardSource[],
+  add: (severity: Problem['severity'], file: string, path: string, rule: string, message: string, fix: string) => void,
+): void
 export function lintDesignRules(
   designDir: string,
   boards: BoardSource[],

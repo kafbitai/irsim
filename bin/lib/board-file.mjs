@@ -11,6 +11,19 @@ const SCRIPT_OPEN = /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/g
 const LEGACY_TYPE = /(\s)type=(["'])text\/x-dc\2 data-dc-script(?=[\s/>])/
 const PLAIN_TYPE = /(\s)type=(["'])text\/x-board\2(?! data-dc-script)/
 const PROPS_ATTRIBUTE = /\sdata-props=(?:"[^"]*"|'[^']*')/
+const decoder = new TextDecoder()
+
+/** True when `path` is a non-empty relative POSIX path with no traversal, backslashes or null bytes. */
+export const isSafeRelativePath = (path) => {
+  if (typeof path !== 'string' || path === '' || path.startsWith('/') || path.includes('\\') || path.includes('\0')) {
+    return false
+  }
+  const parts = path.split('/')
+  return parts.every((part) => part !== '' && part !== '.' && part !== '..')
+}
+
+/** Decodes a file entry value (string or bytes) as UTF-8 text. */
+export const textOfFile = (value) => (typeof value === 'string' ? value : decoder.decode(value))
 
 /** `Leads.html`, `Leads.dc.html` and `Leads` all name the board `Leads`. */
 export const boardNameOf = (value) => value.replace(/\.dc\.html$/, '').replace(/\.html$/, '')
@@ -64,6 +77,40 @@ const readable = (path) => {
   } catch {
     return null
   }
+}
+
+/**
+ * The file name of the board `name` in `files`: `<name>.html` when that entry exists and its source
+ * is a board, else the legacy `<name>.dc.html`, else `null`.
+ */
+export const boardFileNameIn = (files, name) => {
+  if (!NAME.test(name)) return null
+  const current = `${name}${BOARD_SUFFIX}`
+  const legacy = `${name}${LEGACY_SUFFIX}`
+  if (files.has(current) && isBoardSource(textOfFile(files.get(current)))) return current
+  if (files.has(legacy)) return legacy
+  return null
+}
+
+/**
+ * The boards in `files` (top-level entries only), sorted by name: every `<Name>.dc.html`, and every
+ * `<Name>.html` whose source holds the board marker. `legacy` is true for a `.dc.html` file. A name
+ * in both forms is listed once, as the `.html` file.
+ */
+export const listBoardsIn = (files) => {
+  const found = new Map()
+  for (const [file, value] of files.entries()) {
+    if (!isSafeRelativePath(file) || file.includes('/')) continue
+    if (file.endsWith(LEGACY_SUFFIX)) {
+      const name = file.slice(0, -LEGACY_SUFFIX.length)
+      if (NAME.test(name) && !found.has(name)) found.set(name, { name, file, legacy: true })
+    } else if (file.endsWith(BOARD_SUFFIX)) {
+      const name = file.slice(0, -BOARD_SUFFIX.length)
+      if (!NAME.test(name)) continue
+      if (isBoardSource(textOfFile(value))) found.set(name, { name, file, legacy: false })
+    }
+  }
+  return [...found.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 }
 
 /**

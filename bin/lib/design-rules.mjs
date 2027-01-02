@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isSafeRelativePath, textOfFile } from './board-file.mjs'
 
 /** The lint code that checks each starter rule. A `rules.json` from before the checks holds the rule without a `lintCode`. */
 export const RULE_CHECKS = {
@@ -692,14 +693,20 @@ const themeProblems = (board, { byName, shared, sharedThemed, themedTokens }) =>
   return problems
 }
 
-/** Reads `design/rules.json` without throwing. Missing file means defaults apply. */
-export const parseRulesFile = (designDir) => {
-  let text
-  try {
-    text = readFileSync(join(designDir, 'rules.json'), 'utf8')
-  } catch {
-    return { exists: false, rules: null, checks: {}, exceptions: [], error: null }
-  }
+/** Concatenated CSS from `shared/` in a file map (skipping dot-segments and unsafe paths). */
+const sharedCssFromFiles = (files) =>
+  [...files.entries()]
+    .filter(([key]) => {
+      if (!key.startsWith('shared/') || !key.endsWith('.css')) return false
+      const rel = key.slice('shared/'.length)
+      return isSafeRelativePath(rel) && !rel.split('/').some((part) => part.startsWith('.'))
+    })
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, value]) => textOfFile(value))
+    .join('\n')
+
+/** Parses `rules.json` text without throwing. */
+export const parseRulesText = (text) => {
   let parsed
   try {
     parsed = JSON.parse(text)
@@ -733,6 +740,25 @@ export const parseRulesFile = (designDir) => {
   }
 }
 
+/** Reads `rules.json` from an in-memory file map without throwing. Missing file means defaults apply. */
+export const parseRulesFromFiles = (files) => {
+  if (!files.has('rules.json')) {
+    return { exists: false, rules: null, checks: {}, exceptions: [], error: null }
+  }
+  return parseRulesText(textOfFile(files.get('rules.json')))
+}
+
+/** Reads `design/rules.json` without throwing. Missing file means defaults apply. */
+export const parseRulesFile = (designDir) => {
+  let text
+  try {
+    text = readFileSync(join(designDir, 'rules.json'), 'utf8')
+  } catch {
+    return { exists: false, rules: null, checks: {}, exceptions: [], error: null }
+  }
+  return parseRulesText(text)
+}
+
 const parseCheckEntry = (entry, fallbackLevel) => {
   if (typeof entry === 'string' && CHECK_LEVELS.has(entry)) return { level: entry }
   if (isObject(entry)) {
@@ -749,9 +775,7 @@ const metaFields = (meta) => ({
   ...(meta.wcag ? { wcag: meta.wcag } : {}),
 })
 
-/** Resolves rules, checks (with defaults filled in), exceptions, and summary line for `designDir`. */
-export const resolveDesignRules = (designDir) => {
-  const file = parseRulesFile(designDir)
+const resolveRulesFromParsed = (file) => {
   const rules = file.rules ?? STARTER_RULES.map((rule) => ({ ...rule }))
   const ruleByCheck = new Map()
   for (const rule of rules) {
@@ -807,6 +831,12 @@ export const resolveDesignRules = (designDir) => {
     ...(file.error ? { error: file.error } : {}),
   }
 }
+
+/** Resolves rules, checks (with defaults filled in), exceptions, and summary line for `files`. */
+export const resolveDesignRulesFromFiles = (files) => resolveRulesFromParsed(parseRulesFromFiles(files))
+
+/** Resolves rules, checks (with defaults filled in), exceptions, and summary line for `designDir`. */
+export const resolveDesignRules = (designDir) => resolveRulesFromParsed(parseRulesFile(designDir))
 
 /** One-line summary of active checks and exceptions. */
 export const rulesSummary = (designDir) => resolveDesignRules(designDir).summary
@@ -916,13 +946,7 @@ const exceptionMatches = (ex, check, board, message) => {
   return true
 }
 
-/**
- * Checks board design rules with resolved levels and exceptions. `boards` holds the name, file,
- * source and parsed `data-props` of each board. A value that no token of the folder holds is not
- * reported: there is nothing to replace it with.
- */
-export const lintDesignRules = (designDir, boards, add) => {
-  const resolved = resolveDesignRules(designDir)
+const lintDesignRulesWith = (resolved, cssText, boards, add) => {
   const rawLevel = resolved.checks['board-raw-value']?.level ?? 'off'
   const themeLevel = resolved.checks['board-theme']?.level ?? 'off'
   const rtlSideLevel = resolved.checks['rtl-side']?.level ?? 'off'
@@ -955,7 +979,7 @@ export const lintDesignRules = (designDir, boards, add) => {
 
   if (rawLevel !== 'off' || themeLevel !== 'off' || rtlSideLevel !== 'off') {
     const read = boards.map(readBoard)
-    const sharedRules = cssRules(sharedCss(join(designDir, 'shared')))
+    const sharedRules = cssRules(cssText)
     const shared = tokensOf(sharedRules)
     const sources = [shared, ...read.map((board) => board.tokens)]
 
@@ -1022,3 +1046,17 @@ export const lintDesignRules = (designDir, boards, add) => {
     )
   }
 }
+
+/**
+ * Checks board design rules against an in-memory file map, without reading the disk.
+ */
+export const lintDesignRulesFromFiles = (files, boards, add) =>
+  lintDesignRulesWith(resolveDesignRulesFromFiles(files), sharedCssFromFiles(files), boards, add)
+
+/**
+ * Checks board design rules with resolved levels and exceptions. `boards` holds the name, file,
+ * source and parsed `data-props` of each board. A value that no token of the folder holds is not
+ * reported: there is nothing to replace it with.
+ */
+export const lintDesignRules = (designDir, boards, add) =>
+  lintDesignRulesWith(resolveDesignRules(designDir), sharedCss(join(designDir, 'shared')), boards, add)
