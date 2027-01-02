@@ -1007,12 +1007,24 @@ export const runClutterChecks = (
           return countRenderedLines(el) === 1
         }
 
+        const isInFlowChild = (c: Element): boolean => {
+          if (c.tagName === 'SCRIPT' || c.tagName === 'STYLE' || isHidden(c)) return false
+          const pos = getStyle(c).position
+          return pos !== 'absolute' && pos !== 'fixed'
+        }
+
         const isTallMultiLineBox = (el: Element, labelR: DOMRect): boolean => {
-          if (el.matches('input, select, textarea, svg, img')) return false
-          let boxEl: Element | null = isElBox(el) ? el : null
-          if (!boxEl) {
-            const innerKids = [...el.children].filter((c) => c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !isHidden(c))
-            if (innerKids.length === 1 && isElBox(innerKids[0]!)) boxEl = innerKids[0]!
+          let cur: Element | null = el
+          let boxEl: Element | null = null
+          for (let depth = 0; cur && depth <= 4; depth++) {
+            if (cur.matches('input, select, textarea, svg, img')) return false
+            if (isElBox(cur)) {
+              boxEl = cur
+              break
+            }
+            const innerKids: Element[] = [...cur.children].filter(isInFlowChild)
+            if (innerKids.length !== 1) break
+            cur = innerKids[0]!
           }
           if (!boxEl) return false
           const br = getRect(boxEl)
@@ -1030,7 +1042,7 @@ export const runClutterChecks = (
           const isGrid = s.display === 'grid' || s.display === 'inline-grid'
           if (!isFlexRow && !isGrid) continue
 
-          const kids = [...el.children].filter((c) => c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !isHidden(c))
+          const kids = [...el.children].filter(isInFlowChild)
           if (kids.length !== 2) continue
           const r0 = getRect(kids[0]!)
           const r1 = getRect(kids[1]!)
@@ -1051,11 +1063,23 @@ export const runClutterChecks = (
           }
           if (!labelEl || !boxEl) continue
 
+          const lR = getRect(labelEl)
+          const bR = getRect(boxEl)
+          const rtl = s.direction === 'rtl'
+          // Require the short label to sit separated on the leading side of the box (not trailing metadata).
+          const onLeadingSide = rtl ? lR.left >= bR.right - 2 : lR.right <= bR.left + 2
+          if (!onLeadingSide) continue
+
+          const rowR = getRect(el)
+          const lMid = lR.top + lR.height / 2
+          const bMid = bR.top + bR.height / 2
+          const isVerticallyCentered = Math.abs(lMid - bMid) <= Math.max(8, (bR.height - lR.height) * 0.2)
+          // Wide desktop 2-column forms and timeline rows with top-aligned labels are fine.
+          if (rowR.width > 520 && !isVerticallyCentered) continue
+
           reportedRows.add(el)
           const source = sourceOf(labelEl) ?? sourceOf(el)
           const lText = (labelEl.textContent ?? '').replace(/\s+/g, ' ').trim()
-          const lR = getRect(labelEl)
-          const bR = getRect(boxEl)
           out.push({
             check: 'label-beside-tall-box',
             ...(source ? { source } : {}),
