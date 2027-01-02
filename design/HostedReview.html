@@ -140,8 +140,8 @@ body{margin:0}
 <sc-if value="{{searching}}">
 <div class="hr-over"><div class="hr-dialog" role="dialog" aria-label="Search all boards">
 <div class="hr-query"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;color:var(--muted-foreground)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="hr-cut" style="font-size:16px;color:{{queryColor}}">{{query}}</span><sc-if value="{{wide}}"><span class="hr-key">Esc</span></sc-if><sc-if value="{{phone}}"><button type="button" class="hr-btn">Close</button></sc-if></div>
-<div class="hr-hits" role="listbox" aria-label="Boards"><sc-for list="{{hitGroups}}" as="g"><h2 class="hr-h">{{g.label}}</h2><sc-for list="{{g.rows}}" as="h"><button type="button" role="option" class="hr-hit" aria-selected="{{h.on}}"><span class="hr-dot" style="background:{{h.dot}}"></span><span style="white-space:nowrap">{{h.name}}</span><span class="hr-cut" style="font-size:12px;color:var(--muted-foreground)">{{h.page}}</span><sc-if value="{{h.tag}}"><span class="hr-tag" style="background:{{h.tagBg}};color:{{h.tagFg}}">{{h.tag}}</span></sc-if></button></sc-for></sc-for>
-<sc-if value="{{noHits}}"><div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:40px 8px"><span>No board named “zzq”</span><span style="font-size:12px;color:var(--muted-foreground)">Try a part of the title or of the file name.</span></div></sc-if></div>
+<div class="hr-hits"><sc-if value="{{hasHits}}"><div role="listbox" aria-label="Boards" style="display:flex;flex-direction:column"><sc-for list="{{hitGroups}}" as="g"><div role="group" aria-label="{{g.label}}" style="display:flex;flex-direction:column"><h2 class="hr-h" aria-hidden="true">{{g.label}}</h2><sc-for list="{{g.rows}}" as="h"><button type="button" role="option" class="hr-hit" aria-selected="{{h.on}}"><span class="hr-dot" style="background:{{h.dot}}"></span><span style="white-space:nowrap">{{h.name}}</span><span class="hr-cut" style="font-size:12px;color:var(--muted-foreground)">{{h.page}}</span><sc-if value="{{h.tag}}"><span class="hr-tag" style="background:{{h.tagBg}};color:{{h.tagFg}}">{{h.tag}}</span></sc-if></button></sc-for></div></sc-for></div></sc-if>
+<sc-if value="{{noHits}}"><div role="status" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:40px 8px"><span>No board named “zzq”</span><span style="font-size:12px;color:var(--muted-foreground)">Try a part of the title or of the file name.</span></div></sc-if></div>
 </div></div>
 </sc-if>
 </div>
@@ -240,6 +240,7 @@ class Component extends BoardLogic {
       query: { open: 'Search all 412 boards', results: 'inv', empty: 'zzq' }[search] || '',
       queryColor: search === 'open' ? 'var(--muted-foreground)' : 'var(--foreground)',
       hitGroups: hits,
+      hasHits: search !== 'empty',
       noHits: search === 'empty',
       groups: onlyAffected ? [] : [
         { label: 'Changed', count: 3, dot: amber.tagFg, items: items([['Team'], ['TeamAdmin'], ['TeamSidebar']]) },

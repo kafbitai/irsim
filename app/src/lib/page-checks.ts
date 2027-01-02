@@ -56,8 +56,6 @@ export type PageCheckFinding = {
   fix: string
   /** The axe rule, for a problem in the markup that is the same in every theme. */
   rule?: string
-  /** A rule in its first release: it is reported as a note at any level of its check. */
-  trial?: boolean
   /** The WCAG criteria of this problem, when they are fewer than those of its check. */
   wcag?: string[]
   /** Set by `groupPageFindings`: every board and theme that has the same problem. */
@@ -121,8 +119,8 @@ export const loadPageCheckConfig = (designDir: string): PageCheckConfig =>
 
 const CONTROL_NAME_RULES = ['button-name', 'link-name', 'label', 'select-name', 'image-alt']
 
-/** The name rules added after the first five, with the fix of each. */
-const TRIAL_NAME_FIXES: Record<string, string> = {
+/** The extra name rules added after the first five, with the fix of each. */
+const EXTRA_NAME_FIXES: Record<string, string> = {
   'area-alt': 'add alt to the image map area',
   'aria-command-name': 'add visible text or aria-label',
   'aria-input-field-name': 'add aria-label or aria-labelledby',
@@ -167,7 +165,7 @@ const cleanText = (value: string, max = 48): string => {
 const axeRulesOf = ({ levels, tapMin }: PageCheckConfig, markup = true): string[] => [
   ...(levels['text-contrast'] !== 'off' || levels['disabled-not-marked'] !== 'off' ? ['color-contrast'] : []),
   ...(levels['control-name'] !== 'off' ? CONTROL_NAME_RULES : []),
-  ...(markup && levels['control-name'] !== 'off' ? Object.keys(TRIAL_NAME_FIXES) : []),
+  ...(markup && levels['control-name'] !== 'off' ? Object.keys(EXTRA_NAME_FIXES) : []),
   ...(markup && levels['aria-valid'] !== 'off' ? Object.keys(ARIA_FIXES) : []),
   ...(levels['tap-size'] !== 'off' && tapMin <= 24 ? ['target-size'] : []),
 ]
@@ -205,7 +203,7 @@ export const runPageChecks = async (
 
   if (axeRules.length > 0) {
     const axeOutput = await world.run(
-      async ({ rules, checkContrast, checkDisabled, checkControlName, checkTap, trialNameFixes, ariaFixes }) => {
+      async ({ rules, checkContrast, checkDisabled, checkControlName, checkTap, extraNameFixes, ariaFixes }) => {
         const axe = (window as unknown as {
           axe: {
             run: (
@@ -331,7 +329,6 @@ export const runPageChecks = async (
           message: string
           fix: string
           rule?: string
-          trial?: boolean
           tags?: string[]
         }> = []
         const unnamed = new Set<Element>()
@@ -575,7 +572,7 @@ export const runPageChecks = async (
         }
 
         for (const { id, tags, nodes } of results.violations) {
-          const nameFix = trialNameFixes[id]
+          const nameFix = extraNameFixes[id]
           const ariaFix = ariaFixes[id]
           const fix = nameFix ?? ariaFix
           if (!fix) continue
@@ -587,7 +584,7 @@ export const runPageChecks = async (
             const tag = `<${el ? el.tagName.toLowerCase() : 'element'}${role ? ` role="${role}"` : ''}>`
             const failed = [...(node.all ?? []), ...(node.none ?? []), ...(node.any ?? [])][0]?.message
             out.push({
-              ...(nameFix ? { check: 'control-name' as const, trial: true } : { check: 'aria-valid' as const }),
+              check: nameFix ? ('control-name' as const) : ('aria-valid' as const),
               ...(source ? { source } : {}),
               rule: id,
               tags,
@@ -641,7 +638,7 @@ export const runPageChecks = async (
         checkDisabled: levels['disabled-not-marked'] !== 'off',
         checkControlName: needControlName,
         checkTap: needTapSize && tapMin <= 24,
-        trialNameFixes: TRIAL_NAME_FIXES,
+        extraNameFixes: EXTRA_NAME_FIXES,
         ariaFixes: ARIA_FIXES,
       },
     )
@@ -965,7 +962,7 @@ export const formatFindingLine = (finding: PageCheckFinding): string => {
   return `${finding.check}: ${prefix}${finding.message}${theme}${seen}${wcag} (fix: ${finding.fix})`
 }
 
-/** Applies check levels and exceptions, and reports trial rules as notes. */
+/** Applies check levels and exceptions. */
 export const resolvePageFindings = (
   findings: PageCheckFinding[],
   config: PageCheckConfig,
@@ -975,7 +972,7 @@ export const resolvePageFindings = (
     const configured = config.levels[finding.check] ?? 'warning'
     if (configured === 'off') continue
     if (config.exceptions.some((ex) => exceptionMatches(ex, finding))) continue
-    resolved.push({ ...finding, level: finding.trial ? 'note' : configured })
+    resolved.push({ ...finding, level: configured })
   }
   return resolved
 }

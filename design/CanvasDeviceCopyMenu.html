@@ -17,11 +17,11 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="co-root {{themeClass}}" style="position: relative; width: 100%; height: var(--co-h, 100vh); background: var(--co-bg, var(--surface)); color: var(--foreground); font-family: system-ui, sans-serif; font-size: 14px;">
 <sc-if value="{{menu}}"><div style="position: absolute; left: 24px; top: 24px;"><import name="CanvasContextMenu" target="frame" submenu="copy" play="yes" theme="{{theme}}" hint-size="240px,376px"></import></div></sc-if>
-<div role="menu" aria-label="Copy" style="position: {{flyPos}}; left: 268px; top: 316px; z-index: 2; box-sizing: border-box; width: {{flyW}}; padding: 6px; border: {{flyEdge}}; border-radius: 12px; background: var(--popover); box-shadow: {{flyShadow}};">
+<div role="dialog" aria-label="Copy" style="position: {{flyPos}}; left: 268px; top: 316px; z-index: 2; box-sizing: border-box; width: {{flyW}}; padding: 6px; border: {{flyEdge}}; border-radius: 12px; background: var(--popover); box-shadow: {{flyShadow}};">
 <sc-for list="{{rows}}" as="r">
 <sc-if value="{{r.sep}}"><div role="separator" style="height: 1px; margin: 6px 4px; background: var(--muted);"></div></sc-if>
 <div style="display: flex; align-items: center; border-radius: 6px; background: {{r.bg}};">
-<div role="menuitem" aria-disabled="{{r.off}}" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: {{r.h}}px; box-sizing: border-box; padding: 6px 10px;">
+<div role="button" aria-disabled="{{r.off}}" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: {{r.h}}px; box-sizing: border-box; padding: 6px 10px;">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: var(--muted-foreground); opacity: {{r.fade}};"><path d="{{r.icon}}"></path></svg>
 <span style="display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px;"><span style="line-height: 20px; opacity: {{r.fade}};">{{r.title}}</span><sc-if value="{{r.note}}"><span style="font-size: 12px; line-height: 16px; color: var(--muted-foreground);">{{r.note}}</span></sc-if></span>
 </div>

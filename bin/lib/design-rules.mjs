@@ -45,7 +45,7 @@ export const CHECK_DEFAULTS = {
     description: 'Give every control, field, link and meaningful image an accessible name or alt text.',
   },
   'aria-valid': {
-    level: 'note',
+    level: 'warning',
     title: 'Valid ARIA',
     wcag: ['1.3.1 A', '4.1.2 A'],
     description:

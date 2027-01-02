@@ -84,7 +84,7 @@ function OptionsMenu({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           aria-label="Options"
           title="Options"
           className={cn(QUIET_BUTTON, open && 'bg-accent text-foreground')}
@@ -103,7 +103,7 @@ function OptionsMenu({
         dir="ltr"
         lang="en"
         align="start"
-        role="menu"
+        role="dialog"
         aria-label="Options"
         className="flex w-65 flex-col gap-2 rounded-[10px] p-3"
       >

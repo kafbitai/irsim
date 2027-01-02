@@ -129,8 +129,9 @@ body{margin:0}
 </div>
 
 <sc-if value="{{showMore}}" hint-placeholder-val="{{false}}">
-<div role="menu" aria-label="More" style="position: absolute; top: 4px; right: 12px; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<div aria-label="More" style="position: absolute; top: 4px; right: 12px; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
 <div style="padding: 6px 8px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="one" size="compact" limit="{{limit}}" hint-size="214px,32px"></import></div>
+<div role="menu" aria-label="More" style="display: flex; flex-direction: column;">
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Approve all and build (3)</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
 <div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Settings</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
@@ -141,6 +142,7 @@ body{margin:0}
 <div role="separator" style="height: 1px; margin: 4px 0; background: var(--border);"></div>
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Arrange page</span><span style="font-size: 12px; color: var(--muted-foreground);">Shift A</span></div>
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Reorganize frames with agent</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
+</div>
 </div>
 </sc-if>
 <sc-if value="{{showToast}}" hint-placeholder-val="{{false}}">
