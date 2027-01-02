@@ -68,7 +68,7 @@ function useBranchFits(enabled: boolean, title: string, branch: string | undefin
  * The bar above the sidebar and the canvas: sidebar toggle, project or page name with an optional
  * branch pill (desktop only, hidden first when space is short), search icon, listening agent session
  * (desktop only; inside More on tablet and phone), `Approve N` (with full accessible label and
- * tooltip), inspector toggle (narrow only), and the More menu. The tools float over the canvas, see
+ * tooltip), the More menu, and the inspector toggle (desktop, tablet and phone). The tools float over the canvas, see
  * `toolbar.tsx`.
  */
 export const TopBar = memo(function TopBar({
