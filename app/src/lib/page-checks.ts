@@ -5,6 +5,7 @@ import { runDataChecks } from './page-checks-data'
 import { runClutterChecks } from './page-checks-clutter'
 import { runPhoneChecks } from './page-checks-phone'
 import { runRtlChecks } from './page-checks-rtl'
+import { runLiveMotionChecks } from './page-checks-motion'
 
 export const PAGE_CHECK_CODES = [
   'text-contrast',
@@ -25,6 +26,10 @@ export const PAGE_CHECK_CODES = [
   'highlight-padding',
   'line-end',
   'motion-reduced',
+  'live-state-name',
+  'motion-tempo',
+  'motion-sync',
+  'tabular-numbers',
   'crowded-area',
   'accent-count',
   'squeezed-text',
@@ -920,6 +925,16 @@ export const runPageChecks = async (
 
   if (levels['rtl-text'] !== 'off') {
     findings.push(...(await runRtlChecks(world, { 'rtl-text': true })))
+  }
+
+  const liveMotionFlags = {
+    'live-state-name': levels['live-state-name'] !== 'off',
+    'motion-tempo': levels['motion-tempo'] !== 'off',
+    'motion-sync': levels['motion-sync'] !== 'off',
+    'tabular-numbers': levels['tabular-numbers'] !== 'off',
+  }
+  if (opts.markup !== false && Object.values(liveMotionFlags).some(Boolean)) {
+    findings.push(...(await runLiveMotionChecks(world, liveMotionFlags)))
   }
 
   return {

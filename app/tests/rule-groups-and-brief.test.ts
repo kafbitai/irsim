@@ -6,13 +6,13 @@ import type { CouncilRules } from '../src/lib/council/council-types'
 import { groupOfCheck } from '../src/lib/rule-groups'
 
 describe('rule groups partition CHECK_DEFAULTS', () => {
-  it('splits all 39 checks into lint 2, rendered 27, phone 8, and rtl 2', () => {
+  it('splits all 43 checks into lint 2, rendered 31, phone 8, and rtl 2', () => {
     const counts = { lint: 0, rendered: 0, phone: 0, rtl: 0 }
     for (const code of Object.keys(CHECK_DEFAULTS)) {
       counts[groupOfCheck(code)] += 1
     }
-    expect(counts).toEqual({ lint: 2, rendered: 27, phone: 8, rtl: 2 })
-    expect(counts.lint + counts.rendered + counts.phone + counts.rtl).toBe(39)
+    expect(counts).toEqual({ lint: 2, rendered: 31, phone: 8, rtl: 2 })
+    expect(counts.lint + counts.rendered + counts.phone + counts.rtl).toBe(43)
   })
 })
 

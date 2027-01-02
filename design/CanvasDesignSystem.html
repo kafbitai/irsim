@@ -317,10 +317,10 @@ body{margin:0}
 <sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
 <div class="ds-intro"><p class="ds-muted">Agents read these rules and automatic checks run on every board. Changes write to <span style="font-family:ui-monospace,monospace;font-size:12px;">design/rules.json</span>.</p><button aria-disabled="{{ariaOff}}" type="button" class="ds-btn solid" ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New rule</button></div>
 <div class="ds-rsummary" role="status" aria-label="Rules summary">
-<span class="ds-rstat" style="font-weight:600;">38 checks</span>
+<span class="ds-rstat" style="font-weight:600;">43 checks</span>
 <span class="ds-rstat"><i class="ds-rdot" style="background:var(--destructive);" aria-hidden="true"></i>2 errors</span>
 <span class="ds-rstat"><i class="ds-rdot" style="background:var(--warning-foreground);" aria-hidden="true"></i>29 warnings</span>
-<span class="ds-rstat"><i class="ds-rdot" style="background:var(--info-foreground);" aria-hidden="true"></i>7 notes</span>
+<span class="ds-rstat"><i class="ds-rdot" style="background:var(--info-foreground);" aria-hidden="true"></i>12 notes</span>
 <span class="ds-rstat"><i class="ds-rdot" style="background:var(--input);" aria-hidden="true"></i>0 off</span>
 <span class="ds-rstat" style="color:var(--muted-foreground);">· 25 exceptions</span>
 <span class="ds-rstatus ds-muted" style="margin-left:auto;font-size:12px;display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M20 6 9 17l-5-5"/></svg>Saved to design/rules.json</span>
@@ -328,9 +328,9 @@ body{margin:0}
 <div class="ds-rtools">
 <div class="ds-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search checks or rules</span></div>
 <div class="ds-rfilters" role="group" aria-label="Filter by category">
-<button type="button" class="ds-rfilt" aria-pressed="true">All <span class="ds-n">38</span></button>
+<button type="button" class="ds-rfilt" aria-pressed="true">All <span class="ds-n">43</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">Lint <span class="ds-n">2</span></button>
-<button type="button" class="ds-rfilt" aria-pressed="false">Rendered <span class="ds-n">26</span></button>
+<button type="button" class="ds-rfilt" aria-pressed="false">Rendered <span class="ds-n">31</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">Phone <span class="ds-n">8</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">RTL <span class="ds-n">2</span></button>
 <button type="button" class="ds-rfilt" aria-pressed="false">Agent <span class="ds-n">{{nAgent}}</span></button>
@@ -674,7 +674,7 @@ class Component extends BoardLogic {
         chk('board-raw-value', 'Use design tokens only', 'Take every color and radius from the project tokens. Do not write a hex color in a board.', 'Error', { overridden: true, broken: '7 boards break this rule', boards: ['Overview', 'Orders', 'Customers', 'Billing', 'Team'].map((name) => ({ name, page: 'Shop' })) }),
         chk('board-theme', 'Support light and dark', 'Give every board a theme option and pass it to the components it imports.', 'Error', { overridden: true }),
       ] },
-      { title: 'Rendered page checks', count: 'Showing 7 of 26', items: [
+      { title: 'Rendered page checks', count: 'Showing 7 of 31', items: [
         chk('text-contrast', 'Text contrast', 'Keep text contrast at least 4.5:1, or 3:1 for large text, in light and dark.', 'Warning', { wcag: 'WCAG 1.4.3 AA', excCount: '4 exceptions', excOpen, exceptions: contrastExceptions }),
         chk('disabled-not-marked', 'Disabled controls marked', 'Mark dimmed controls with disabled or aria-disabled so they are not flagged as low contrast.', 'Warning', { wcag: 'WCAG 1.4.3 AA', excCount: '14 exceptions' }),
         chk('control-name', 'Controls have names', 'Give every control, field, link and meaningful image an accessible name or alt text.', 'Warning', { wcag: 'WCAG 1.1.1 A, 4.1.2 A' }),
@@ -708,7 +708,7 @@ class Component extends BoardLogic {
     const bad = form === 'error'
     const blank = form === 'blank'
     const toasts = { copied: 'Import tag copied', 'rule-deleted': 'Rule “Keep surfaces calm” deleted', 'skill-removed': 'Skill “Clean interface basics” removed', ignored: 'Ignored Count “12”' }
-    const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '38', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', '38', gone ? '2' : '3']
+    const counts = state === 'loading' || state === 'failed' ? ['', '', '', ''] : state === 'empty' ? ['0', tab === 'duplicates' ? '0' : '6', tab === 'rules' ? '0' : '43', '2'] : ['9', p.toast === 'ignored' ? '5' : '6', '43', gone ? '2' : '3']
     const stopped = this.props.server === 'stopped'
     return {
       stopped,
