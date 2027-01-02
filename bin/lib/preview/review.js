@@ -664,7 +664,7 @@ window.irsimReview = (kit) => {
 
   // Search over all boards, the changed ones first.
   const input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'hr-hits', 'aria-label': searchLabel, placeholder: searchLabel, autocomplete: 'off', spellcheck: 'false' })
-  const hits = el('div', { class: 'hr-hits', id: 'hr-hits', role: 'listbox', 'aria-label': 'Boards' })
+  const hits = el('div', { class: 'hr-hits', id: 'hr-hits' })
   const dialog = el(
     'dialog',
     { class: 'hr-dialog', 'aria-label': searchLabel, onclick: (event) => event.target === dialog && dialog.close() },
@@ -698,18 +698,24 @@ window.irsimReview = (kit) => {
     const rest = found.filter(({ name }) => !isMarked(items.get(name)))
     options = []
     hits.replaceChildren()
+    const listbox = found.length > 0 ? el('div', { role: 'listbox', 'aria-label': 'Boards', style: 'display:flex;flex-direction:column' }) : null
     for (const [label, boards] of [['Changed in this pull request', first], ['Other boards', rest]]) {
       if (boards.length === 0) continue
-      hits.append(heading(label))
+      const group = el('div', { role: 'group', 'aria-label': label, style: 'display:flex;flex-direction:column' })
+      const groupHeading = heading(label)
+      groupHeading.setAttribute('aria-hidden', 'true')
+      group.append(groupHeading)
       for (const board of boards) {
         const item = items.get(board.name)
         const marked = isMarked(item)
         const row = button({ class: 'hr-hit', role: 'option', id: `hr-hit-${options.length}`, 'aria-selected': 'false', tabindex: -1, title: board.name, onclick: () => openHit(board) }, el('span', { class: 'hr-dot', 'data-tone': marked ? STATUS[item.status].tone : 'none' }), el('span', { class: 'hr-hit-name', dir: 'auto', text: board.title }), el('span', { class: 'hr-small hr-cut', dir: 'auto', text: board.page }), marked && tag(item))
         options.push({ ...board, row })
-        hits.append(row)
+        group.append(row)
       }
+      listbox.append(group)
     }
-    if (options.length === 0) hits.append(el('div', { class: 'hr-none' }, el('span', { text: `No board named “${input.value.trim()}”` }), el('span', { class: 'hr-small', text: 'Try a part of the title or of the file name.' })))
+    if (listbox) hits.append(listbox)
+    if (options.length === 0) hits.append(el('div', { class: 'hr-none', role: 'status' }, el('span', { text: `No board named “${input.value.trim()}”` }), el('span', { class: 'hr-small', text: 'Try a part of the title or of the file name.' })))
     choose(0)
     hits.scrollTop = 0
   }
