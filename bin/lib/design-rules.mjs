@@ -129,6 +129,27 @@ export const CHECK_DEFAULTS = {
     wcag: ['2.3.3 AAA'],
     description: 'Keep only opacity fades (or stop motion) when prefers-reduced-motion is reduce.',
   },
+  'live-state-name': {
+    level: 'note',
+    title: 'Live states have names',
+    wcag: ['4.1.2 A'],
+    description: 'Give live regions and non-hidden animated agent-state indicators an accessible name or status label.',
+  },
+  'motion-tempo': {
+    level: 'note',
+    title: 'Calm animation tempo',
+    description: 'Keep infinite pulses and loops around 1.2–3 s (or 0.7–1 s for spinners); avoid frantic or strobe-like speeds.',
+  },
+  'motion-sync': {
+    level: 'note',
+    title: 'Synchronized sibling motion',
+    description: 'Keep sibling animations in the same group on the same duration and either the same delay or a uniform stagger.',
+  },
+  'tabular-numbers': {
+    level: 'note',
+    title: 'Tabular numerals for live or aligned numbers',
+    description: 'Use font-variant-numeric: tabular-nums on timers, live counters, and numeric table columns so digits do not jump or misalign.',
+  },
   'device-height': {
     level: 'warning',
     title: 'Fit device height',
