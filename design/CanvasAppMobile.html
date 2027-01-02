@@ -32,14 +32,14 @@ body{margin:0}
 <button type="button" aria-label="Search boards, sections and actions" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--foreground);">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
 </button>
-<button type="button" aria-label="{{inspectorLabel}}" aria-pressed="{{inspectorPressed}}" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: {{inspectorBtnBg}}; color: var(--foreground);">
+<button type="button" aria-label="More" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--foreground);">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+</button>
+<button type="button" aria-label="{{inspectorLabel}}" aria-expanded="{{inspectorPressed}}" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: {{inspectorBtnBg}}; color: var(--foreground);">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
 <sc-if value="{{showInspectorDot}}" hint-placeholder-val="{{true}}">
 <span aria-hidden="true" style="position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--play);"></span>
 </sc-if>
-</button>
-<button type="button" aria-label="More" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--foreground);">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
 </button>
 </header>
 
@@ -129,7 +129,7 @@ body{margin:0}
 </div>
 
 <sc-if value="{{showMore}}" hint-placeholder-val="{{false}}">
-<div aria-label="More" style="position: absolute; top: 4px; right: 12px; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<div aria-label="More" style="position: absolute; top: 4px; right: 50px; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; width: 240px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
 <div style="padding: 6px 8px; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="one" size="compact" limit="{{limit}}" hint-size="214px,32px"></import></div>
 <div role="menu" aria-label="More" style="display: flex; flex-direction: column;">
 <div role="menuitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px;"><span>Approve all and build (3)</span><span style="font-size: 12px; color: var(--muted-foreground);"></span></div>
@@ -161,7 +161,7 @@ body{margin:0}
 
 <sc-if value="{{showInspector}}" hint-placeholder-val="{{false}}">
 <div role="dialog" aria-label="Inspector drawer" style="position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; display: flex; width: 312px; max-width: 86%; overflow: hidden; border-left: 1px solid var(--border); background: var(--card); box-shadow: -12px 0 32px rgba(20,22,26,0.18); --cv-h: 796px; --cp-btn: 44px; --cp-font: 16px;">
-<import name="CanvasInspector" theme="{{theme}}" approval="none" imports="3" mode="single" collapsed="false" hint-size="288px,796px"></import>
+<import name="CanvasInspector" theme="{{theme}}" approval="none" imports="3" mode="single" hint-size="288px,796px"></import>
 </div>
 </sc-if>
 

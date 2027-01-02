@@ -21,7 +21,7 @@ body{margin:0}
 </helmet>
 <div dir="ltr" lang="en" class="cv-root {{themeClass}}" style="position: relative; display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden; background: var(--canvas); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
-<import name="CanvasTopBar" approve="{{approve}}" theme="{{theme}}" page="Components" sessions="{{sessions}}" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" hint-size="1440px,48px"></import>
+<import name="CanvasTopBar" approve="{{approve}}" theme="{{theme}}" page="Components" sessions="{{sessions}}" pending="{{pending}}" server="{{server}}" menu="closed" sidebar="{{sidebar}}" inspector="{{topBarInspector}}" selection="{{topBarSelection}}" hint-size="1440px,48px"></import>
 </div>
 <sc-if value="{{stopped}}" hint-placeholder-val="{{false}}">
 <div style="flex-shrink: 0; height: 48px; --cv-h: 48px; --cv-bg: transparent;">
@@ -144,8 +144,8 @@ body{margin:0}
 </div>
 </div>
 <sc-if value="{{showInspector}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; flex-shrink: 0; align-self: stretch; box-sizing: border-box; width: {{inspectorWidth}}px; overflow: hidden; border-left: 1px solid var(--border); --cv-h: {{inspectorH}}px;">
-<import name="CanvasInspector" server="{{server}}" theme="{{theme}}" approval="none" imports="3" mode="{{inspectorMode}}" collapsed="{{inspectorCollapsed}}" hint-size="288px,820px"></import>
+<div style="display: flex; flex-shrink: 0; align-self: stretch; box-sizing: border-box; width: 288px; overflow: hidden; border-left: 1px solid var(--border); --cv-h: {{inspectorH}}px;">
+<import name="CanvasInspector" server="{{server}}" theme="{{theme}}" approval="none" imports="3" mode="{{inspectorMode}}" hint-size="288px,820px"></import>
 </div>
 </sc-if>
 <sc-if value="{{showThread}}" hint-placeholder-val="{{false}}">
@@ -312,6 +312,8 @@ class Component extends BoardLogic {
       denseView.focus = { x: 320 + 5 * 36 - 4, y: 310 + 26 - 4, chipY: 310 + 26 - 40 }
     }
     const minimap = ['overview', 'selected', 'marquee', 'multi', 'sections'].includes(state)
+    const inspectorHidden = state === 'inspectorCollapsed' || state === 'emptyStart'
+    const hasSelection = ['selected', 'playing', 'snapping', 'multi', 'marquee', 'snappingSection'].includes(state)
     return {
       approve: this.props.approve,
       themeClass: theme === 'dark' ? 'dark' : '',
@@ -345,8 +347,8 @@ class Component extends BoardLogic {
       stopped: this.props.server === 'stopped',
       server: this.props.server === 'stopped' ? 'stopped' : 'running',
       inspectorH: this.props.server === 'stopped' ? 852 : this.props.browser === 'missing' ? 840 : 900,
-      inspectorCollapsed: state === 'inspectorCollapsed' || state === 'emptyStart' ? 'yes' : 'no',
-      inspectorWidth: state === 'inspectorCollapsed' || state === 'emptyStart' ? 44 : 288,
+      topBarInspector: inspectorHidden ? 'hidden' : 'shown',
+      topBarSelection: hasSelection ? 'some' : 'none',
       showSearch: state === 'search',
       showSettings: state === 'settings',
       queued: state === 'thumbnailsLoading' ? 5 : 0,
@@ -369,7 +371,7 @@ class Component extends BoardLogic {
       zoomH: minimap ? 174 : 46,
       playing: state === 'playing',
       toast: kept || ['arranged', 'arrangeNone', 'arrangeUndone'].includes(state) || state === 'toast' || state === 'undoToast',
-      showInspector: state !== 'commenting',
+      showInspector: state !== 'commenting' && !inspectorHidden,
       showThread: state === 'commenting',
     }
   }
