@@ -1,5 +1,7 @@
 # irsim Cloud: open source local, hosted SaaS
 
+> Replaced on 2026-12-23 by [2026-12-23-cloud-app](../2026-12-23-cloud-app/PLAN.md) where the two differ. No AI key and no agent inside the cloud app. Kept as history.
+
 ## Goal
 irsim stays a free, open source, local tool. irsim Cloud adds hosted workspaces with collaborative editing, access control, in-app AI chat and AI board edits, sold in USD worldwide through subscriptions per workspace.
 
