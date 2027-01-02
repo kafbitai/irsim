@@ -95,6 +95,17 @@ describe('modChord', () => {
     expect(chord('K', { ctrlKey: true })).toBe('global-search')
   })
 
+  it('maps sidebar and inspector toggles', () => {
+    expect(chord('\\', { ctrlKey: true })).toBe('toggle-sidebar')
+    expect(chord('\\', { metaKey: true })).toBe('toggle-sidebar')
+    expect(chord('\\', { ctrlKey: true, shiftKey: true })).toBe('toggle-inspector')
+    expect(chord('\\', { metaKey: true, shiftKey: true })).toBe('toggle-inspector')
+    expect(chord('|', { ctrlKey: true, shiftKey: true })).toBe('toggle-inspector')
+    expect(chord('|', { metaKey: true, shiftKey: true })).toBe('toggle-inspector')
+    expect(chord('|', { ctrlKey: true })).toBeNull()
+    expect(chord('\\', { ctrlKey: true, shiftKey: true, altKey: true })).toBeNull()
+  })
+
   it('ignores the keys without Ctrl or Cmd, and with Alt', () => {
     expect(chord('z', {})).toBeNull()
     expect(chord('z', { ctrlKey: true, altKey: true })).toBeNull()

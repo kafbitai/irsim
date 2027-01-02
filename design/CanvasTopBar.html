@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Canvas top bar</title>
-<!-- Source: canvas/top-bar.tsx, with the search trigger of canvas/search-trigger.tsx, and the session row of canvas/comments/session-row.tsx. Shows project name (or page name when the sidebar is closed) and branch pill (hidden first when space is short). The tools and Play are in the floating CanvasToolbar over the canvas. On desktop, shows Search, session picker, Approve N, More on the right. On tablet, touch targets are 44px, the session picker moves into More, and the inspector toggle shows. Prop layout: desktop, tablet or phone. Prop project and branch: center title and branch pill. Prop boards: none disables Arrange page. Prop server: stopped turns off the controls that save something. -->
+<!-- Source: canvas/top-bar.tsx, with the search trigger of canvas/search-trigger.tsx, and the session row of canvas/comments/session-row.tsx. Shows project name (or page name when the sidebar is closed) and branch pill (hidden first when space is short). The tools and Play are in the floating CanvasToolbar over the canvas. On desktop, shows Search, session picker, Approve N, More, and the right-panel toggle (PanelRight) on the right, mirroring PanelLeft on the left. On tablet and phone, touch targets are 44px and the session picker moves into More. Prop layout: desktop, tablet or phone. Prop inspector: shown or hidden. Prop selection: some shows a 6px dot on PanelRight when the inspector is hidden. Prop project and branch: center title and branch pill. Prop boards: none disables Arrange page. Prop server: stopped turns off the controls that save something. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -39,21 +39,19 @@ body{margin:0}
 <sc-if value="{{showApprove}}" hint-placeholder-val="{{true}}">
 <button type="button" aria-label="{{approveAria}}" title="{{approveAria}}" style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: {{btnSize}}px; box-sizing: border-box; padding: 0 12px; opacity: {{serverOpacity}}; border: 0; border-radius: 8px; background: var(--primary); font: inherit; font-size: 13px; font-weight: 500; color: var(--primary-foreground); white-space: nowrap; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M20 6 9 17l-5-5"></path></svg>{{approveLabel}}</button>
 </sc-if>
-<sc-if value="{{showInspectorToggle}}" hint-placeholder-val="{{false}}">
-<button type="button" aria-label="Show inspector" aria-pressed="false" style="position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: {{btnSize}}px; height: {{btnSize}}px; box-sizing: border-box; padding: 0; font: inherit; color: var(--foreground); cursor: pointer; border: 0; border-radius: 8px; background: var(--control);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><span aria-hidden="true" style="position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--play);"></span></button>
-</sc-if>
 <button type="button" aria-label="More" aria-haspopup="menu" aria-expanded="{{moreExpanded}}" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: {{btnSize}}px; height: {{btnSize}}px; box-sizing: border-box; padding: 0; font: inherit; color: var(--foreground); cursor: pointer; border: 0; border-radius: 8px; background: {{moreBg}};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button>
+<button type="button" aria-label="{{inspectorToggleLabel}}" aria-expanded="{{inspectorExpanded}}" title="Toggle inspector (Shift+Ctrl+\)" style="position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: {{btnSize}}px; height: {{btnSize}}px; box-sizing: border-box; padding: 0; font: inherit; color: var(--foreground); cursor: pointer; border: 0; border-radius: 8px; background: transparent;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg><sc-if value="{{showInspectorDot}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="position: absolute; top: {{dotInset}}px; right: {{dotInset}}px; width: 6px; height: 6px; border-radius: 50%; background: var(--play);"></span></sc-if></button>
 </div>
 </header>
 <sc-if value="{{approveOpen}}" hint-placeholder-val="{{false}}">
-<div role="tooltip" style="position: absolute; top: 52px; right: 52px; z-index: 30; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 288px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 13px; line-height: 20px;">
+<div role="tooltip" style="position: absolute; top: 52px; right: 92px; z-index: 30; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 288px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14); font-size: 13px; line-height: 20px;">
 <span style="font-weight: 600;">2 boards to approve</span>
 <span style="display: flex; flex-direction: column; gap: 6px;"><sc-for list="{{approveBoards}}" as="b"><span style="display: flex; align-items: center; justify-content: space-between; gap: 12px;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{b.title}}</span><span style="flex-shrink: 0; color: {{b.fg}}; font-size: 12px; font-weight: 500; white-space: nowrap;">{{b.state}}</span></span></sc-for></span>
 <span style="padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 18px; color: var(--muted-foreground);">They go to Claude Code, in the session "Frame sections and variant selection".</span>
 </div>
 </sc-if>
 <sc-if value="{{moreOpen}}" hint-placeholder-val="{{false}}">
-<div role="menu" aria-label="More" style="position: absolute; top: {{moreTop}}px; right: 12px; z-index: 30; display: flex; flex-direction: column; box-sizing: border-box; width: 248px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
+<div role="menu" aria-label="More" style="position: absolute; top: {{moreTop}}px; right: {{moreRight}}px; z-index: 30; display: flex; flex-direction: column; box-sizing: border-box; width: 248px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--popover); box-shadow: 0 14px 36px rgba(20,22,26,0.14);">
 <sc-if value="{{narrow}}" hint-placeholder-val="{{false}}">
 <div style="padding: 6px 8px; opacity: {{serverOpacity}}; --cv-h: 0px; --cv-pad: 0px; --cv-bg: transparent;"><import name="CanvasSession" theme="{{theme}}" state="{{sessionState}}" size="compact" hint-size="224px,32px"></import></div>
 <sc-if value="{{phonePending}}" hint-placeholder-val="{{false}}">
@@ -75,10 +73,10 @@ body{margin:0}
 </sc-if>
 </div>
 </board>
-<script type="text/x-board" data-props='{"page":{"editor":"text","default":"Canvas app"},"project":{"editor":"text","default":"irsim"},"branch":{"editor":"text","default":"redesign-top-bar"},"layout":{"editor":"enum","default":"desktop","options":["desktop","tablet","phone"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"menu":{"editor":"enum","default":"closed","options":["closed","more"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"approve":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":48}}'>
+<script type="text/x-board" data-props='{"page":{"editor":"text","default":"Canvas app"},"project":{"editor":"text","default":"irsim"},"branch":{"editor":"text","default":"redesign-top-bar"},"layout":{"editor":"enum","default":"desktop","options":["desktop","tablet","phone"]},"theme":{"editor":"enum","default":"light","options":["light","dark"]},"sessions":{"editor":"enum","default":"one","options":["none","one","several"]},"pending":{"editor":"enum","default":"3","options":["0","3"]},"boards":{"editor":"enum","default":"some","options":["some","none"]},"menu":{"editor":"enum","default":"closed","options":["closed","more"]},"sidebar":{"editor":"enum","default":"shown","options":["shown","hidden"]},"inspector":{"editor":"enum","default":"shown","options":["shown","hidden"]},"selection":{"editor":"enum","default":"none","options":["none","some"]},"server":{"editor":"enum","default":"running","options":["running","stopped"]},"approve":{"editor":"enum","default":"closed","options":["closed","open"]},"$preview":{"width":1440,"height":48}}'>
 class Component extends BoardLogic {
   renderVals() {
-    const { theme, sessions, pending, menu, sidebar } = this.props
+    const { theme, sessions, pending, menu, sidebar, inspector, selection } = this.props
     const layout = this.props.layout || 'desktop'
     const phone = layout === 'phone'
     const tablet = layout === 'tablet'
@@ -90,6 +88,8 @@ class Component extends BoardLogic {
     const more = menu === 'more'
     const has = String(pending) === '3'
     const sidebarHidden = sidebar === 'hidden'
+    const inspectorHidden = inspector === 'hidden'
+    const hasSelection = selection === 'some'
     const on = (name) => tool === name
     return {
       centerTitle: phone || sidebarHidden ? page : project,
@@ -99,7 +99,11 @@ class Component extends BoardLogic {
       showDesktopSession: !narrow,
       showApprove: !phone && has,
       phonePending: phone && has,
-      showInspectorToggle: narrow,
+      inspectorToggleLabel: inspectorHidden ? 'Show inspector' : 'Hide inspector',
+      inspectorExpanded: inspectorHidden ? 'false' : 'true',
+      showInspectorDot: inspectorHidden && hasSelection,
+      dotInset: narrow ? 8 : 5,
+      moreRight: phone ? 50 : tablet ? 56 : 52,
       narrow,
       headerH: narrow ? 52 : 48,
       headerPad: phone ? 4 : tablet ? 8 : 12,

@@ -22,12 +22,11 @@ body{margin:0}
 <div dir="ltr" lang="en" class="cv-root {{themeClass}} {{offClass}}" style="display: flex; width: 100%; min-height: var(--cv-h, 100vh); background: var(--shell); font-family: 'Geist', system-ui, sans-serif; color: var(--foreground); font-size: 14px;">
 <aside aria-label="Comments" style="display: flex; flex-direction: column; flex-shrink: 0; width: var(--cv-w, 320px); height: var(--cv-h, 100vh); box-sizing: border-box; border-left: 1px solid var(--border); background: var(--card);">
 <sc-if value="{{showTabs}}" hint-placeholder-val="{{false}}">
-<div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border);">
+<div style="display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border);">
 <div role="tablist" aria-label="Right panel" style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px;">
 <button type="button" role="tab" aria-selected="false" style="display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;">Inspector</button>
 <button type="button" role="tab" aria-selected="true" style="display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--secondary); color: var(--foreground); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;">Threads<span style="font-weight: 400; color: var(--muted-foreground); font-variant-numeric: tabular-nums;">{{count}}</span></button>
 </div>
-<button aria-disabled="{{ariaOff}}" type="button" aria-label="Hide inspector" title="Hide inspector" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
 </div>
 </sc-if>
 <sc-if value="{{showStandaloneHeader}}" hint-placeholder-val="{{true}}">

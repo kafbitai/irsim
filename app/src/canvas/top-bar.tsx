@@ -68,7 +68,7 @@ function useBranchFits(enabled: boolean, title: string, branch: string | undefin
  * The bar above the sidebar and the canvas: sidebar toggle, project or page name with an optional
  * branch pill (desktop only, hidden first when space is short), search icon, listening agent session
  * (desktop only; inside More on tablet and phone), `Approve N` (with full accessible label and
- * tooltip), inspector toggle (narrow only), and the More menu. The tools float over the canvas, see
+ * tooltip), the More menu, and the inspector toggle (desktop, tablet and phone). The tools float over the canvas, see
  * `toolbar.tsx`.
  */
 export const TopBar = memo(function TopBar({
@@ -302,23 +302,6 @@ export const TopBar = memo(function TopBar({
             </TooltipContent>
           </Tooltip>
         ) : null}
-        {narrow && onToggleInspector ? (
-          <button
-            type="button"
-            aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
-            aria-pressed={inspectorOpen}
-            onClick={onToggleInspector}
-            className={`relative ${iconBtn} bg-control text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
-          >
-            <PanelRight size={16} aria-hidden="true" />
-            {hasSelection && !inspectorOpen ? (
-              <span
-                aria-hidden="true"
-                className="absolute end-2 top-2 size-1.5 rounded-full bg-primary"
-              />
-            ) : null}
-          </button>
-        ) : null}
         <DropdownMenu dir="ltr">
           <DropdownMenuTrigger asChild>
             <button
@@ -387,6 +370,26 @@ export const TopBar = memo(function TopBar({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
+        {onToggleInspector ? (
+          <button
+            type="button"
+            aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+            aria-expanded={inspectorOpen}
+            title="Toggle inspector (Shift+Ctrl+\)"
+            onClick={onToggleInspector}
+            className={`relative ${iconBtn} text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
+          >
+            <PanelRight size={phone ? 18 : 16} aria-hidden="true" />
+            {hasSelection && !inspectorOpen ? (
+              <span
+                aria-hidden="true"
+                className={`absolute size-1.5 rounded-full bg-play-solid ${
+                  narrow ? 'end-2 top-2' : 'end-[5px] top-[5px]'
+                }`}
+              />
+            ) : null}
+          </button>
+        ) : null}
       </div>
       {error ? (
         <p
